@@ -241,8 +241,12 @@ jobs:
             exit 1
           fi
 
-          if [ "$(sha256sum "release-assets/$MSI_NAME" | cut -d' ' -f1)" != "$MSI_SHA256" ] ||
-             [ "$(sha256sum "release-assets/$EXE_NAME" | cut -d' ' -f1)" != "$EXE_SHA256" ]; then
+          # GitHub can normalize uploaded asset names, so match the downloaded files by digest.
+          msi_assets=(release-assets/*.msi)
+          exe_assets=(release-assets/*.exe)
+          if [ "${#msi_assets[@]}" -ne 1 ] || [ "${#exe_assets[@]}" -ne 1 ] ||
+             [ "$(sha256sum "${msi_assets[0]}" | cut -d' ' -f1)" != "$MSI_SHA256" ] ||
+             [ "$(sha256sum "${exe_assets[0]}" | cut -d' ' -f1)" != "$EXE_SHA256" ]; then
             echo '::error::A Windows release asset differs from the verified workflow build.'
             exit 1
           fi
