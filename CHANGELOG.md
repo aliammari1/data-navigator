@@ -1,5 +1,11 @@
 # data-navigator
 
+## 1.0.11
+
+### Patch Changes
+
+- 5f1a519: Ship the desktop launcher and security improvements prepared since v1.0.7, including stronger CI gates and Electron, LAN, DuckDB, authentication, and offline runtime safeguards. Restore Windows and Linux release publishing with unsigned packages, SHA-256 provenance checks, and verification that accepts GitHub-normalized installer filenames.
+
 ## 1.0.10
 
 ### Patch Changes
