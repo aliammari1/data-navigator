@@ -31,3 +31,11 @@ that does not affect the shipped application does not require a changeset.
 
 This package is private. The release workflow versions and tags the application
 but never publishes it to npm.
+
+## Recover a failed release
+
+If a release fails after its tag was created, keep that tag and all published
+versions intact. Fix the failing gate, add a patch changeset that summarizes
+any changes not yet available in a published release, and merge the generated
+release pull request for the next version. A successful workflow run with no
+pending changeset only validates the source; it does not publish a release.
