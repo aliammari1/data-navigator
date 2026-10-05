@@ -8,7 +8,6 @@
  */
 
 import { TELECOM_TABLE_BASE } from "@/features/telecom/lib/names";
-import { createTelecomEnrichedView } from "@/features/telecom/lib/queries";
 import {
   REPORT_DOUBT_STATUS_CODES,
   REPORT_HOLD_STATUS_CODES,
@@ -208,6 +207,10 @@ export const RECHARGE_VOICE_FIXED_TTCASH: ChannelDef[] = [
     condition:
       "TRY_CAST(BRAND_D AS INT) = 38 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885461'",
   },
+  {
+    name: "TARAJI MOBILE",
+    condition: "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+  },
 ];
 
 export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
@@ -305,6 +308,11 @@ export const RECHARGE_VOICE_MOBILE_TTCASH: ChannelDef[] = [
     condition:
       "TRY_CAST(BRAND_D AS INT) = 96 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885467'",
   },
+  {
+    name: "TARAJI MOBILE",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+  },
 ];
 
 export const RECHARGE_VOICE_MOBILE_VOUCHER: ChannelDef[] = [
@@ -365,7 +373,13 @@ export const RECHARGE_DATA_SABBA: ChannelDef[] = [
   },
   {
     name: "TOPNET",
-    condition: "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 696",
+  },
+  {
+    name: "TARAJI MOBILE",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21690082810'",
   },
 ];
 
@@ -373,6 +387,13 @@ export const RECHARGE_DATA_EVOUCHER: ChannelDef[] = [
   { name: "USSD 227", condition: "TRY_CAST(BRAND_D AS INT) = 158" },
 ];
 
+/**
+ * Voucher For Payment operations (PFE specification §Group 3):
+ * - Generation:               Brand_D = 98 AND TRANSACTION_STATUS = SUCCESS
+ * - Refund after Generation:   Brand_D = 98 AND TRANSACTION_STATUS = REFUND
+ * - Redemption:               Brand_D = 99 AND TRANSACTION_STATUS = SUCCESS
+ * - Refund after Redemption:   Brand_D = 100 AND TRANSACTION_STATUS = SUCCESS
+ */
 export const VOUCHER_FOR_PAYMENT: ChannelDef[] = [
   {
     name: "Voucher For Payment GENERATION",
@@ -401,7 +422,7 @@ export const CREDIT_TRANSFER: ChannelDef[] = [
   },
 ];
 
-export const EVOUCHER_ON_DEMAND_GENERATION: ChannelDef[] = [
+export const EVOUCHER_ON_DEMAND_VOIX: ChannelDef[] = [
   {
     name: "MyTT",
     condition: "TRY_CAST(BRAND_D AS INT) IN (119, 120)",
@@ -439,6 +460,18 @@ export const EVOUCHER_ON_DEMAND_GENERATION: ChannelDef[] = [
   },
 ];
 
+export const EVOUCHER_ON_DEMAND_DATA: ChannelDef[] = [
+  {
+    name: "AZIZA",
+    condition: "TRY_CAST(BRAND_D AS INT) = 157",
+  },
+];
+
+export const EVOUCHER_ON_DEMAND_GENERATION: ChannelDef[] = [
+  ...EVOUCHER_ON_DEMAND_VOIX,
+  ...EVOUCHER_ON_DEMAND_DATA,
+];
+
 export const VOUCHER_CONVERGENT_CARTE_GENERATION: ChannelDef[] = [
   {
     name: "TBT_Carte_Convergante_Batch_Generation",
@@ -462,6 +495,11 @@ export const VOUCHER_CONVERGENT: ChannelDef[] = [
   ...VOUCHER_CONVERGENT_CARTE_GENERATION,
   ...VOUCHER_CONVERGENT_CARTE_ACTIVATION,
 ];
+
+/** Domain aliases aligned with PFE specification (Group 4: Voucher For Recharge Management) */
+export const VOUCHER_FOR_RECHARGE_MANAGEMENT = VOUCHER_CONVERGENT;
+export const VOUCHER_FOR_RECHARGE_BATCH_GENERATION = VOUCHER_CONVERGENT_CARTE_GENERATION;
+export const VOUCHER_FOR_RECHARGE_BATCH_ACTIVATION = VOUCHER_CONVERGENT_CARTE_ACTIVATION;
 
 // ─── Report section definition ────────────────────────────────────────────────
 
@@ -658,6 +696,7 @@ export async function loadReportCSV(
 
   if (mapping) {
     try {
+      const { createTelecomEnrichedView } = await import("@/features/telecom/lib/queries");
       await createTelecomEnrichedView(viewName, mapping);
     } catch (error) {
       console.warn("[loadReportCSV] Failed to create enriched view:", error);

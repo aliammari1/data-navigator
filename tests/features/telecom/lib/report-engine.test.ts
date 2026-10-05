@@ -56,7 +56,9 @@ import {
   BILL_PAYMENT_CHANNELS,
   type ChannelDef,
   CREDIT_TRANSFER,
+  EVOUCHER_ON_DEMAND_DATA,
   EVOUCHER_ON_DEMAND_GENERATION,
+  EVOUCHER_ON_DEMAND_VOIX,
   getChannelStats,
   getHourlyDistribution,
   getStatusSummary,
@@ -231,10 +233,11 @@ describe("RECHARGE_VOICE_FIXED_TTCASH", () => {
     expect(RECHARGE_VOICE_FIXED_TTCASH.length).toBeGreaterThan(10);
   });
 
-  it("includes Espaces TT and MyTT", () => {
+  it("includes Espaces TT, MyTT, and TARAJI MOBILE", () => {
     const names = RECHARGE_VOICE_FIXED_TTCASH.map((c) => c.name);
     expect(names).toContain("Espaces TT");
     expect(names).toContain("MyTT");
+    expect(names).toContain("TARAJI MOBILE");
   });
 });
 
@@ -255,10 +258,11 @@ describe("RECHARGE_VOICE_MOBILE_TTCASH", () => {
     expect(RECHARGE_VOICE_MOBILE_TTCASH.length).toBeGreaterThan(15);
   });
 
-  it("includes DTOne and Bonus DTone channels", () => {
+  it("includes DTOne, Bonus DTone, and TARAJI MOBILE channels", () => {
     const names = RECHARGE_VOICE_MOBILE_TTCASH.map((c) => c.name);
     expect(names).toContain("DTOne");
     expect(names).toContain("Bonus DTone");
+    expect(names).toContain("TARAJI MOBILE");
   });
 });
 
@@ -273,10 +277,16 @@ describe("RECHARGE_DATA_SABBA", () => {
     expect(RECHARGE_DATA_SABBA.length).toBeGreaterThan(5);
   });
 
-  it("includes TOPNET and MYTT channels", () => {
+  it("includes TOPNET, MYTT, and TARAJI MOBILE channels", () => {
     const names = RECHARGE_DATA_SABBA.map((c) => c.name);
     expect(names).toContain("TOPNET");
     expect(names).toContain("MYTT");
+    expect(names).toContain("TARAJI MOBILE");
+  });
+
+  it("TOPNET condition includes ACCOUNT_GROUP_ID = 696 as per spec", () => {
+    const topnet = RECHARGE_DATA_SABBA.find((c) => c.name === "TOPNET");
+    expect(topnet?.condition).toContain("ACCOUNT_GROUP_ID AS INT) = 696");
   });
 });
 
@@ -311,8 +321,8 @@ describe("CREDIT_TRANSFER", () => {
 });
 
 describe("EVOUCHER_ON_DEMAND_GENERATION", () => {
-  it("contains 8 channels", () => {
-    expect(EVOUCHER_ON_DEMAND_GENERATION).toHaveLength(8);
+  it("contains 9 channels (8 Voix + 1 DATA)", () => {
+    expect(EVOUCHER_ON_DEMAND_GENERATION).toHaveLength(9);
   });
 
   it("includes MyTT, AZIZA and USSD 170", () => {
@@ -320,6 +330,13 @@ describe("EVOUCHER_ON_DEMAND_GENERATION", () => {
     expect(names).toContain("MyTT");
     expect(names).toContain("AZIZA");
     expect(names).toContain("USSD 170");
+  });
+
+  it("exports EVOUCHER_ON_DEMAND_VOIX and EVOUCHER_ON_DEMAND_DATA matching the specification", () => {
+    expect(EVOUCHER_ON_DEMAND_VOIX).toHaveLength(8);
+    expect(EVOUCHER_ON_DEMAND_DATA).toHaveLength(1);
+    expect(EVOUCHER_ON_DEMAND_DATA[0].name).toBe("AZIZA");
+    expect(EVOUCHER_ON_DEMAND_DATA[0].condition).toContain("157");
   });
 });
 
