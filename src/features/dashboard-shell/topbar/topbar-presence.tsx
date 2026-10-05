@@ -1,6 +1,6 @@
 "use client";
 
-import { Radio, Users } from "lucide-react";
+import { MessageSquare, Radio, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFollowStore } from "@/features/collaboration/hooks/use-follow-mode";
+import { useCursorChatStore } from "@/features/collaboration/stores/cursor-chat-store";
 import {
   broadcastFollowMe,
   getLANPeers,
@@ -84,6 +85,33 @@ export function TopbarPresence() {
           </TooltipTrigger>
           <TooltipContent side="bottom">
             Ask all collaborators to navigate to this page
+          </TooltipContent>
+        </Tooltip>
+      )}
+
+      {/* Real-time cursor chat trigger */}
+      {connected && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                useCursorChatStore.getState().openChat({ x: e.clientX, y: e.clientY });
+              }}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border-border/70 bg-background/50 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60"
+              aria-label="Chat curseur (C ou Alt+C)"
+            >
+              <MessageSquare className="size-3 text-primary" />
+              <span>Chat</span>
+              <kbd className="text-[9px] font-mono px-1 rounded bg-muted border border-border/60">
+                C
+              </kbd>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            Écrire un message en direct sous votre curseur (raccourcis: C ou Alt+C)
           </TooltipContent>
         </Tooltip>
       )}
