@@ -41,7 +41,6 @@ import {
   Zap,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as Y from "yjs";
 import { Badge } from "@/components/ui/badge";
@@ -54,18 +53,16 @@ import {
 } from "@/features/telecom/lib/analytics-cache";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
-import { acceptFollowMe, declineFollowMe, readLANSettings } from "@/platform/lan/lan-collab";
+import { readLANSettings } from "@/platform/lan/lan-collab";
 import { type EChartsOption, OffscreenChart } from "@/platform/viz";
 import { useApprovalCRDT, useAuditCRDT, useCollabHubReady } from "../collab/collab-hub-crdt";
 import { ApprovalWorkflow } from "../components/ApprovalWorkflow";
 import { AuditTrail } from "../components/AuditTrail";
-import { FollowMeDialog } from "../components/FollowMeDialog";
 import { InviteDialog } from "../components/InviteDialog";
 import { PresenceBar } from "../components/PresenceBar";
 import { StickyNoteAnnotation } from "../components/StickyNoteAnnotation";
 import { VirtualList } from "../components/VirtualList";
 import { useCurrentPage } from "../hooks/use-current-page";
-import { useFollowRequest } from "../hooks/use-follow-request";
 import { useAnnotations } from "../hooks/useAnnotations";
 import {
   changeFromYMap,
@@ -466,7 +463,6 @@ function ReportAnnotations() {
 export default function CollaborationScreen() {
   const access = useDashboardAccess();
   const canEdit = access.permissions.canEditComments;
-  const router = useRouter();
   // Narrow selectors so unrelated store mutations (active dataset, etc.) don't
   // re-render the whole collaboration screen.
   const datasets = useDataStore((s) => s.datasets);
@@ -591,7 +587,6 @@ export default function CollaborationScreen() {
     },
   });
   useCurrentPage(`collab:${activeTab}`);
-  const incomingFollowRequest = useFollowRequest();
   const [newComment, setNewComment] = useState("");
   const [commentType, setCommentType] = useState<CommentType>("comment");
   const [commentCell, setCommentCell] = useState("");
@@ -880,6 +875,11 @@ export default function CollaborationScreen() {
               <Share2 className="w-4 h-4" /> Invite
             </button>
           </div>
+        </div>
+
+        {/* Live Presence Bar across all tabs */}
+        <div className="mt-3">
+          <PresenceBar currentPage={`Collaboration · ${activeTab}`} />
         </div>
 
         {/* Tabs */}
@@ -1361,7 +1361,6 @@ export default function CollaborationScreen() {
                 <HubLoading />
               ) : (
                 <div className="max-w-2xl space-y-4">
-                  <PresenceBar currentPage="Collaboration · Report Review" />
                   <div>
                     <h2 className="text-base font-semibold text-foreground">Report Annotations</h2>
                     <p className="text-sm text-muted-foreground">
@@ -1442,21 +1441,6 @@ export default function CollaborationScreen() {
         error={inviteError}
         pairingCode={invitePairingCode}
       />
-
-      {incomingFollowRequest ? (
-        <FollowMeDialog
-          key={incomingFollowRequest.ts}
-          request={incomingFollowRequest}
-          onAccept={() => {
-            const req = incomingFollowRequest;
-            acceptFollowMe(req);
-            router.push(req.toPage);
-          }}
-          onDecline={() => {
-            declineFollowMe(incomingFollowRequest);
-          }}
-        />
-      ) : null}
     </div>
   );
 }
