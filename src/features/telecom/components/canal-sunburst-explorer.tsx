@@ -20,9 +20,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ALL_CANAL_CHANNELS,
+  aggregateCanalStatuses,
   CANAL_HIERARCHY,
   CANAL_NODE_BY_ID,
   type CanalNode,
+  DEEP_CANAL_HIERARCHY,
+  DEEP_CANAL_NODE_BY_ID,
 } from "@/features/telecom/lib/canal-hierarchy";
 import { fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type { SpecChStatusRow } from "@/features/telecom/lib/queries";
@@ -44,8 +47,6 @@ interface StatusAgg {
   total: number;
 }
 
-const ZERO_AGG: StatusAgg = { réussie: 0, instance: 0, annulation: 0, échec: 0, total: 0 };
-
 const STATUS_META = [
   { key: "réussie", label: "Réussie", color: "#22c55e", Icon: CheckCircle2 },
   { key: "instance", label: "Instance", color: "#f59e0b", Icon: Clock },
@@ -60,6 +61,26 @@ function readThemeClass(): "light" | "dark" {
   return document.documentElement.classList.contains("light") ? "light" : "dark";
 }
 
+function getNodeLevelLabel(node: CanalNode | null): string | null {
+  if (!node) return null;
+  for (const l2 of DEEP_CANAL_HIERARCHY) {
+    if (l2.id === node.id) return "Niveau 2 · Catégorie de produits";
+    for (const l3 of l2.children ?? []) {
+      if (l3.id === node.id) return "Niveau 3 · Type de produits";
+      for (const l4 of l3.children ?? []) {
+        if (l4.id === node.id) return "Niveau 4 · Lignes bénéficiaires";
+        for (const l5 of l4.children ?? []) {
+          if (l5.id === node.id) return "Niveau 5 · Produits";
+          for (const l6 of l5.children ?? []) {
+            if (l6.id === node.id) return "Niveau 6 · Canaux";
+          }
+        }
+      }
+    }
+  }
+  return "Canal";
+}
+
 export function CanalSunburstExplorer({
   dateFrom,
   dateTo,
@@ -71,7 +92,9 @@ export function CanalSunburstExplorer({
 }) {
   const [statusRows, setStatusRows] = useState<SpecChStatusRow[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState<string>(ROOT_ID);
+  const [viewMode, setViewMode] = useState<"deep" | "synthetic">("deep");
   const [themeClass, setThemeClass] = useState<"light" | "dark">(readThemeClass);
   const chartRef = useRef<ReactECharts | null>(null);
 
@@ -96,13 +119,15 @@ export function CanalSunburstExplorer({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setStatusRows(null);
+    setError(false);
     fetchRef
       .current(ALL_CANAL_CHANNELS, dateFrom, dateTo)
       .then((rows) => {
         if (!cancelled) setStatusRows(rows);
       })
       .catch(() => {
-        if (!cancelled) setStatusRows([]);
+        if (!cancelled) setError(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -112,26 +137,18 @@ export function CanalSunburstExplorer({
     };
   }, [dateFrom, dateTo]);
 
-  // canal name → its status row, for client-side aggregation by node.
+  // Rows follow the requested channel order. Names are not unique across sections.
   const statusByCanal = useMemo(() => {
-    const map = new Map<string, SpecChStatusRow>();
-    for (const r of statusRows ?? []) map.set(r.canal, r);
+    const map = new Map<ChannelDef, SpecChStatusRow>();
+    for (const [index, row] of (statusRows ?? []).entries()) {
+      const channel = ALL_CANAL_CHANNELS[index];
+      if (channel) map.set(channel, row);
+    }
     return map;
   }, [statusRows]);
 
   const aggregate = useCallback(
-    (channels: ChannelDef[]): StatusAgg =>
-      channels.reduce<StatusAgg>((a, ch) => {
-        const r = statusByCanal.get(ch.name);
-        if (!r) return a;
-        return {
-          réussie: a.réussie + r.réussie,
-          instance: a.instance + r.instance,
-          annulation: a.annulation + r.annulation,
-          échec: a.échec + r.échec,
-          total: a.total + r.total,
-        };
-      }, ZERO_AGG),
+    (channels: ChannelDef[]): StatusAgg => aggregateCanalStatuses(channels, statusByCanal),
     [statusByCanal],
   );
 
@@ -147,9 +164,12 @@ export function CanalSunburstExplorer({
   }, [aggregate]);
 
   const selectedNode: CanalNode | null =
-    selectedId === ROOT_ID ? null : (CANAL_NODE_BY_ID.get(selectedId) ?? null);
+    selectedId === ROOT_ID
+      ? null
+      : (DEEP_CANAL_NODE_BY_ID.get(selectedId) ?? CANAL_NODE_BY_ID.get(selectedId) ?? null);
   const selectedChannels = selectedNode?.channels ?? ALL_CANAL_CHANNELS;
   const selectedLabel = selectedNode?.label ?? "Tous les canaux";
+  const selectedLevelLabel = getNodeLevelLabel(selectedNode);
 
   const status = useMemo(
     () => (statusRows ? aggregate(selectedChannels) : null),
@@ -178,9 +198,35 @@ export function CanalSunburstExplorer({
     }).filter((s) => (s.value ?? 0) > 0);
   }, [leafValues]);
 
+  const deepSunburstData = useMemo(() => {
+    function mapNode(node: CanalNode): {
+      name: string;
+      value: number;
+      nodeId: string;
+      itemStyle: { color: string };
+      children?: unknown[];
+    } {
+      const children = (node.children ?? []).map(mapNode).filter((c) => (c.value ?? 0) > 0);
+      const val = children.length
+        ? children.reduce((sum, c) => sum + (c.value ?? 0), 0)
+        : aggregate(node.channels).total;
+      return {
+        name: node.label,
+        value: val,
+        nodeId: node.id,
+        itemStyle: { color: node.color },
+        children: children.length ? children : undefined,
+      };
+    }
+    return DEEP_CANAL_HIERARCHY.map(mapNode).filter((s) => (s.value ?? 0) > 0);
+  }, [aggregate]);
+
   const option = useMemo(() => {
     const isDark = themeClass === "dark";
     const seam = isDark ? "#0b0f17" : "#ffffff";
+    const isDeep = viewMode === "deep";
+    const activeData = isDeep ? deepSunburstData : sunburstData;
+
     return {
       backgroundColor: "transparent",
       tooltip: {
@@ -199,36 +245,71 @@ export function CanalSunburstExplorer({
       series: [
         {
           type: "sunburst",
-          radius: ["16%", "94%"],
+          radius: ["14%", "95%"],
           center: ["50%", "50%"],
           sort: undefined,
-          data: sunburstData,
-          itemStyle: { borderColor: seam, borderWidth: 2, borderRadius: 4 },
+          data: activeData,
+          itemStyle: { borderColor: seam, borderWidth: 2, borderRadius: 3 },
           emphasis: { focus: "ancestor" },
           animationDurationUpdate: 700,
-          levels: [
-            {},
-            {
-              r0: "16%",
-              r: "58%",
-              label: {
-                rotate: "tangential",
-                color: "#ffffff",
-                fontSize: 11,
-                fontWeight: "bold",
-                minAngle: 8,
-              },
-            },
-            {
-              r0: "58%",
-              r: "94%",
-              label: { color: "#0f172a", fontSize: 10, minAngle: 6 },
-            },
-          ],
+          levels: isDeep
+            ? [
+                {},
+                {
+                  r0: "14%",
+                  r: "28%",
+                  label: {
+                    rotate: "tangential",
+                    color: "#ffffff",
+                    fontSize: 10,
+                    fontWeight: "bold",
+                    minAngle: 8,
+                  },
+                },
+                {
+                  r0: "28%",
+                  r: "44%",
+                  label: { rotate: "tangential", color: "#0f172a", fontSize: 9, minAngle: 6 },
+                },
+                {
+                  r0: "44%",
+                  r: "60%",
+                  label: { color: "#0f172a", fontSize: 9, minAngle: 5 },
+                },
+                {
+                  r0: "60%",
+                  r: "76%",
+                  label: { color: "#0f172a", fontSize: 8, minAngle: 4 },
+                },
+                {
+                  r0: "76%",
+                  r: "95%",
+                  label: { color: "#0f172a", fontSize: 8, minAngle: 3 },
+                },
+              ]
+            : [
+                {},
+                {
+                  r0: "16%",
+                  r: "58%",
+                  label: {
+                    rotate: "tangential",
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: "bold",
+                    minAngle: 8,
+                  },
+                },
+                {
+                  r0: "58%",
+                  r: "94%",
+                  label: { color: "#0f172a", fontSize: 10, minAngle: 6 },
+                },
+              ],
         },
       ],
     };
-  }, [sunburstData, themeClass]);
+  }, [sunburstData, deepSunburstData, viewMode, themeClass]);
 
   // Click a slice → drive the left detail panel.
   const onEvents = useMemo(
@@ -259,12 +340,40 @@ export function CanalSunburstExplorer({
 
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border bg-muted/20">
-        <Layers className="w-4 h-4 text-primary" />
-        <span className="text-xs font-semibold text-foreground">Explorateur de canaux</span>
-        <span className="text-[10px] text-muted-foreground">
-          — cliquez une section pour voir ses statuts
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-muted/20">
+        <div className="flex items-center gap-2">
+          <Layers className="w-4 h-4 text-primary" />
+          <span className="text-xs font-semibold text-foreground">Explorateur de canaux</span>
+          <span className="text-[10px] text-muted-foreground">
+            — cliquez une section pour analyser ses statuts
+          </span>
+        </div>
+        <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5 gap-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setViewMode("deep")}
+            className={cn(
+              "px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors",
+              viewMode === "deep"
+                ? "bg-card text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Vue 5 Niveaux
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("synthetic")}
+            className={cn(
+              "px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors",
+              viewMode === "synthetic"
+                ? "bg-card text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Vue Synthétique (2 anneaux)
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] divide-y lg:divide-y-0 lg:divide-x divide-border">
@@ -272,8 +381,14 @@ export function CanalSunburstExplorer({
         <div className="p-4 min-h-[320px]">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                Statuts
+              <div className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                <span>Statuts</span>
+                {selectedLevelLabel && (
+                  <>
+                    <span>·</span>
+                    <span className="text-primary font-semibold">{selectedLevelLabel}</span>
+                  </>
+                )}
               </div>
               <div className="text-sm font-bold text-foreground truncate">{selectedLabel}</div>
             </div>
@@ -288,7 +403,7 @@ export function CanalSunburstExplorer({
             )}
           </div>
 
-          {loading && !status ? (
+          {error ? null : loading && !status ? (
             <div className="flex items-center gap-2 py-10 text-xs text-muted-foreground">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> Calcul des statuts…
             </div>
@@ -387,7 +502,14 @@ export function CanalSunburstExplorer({
 
         {/* ── RIGHT: the sunburst (master) ── */}
         <div className="relative p-2">
-          {loading && !statusRows ? (
+          {error ? (
+            <div
+              role="alert"
+              className="flex items-center justify-center h-[340px] text-xs text-destructive"
+            >
+              Impossible de charger les canaux. Réessayez en modifiant la période.
+            </div>
+          ) : loading && !statusRows ? (
             <div className="flex items-center justify-center h-[340px] text-xs text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin mr-2" /> Construction de l'arbre des canaux…
             </div>
