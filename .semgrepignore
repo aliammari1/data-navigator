@@ -3,7 +3,6 @@ evals/
 scripts/
 *.test.ts
 *.spec.ts
-src/workers/python-sandbox.worker.ts
 public/workers/
 .e2e-electron-profile/
 graphify-out/
