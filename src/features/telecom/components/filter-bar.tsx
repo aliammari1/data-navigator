@@ -56,6 +56,44 @@ export function FilterBar({
         </select>
       ))}
       <select
+        aria-label="Canal / Catégorie"
+        value={filters.canal}
+        onChange={(e) => set("canal", e.target.value)}
+        className="bg-card border border-border text-xs text-muted-foreground rounded-lg px-2 py-1.5 outline-none max-w-44 truncate"
+      >
+        <option value="">Tous les Canaux & Catégories</option>
+        <optgroup label="Niveau 2 · Catégories de produits">
+          <option value="bill">Bill Payment</option>
+          <option value="recharge">Recharge</option>
+          <option value="vfp">Voucher For Payment</option>
+          <option value="credit">Credit Transfer</option>
+          <option value="conv">Voucher Convergent</option>
+        </optgroup>
+        <optgroup label="Niveau 3 · Types de produits">
+          <option value="recharge:voix">Voix</option>
+          <option value="recharge:data">DATA</option>
+          <option value="conv:evoucher">Evoucher on Demand</option>
+          <option value="conv:batch">Voucher Par Batch</option>
+        </optgroup>
+        <optgroup label="Niveau 4 · Lignes bénéficiaires">
+          <option value="recharge:voix:fixe">Lignes Fixes</option>
+          <option value="recharge:voix:mobile">Lignes Mobiles</option>
+          <option value="recharge:data:sabba">Internet Sabba</option>
+          <option value="recharge:data:evoucher">Evoucher DATA</option>
+        </optgroup>
+        <optgroup label="Niveau 5 · Produits">
+          <option value="recharge:voix:fixe:ttcash">Fixe · Par TTCASH (etopup)</option>
+          <option value="recharge:voix:fixe:voucher">Fixe · Par Voucher</option>
+          <option value="recharge:voix:mobile:ttcash">Mobile · Par TTCASH (etopup)</option>
+          <option value="recharge:voix:mobile:voucher">Mobile · Par Voucher</option>
+          <option value="vfp:gen">VFP · Génération</option>
+          <option value="vfp:red">VFP · Rédemption</option>
+          <option value="vfp:remb">VFP · Remboursement</option>
+          <option value="conv:batch:act">Voucher Convergent · Activation</option>
+          <option value="conv:batch:ann">Voucher Convergent · Annulation</option>
+        </optgroup>
+      </select>
+      <select
         aria-label="Opérateur"
         value={filters.operator}
         onChange={(e) => set("operator", e.target.value)}
