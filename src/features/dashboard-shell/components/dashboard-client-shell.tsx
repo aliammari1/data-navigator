@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useAppContextStore } from "@/core/stores/app-context-store";
 import { useDataStore } from "@/core/stores/data-store";
 import { useSettingsStore } from "@/core/stores/settings-store";
+import { CollabGlobalOverlay } from "@/features/collaboration/components/CollabGlobalOverlay";
 import { JoinRequestDialog } from "@/features/collaboration/components/JoinRequestDialog";
 import { LanAccessGate } from "@/features/dashboard-shell/components/lan-access-gate";
 import { LanStatusDock } from "@/features/dashboard-shell/components/lan-status-dock";
@@ -13,7 +14,7 @@ import { DashboardBoot } from "@/features/dashboard-shell/shell/dashboard-boot";
 import { DashboardLayout } from "@/features/dashboard-shell/shell/dashboard-layout";
 import { SettingsEffects } from "@/features/settings/components/settings-effects";
 import { DashboardUserProvider } from "@/platform/auth/dashboard-access";
-import { loadRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
+import { loadRuntimeMode, setRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
 
 export function DashboardClientShell({
   children,
@@ -31,8 +32,12 @@ export function DashboardClientShell({
   const online = useRuntimeMode((s) => s.mode === "online");
 
   useEffect(() => {
-    void loadRuntimeMode();
-  }, []);
+    if (user?.isGuest) {
+      void setRuntimeMode("online");
+    } else {
+      void loadRuntimeMode();
+    }
+  }, [user?.isGuest]);
 
   useEffect(() => {
     const activeDataset = datasets.find((dataset) => dataset.id === activeDatasetId) ?? null;
@@ -65,6 +70,8 @@ export function DashboardClientShell({
         {online && <LanStatusDock />}
         {/* Multiplayer cursors + presence page sync (renders only while connected). */}
         {online && <LiveCursors />}
+        {/* Global follow requests and follow mode banner. */}
+        {online && <CollabGlobalOverlay />}
         {/* Show join-request approval dialog globally so the Admin sees it from
             any dashboard screen, not only from the Collaboration page. */}
         {online && !user?.isGuest && <JoinRequestDialog />}
