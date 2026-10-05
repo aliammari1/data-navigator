@@ -3,12 +3,112 @@
 import { BarChart2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EChart } from "@/features/telecom/components/echart";
-import { COMPARE_GROUPS } from "@/features/telecom/lib/canal-groups";
+import { type ChannelGroup, COMPARE_GROUPS } from "@/features/telecom/lib/canal-groups";
+import { DEEP_CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
 import { buildCanalCompareBarOption } from "@/features/telecom/lib/chart-options";
 import { fmtAmount, fmtN } from "@/features/telecom/lib/format";
 import type { SpecChRow } from "@/features/telecom/lib/queries";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import { cn } from "@/shared/utils";
+
+const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }> = [
+  {
+    id: "default",
+    label: "Tous les groupes (13)",
+    groups: COMPARE_GROUPS,
+  },
+  {
+    id: "l2",
+    label: "Niveau 2 · Catégories",
+    groups: DEEP_CANAL_HIERARCHY.map((node) => ({
+      label: node.label,
+      channels: node.channels,
+      color: node.color,
+    })),
+  },
+  {
+    id: "l3",
+    label: "Niveau 3 · Types de produits",
+    groups: [
+      {
+        label: "Recharge Voix",
+        channels: DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.channels ?? [],
+        color: "#34d399",
+      },
+      {
+        label: "Recharge DATA",
+        channels: DEEP_CANAL_HIERARCHY[1]?.children?.[1]?.channels ?? [],
+        color: "#5eead4",
+      },
+      {
+        label: "Evoucher on Demand",
+        channels: DEEP_CANAL_HIERARCHY[4]?.children?.[0]?.channels ?? [],
+        color: "#c084fc",
+      },
+      {
+        label: "Voucher Par Batch",
+        channels: DEEP_CANAL_HIERARCHY[4]?.children?.[1]?.channels ?? [],
+        color: "#d8b4fe",
+      },
+    ],
+  },
+  {
+    id: "l4",
+    label: "Niveau 4 · Lignes bénéficiaires",
+    groups: [
+      {
+        label: "Lignes Fixes (Voix)",
+        channels: DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[0]?.channels ?? [],
+        color: "#6ee7b7",
+      },
+      {
+        label: "Lignes Mobiles (Voix)",
+        channels: DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[1]?.channels ?? [],
+        color: "#a7f3d0",
+      },
+      {
+        label: "Internet Sabba (DATA)",
+        channels: DEEP_CANAL_HIERARCHY[1]?.children?.[1]?.children?.[0]?.channels ?? [],
+        color: "#99f6e4",
+      },
+      {
+        label: "Evoucher DATA",
+        channels: DEEP_CANAL_HIERARCHY[1]?.children?.[1]?.children?.[1]?.channels ?? [],
+        color: "#ccfbf1",
+      },
+    ],
+  },
+  {
+    id: "l5",
+    label: "Niveau 5 · Produits",
+    groups: [
+      {
+        label: "Fixe par TTCASH",
+        channels:
+          DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[0]?.children?.[0]?.channels ?? [],
+        color: "#a7f3d0",
+      },
+      {
+        label: "Fixe par Voucher",
+        channels:
+          DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[0]?.children?.[1]?.channels ?? [],
+        color: "#d1fae5",
+      },
+      {
+        label: "Mobile par TTCASH",
+        channels:
+          DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[1]?.children?.[0]?.channels ?? [],
+        color: "#6ee7b7",
+      },
+      {
+        label: "Mobile par Voucher",
+        channels:
+          DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[1]?.children?.[1]?.channels ?? [],
+        color: "#34d399",
+      },
+    ],
+  },
+];
 
 export function CanalComparePanel({
   dateFrom,
@@ -23,6 +123,10 @@ export function CanalComparePanel({
     dateTo: string,
   ) => Promise<{ rows: SpecChRow[]; total: SpecChRow }>;
 }) {
+  const [activePresetId, setActivePresetId] = useState<string>("default");
+  const currentPreset = LEVEL_PRESETS.find((p) => p.id === activePresetId) ?? LEVEL_PRESETS[0];
+  const activeGroups = currentPreset.groups;
+
   const [selected, setSelected] = useState<Set<number>>(new Set([0, 1]));
   const [results, setResults] = useState<Array<{
     label: string;
@@ -48,7 +152,7 @@ export function CanalComparePanel({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const groups = [...selected].map((i) => COMPARE_GROUPS[i]).filter(Boolean);
+    const groups = [...selected].map((i) => activeGroups[i]).filter(Boolean);
     Promise.all(
       groups.map(async (g) => {
         const res = await fetchSpecChannelStats(g.channels, dateFrom, dateTo);
@@ -72,7 +176,7 @@ export function CanalComparePanel({
     return () => {
       cancelled = true;
     };
-  }, [selected, dateFrom, dateTo, fetchSpecChannelStats]);
+  }, [selected, activeGroups, dateFrom, dateTo, fetchSpecChannelStats]);
 
   const maxNombre = Math.max(...(results?.map((r) => r.nombre) ?? [1]), 1);
   const maxMontant = Math.max(...(results?.map((r) => r.montant) ?? [1]), 1);
@@ -96,9 +200,34 @@ export function CanalComparePanel({
 
   return (
     <div className="space-y-4">
+      {/* Preset level tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-border/40">
+        <span className="text-[10px] uppercase font-semibold text-muted-foreground mr-1">
+          Niveau à comparer :
+        </span>
+        {LEVEL_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => {
+              setActivePresetId(p.id);
+              setSelected(new Set([0, 1]));
+            }}
+            className={cn(
+              "px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors border",
+              activePresetId === p.id
+                ? "border-primary bg-primary/10 text-primary font-semibold shadow-xs"
+                : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40",
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
       {/* Canal selector */}
       <div className="flex flex-wrap gap-2">
-        {COMPARE_GROUPS.map((g, i) => {
+        {activeGroups.map((g, i) => {
           const sel = selected.has(i);
           return (
             <button
@@ -108,7 +237,7 @@ export function CanalComparePanel({
               className={cn(
                 "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all duration-150",
                 sel
-                  ? "border-transparent text-background"
+                  ? "border-transparent text-background font-semibold"
                   : "border-border/60 text-muted-foreground hover:text-foreground hover:border-border",
               )}
               style={sel ? { backgroundColor: g.color } : undefined}
