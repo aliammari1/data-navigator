@@ -28,7 +28,7 @@ import {
   getOwnerInfo,
   hasOwner,
 } from "@/platform/auth/auth-ipc-client";
-import { type RuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
+import { loadRuntimeMode, type RuntimeMode, setRuntimeMode } from "@/platform/runtime-mode";
 
 /* ─── Theme tokens ──────────────────────────────────────────────────────── */
 
@@ -219,23 +219,17 @@ export function OsLogin() {
   const [hasRuntime, setHasRuntime] = useState(false);
 
   useEffect(() => {
+    void loadRuntimeMode().then((m) => {
+      setLaunchMode(m);
+    });
     const bridge = (
       window as Window & { electronRuntime?: { getMode: () => Promise<RuntimeMode> } }
     ).electronRuntime;
     setHasRuntime(Boolean(bridge));
-    void bridge
-      ?.getMode()
-      .then(setLaunchMode)
-      .catch(() => setLaunchMode("offline"));
   }, []);
 
   const applyLaunchMode = async () => {
-    const bridge = (
-      window as Window & {
-        electronRuntime?: { setMode: (mode: RuntimeMode) => Promise<RuntimeMode> };
-      }
-    ).electronRuntime;
-    if (bridge) useRuntimeMode.getState().setMode(await bridge.setMode(launchMode));
+    await setRuntimeMode(launchMode);
   };
 
   /* ── theme toggle — synced to the global ThemeProvider ── */
