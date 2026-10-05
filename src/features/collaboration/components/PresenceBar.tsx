@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightToLine, Users, Wifi, WifiOff } from "lucide-react";
+import { ArrowRightToLine, Radio, Users, Wifi, WifiOff } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCollabHubStore } from "@/core/stores/collab-hub-store";
 import {
+  broadcastFollowMe,
   getLANPeers,
   getLANStatus,
   type LANPeer,
@@ -20,6 +21,7 @@ import {
   subscribeLAN,
 } from "@/platform/lan/lan-collab";
 import { cn } from "@/shared/utils";
+import { useFollowStore } from "../hooks/use-follow-mode";
 
 // ─── Color hash (fallback only — peers carry their own color) ─────────────────
 
@@ -167,19 +169,37 @@ function PresenceAvatar({ user, isMe }: { user: LANPeer; isMe?: boolean }) {
   const pageLabel = friendlyPageLabel(user.page);
   const canJump = Boolean(user.page && !isMe && user.page.startsWith("/dashboard"));
   const canPull = Boolean(user.page && !isMe && typeof currentPathname === "string");
+  const followingPeerId = useFollowStore((s) => s.followingPeerId);
+  const startFollowing = useFollowStore((s) => s.startFollowing);
+  const stopFollowing = useFollowStore((s) => s.stopFollowing);
+  const isFollowingThis = followingPeerId === user.id;
+
+  const handleAvatarClick = () => {
+    if (isMe) return;
+    if (isFollowingThis) {
+      stopFollowing();
+    } else {
+      startFollowing({ id: user.id, name: user.name });
+      if (canJump && user.page) router.push(user.page);
+    }
+  };
 
   return (
     <div className="relative">
       <button
         type="button"
-        disabled={!canJump}
-        onClick={() => {
-          if (canJump && user.page) router.push(user.page);
-        }}
+        disabled={isMe}
+        onClick={handleAvatarClick}
         onMouseEnter={() => setShowTip(true)}
         onMouseLeave={() => setShowTip(false)}
-        title={canJump ? `Aller à la page de ${user.name}` : undefined}
-        className={cn("block rounded-full", canJump ? "cursor-pointer" : "cursor-default")}
+        title={
+          isMe ? undefined : isFollowingThis ? `Stop following ${user.name}` : `Follow ${user.name}`
+        }
+        className={cn(
+          "block rounded-full transition-all",
+          !isMe && "cursor-pointer hover:scale-105",
+          isFollowingThis && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+        )}
       >
         <Avatar>
           <AvatarFallback
@@ -244,7 +264,13 @@ function PresenceAvatar({ user, isMe }: { user: LANPeer; isMe?: boolean }) {
                 {pageLabel}
               </p>
             )}
-            {canJump && <p className="text-primary">Cliquer pour rejoindre</p>}
+            {isMe ? null : isFollowingThis ? (
+              <p className="text-primary font-medium flex items-center gap-1">
+                <Radio className="size-3 animate-pulse" /> Following · Click to stop
+              </p>
+            ) : (
+              <p className="text-primary font-medium">Click to follow</p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -259,6 +285,7 @@ interface PresenceBarProps {
 }
 
 export function PresenceBar({ currentPage = "Collab Hub" }: PresenceBarProps) {
+  const currentPathname = usePathname();
   const username = useCollabHubStore.use.username();
   const { me, peers, connected, status } = usePresence(username, currentPage);
 
@@ -330,8 +357,36 @@ export function PresenceBar({ currentPage = "Collab Hub" }: PresenceBarProps) {
           )}
         </div>
 
+        {/* Host action / Broadcast follow */}
+        {connected && me.role === "host" && peers.length > 0 && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  broadcastFollowMe(currentPathname || "/dashboard/collaborative");
+                }}
+                className="ml-auto hidden sm:flex items-center gap-1.5 h-7 px-2.5 text-xs font-semibold rounded-lg border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
+              >
+                <Radio className="size-3.5" />
+                Bring all to me
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              Ask all collaborators to navigate to your current page
+            </TooltipContent>
+          </Tooltip>
+        )}
+
         {/* Display name — editable in Settings > Account */}
-        <div className="ml-auto flex items-center gap-2">
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            (!connected || me.role !== "host" || peers.length === 0) && "ml-auto",
+          )}
+        >
           <span className="text-xs text-muted-foreground">
             You are <span className="font-medium text-foreground">{username}</span>
           </span>
