@@ -7,7 +7,8 @@
  */
 
 import { hasElectronFS, saveFileDialog, writeLocalFile } from "@/platform/electron/electron-fs";
-import type { ExportKind } from "@/workers/export-types";
+
+export type ExportKind = "pdf" | "xlsx" | "docx" | "pptx";
 
 const MIME: Record<ExportKind, string> = {
   pdf: "application/pdf",

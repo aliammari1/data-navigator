@@ -3,14 +3,18 @@
 import { ChevronDown, Download, FileSpreadsheet, FileText, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KPI_FIELDS } from "@/features/telecom/constants";
-import { buildCanalCsv, buildKpiCsv } from "@/features/telecom/export/csv";
+import {
+  buildHierarchicalCanalCsv,
+  buildKpiCsv,
+  CANAL_KEY_HIERARCHY_LEVELS,
+} from "@/features/telecom/export/csv";
 import { downloadTextFile } from "@/features/telecom/export/download";
 import { generateTelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import { fmtN } from "@/features/telecom/lib/format";
 import { computeAIInsights } from "@/features/telecom/lib/insights";
 import type * as Types from "@/features/telecom/types";
 import { useAI } from "@/platform/ai/provider";
-import { saveBytes, warmExportWorker } from "@/platform/viz";
+import { saveBytes } from "@/platform/viz";
 import { cn } from "@/shared/utils";
 
 export function ExportPanel({
@@ -157,11 +161,9 @@ export function ExportPanel({
     ai.generateStructured,
   ]);
 
-  // Close on outside click; warm the off-main-thread export worker on open so
-  // the first heavy export does not pay the worker cold-start parse stall.
+  // Close on outside click
   useEffect(() => {
     if (!open) return;
-    warmExportWorker();
     const handler = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         setOpen(false);
@@ -188,7 +190,7 @@ export function ExportPanel({
 
   const exportCanalCSV = useCallback(() => {
     if (!(includeCanalDataset && canals.length)) return;
-    downloadTextFile(buildCanalCsv(canals), `canal_summary_${reportDate}.csv`);
+    downloadTextFile(buildHierarchicalCanalCsv(canals), `canal_summary_${reportDate}.csv`);
     setOpen(false);
   }, [canals, reportDate, includeCanalDataset]);
 
@@ -205,19 +207,26 @@ export function ExportPanel({
     if (hasOverviewSection("revenueGroups") && revenueGroupRows.length)
       payload.revenueGroups = revenueGroupRows;
     if (includeCanalDataset)
-      payload.canals = canals.map((c) => ({
-        canal: c.label,
-        total: c.total,
-        success: c.success,
-        declined: c.declined,
-        instance: c.instance,
-        refund: c.refund,
-        submitted: c.submitted,
-        successRate: c.successRate,
-        amount: c.amount,
-        avgAmount: c.avgAmount,
-        share: c.share,
-      }));
+      payload.canals = canals.map((c) => {
+        const h = CANAL_KEY_HIERARCHY_LEVELS[c.key];
+        return {
+          categorieProduits: h?.categorie ?? "",
+          typeProduits: h?.typeProduit ?? "",
+          lignesBeneficiaires: h?.ligneBeneficiaire ?? "",
+          produits: h?.produit ?? "",
+          canal: c.label,
+          total: c.total,
+          success: c.success,
+          declined: c.declined,
+          instance: c.instance,
+          refund: c.refund,
+          submitted: c.submitted,
+          successRate: c.successRate,
+          amount: c.amount,
+          avgAmount: c.avgAmount,
+          share: c.share,
+        };
+      });
     if (includeHourlyDataset && hourly.length) payload.hourly = hourly;
     if (inclOperators && operators.length) payload.operators = operators;
     if (inclRegions && regions.length) payload.regions = regions;
@@ -359,6 +368,10 @@ export function ExportPanel({
       if (includeCanalDataset && canals.length) {
         const canalSheet = wb.addWorksheet("Canaux");
         canalSheet.columns = [
+          { header: "Catégorie de produits", key: "categorie", width: 22 },
+          { header: "Type de produits", key: "typeProduit", width: 20 },
+          { header: "Lignes bénéficiaires", key: "ligneBeneficiaire", width: 22 },
+          { header: "Produits", key: "produit", width: 28 },
           { header: "Canal", key: "label", width: 28 },
           { header: "Total", key: "total", width: 12 },
           { header: "Réussie", key: "success", width: 12 },
@@ -379,7 +392,17 @@ export function ExportPanel({
           fgColor: { argb: "FF059669" },
         };
         for (const c of canals) {
+          const h = CANAL_KEY_HIERARCHY_LEVELS[c.key] ?? {
+            categorie: "Autre",
+            typeProduit: "Autre",
+            ligneBeneficiaire: "Autre",
+            produit: "Autre",
+          };
           const row = canalSheet.addRow({
+            categorie: h.categorie,
+            typeProduit: h.typeProduit,
+            ligneBeneficiaire: h.ligneBeneficiaire,
+            produit: h.produit,
             label: c.label,
             total: c.total,
             success: c.success,
