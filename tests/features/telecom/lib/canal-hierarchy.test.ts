@@ -33,6 +33,7 @@ import {
 } from "@/features/telecom/lib/canal-groups";
 import {
   ALL_CANAL_CHANNELS,
+  aggregateCanalStatuses,
   CANAL_HIERARCHY,
   CANAL_NODE_BY_ID,
 } from "@/features/telecom/lib/canal-hierarchy";
@@ -49,6 +50,30 @@ import {
 function byId(id: string) {
   return CANAL_HIERARCHY.find((s) => s.id === id);
 }
+
+describe("aggregateCanalStatuses", () => {
+  it("keeps distinct channels with the same display name separate", () => {
+    const first = { name: "MyTT", condition: "BRAND_D = 1" };
+    const second = { name: "MyTT", condition: "BRAND_D = 2" };
+    const rows = [
+      { canal: "MyTT", réussie: 3, instance: 1, annulation: 0, échec: 0, total: 4 },
+      { canal: "MyTT", réussie: 8, instance: 0, annulation: 1, échec: 1, total: 10 },
+    ];
+
+    const indexedRows = new Map([[first, rows[0]] as const, [second, rows[1]] as const]);
+    const { canal: _firstLabel, ...firstStatus } = rows[0];
+    const { canal: _secondLabel, ...secondStatus } = rows[1];
+    expect(aggregateCanalStatuses([first], indexedRows)).toEqual(firstStatus);
+    expect(aggregateCanalStatuses([second], indexedRows)).toEqual(secondStatus);
+    expect(aggregateCanalStatuses([first, second], indexedRows)).toEqual({
+      réussie: 11,
+      instance: 1,
+      annulation: 1,
+      échec: 1,
+      total: 14,
+    });
+  });
+});
 
 // ─── Top-level structure ──────────────────────────────────────────────────────
 
