@@ -54,3 +54,76 @@ describe("makeJoinHttpUrl", () => {
     expect(url.searchParams.has("token")).toBe(true);
   });
 });
+
+describe("follow-me requests", () => {
+  it("allows requesting follow-me and clears recipient inbox on accept", async () => {
+    const {
+      requestFollowMe,
+      broadcastFollowMe,
+      acceptFollowMe,
+      declineFollowMe,
+      readFollowRequest,
+      readLANSettings,
+      saveLANSettings,
+    } = await import("@/platform/lan/lan-collab");
+
+    const settings = readLANSettings();
+    saveLANSettings({
+      ...settings,
+      peer: {
+        id: "test-recipient",
+        name: "Recipient",
+        role: "editor",
+        color: "#fff",
+        active: true,
+      },
+    });
+
+    // Request from someone else to test-recipient
+    requestFollowMe("test-recipient", "/dashboard/telecom-report/overview");
+
+    const incoming = readFollowRequest();
+    expect(incoming).not.toBeNull();
+    expect(incoming?.toPage).toBe("/dashboard/telecom-report/overview");
+
+    // Accept clears the recipient's inbox
+    if (incoming) {
+      acceptFollowMe(incoming);
+    }
+    expect(readFollowRequest()).toBeNull();
+  });
+
+  it("broadcastFollowMe delivers to all and clears on decline", async () => {
+    const {
+      broadcastFollowMe,
+      declineFollowMe,
+      readFollowRequest,
+      readLANSettings,
+      saveLANSettings,
+    } = await import("@/platform/lan/lan-collab");
+
+    const settings = readLANSettings();
+    // Broadcaster is the host
+    saveLANSettings({
+      ...settings,
+      peer: { id: "host-broadcaster", name: "Host", role: "host", color: "#000", active: true },
+    });
+
+    broadcastFollowMe("/dashboard/telecom-report/canals");
+
+    // Receiver is a different peer in the room
+    saveLANSettings({
+      ...settings,
+      peer: { id: "peer-receiver", name: "Receiver", role: "viewer", color: "#fff", active: true },
+    });
+
+    const broadcast = readFollowRequest();
+    expect(broadcast).not.toBeNull();
+    expect(broadcast?.toPage).toBe("/dashboard/telecom-report/canals");
+
+    if (broadcast) {
+      declineFollowMe(broadcast);
+    }
+    expect(readFollowRequest()).toBeNull();
+  });
+});
