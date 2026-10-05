@@ -11,7 +11,6 @@ import {
   Search,
   Settings,
   Sun,
-  UserCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -31,6 +30,7 @@ import { useShellActions } from "@/features/dashboard-shell/shell/shell-store";
 import { DatasetPicker } from "@/features/dashboard-shell/topbar/dataset-picker";
 import { ModelStatusPill } from "@/features/dashboard-shell/topbar/model-status-pill";
 import { NotificationsBell } from "@/features/dashboard-shell/topbar/notifications-bell";
+import { TopbarPresence } from "@/features/dashboard-shell/topbar/topbar-presence";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { lockApp, logout } from "@/platform/auth/auth-ipc-client";
 import { cn } from "@/shared/utils";
@@ -145,6 +145,9 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
 
       {/* Local model status affordance */}
       <ModelStatusPill />
+
+      {/* Global collaborative presence & follow controls */}
+      <TopbarPresence />
 
       {user?.isGuest && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
