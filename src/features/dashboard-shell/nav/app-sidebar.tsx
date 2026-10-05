@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { usePinnedItems } from "@/core/stores/settings-store";
 import { NavButton } from "@/features/dashboard-shell/nav/nav-button";
 import {
@@ -18,8 +18,10 @@ import {
   navItemVisibleForRole,
 } from "@/features/dashboard-shell/nav/nav-config";
 import { NavGroup } from "@/features/dashboard-shell/nav/nav-group";
+import { SidebarCollabTracker } from "@/features/dashboard-shell/nav/sidebar-collab-tracker";
 import { useEngineInfo } from "@/features/dashboard-shell/shell/use-engine-info";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
+import { getLANPeers, type LANPeer, subscribeLAN } from "@/platform/lan/lan-collab";
 import { useRuntimeMode } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
@@ -52,6 +54,7 @@ export function AppSidebar({
   const { role } = useDashboardAccess();
   const guestPermissions = user?.permissions;
   const online = useRuntimeMode((s) => s.mode === "online");
+  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, () => [] as LANPeer[]);
 
   const lockedAllItems = useMemo(
     () =>
@@ -75,10 +78,21 @@ export function AppSidebar({
       filterNavSectionsForRole(NAV_SECTIONS, role)
         .map((section) => ({
           ...section,
-          items: section.items.filter((item) => online || item.href !== "/dashboard/collaborative"),
+          items: section.items
+            .filter((item) => online || item.href !== "/dashboard/collaborative")
+            .map((item) => {
+              if (item.href === "/dashboard/collaborative" && peers.length > 0) {
+                return {
+                  ...item,
+                  badge: `${peers.length}`,
+                  badgeTone: "collab" as const,
+                };
+              }
+              return item;
+            }),
         }))
         .filter((section) => section.items.length > 0),
-    [role, online],
+    [role, online, peers.length],
   );
   const sections = useMemo(
     () =>
@@ -197,6 +211,9 @@ export function AppSidebar({
           ))}
         </div>
       </nav>
+
+      {/* Collab Multi-User Tracker Widget / Logo */}
+      <SidebarCollabTracker collapsed={collapsed} />
 
       {/* Footer */}
       <div className="flex-none space-y-0.5 border-t border-sidebar-border/70 p-2.5">
