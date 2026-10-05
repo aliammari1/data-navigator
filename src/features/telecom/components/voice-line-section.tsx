@@ -44,7 +44,7 @@ export function VoiceLineSection({
         channels={ttcash}
         dateFrom={dateFrom}
         dateTo={dateTo}
-        title="Par TTCASH"
+        title="Niveau 5 · Produits : Par TTCASH (etopup)"
         fetchSpecChannelStats={fetchSpecChannelStats}
         fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
       />
@@ -53,7 +53,7 @@ export function VoiceLineSection({
         channels={voucher}
         dateFrom={dateFrom}
         dateTo={dateTo}
-        title="Par Voucher"
+        title="Niveau 5 · Produits : Par Voucher"
         fetchSpecChannelStats={fetchSpecChannelStats}
         fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
       />

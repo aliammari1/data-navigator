@@ -52,7 +52,12 @@ export function CL2({
               open ? "bg-primary" : "bg-primary/40",
             )}
           />
-          <span className="text-sm font-semibold text-foreground">{title}</span>
+          <div className="flex flex-col">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-primary/80">
+              Niveau 3 · Type de produits
+            </span>
+            <span className="text-sm font-semibold text-foreground">{title}</span>
+          </div>
         </div>
         <ChevronDown
           className={cn(
