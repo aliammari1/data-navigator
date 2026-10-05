@@ -650,6 +650,8 @@ interface CursorDraft {
   x?: number;
   y?: number;
   selection?: string;
+  chatMessage?: string;
+  chatAt?: number;
   row?: number;
   selectionStart?: number;
   selectionEnd?: number;
@@ -682,7 +684,11 @@ function flushCursor() {
 }
 
 function queueCursor(patch: Partial<CursorDraft>) {
+  const currentAwarenessCursor = sharedAwareness?.getLocalState()?.cursor as
+    | Partial<CursorDraft>
+    | undefined;
   pendingCursor = {
+    ...(currentAwarenessCursor ?? {}),
     ...(pendingCursor ?? {}),
     ...patch,
     page: currentPage(),
@@ -738,6 +744,19 @@ export function publishPointer(x: number, y: number) {
 /** Hide our pointer for peers (pointer left the shared surface). */
 export function clearPointer() {
   queueCursor({ x: undefined, y: undefined });
+}
+
+/** Publish real-time ephemeral cursor chat message (Figma-style). Throttled. */
+export function publishCursorChat(message: string) {
+  queueCursor({
+    chatMessage: message || undefined,
+    chatAt: message ? Date.now() : undefined,
+  });
+}
+
+/** Clear active cursor chat message. */
+export function clearCursorChat() {
+  queueCursor({ chatMessage: undefined, chatAt: undefined });
 }
 
 /** Publish a section-anchored cursor (used by table components). Throttled. */
