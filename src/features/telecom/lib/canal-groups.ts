@@ -2,7 +2,9 @@ import {
   BILL_PAYMENT_CHANNELS,
   type ChannelDef,
   CREDIT_TRANSFER,
+  EVOUCHER_ON_DEMAND_DATA,
   EVOUCHER_ON_DEMAND_GENERATION,
+  EVOUCHER_ON_DEMAND_VOIX,
   RECHARGE_DATA_EVOUCHER,
   RECHARGE_DATA_SABBA,
   RECHARGE_VOICE_FIXED_TTCASH,
@@ -80,6 +82,19 @@ export const VOUCHER_CONVERGENT_SUMMARY_GROUPS: ChannelGroup[] = [
     label: "Activation",
     channels: VOUCHER_CONVERGENT_CARTE_ACTIVATION,
     color: "#f9e2af",
+  },
+];
+
+export const EVOUCHER_ON_DEMAND_GROUPS: ChannelGroup[] = [
+  {
+    label: "Evoucher on Demand — Voix",
+    channels: EVOUCHER_ON_DEMAND_VOIX,
+    color: "#a6e3a1",
+  },
+  {
+    label: "Evoucher on Demand — DATA",
+    channels: EVOUCHER_ON_DEMAND_DATA,
+    color: "#f38ba8",
   },
 ];
 
