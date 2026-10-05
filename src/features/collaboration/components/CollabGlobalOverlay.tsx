@@ -4,7 +4,7 @@ import { Radio, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { acceptFollowMe, declineFollowMe } from "@/platform/lan/lan-collab";
-import { useFollowModeController } from "../hooks/use-follow-mode";
+import { useFollowModeController, useFollowStore } from "../hooks/use-follow-mode";
 import { useFollowRequest } from "../hooks/use-follow-request";
 import { FollowMeDialog } from "./FollowMeDialog";
 
@@ -22,6 +22,9 @@ export function CollabGlobalOverlay() {
           onAccept={() => {
             const req = incomingFollowRequest;
             acceptFollowMe(req);
+            useFollowStore
+              .getState()
+              .startFollowing({ id: req.fromPeerId, name: req.fromPeerName });
             router.push(req.toPage);
           }}
           onDecline={() => {
