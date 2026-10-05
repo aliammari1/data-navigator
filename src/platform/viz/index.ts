@@ -14,14 +14,12 @@
 
 // Worker clients (Comlink proxies).
 
-export { getChartProxy } from "./chart-client";
-
 export type { EChartsOption } from "./echarts-core";
 // ECharts (tree-shaken) + option builders.
 export { echarts } from "./echarts-core";
 
 export { OffscreenChart } from "./OffscreenChart";
-export type { ExportKind, SaveResult } from "./save-bytes";
+
 // Save util.
 export { saveBytes } from "./save-bytes";
 // Deterministic primitives.

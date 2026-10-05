@@ -496,11 +496,6 @@ export const VOUCHER_CONVERGENT: ChannelDef[] = [
   ...VOUCHER_CONVERGENT_CARTE_ACTIVATION,
 ];
 
-/** Domain aliases aligned with PFE specification (Group 4: Voucher For Recharge Management) */
-export const VOUCHER_FOR_RECHARGE_MANAGEMENT = VOUCHER_CONVERGENT;
-export const VOUCHER_FOR_RECHARGE_BATCH_GENERATION = VOUCHER_CONVERGENT_CARTE_GENERATION;
-export const VOUCHER_FOR_RECHARGE_BATCH_ACTIVATION = VOUCHER_CONVERGENT_CARTE_ACTIVATION;
-
 // ─── Report section definition ────────────────────────────────────────────────
 
 export interface ReportSection {

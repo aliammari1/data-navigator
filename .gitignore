@@ -55,6 +55,7 @@
 # misc
 
 .DS_Store
+cv/
 
 *.pem
 *.pfx

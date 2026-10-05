@@ -15,14 +15,6 @@ export interface ColConfig {
   include: boolean;
 }
 
-export interface RejectRow {
-  /** Source row number (1-based when known). */
-  row: number | null;
-  column?: string | null;
-  type?: string | null;
-  message: string;
-}
-
 export interface ColProfile {
   name: string;
   type: ColType;
@@ -39,27 +31,4 @@ export interface ColProfile {
   stdev?: number;
   /** Histogram buckets for numeric columns. */
   hist?: { x0: number; x1: number; n: number }[];
-}
-
-/** Columnar parse result. `columnar[i]` holds the already-cast values for `columns[i]`. */
-export interface ParseResult {
-  columns: string[];
-  columnar: unknown[][];
-  rowCount: number;
-  profiles: ColProfile[];
-  /** Human-readable parse error summaries (kept for backward compatibility). */
-  errors: string[];
-  /** Structured rejected/malformed rows for the data-quality panel. */
-  rejects: RejectRow[];
-  parseMs: number;
-  /** Which engine produced this result. */
-  engine: "udsv" | "papaparse";
-}
-
-export interface ParseRequest {
-  text: string;
-  delimiter?: string;
-  hasHeader: boolean;
-  skipEmpty: boolean;
-  trimWS: boolean;
 }
