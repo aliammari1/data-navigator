@@ -19,6 +19,7 @@ vi.mock("@/platform/duckdb/duckdb", () => ({
   runReadOnlyQuery: (sql: string) => runReadOnlyQuery(sql),
 }));
 
+import { CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
 import { ALL_CANAL_RULES } from "@/features/telecom/lib/canal-rule-defaults";
 import * as QueriesModule from "@/features/telecom/lib/queries";
 import {
@@ -432,6 +433,32 @@ describe("fetchOperators", () => {
 // ──────────────────────────────────────────────────────────────────────────────
 
 describe("fetchOperatorsForGroup", () => {
+  it("groups source accounts by ACCOUNT_MSISDN and returns ACCOUNT_NAME for up to 100 rows", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      { operator: "21612345678", accountName: "Boutique Tunis", total: 2, success: 1, amount: 10 },
+    ]);
+
+    const rows = await fetchOperatorsForGroup(TABLE, m, ["bill_payment"]);
+
+    expect(rows[0]).toMatchObject({ operator: "21612345678", accountName: "Boutique Tunis" });
+    expect(lastSql()).toContain('"ACCOUNT_MSISDN"');
+    expect(lastSql()).toContain('"ACCOUNT_NAME"');
+    expect(lastSql()).toContain("LIMIT 100");
+    expect(lastSql()).not.toContain('"OPERATOR"');
+  });
+
+  it("applies the selected channel conditions for source accounts", async () => {
+    await fetchOperatorsForGroup(
+      TABLE,
+      m,
+      ["voucher_for_payment"],
+      undefined,
+      CANAL_HIERARCHY[2].children?.[0]?.channels,
+    );
+
+    expect(lastSql()).toContain("AND ((TRY_CAST(BRAND_D AS INT) = 98))");
+  });
+
   it("maps rows with source accountType and computes successRate", async () => {
     runReadOnlyQuery.mockResolvedValue([
       { operator: "OOREDOO", total: 40, success: 20, amount: 100 },
@@ -460,6 +487,26 @@ describe("fetchOperatorsForGroup", () => {
 });
 
 describe("fetchDestinationsForGroup", () => {
+  it("applies the selected channel conditions for destination accounts", async () => {
+    await fetchDestinationsForGroup(
+      TABLE,
+      m,
+      ["voucher_for_payment"],
+      undefined,
+      CANAL_HIERARCHY[2].children?.[1]?.channels,
+    );
+
+    expect(lastSql()).toContain(
+      "AND ((TRY_CAST(BRAND_D AS INT) = 99) OR (TRY_CAST(BRAND_D AS INT) = 100))",
+    );
+  });
+  it("groups destinations by CUSTOMER_MSISDN for up to 100 rows", async () => {
+    await fetchDestinationsForGroup(TABLE, m, ["bill_payment"]);
+
+    expect(lastSql()).toContain('"CUSTOMER_MSISDN"');
+    expect(lastSql()).toContain("LIMIT 100");
+    expect(lastSql()).not.toContain('"GENERATION_ACCOUNT_NAME"');
+  });
   it("maps rows with destination accountType", async () => {
     runReadOnlyQuery.mockResolvedValue([{ operator: "DEST", total: 10, success: 10, amount: 5 }]);
 
@@ -1270,31 +1317,28 @@ describe("fetchSpecCanalStatusMatrix", () => {
     expect(runReadOnlyQuery).not.toHaveBeenCalled();
   });
 
-  it("maps per-channel ok/an/in/dc/al columns into status rows", async () => {
-    runReadOnlyQuery.mockResolvedValue([{ ok_0: 7, an_0: 1, in_0: 2, dc_0: 3, al_0: 13 }]);
+  it("groups channel matches once and maps sparse indexed results in input order", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      { channel_index: 1, ok_count: 4, an_count: 0, in_count: 1, dc_count: 0, total_count: 5 },
+      { channel_index: 0, ok_count: 7, an_count: 1, in_count: 2, dc_count: 3, total_count: 13 },
+    ]);
 
-    const rows = await fetchSpecCanalStatusMatrix(
-      TABLE,
-      [channels[0]],
-      "2024-01-01",
-      "2024-01-31",
-      m,
-    );
+    const rows = await fetchSpecCanalStatusMatrix(TABLE, channels, "2024-01-01", "2024-01-31", m);
 
     expect(rows).toEqual([
       { canal: "Alpha", réussie: 7, annulation: 1, instance: 2, échec: 3, total: 13 },
+      { canal: "Beta", réussie: 4, annulation: 0, instance: 1, échec: 0, total: 5 },
     ]);
+    const sql = lastSql();
+    expect(sql).toContain("CROSS JOIN LATERAL");
+    expect(sql).toContain("GROUP BY channel_index");
+    expect(sql).not.toContain("AS ok_0");
   });
 
-  it("returns zeroed rows when the query throws", async () => {
+  it("reports query failures instead of presenting them as empty data", async () => {
     runReadOnlyQuery.mockRejectedValue(new Error("x"));
 
-    const rows = await fetchSpecCanalStatusMatrix(TABLE, channels, "", "");
-
-    expect(rows).toEqual([
-      { canal: "Alpha", réussie: 0, annulation: 0, instance: 0, échec: 0, total: 0 },
-      { canal: "Beta", réussie: 0, annulation: 0, instance: 0, échec: 0, total: 0 },
-    ]);
+    await expect(fetchSpecCanalStatusMatrix(TABLE, channels, "", "")).rejects.toThrow("x");
   });
 });
 
