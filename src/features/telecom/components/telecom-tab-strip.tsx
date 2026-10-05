@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { TabCollabTrigger } from "@/features/collaboration/components/TabCollabTrigger";
 import { cn } from "@/shared/utils";
 
 const TELECOM_BASE = "/dashboard/telecom-report";
@@ -55,27 +56,43 @@ export function TelecomTabStrip({
 
         if (onTabChange) {
           return (
-            <button
-              key={seg}
-              type="button"
-              onClick={() => onTabChange(seg)}
-              aria-current={active ? "page" : undefined}
-              className={tabClass(active)}
-            >
-              {label}
-            </button>
+            <div key={seg} className="flex-none flex items-center group">
+              <button
+                type="button"
+                onClick={() => onTabChange(seg)}
+                aria-current={active ? "page" : undefined}
+                className={tabClass(active)}
+              >
+                {label}
+              </button>
+              <TabCollabTrigger
+                href={`${TELECOM_BASE}/${seg}`}
+                title={label}
+                active={active}
+                compact
+                className="-ml-1 mr-1"
+              />
+            </div>
           );
         }
 
         return (
-          <Link
-            key={seg}
-            href={`${TELECOM_BASE}/${seg}`}
-            aria-current={active ? "page" : undefined}
-            className={tabClass(active)}
-          >
-            {label}
-          </Link>
+          <div key={seg} className="flex-none flex items-center group">
+            <Link
+              href={`${TELECOM_BASE}/${seg}`}
+              aria-current={active ? "page" : undefined}
+              className={tabClass(active)}
+            >
+              {label}
+            </Link>
+            <TabCollabTrigger
+              href={`${TELECOM_BASE}/${seg}`}
+              title={label}
+              active={active}
+              compact
+              className="-ml-1 mr-1"
+            />
+          </div>
         );
       })}
     </nav>
