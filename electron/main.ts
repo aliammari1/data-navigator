@@ -2303,6 +2303,15 @@ app
 
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       try {
+        if (
+          details.url.startsWith("devtools:") ||
+          details.url.startsWith("chrome-devtools:") ||
+          details.url.startsWith("chrome-extension:") ||
+          details.url.startsWith("chrome:")
+        ) {
+          callback({ responseHeaders: details.responseHeaders });
+          return;
+        }
         callback({
           responseHeaders: withRendererSecurityHeaders(details.responseHeaders, {
             dev: isDev,

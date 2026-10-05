@@ -29,6 +29,23 @@ describe("runtime network policy", () => {
     expect(shouldAllowRendererRequest("http://127.0.0.1:30124/", "offline", origin)).toBe(false);
     expect(shouldAllowRendererRequest("file:///etc/passwd", "offline", origin)).toBe(false);
     expect(shouldAllowRendererRequest("blob:local", "offline", origin)).toBe(true);
+    expect(shouldAllowRendererRequest("ws://localhost:30123/_next/hmr", "offline", origin)).toBe(
+      true,
+    );
+    expect(
+      shouldAllowRendererRequest(
+        "devtools://devtools/bundled/devtools_app.html",
+        "offline",
+        origin,
+      ),
+    ).toBe(true);
+    expect(
+      shouldAllowRendererRequest(
+        "chrome-extension://fmkadmapgofadopljbjfkapdkoienihi/main.html",
+        "offline",
+        origin,
+      ),
+    ).toBe(true);
     expect(shouldAllowRendererRequest("https://example.com/data", "online", origin)).toBe(true);
   });
 });
