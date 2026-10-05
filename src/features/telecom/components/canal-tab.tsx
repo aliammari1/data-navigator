@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useCallback, useState } from "react";
+import { formatCanalDate, isoDaysAgo } from "@/features/telecom/lib/canal-dates";
 import {
   DATA_SUMMARY_GROUPS,
   RECHARGE_SUMMARY_GROUPS,
@@ -57,12 +58,6 @@ import { SpecChannelTable } from "./spec-channel-table";
 import { SpecStatusTable } from "./spec-status-table";
 import { SpecUnitAmountTable } from "./spec-unit-amount-table";
 import { VoiceLineSection } from "./voice-line-section";
-
-function isoDaysAgo(days: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
-}
 
 // ─── CanalTab ─────────────────────────────────────────────────────────────────
 
@@ -119,7 +114,7 @@ export const CanalTab = memo(function CanalTab({
           </div>
           {(dateFrom || dateTo) && (
             <span className="text-[10px] text-primary font-medium tabular-nums">
-              {dateFrom || "..."} {"->"} {dateTo || "..."}
+              {formatCanalDate(dateFrom)} → {formatCanalDate(dateTo)}
             </span>
           )}
         </div>
