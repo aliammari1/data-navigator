@@ -53,6 +53,7 @@ import {
   fetchServiceCodeRows as _fetchServiceCodeRows,
   runCustomKPIExpr as _runCustomKPIExpr,
 } from "@/features/telecom/lib/queries";
+import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import { getDatasetReportDate, isTelecomDataset } from "@/features/telecom/lib/telecom-dataset";
 import { DEFAULT_MAPPING, useTelecomStore } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
@@ -115,6 +116,7 @@ interface TelecomReportRuntimeValue {
   fetchOperatorsForGroup: (
     m: Types.ColumnMapping,
     groupKeys: Types.CanalKey[],
+    subchannels?: ChannelDef[],
   ) => Promise<Types.OperatorRow[]>;
   fetchRegionsForGroup: (
     m: Types.ColumnMapping,
@@ -123,6 +125,7 @@ interface TelecomReportRuntimeValue {
   fetchDestinationsForGroup: (
     m: Types.ColumnMapping,
     groupKeys: Types.CanalKey[],
+    subchannels?: ChannelDef[],
   ) => Promise<Types.OperatorRow[]>;
   fetchCanalHourlyMatrix: (m: Types.ColumnMapping) => Promise<Types.CanalHourCell[]>;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
@@ -343,9 +346,9 @@ export function TelecomReportRuntimeProvider({
   }, []);
 
   const fetchOperatorsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[]) =>
+    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[], subchannels?: ChannelDef[]) =>
       tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchOperatorsForGroup(tableNameRef.current, m, groupKeys)
+        ? _fetchOperatorsForGroup(tableNameRef.current, m, groupKeys, undefined, subchannels)
         : Promise.resolve([]),
     [],
   );
@@ -359,9 +362,9 @@ export function TelecomReportRuntimeProvider({
   );
 
   const fetchDestinationsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[]) =>
+    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[], subchannels?: ChannelDef[]) =>
       tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchDestinationsForGroup(tableNameRef.current, m, groupKeys)
+        ? _fetchDestinationsForGroup(tableNameRef.current, m, groupKeys, undefined, subchannels)
         : Promise.resolve([]),
     [],
   );
