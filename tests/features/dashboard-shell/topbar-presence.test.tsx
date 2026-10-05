@@ -54,6 +54,7 @@ vi.mock("@/platform/lan/lan-collab", () => ({
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useFollowStore } from "@/features/collaboration/hooks/use-follow-mode";
+import { useCursorChatStore } from "@/features/collaboration/stores/cursor-chat-store";
 import { TopbarPresence } from "@/features/dashboard-shell/topbar/topbar-presence";
 
 describe("TopbarPresence", () => {
@@ -115,5 +116,17 @@ describe("TopbarPresence", () => {
 
     expect(useFollowStore.getState().followingPeerId).toBe("peer-guest");
     expect(mocks.push).toHaveBeenCalledWith("/dashboard/telecom-report/canals");
+  });
+
+  it("renders Chat trigger and opens cursor chat on click", () => {
+    render(
+      <TooltipProvider>
+        <TopbarPresence />
+      </TooltipProvider>,
+    );
+    const chatBtn = screen.getByRole("button", { name: /chat curseur/i });
+    expect(chatBtn).toBeInTheDocument();
+    fireEvent.click(chatBtn);
+    expect(useCursorChatStore.getState().isOpen).toBe(true);
   });
 });
