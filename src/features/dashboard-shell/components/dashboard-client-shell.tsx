@@ -6,6 +6,8 @@ import { useDataStore } from "@/core/stores/data-store";
 import { useSettingsStore } from "@/core/stores/settings-store";
 import { CollabGlobalOverlay } from "@/features/collaboration/components/CollabGlobalOverlay";
 import { JoinRequestDialog } from "@/features/collaboration/components/JoinRequestDialog";
+import { LocalCursorChat } from "@/features/collaboration/components/LocalCursorChat";
+import { TabCollabSearchDialog } from "@/features/collaboration/components/TabCollabSearchDialog";
 import { LanAccessGate } from "@/features/dashboard-shell/components/lan-access-gate";
 import { LanStatusDock } from "@/features/dashboard-shell/components/lan-status-dock";
 import { LiveCursors } from "@/features/dashboard-shell/components/live-cursors";
@@ -14,6 +16,7 @@ import { DashboardBoot } from "@/features/dashboard-shell/shell/dashboard-boot";
 import { DashboardLayout } from "@/features/dashboard-shell/shell/dashboard-layout";
 import { SettingsEffects } from "@/features/settings/components/settings-effects";
 import { DashboardUserProvider } from "@/platform/auth/dashboard-access";
+import { readLANSettings } from "@/platform/lan/lan-collab";
 import { loadRuntimeMode, setRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
 
 export function DashboardClientShell({
@@ -35,7 +38,12 @@ export function DashboardClientShell({
     if (user?.isGuest) {
       void setRuntimeMode("online");
     } else {
-      void loadRuntimeMode();
+      void loadRuntimeMode().then((mode) => {
+        const saved = typeof window !== "undefined" ? readLANSettings() : null;
+        if (saved?.room && saved?.pairingCode && mode === "offline") {
+          void setRuntimeMode("online");
+        }
+      });
     }
   }, [user?.isGuest]);
 
@@ -75,6 +83,10 @@ export function DashboardClientShell({
         {/* Show join-request approval dialog globally so the Admin sees it from
             any dashboard screen, not only from the Collaboration page. */}
         {online && !user?.isGuest && <JoinRequestDialog />}
+        {/* Contextual tab collaboration & search dialog */}
+        <TabCollabSearchDialog />
+        {/* Real-time floating cursor chat (shortcuts: C, Alt+C, /) */}
+        <LocalCursorChat />
       </DashboardLayout>
     </DashboardUserProvider>
   );
