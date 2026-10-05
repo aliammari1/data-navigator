@@ -29,13 +29,14 @@ import {
 import type { GuestPermission } from "@/platform/lan/lan-common";
 
 /** Tokenized badge tones — no raw colors. Only real/meaningful states. */
-export type NavBadgeTone = "live" | "ai" | "info";
+export type NavBadgeTone = "live" | "ai" | "info" | "collab";
 
 /** Shared badge color classes — one definition for every surface that renders a NavItem badge. */
 export const NAV_BADGE_TONE_CLASSES: Record<NavBadgeTone, string> = {
   live: "bg-[color-mix(in_oklab,var(--negative)_18%,transparent)] text-negative",
   ai: "bg-[color-mix(in_oklab,var(--ai)_18%,transparent)] text-ai",
   info: "bg-muted text-muted-foreground",
+  collab: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20",
 };
 
 /**
