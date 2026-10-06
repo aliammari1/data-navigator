@@ -17,6 +17,9 @@ import {
 import { useRuntimeMode } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
+const EMPTY_PEERS: LANPeer[] = [];
+const getEmptyPeers = () => EMPTY_PEERS;
+
 const SAFE_COLOR = /^#[0-9a-f]{3,8}$/i;
 
 function initials(name: string): string {
@@ -31,7 +34,7 @@ export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   const online = useRuntimeMode((s) => s.mode === "online");
   const status = useSyncExternalStore(subscribeLAN, getLANStatus, () => "off" as LANStatus);
-  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, () => [] as LANPeer[]);
+  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
   const settings = useMemo(() => (typeof window !== "undefined" ? readLANSettings() : null), []);
   const myId = settings?.peer?.id;
 
@@ -78,7 +81,7 @@ export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
               <span
                 className={cn(
                   "size-2 rounded-full",
-                  isConnected ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground",
+                  isConnected ? "bg-emerald-500" : "bg-muted-foreground",
                 )}
               />
               {isConnected ? "Collaboration active" : "Mode connecté"}
@@ -96,9 +99,7 @@ export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
                 {otherPeers.length > 3 && <p>· +{otherPeers.length - 3} autres</p>}
               </div>
             ) : isConnected ? (
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                1 participant (vous). Invitez des pairs !
-              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">1 participant (local)</p>
             ) : (
               <p className="mt-0.5 text-[11px] text-muted-foreground">Ouvrir l'espace d'équipe</p>
             )}
@@ -138,14 +139,10 @@ export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
             <div className="min-w-0">
               <div className="truncate text-xs font-semibold text-sidebar-foreground flex items-center gap-1.5">
                 <span>{isConnected ? "Session LAN" : "Collaboration"}</span>
-                {isConnected && (
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                )}
+                {isConnected && <span className="size-1.5 rounded-full bg-emerald-500" />}
               </div>
               <p className="truncate text-[10.5px] text-muted-foreground">
-                {isConnected
-                  ? `${totalCount} participant${totalCount > 1 ? "s" : ""}`
-                  : "Prêt à collaborer"}
+                {isConnected ? `${totalCount} participant${totalCount > 1 ? "s" : ""}` : "Local"}
               </p>
             </div>
           </div>

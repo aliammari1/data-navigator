@@ -32,6 +32,75 @@ import ReactECharts from "echarts-for-react/lib/core";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { type ChartTheme, chartTheme, retintOption } from "@/features/telecom/lib/chart-options";
 import { type EChartsOption, echarts, OffscreenChart } from "@/platform/viz";
+import { cn } from "@/shared/utils";
+
+const FallbackChart = memo(function FallbackChart({
+  option,
+  height,
+  className,
+  theme,
+}: {
+  option: EChartsOption;
+  height: number;
+  className?: string;
+  theme?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<ReactECharts | null>(null);
+  const isTest = typeof process !== "undefined" && process.env.NODE_ENV === "test";
+  const [hasDimensions, setHasDimensions] = useState(isTest);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (container.clientWidth > 0) {
+      setHasDimensions(true);
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(([entry]) => {
+        if (entry && entry.contentRect.width > 0) {
+          setHasDimensions(true);
+          chartRef.current?.getEchartsInstance()?.resize();
+        }
+      });
+      ro.observe(container);
+      return () => ro.disconnect();
+    } else {
+      setHasDimensions(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hasDimensions) {
+      const raf = requestAnimationFrame(() => {
+        chartRef.current?.getEchartsInstance()?.resize();
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [hasDimensions]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn("w-full relative min-w-0 overflow-hidden", className)}
+      style={{ height, width: "100%" }}
+    >
+      {hasDimensions && (
+        <ReactECharts
+          ref={chartRef}
+          echarts={echarts}
+          option={option}
+          style={{ height, width: "100%" }}
+          className="w-full h-full"
+          theme={theme}
+          opts={{ renderer: "canvas" }}
+        />
+      )}
+    </div>
+  );
+});
 
 export interface EChartProps {
   /** ECharts option object (the telecom `build*Option` builders return these). */
@@ -98,16 +167,14 @@ export const EChart = memo(function EChart({ option, height, className, theme }:
       key={themeClass}
       option={opt}
       height={height}
-      className={className}
+      className={cn("w-full", className)}
       theme={theme}
       fallback={
-        <ReactECharts
-          // Feed the tree-shaken core so the fallback shares ONE registry.
-          echarts={echarts}
+        <FallbackChart
           option={opt}
-          style={{ height }}
-          className={className}
-          opts={{ renderer: "canvas" }}
+          height={height}
+          className={cn("w-full", className)}
+          theme={theme}
         />
       }
     />

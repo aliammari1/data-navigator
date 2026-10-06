@@ -101,24 +101,24 @@ export function VoiceLineSection({
     if (lineType === "fixe") {
       switch (voucherSubtype) {
         case "evoucher":
-          return "Niveau 5 · (1.1.1.2.1) Evoucher On Demand (Longueur code: 12, série: 15)";
+          return "(1.1.1.2.1) Evoucher On Demand (Longueur code: 12, série: 15)";
         case "legacy":
-          return "Niveau 5 · (1.1.1.2.2) Legacy Voucher (Longueur code: 14, série: 11)";
+          return "(1.1.1.2.2) Legacy Voucher (Longueur code: 14, série: 11)";
         case "tbt":
-          return "Niveau 5 · (1.1.1.2.3) TBT Voucher (Longueur code: 13/15, série: 8-12/13)";
+          return "(1.1.1.2.3) TBT Voucher (Longueur code: 13/15, série: 8-12/13)";
         default:
-          return "Niveau 5 · (1.1.1.2) Produits : Par Voucher — Vue consolidée (Tous types)";
+          return "Vouchers — Vue consolidée (Tous types)";
       }
     }
     switch (voucherSubtype) {
       case "legacy":
-        return "Niveau 5 · (1.1.2.2) Legacy Voucher (Longueur code: 14, série: 11)";
+        return "(1.1.2.2) Legacy Voucher (Longueur code: 14, série: 11)";
       case "tbt":
-        return "Niveau 5 · (1.1.2.3) TBT Voucher (Longueur code: 13/15, série: 8-12/13)";
+        return "(1.1.2.3) TBT Voucher (Longueur code: 13/15, série: 8-12/13)";
       case "evoucher":
-        return "Niveau 5 · Evoucher On Demand (Longueur code: 12, série: 15)";
+        return "Evoucher On Demand (Longueur code: 12, série: 15)";
       default:
-        return "Niveau 5 · (1.1.2.2 & 1.1.2.3) Produits : Par Voucher — Vue consolidée (Tous types)";
+        return "Vouchers — Vue consolidée (Tous types)";
     }
   }, [voucherSubtype, lineType]);
 
@@ -136,11 +136,7 @@ export function VoiceLineSection({
         channels={ttcash}
         dateFrom={dateFrom}
         dateTo={dateTo}
-        title={
-          lineType === "fixe"
-            ? "Niveau 5 · (1.1.1.1) Produits : Par TTCASH (etopup)"
-            : "Niveau 5 · (1.1.2.1) Produits : Par TTCASH (etopup)"
-        }
+        title="TTCASH (etopup)"
         fetchSpecChannelStats={fetchSpecChannelStats}
         fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
       />

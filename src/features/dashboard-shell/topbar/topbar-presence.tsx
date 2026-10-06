@@ -20,6 +20,9 @@ import {
 } from "@/platform/lan/lan-collab";
 import { cn } from "@/shared/utils";
 
+const EMPTY_PEERS: LANPeer[] = [];
+const getEmptyPeers = () => EMPTY_PEERS;
+
 const SAFE_COLOR = /^#[0-9a-f]{3,8}$/i;
 
 function initials(name: string): string {
@@ -34,7 +37,7 @@ export function TopbarPresence() {
   const router = useRouter();
   const pathname = usePathname();
   const status = useSyncExternalStore(subscribeLAN, getLANStatus, () => "off" as LANStatus);
-  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, () => [] as LANPeer[]);
+  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
   const settings = useMemo(() => (typeof window !== "undefined" ? readLANSettings() : null), []);
   const myId = settings?.peer?.id;
   const isHost = settings?.peer?.role === "host";
@@ -177,7 +180,7 @@ export function TopbarPresence() {
           title="Session LAN active — 1 participant"
           className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
         >
-          <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="size-1.5 rounded-full bg-emerald-500" />
           <Users className="size-3" />
           <span className="hidden sm:inline">Collab active</span>
         </Link>

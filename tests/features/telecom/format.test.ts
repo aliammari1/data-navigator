@@ -20,18 +20,25 @@ describe("fmtN", () => {
   it("respects the requested decimal precision", () => {
     expect(norm(fmtN(1234.5, 1))).toBe("1234,5");
   });
+  it("consistently formats across repeated calls with cached flyweight formatters", () => {
+    expect(norm(fmtN(100, 2))).toBe("100,00");
+    expect(norm(fmtN(200, 2))).toBe("200,00");
+    expect(norm(fmtN(1234))).toBe("1234");
+  });
 });
 
 describe("fmtCompact", () => {
   it("uses compact notation for large numbers", () => {
     // 1 200 000 -> "1,2 M" in fr-FR
     expect(fmtCompact(1_200_000)).toMatch(/M/);
+    expect(fmtCompact(5_000_000)).toMatch(/M/);
   });
 });
 
 describe("fmtAmount", () => {
   it("always renders three decimals", () => {
     expect(norm(fmtAmount(5))).toBe("5,000");
+    expect(norm(fmtAmount(12.3456))).toBe("12,346");
   });
 });
 

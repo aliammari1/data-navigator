@@ -28,6 +28,7 @@ export function CL1({
   dateTo,
   fetchSpecChannelStats,
   children,
+  defaultOpen = false,
 }: {
   title: string;
   icon: React.ElementType;
@@ -39,8 +40,9 @@ export function CL1({
   dateTo?: string;
   fetchSpecChannelStats?: FetchSpecChannelStats;
   children: React.ReactNode;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div
       className={cn(
@@ -64,12 +66,7 @@ export function CL1({
           >
             <Icon className={cn("w-4 h-4", accentColor)} />
           </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-              Niveau 2 · Catégorie de produits
-            </span>
-            <span className="text-sm font-bold text-foreground">{title}</span>
-          </div>
+          <span className="text-sm font-bold text-foreground">{title}</span>
         </div>
         <ChevronDown
           className={cn(

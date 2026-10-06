@@ -27,10 +27,7 @@ export function CL3({ title, children }: { title: string; children: React.ReactN
               open ? "bg-muted-foreground/60" : "bg-border",
             )}
           />
-          <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border/40">
-            Niveau 4 · Lignes bénéficiaires
-          </span>
-          <span className="text-xs font-semibold text-muted-foreground">{title}</span>
+          <span className="text-xs font-semibold text-foreground/90">{title}</span>
         </div>
         <ChevronDown
           className={cn(

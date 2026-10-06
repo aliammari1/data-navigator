@@ -19,7 +19,7 @@ const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }
   },
   {
     id: "l2",
-    label: "Niveau 2 · Catégories",
+    label: "Catégories",
     groups: DEEP_CANAL_HIERARCHY.map((node) => ({
       label: node.label,
       channels: node.channels,
@@ -28,7 +28,7 @@ const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }
   },
   {
     id: "l3",
-    label: "Niveau 3 · Types de produits",
+    label: "Types de produits",
     groups: [
       {
         label: "Recharge Voix",
@@ -54,7 +54,7 @@ const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }
   },
   {
     id: "l4",
-    label: "Niveau 4 · Lignes bénéficiaires",
+    label: "Lignes bénéficiaires",
     groups: [
       {
         label: "Lignes Fixes (Voix)",
@@ -80,7 +80,7 @@ const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }
   },
   {
     id: "l5",
-    label: "Niveau 5 · Produits",
+    label: "Produits",
     groups: [
       {
         label: "Fixe par TTCASH",
@@ -110,7 +110,7 @@ const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }
   },
   {
     id: "l5-vouchers",
-    label: "Niveau 5 · Sous-types Vouchers (PFE V4.0)",
+    label: "Sous-types Vouchers",
     groups: [
       {
         label: "Fixe — Evoucher On Demand (1.1.1.2.1)",
@@ -245,7 +245,7 @@ export function CanalComparePanel({
       {/* Preset level tabs */}
       <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-border/40">
         <span className="text-[10px] uppercase font-semibold text-muted-foreground mr-1">
-          Niveau à comparer :
+          Échelon à comparer :
         </span>
         {LEVEL_PRESETS.map((p) => (
           <button
@@ -307,11 +307,15 @@ export function CanalComparePanel({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Bar chart */}
           {results && (
-            <div className="rounded-xl border border-border/50 bg-muted/10 overflow-hidden">
+            <div className="w-full min-w-0 rounded-xl border border-border/50 bg-muted/10 overflow-hidden">
               <div className="px-3 pt-2.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <BarChart2 className="w-3 h-3" /> Volume des transactions réussies
               </div>
-              <EChart option={buildCanalCompareBarOption(results)} height={220} />
+              <EChart
+                option={buildCanalCompareBarOption(results)}
+                height={220}
+                className="w-full"
+              />
             </div>
           )}
 

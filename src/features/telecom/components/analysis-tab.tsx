@@ -247,7 +247,7 @@ export const AnalysisTab = memo(function AnalysisTab({
               className="flex flex-wrap items-center gap-3 p-3"
             >
               <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Niveau 1 · Comptes
+                Comptes
               </span>
               <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5 gap-0.5">
                 {(
@@ -396,7 +396,7 @@ export const AnalysisTab = memo(function AnalysisTab({
               className="flex flex-wrap items-center gap-2 p-3"
             >
               <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Niveau 2 · Catégorie de produits
+                Catégorie de produits
               </span>
               {Object.entries(REVENUE_GROUPS).map(([name, { color }]) => (
                 <button
@@ -427,7 +427,7 @@ export const AnalysisTab = memo(function AnalysisTab({
               className="flex flex-wrap items-center gap-2 p-3"
             >
               <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Niveau 3 · Type de produits
+                Type de produits
               </span>
               <button
                 type="button"
@@ -476,7 +476,7 @@ export const AnalysisTab = memo(function AnalysisTab({
                 className="flex flex-wrap items-center gap-2 p-3 bg-muted/10"
               >
                 <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Niveau 4 · Lignes bénéficiaires
+                  Lignes bénéficiaires
                 </span>
                 <button
                   type="button"
@@ -524,7 +524,7 @@ export const AnalysisTab = memo(function AnalysisTab({
                 className="flex flex-wrap items-center gap-2 p-3 bg-muted/15"
               >
                 <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Niveau 5 · Produits
+                  Produits
                 </span>
                 <button
                   type="button"
@@ -572,11 +572,7 @@ export const AnalysisTab = memo(function AnalysisTab({
                 className="flex flex-wrap items-center gap-2 p-3 bg-muted/20"
               >
                 <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {nodeL5
-                    ? "Niveau 6 · Canaux"
-                    : nodeL4
-                      ? "Niveau 5 · Canaux"
-                      : "Niveau 4 · Canaux"}
+                  Canaux
                 </span>
                 <button
                   type="button"

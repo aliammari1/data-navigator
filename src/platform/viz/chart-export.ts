@@ -23,6 +23,7 @@
  * available), and CSV is a local Blob download — no network at any point.
  */
 
+import Papa from "papaparse";
 import type { ECharts } from "./echarts-core";
 
 /** Live ECharts instance (as returned by `ReactEChartsCore.getEchartsInstance()`). */
@@ -190,11 +191,15 @@ function collectHeaders(rows: Record<string, unknown>[]): string[] {
 }
 
 /** Stringify a single cell value for CSV (before quoting). */
-function formatCell(value: unknown): string {
+function formatCell(value: unknown): unknown {
   if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
-    return String(value);
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint"
+  ) {
+    return value;
   }
   // Dates and other objects: ISO for dates, JSON for the rest.
   if (value instanceof Date) return value.toISOString();
@@ -205,14 +210,6 @@ function formatCell(value: unknown): string {
   }
 }
 
-/** RFC-4180 field escaping: quote when the field contains `,` `"` CR or LF. */
-function escapeCsvField(field: string): string {
-  if (/[",\r\n]/.test(field)) {
-    return `"${field.replace(/"/g, '""')}"`;
-  }
-  return field;
-}
-
 /**
  * Encode rows to an RFC-4180 CSV string (CRLF line terminators, header from the
  * union of row keys). Pure — no BOM, no side effects. Returns `""` for no rows.
@@ -220,11 +217,8 @@ function escapeCsvField(field: string): string {
 export function encodeRowsToCsv(rows: Record<string, unknown>[]): string {
   if (rows.length === 0) return "";
   const headers = collectHeaders(rows);
-  const lines: string[] = [headers.map(escapeCsvField).join(",")];
-  for (const row of rows) {
-    lines.push(headers.map((header) => escapeCsvField(formatCell(row[header]))).join(","));
-  }
-  return lines.join("\r\n");
+  const data = rows.map((row) => headers.map((header) => formatCell(row[header])));
+  return Papa.unparse({ fields: headers, data }, { newline: "\r\n" });
 }
 
 /**

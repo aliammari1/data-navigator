@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, HardDrive, Radio, Settings2, Signal, Upload } from "lucide-react";
+import { Database, HardDrive, Settings2, Signal, Upload } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,7 +14,6 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
-import { Badge } from "@/components/ui/badge";
 import { useActiveDataset, useDatasets, useSetActiveDataset } from "@/core/queries/datasets";
 import { useActivityStore } from "@/core/stores/activity-store";
 import { useAppContextStore } from "@/core/stores/app-context-store";
@@ -1047,38 +1046,18 @@ export function TelecomReportRuntimeProvider({
         {reportContentVisible && (
           <TelecomReportRuntimeContext.Provider value={runtimeValue}>
             {sharedOverviewMode && remoteOverview && (
-              <div className="rounded-2xl border border-primary/25 bg-primary/8 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                      <Radio className="h-4 w-4 animate-pulse" />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          variant="default"
-                          className="gap-1 bg-primary text-primary-foreground text-[10px] font-semibold uppercase tracking-wider"
-                        >
-                          <Radio className="h-3 w-3 animate-pulse" />
-                          Live
-                        </Badge>
-                        <span className="text-sm font-bold text-foreground">
-                          Live overview presented by {remoteOverview.presenterName} —{" "}
-                          {remoteOverview.fileName} · {remoteOverview.reportDate}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-muted-foreground">
-                        Analytics agrégées reçues en direct. Aucun fichier source ni ligne brute
-                        n&apos;est transféré sur cet appareil.
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-[11px] tabular-nums text-muted-foreground">
-                    Mis à jour à {new Date(remoteOverview.updatedAt).toLocaleTimeString()}
-                  </div>
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-primary/20 bg-primary/5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="size-2 rounded-full bg-primary flex-none" />
+                  <span className="font-semibold text-foreground truncate">
+                    Présentation partagée par {remoteOverview.presenterName}
+                  </span>
+                  <span className="text-muted-foreground hidden sm:inline truncate">
+                    · {remoteOverview.fileName} ({remoteOverview.reportDate})
+                  </span>
+                </div>
+                <div className="text-[11px] tabular-nums text-muted-foreground flex-none">
+                  Mis à jour à {new Date(remoteOverview.updatedAt).toLocaleTimeString()}
                 </div>
               </div>
             )}

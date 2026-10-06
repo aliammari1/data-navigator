@@ -8,7 +8,6 @@ import {
   Layers,
   Pin,
   RefreshCw,
-  Sparkles,
   TrendingUp,
   XCircle,
   Zap,
@@ -22,7 +21,6 @@ import { useWidgetRegistry } from "@/features/data-formulator/core/widget-regist
 import { type DesktopWidget, useWidgets } from "@/features/desktop/store/desktop-store";
 import { CANAL_CONFIG, STATUS_COLORS } from "@/features/telecom/lib/canal-config";
 import { fmtAmount, fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { computeAIInsights } from "@/features/telecom/lib/insights";
 import { REVENUE_GROUPS } from "@/features/telecom/lib/revenue-groups";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
@@ -315,11 +313,6 @@ export const OverviewTab = memo(function OverviewTab({
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
 }) {
   const [cardOrder, setCardOrder] = useState<string[]>(readSavedCardOrder);
-
-  const insights = useMemo(
-    () => (kpi ? computeAIInsights(kpi, canals, hourly, statusData).slice(0, 3) : []),
-    [kpi, canals, hourly, statusData],
-  );
 
   const revenueGroupData = useMemo(() => {
     return Object.entries(REVENUE_GROUPS).map(([name, { keys, color }]) => {
@@ -653,50 +646,6 @@ export const OverviewTab = memo(function OverviewTab({
   return (
     <div className="space-y-6">
       {kpi && <AlertBanner kpi={kpi} canals={canals} />}
-
-      {insights.length > 0 && (
-        <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span className="text-xs font-semibold text-primary">Assistant métier</span>
-              <span className="text-[10px] text-muted-foreground">
-                · {insights.length} contrôles — voir l&apos;onglet Config &amp; IA pour
-                l&apos;analyse complète
-              </span>
-            </div>
-            <ExportToggle
-              checked={selectedOverviewSections.has("assistant")}
-              onToggle={() => toggleOverviewSection("assistant")}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            {insights.map((ins) => {
-              const sevColor =
-                ins.severity === "critical"
-                  ? "text-red-700 border-red-200 bg-red-50 dark:text-red-300 dark:border-red-500/20 dark:bg-red-500/8"
-                  : ins.severity === "warning"
-                    ? "text-amber-700 border-amber-200 bg-amber-50 dark:text-amber-300 dark:border-amber-500/20 dark:bg-amber-500/8"
-                    : ins.severity === "positive"
-                      ? "text-emerald-700 border-emerald-200 bg-emerald-50 dark:text-emerald-300 dark:border-emerald-500/20 dark:bg-emerald-500/8"
-                      : "text-blue-700 border-blue-200 bg-blue-50 dark:text-blue-300 dark:border-blue-500/20 dark:bg-blue-500/8";
-
-              return (
-                <div
-                  key={ins.id}
-                  className={cn("rounded-xl border px-3 py-2.5 space-y-0.5", sevColor)}
-                >
-                  <div className="text-[11px] font-semibold leading-tight">{ins.title}</div>
-                  <div className="text-[10px] opacity-70 leading-relaxed line-clamp-2">
-                    {ins.body}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {kpi ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

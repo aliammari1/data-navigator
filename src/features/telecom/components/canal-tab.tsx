@@ -261,6 +261,7 @@ export const CanalTab = memo(function CanalTab({
       {/* ── I. Bill Payment ────────────────────────────────────── */}
       <CL1
         title="I. Bill Payment"
+        defaultOpen
         icon={FileText}
         accentBg="bg-blue-500/15"
         accentColor="text-blue-600 dark:text-blue-400"
@@ -290,16 +291,16 @@ export const CanalTab = memo(function CanalTab({
         dateTo={dateTo}
         fetchSpecChannelStats={fetchSpecChannelStats}
       >
-        {/* 1. Recharge Voix (1.1) */}
+        {/* 1. Recharge Voix */}
         <CL2
-          title="1. Recharge Voix (1.1)"
+          title="1. Recharge Voix"
           summaryGroups={VOIX_SUMMARY_GROUPS}
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
         >
-          {/* 1.1 Lignes Fixes (1.1.1) */}
-          <CL3 title="1.1 Lignes Fixes (1.1.1)">
+          {/* Lignes Fixes */}
+          <CL3 title="Lignes Fixes">
             <VoiceLineSection
               lineType="fixe"
               ttcash={RECHARGE_VOICE_FIXED_TTCASH}
@@ -313,8 +314,8 @@ export const CanalTab = memo(function CanalTab({
               fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
             />
           </CL3>
-          {/* 1.2 Lignes Mobiles (1.1.2) */}
-          <CL3 title="1.2 Lignes Mobiles (1.1.2)">
+          {/* Lignes Mobiles */}
+          <CL3 title="Lignes Mobiles">
             <VoiceLineSection
               lineType="mobile"
               ttcash={RECHARGE_VOICE_MOBILE_TTCASH}
@@ -330,15 +331,15 @@ export const CanalTab = memo(function CanalTab({
           </CL3>
         </CL2>
 
-        {/* 2. Recharge DATA — Lignes Mobiles uniquement (1.2) */}
+        {/* 2. Recharge DATA */}
         <CL2
-          title="2. Recharge DATA — Lignes Mobiles uniquement (1.2)"
+          title="2. Recharge DATA (Mobiles)"
           summaryGroups={DATA_SUMMARY_GROUPS}
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
         >
-          <CL3 title="2.1 Par Internet Sabba (électronique) (1.2.1)">
+          <CL3 title="Internet Sabba (électronique)">
             <SpecChannelTable
               channels={RECHARGE_DATA_SABBA}
               dateFrom={dateFrom}
@@ -347,7 +348,7 @@ export const CanalTab = memo(function CanalTab({
               fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
             />
           </CL3>
-          <CL3 title="2.2 Par Evoucher DATA (1.2.2)">
+          <CL3 title="Evoucher DATA">
             <SpecChannelTable
               channels={RECHARGE_DATA_EVOUCHER}
               dateFrom={dateFrom}
@@ -371,7 +372,7 @@ export const CanalTab = memo(function CanalTab({
         dateTo={dateTo}
         fetchSpecChannelStats={fetchSpecChannelStats}
       >
-        <CL2 title="Statuts — tous types Voucher For Payment">
+        <CL2 title="Statuts consolidés">
           <SpecStatusTable
             channels={VOUCHER_FOR_PAYMENT}
             dateFrom={dateFrom}
@@ -380,7 +381,7 @@ export const CanalTab = memo(function CanalTab({
           />
         </CL2>
         <CL2
-          title="1. Génération (Brand_D = 98)"
+          title="1. Génération"
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
@@ -394,7 +395,7 @@ export const CanalTab = memo(function CanalTab({
           />
         </CL2>
         <CL2
-          title="2. Rédemption & Remboursement (Brand_D = 99, 100)"
+          title="2. Rédemption & Remboursement"
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
@@ -420,7 +421,7 @@ export const CanalTab = memo(function CanalTab({
         dateTo={dateTo}
         fetchSpecChannelStats={fetchSpecChannelStats}
       >
-        <CL2 title="Statuts — tous services Credit Transfer">
+        <CL2 title="Statuts consolidés">
           <SpecStatusTable
             channels={CREDIT_TRANSFER}
             dateFrom={dateFrom}
@@ -450,7 +451,7 @@ export const CanalTab = memo(function CanalTab({
         fetchSpecChannelStats={fetchSpecChannelStats}
       >
         <CL2
-          title="1. Evoucher on Demand — Génération"
+          title="1. Evoucher on Demand (Génération)"
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
@@ -475,7 +476,7 @@ export const CanalTab = memo(function CanalTab({
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
         >
-          <CL3 title="2.1 Génération (Brand_D = 166) — §5.2.1">
+          <CL3 title="Génération">
             <SpecUnitAmountTable
               channels={VOUCHER_CONVERGENT_CARTE_GENERATION}
               dateFrom={dateFrom}
@@ -483,7 +484,7 @@ export const CanalTab = memo(function CanalTab({
               fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
             />
           </CL3>
-          <CL3 title="2.2 Activation des cartes (Brand_D = 163) — §5.2.2">
+          <CL3 title="Activation des cartes">
             <SpecUnitAmountTable
               channels={VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY}
               dateFrom={dateFrom}
@@ -491,7 +492,7 @@ export const CanalTab = memo(function CanalTab({
               fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
             />
           </CL3>
-          <CL3 title="2.3 Annulation suite Activation — Refund (Brand_D = 167) — §5.2.3">
+          <CL3 title="Remboursement suite activation (Refund)">
             <SpecUnitAmountTable
               channels={VOUCHER_CONVERGENT_CARTE_REFUND}
               dateFrom={dateFrom}

@@ -64,15 +64,15 @@ function readThemeClass(): "light" | "dark" {
 function getNodeLevelLabel(node: CanalNode | null): string | null {
   if (!node) return null;
   for (const l2 of DEEP_CANAL_HIERARCHY) {
-    if (l2.id === node.id) return "Niveau 2 · Catégorie de produits";
+    if (l2.id === node.id) return "Catégorie";
     for (const l3 of l2.children ?? []) {
-      if (l3.id === node.id) return "Niveau 3 · Type de produits";
+      if (l3.id === node.id) return "Type de produit";
       for (const l4 of l3.children ?? []) {
-        if (l4.id === node.id) return "Niveau 4 · Lignes bénéficiaires";
+        if (l4.id === node.id) return "Ligne";
         for (const l5 of l4.children ?? []) {
-          if (l5.id === node.id) return "Niveau 5 · Produits";
+          if (l5.id === node.id) return "Produit";
           for (const l6 of l5.children ?? []) {
-            if (l6.id === node.id) return "Niveau 6 · Canaux";
+            if (l6.id === node.id) return "Canal";
           }
         }
       }
@@ -97,6 +97,36 @@ export function CanalSunburstExplorer({
   const [viewMode, setViewMode] = useState<"deep" | "synthetic">("deep");
   const [themeClass, setThemeClass] = useState<"light" | "dark">(readThemeClass);
   const chartRef = useRef<ReactECharts | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isTest = typeof process !== "undefined" && process.env.NODE_ENV === "test";
+  const [hasDimensions, setHasDimensions] = useState(isTest);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (container.clientWidth > 0) setHasDimensions(true);
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(([entry]) => {
+        if (entry && entry.contentRect.width > 0) {
+          setHasDimensions(true);
+          chartRef.current?.getEchartsInstance()?.resize();
+        }
+      });
+      ro.observe(container);
+      return () => ro.disconnect();
+    } else {
+      setHasDimensions(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hasDimensions) {
+      const raf = requestAnimationFrame(() => {
+        chartRef.current?.getEchartsInstance()?.resize();
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [hasDimensions]);
 
   // Re-tint labels/borders on a light/dark flip (the slice hues are theme-safe).
   useEffect(() => {
@@ -359,7 +389,7 @@ export function CanalSunburstExplorer({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            Vue 5 Niveaux
+            Vue Détaillée
           </button>
           <button
             type="button"
@@ -371,7 +401,7 @@ export function CanalSunburstExplorer({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            Vue Synthétique (2 anneaux)
+            Vue Synthétique
           </button>
         </div>
       </div>
@@ -501,7 +531,11 @@ export function CanalSunburstExplorer({
         </div>
 
         {/* ── RIGHT: the sunburst (master) ── */}
-        <div className="relative p-2">
+        <div
+          ref={containerRef}
+          className="relative w-full min-w-0 p-2 overflow-hidden"
+          style={{ minHeight: 360 }}
+        >
           {error ? (
             <div
               role="alert"
@@ -517,16 +551,17 @@ export function CanalSunburstExplorer({
             <div className="flex items-center justify-center h-[340px] text-xs text-muted-foreground">
               Aucune donnée sur cette période.
             </div>
-          ) : (
+          ) : hasDimensions ? (
             <ReactECharts
               ref={chartRef}
               echarts={echarts}
               option={option as EChartsOption}
               onEvents={onEvents}
-              style={{ height: 360 }}
+              style={{ height: 360, width: "100%" }}
+              className="w-full h-full"
               opts={{ renderer: "canvas" }}
             />
-          )}
+          ) : null}
         </div>
       </div>
     </div>

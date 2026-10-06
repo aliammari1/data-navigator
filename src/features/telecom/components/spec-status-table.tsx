@@ -1,7 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Loader2, PieChart } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { EChart } from "@/features/telecom/components/echart";
+import { chartTheme } from "@/features/telecom/lib/chart-options";
 import { fmtN } from "@/features/telecom/lib/format";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import type { SpecStatusResult } from "@/features/telecom/types";
@@ -56,6 +58,93 @@ export function SpecStatusTable({
     };
   }, [channels, dateFrom, dateTo, fetchSpecStatusStats]);
 
+  const rows = data?.rows ?? [];
+  const total = data?.total;
+
+  const statusDonutOption = useMemo(() => {
+    if (!rows.length) return null;
+    const t = chartTheme();
+    const successRow = rows.find((r) => r.status === "Réussie");
+    const totalVal = total?.nombre ?? rows.reduce((s, r) => s + r.nombre, 0);
+    const successRate =
+      totalVal > 0 && successRow ? ((successRow.nombre / totalVal) * 100).toFixed(1) : "0.0";
+
+    const CHART_STATUS_COLORS: Record<string, string> = {
+      Réussie: "#10b981",
+      Annulation: "#0284c7",
+      "Instance (Hold + Doubt)": "#f97316",
+      Échec: "#ef4444",
+      Confirmé: "#3b82f6",
+    };
+
+    const slices = rows
+      .filter((r) => r.nombre > 0)
+      .map((r) => ({
+        name: r.status,
+        value: r.nombre,
+        color: CHART_STATUS_COLORS[r.status] ?? t.primary,
+      }));
+
+    if (!slices.length) return null;
+
+    return {
+      backgroundColor: "transparent",
+      tooltip: {
+        trigger: "item",
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        textStyle: { color: t.tooltipText, fontSize: 11 },
+        formatter: (p: { name: string; value: number; percent: number }) => {
+          return `<b>${p.name}</b><br/>Volume : <b>${fmtN(p.value)}</b> (${p.percent.toFixed(1)}%)`;
+        },
+      },
+      legend: {
+        orient: "horizontal",
+        bottom: 0,
+        textStyle: { color: t.legendText, fontSize: 10 },
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 10,
+      },
+      series: [
+        {
+          name: "Statut",
+          type: "pie",
+          radius: ["46%", "70%"],
+          center: ["50%", "44%"],
+          avoidLabelOverlap: true,
+          itemStyle: {
+            borderRadius: 4,
+            borderColor: t.pieBorder,
+            borderWidth: 2,
+          },
+          label: {
+            show: true,
+            position: "center",
+            formatter: `{val|${successRate}%}\n{lbl|Réussie}`,
+            rich: {
+              val: {
+                fontSize: 15,
+                fontWeight: "bold",
+                color: t.success,
+                lineHeight: 20,
+              },
+              lbl: {
+                fontSize: 9,
+                color: t.axisDim,
+              },
+            },
+          },
+          data: slices.map((s) => ({
+            name: s.name,
+            value: s.value,
+            itemStyle: { color: s.color },
+          })),
+        },
+      ],
+    };
+  }, [rows, total]);
+
   if (loading && !data) {
     return (
       <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
@@ -65,53 +154,77 @@ export function SpecStatusTable({
     );
   }
 
-  const rows = data?.rows ?? [];
-  const total = data?.total;
-
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="bg-muted/50 border-b border-border">
-            <th className="px-3 py-2.5 text-left text-[10px] uppercase tracking-wide text-muted-foreground font-semibold">
-              Status
-            </th>
-            <th className="px-3 py-2.5 text-right text-[10px] uppercase tracking-wide text-muted-foreground font-semibold">
-              Total Number
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const textColor = STATUS_COLOR[row.status] ?? "text-foreground";
-            const dotColor = STATUS_DOT[row.status] ?? "bg-muted-foreground";
-            return (
-              <tr
-                key={row.status}
-                className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
-              >
-                <td className={cn("px-3 py-2.5 font-medium flex items-center gap-2", textColor)}>
-                  <span className={cn("inline-block w-2 h-2 rounded-full flex-none", dotColor)} />
-                  {row.status}
-                </td>
-                <td className={cn("px-3 py-2.5 text-right tabular-nums font-semibold", textColor)}>
-                  {fmtN(row.nombre)}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+      <div
+        className={cn(
+          "overflow-x-auto rounded-xl border border-border bg-card/60 shadow-xs flex flex-col justify-between",
+          statusDonutOption ? "lg:col-span-7" : "lg:col-span-12",
+        )}
+      >
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="bg-muted/40 border-b border-border/60">
+              <th className="px-3.5 py-2.5 text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                Status
+              </th>
+              <th className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                Total Number
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const textColor = STATUS_COLOR[row.status] ?? "text-foreground";
+              const dotColor = STATUS_DOT[row.status] ?? "bg-muted-foreground";
+              return (
+                <tr
+                  key={row.status}
+                  className="border-b border-border/20 last:border-0 hover:bg-muted/20 even:bg-muted/5 transition-colors"
+                >
+                  <td className={cn("px-3.5 py-2 font-medium flex items-center gap-2", textColor)}>
+                    <span className={cn("inline-block w-2 h-2 rounded-full flex-none", dotColor)} />
+                    {row.status}
+                  </td>
+                  <td
+                    className={cn("px-3.5 py-2 text-right tabular-nums font-semibold", textColor)}
+                  >
+                    {fmtN(row.nombre)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          {total && (
+            <tfoot>
+              <tr className="bg-muted/50 border-t-2 border-border/80">
+                <td className="px-3.5 py-2.5 font-bold text-foreground">{total.status}</td>
+                <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
+                  {fmtN(total.nombre)}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
-        {total && (
-          <tfoot>
-            <tr className="bg-muted/50 border-t-2 border-border">
-              <td className="px-3 py-2.5 font-bold text-foreground">{total.status}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums font-bold text-foreground">
-                {fmtN(total.nombre)}
-              </td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
+            </tfoot>
+          )}
+        </table>
+      </div>
+
+      {statusDonutOption && (
+        <div className="lg:col-span-5 flex flex-col justify-between rounded-xl border border-border/50 bg-muted/10 p-3 overflow-hidden shadow-xs">
+          <div className="px-1 pt-0.5 pb-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <PieChart className="w-3.5 h-3.5 text-primary" /> Répartition par statut
+            </span>
+            {total && (
+              <span className="text-[10px] font-bold text-foreground tabular-nums">
+                {fmtN(total.nombre)} tx
+              </span>
+            )}
+          </div>
+          <div className="w-full flex-1 flex flex-col justify-center min-h-[170px]">
+            <EChart option={statusDonutOption} height={180} className="w-full" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

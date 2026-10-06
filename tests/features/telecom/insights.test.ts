@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   computeAIInsights,
   computeCanalRiskScore,
+  DEFAULT_INSIGHT_RULES,
   detectHourlyAnomalies,
   generateNarrative,
+  type InsightRule,
   linearRegression,
 } from "@/features/telecom/lib/insights";
 import type { AIInsight, CanalSummary, HourlyRow, KPISummary } from "@/features/telecom/types";
@@ -435,5 +437,29 @@ describe("computeAIInsights", () => {
     );
 
     expect(insights.some((i) => i.id === "status_diversity")).toBe(true);
+  });
+
+  it("supports rules engine customization via custom rules injection", () => {
+    expect(DEFAULT_INSIGHT_RULES.length).toBe(10);
+
+    const customRule: InsightRule = ({ total }) => ({
+      id: "custom_rule",
+      severity: "positive",
+      title: "Règle Personnalisée",
+      body: `Volume analysé : ${total}`,
+      metric: `${total} tx`,
+    });
+
+    const insights = computeAIInsights(
+      kpi({ totalTransactions: 500, successCount: 500, successRate: 100 }),
+      [],
+      [],
+      [],
+      [customRule],
+    );
+
+    expect(insights).toHaveLength(1);
+    expect(insights[0].id).toBe("custom_rule");
+    expect(insights[0].title).toBe("Règle Personnalisée");
   });
 });

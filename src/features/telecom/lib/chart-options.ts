@@ -75,14 +75,29 @@ function withAlpha(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+let cachedThemeKey: string | null = null;
+let cachedChartTheme: ChartTheme | null = null;
+
+function getDocumentThemeKey(): string {
+  if (typeof document === "undefined") return "ssr";
+  const el = document.documentElement;
+  return `${el.className}|${el.getAttribute("data-theme") ?? ""}|${el.style.colorScheme ?? ""}`;
+}
+
 /**
  * Snapshot the active theme into canvas-safe rgb/rgba strings. Call ONCE at the
  * top of each builder (it touches the DOM, so avoid calling it per-series).
+ * Caches the resolved theme keyed by DOM theme attributes so repeated chart builds
+ * do not cause layout/style recalc thrashing.
  */
 export function chartTheme(): ChartTheme {
+  const key = getDocumentThemeKey();
+  if (cachedChartTheme && cachedThemeKey === key) {
+    return cachedChartTheme;
+  }
   const v = (name: string, fb: string) => resolveCssColor(`var(${name})`, fb);
   const border = v("--border", FALLBACK.tooltipBorder);
-  return {
+  const resolved: ChartTheme = {
     tooltipBg: v("--popover", FALLBACK.tooltipBg),
     tooltipBorder: border,
     tooltipText: v("--popover-foreground", FALLBACK.tooltipText),
@@ -100,6 +115,9 @@ export function chartTheme(): ChartTheme {
     ai: v("--ai", FALLBACK.ai),
     neutralBar: v("--muted-foreground", FALLBACK.neutralBar),
   };
+  cachedThemeKey = key;
+  cachedChartTheme = resolved;
+  return resolved;
 }
 
 /**

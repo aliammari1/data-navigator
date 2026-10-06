@@ -25,6 +25,9 @@ import { getLANPeers, type LANPeer, subscribeLAN } from "@/platform/lan/lan-coll
 import { useRuntimeMode } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
+const EMPTY_PEERS: LANPeer[] = [];
+const getEmptyPeers = () => EMPTY_PEERS;
+
 /**
  * Application sidebar (IA v2).
  *
@@ -54,7 +57,7 @@ export function AppSidebar({
   const { role } = useDashboardAccess();
   const guestPermissions = user?.permissions;
   const online = useRuntimeMode((s) => s.mode === "online");
-  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, () => [] as LANPeer[]);
+  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
 
   const lockedAllItems = useMemo(
     () =>
