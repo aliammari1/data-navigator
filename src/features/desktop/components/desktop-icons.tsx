@@ -2,6 +2,7 @@
 
 import {
   FileSpreadsheet,
+  FileText,
   FolderClosed,
   type LucideIcon,
   MonitorSmartphone,
@@ -30,7 +31,9 @@ import {
 } from "@/features/desktop/core/icon-layout";
 import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
 import {
+  type DesktopFile,
   useDesktopActions,
+  useDesktopFiles,
   useIconPositions,
   useRecycleBin,
 } from "@/features/desktop/store/desktop-store";
@@ -48,18 +51,21 @@ interface IconDescriptor {
   label: string;
   icon: LucideIcon;
   color: string;
-  kind: "recycle" | "this-pc" | "folder" | "dataset";
+  kind: "recycle" | "this-pc" | "folder" | "dataset" | "file";
   folder?: CatalogFolder;
   dataset?: Dataset;
+  file?: DesktopFile;
 }
 
 export function DesktopIcons() {
   const folders = useFoldersStore((s) => s.folders);
   const datasets = useDataStore((s) => s.datasets);
+  const desktopFiles = useDesktopFiles();
   const removeDataset = useDataStore((s) => s.removeDataset);
   const positions = useIconPositions();
   const recycleBin = useRecycleBin();
-  const { setIconPosition, openApp, recycle } = useDesktopActions();
+  const { setIconPosition, openApp, recycle, removeDesktopFile, renameDesktopFile } =
+    useDesktopActions();
   const { removeFolder, renameFolder, moveFolder, moveDataset } = useFoldersActions();
   const setActiveDataset = useDataStore((s) => s.setActiveDataset);
   const datasetFolderMap = useFoldersStore((s) => s.datasetFolderMap);
@@ -152,6 +158,14 @@ export function DesktopIcons() {
       kind: "dataset" as const,
       dataset: ds,
     })),
+    ...desktopFiles.map((f) => ({
+      id: `file:${f.id}`,
+      label: f.name || "Rapport PDF",
+      icon: FileText,
+      color: "350 89% 60%",
+      kind: "file" as const,
+      file: f,
+    })),
   ];
 
   const iconPositions = layoutDesktopIcons(
@@ -178,6 +192,11 @@ export function DesktopIcons() {
           title: d.dataset.name || "Rapport Télécom",
           props: { datasetId: d.dataset.id },
         });
+      } else if (d.kind === "file" && d.file) {
+        openApp("pdf-viewer", {
+          title: d.file.name,
+          props: { fileId: d.file.id, file: d.file },
+        });
       }
     },
     [openApp, setActiveDataset],
@@ -193,6 +212,8 @@ export function DesktopIcons() {
         setSelection({ kind: "folder", id: d.folder.id, label: d.folder.name || "Dossier" });
       } else if (d.kind === "dataset" && d.dataset) {
         setSelection({ kind: "dataset", id: d.dataset.id, label: d.dataset.name });
+      } else if (d.kind === "file" && d.file) {
+        setSelection({ kind: "file", id: d.file.id, label: d.file.name });
       } else {
         clearSelection();
       }
@@ -264,6 +285,20 @@ export function DesktopIcons() {
             payload: { dataset: ds },
           });
           removeDataset(dsId);
+        }
+        return;
+      }
+      if (info.id.startsWith("file:")) {
+        const fileId = info.id.slice("file:".length);
+        const file = desktopFiles.find((f) => f.id === fileId);
+        if (file) {
+          recycle({
+            id: `rb-file-${fileId}`,
+            kind: "file",
+            name: file.name,
+            payload: { file },
+          });
+          removeDesktopFile(fileId);
         }
         return;
       }
@@ -368,6 +403,54 @@ export function DesktopIcons() {
               payload: { dataset: ds },
             });
             removeDataset(ds.id);
+          },
+        },
+      ];
+    } else if (d.kind === "file" && d.file) {
+      const file = d.file;
+      items = [
+        { label: "Ouvrir", onClick: () => openIcon(d) },
+        {
+          label: "Synthèse IA",
+          onClick: () => {
+            openApp("pdf-viewer", {
+              title: file.name,
+              props: { fileId: file.id, file, initialTab: "ai" },
+            });
+          },
+        },
+        {
+          label: "Télécharger",
+          onClick: () => {
+            if (file.dataUrl) {
+              const a = document.createElement("a");
+              a.href = file.dataUrl;
+              a.download = file.name;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            }
+          },
+        },
+        {
+          label: "Renommer",
+          onClick: () => {
+            const newName = window.prompt("Renommer le fichier", file.name);
+            if (newName?.trim()) renameDesktopFile(file.id, newName.trim());
+          },
+        },
+        { separator: true },
+        {
+          label: "Supprimer",
+          danger: true,
+          onClick: () => {
+            recycle({
+              id: `rb-file-${file.id}`,
+              kind: "file",
+              name: file.name,
+              payload: { file },
+            });
+            removeDesktopFile(file.id);
           },
         },
       ];
@@ -516,7 +599,7 @@ export function DesktopIcons() {
                   ? `folder:${d.folder.id}`
                   : undefined
             }
-            draggable={d.kind === "folder" || d.kind === "dataset"}
+            draggable={d.kind === "folder" || d.kind === "dataset" || d.kind === "file"}
             className={`absolute flex w-20 cursor-default select-none flex-col items-center gap-1 rounded-md p-2 text-center ${
               selected === d.id || multi.has(d.id)
                 ? "bg-white/25 ring-1 ring-white/40"
@@ -566,6 +649,11 @@ export function DesktopIcons() {
               {d.kind === "dataset" && d.dataset?.format && (
                 <span className="absolute -bottom-1 -right-1 grid h-4 min-w-4 place-items-center rounded bg-emerald-600 px-1 font-mono text-[9px] font-bold uppercase text-white shadow-xs">
                   {d.dataset.format}
+                </span>
+              )}
+              {d.kind === "file" && (
+                <span className="absolute -bottom-1 -right-1 grid h-4 min-w-4 place-items-center rounded bg-rose-600 px-1 font-mono text-[9px] font-bold uppercase text-white shadow-xs">
+                  {d.file?.kind.toUpperCase() || "PDF"}
                 </span>
               )}
             </span>
