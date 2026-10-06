@@ -20,6 +20,7 @@ import {
   MessageCircle,
   Receipt,
   Settings,
+  Terminal,
   Trash2,
   Upload,
   Users,
@@ -180,6 +181,16 @@ export const DESKTOP_APPS: DesktopApp[] = [
     defaultSize: { w: 1040, h: 760 },
     inLauncher: false,
     Component: d(() => import("@/features/desktop/screens/PdfViewerScreen")),
+  },
+  {
+    id: "sql-runner",
+    title: "Terminal SQL",
+    blurb: "Requêtes DuckDB & Scratchpad",
+    icon: Terminal,
+    hue: 195,
+    defaultSize: { w: 940, h: 680 },
+    inLauncher: true,
+    Component: d(() => import("@/features/desktop/screens/SqlRunnerScreen"), "SqlRunnerScreen"),
   },
 ];
 

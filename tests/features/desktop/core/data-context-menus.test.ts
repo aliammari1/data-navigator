@@ -186,6 +186,53 @@ describe("buildDatasetMenu — partial actions", () => {
   });
 });
 
+describe("buildDatasetMenu — extended tools (SQL & exports)", () => {
+  const ds: DatasetMenuTarget = {
+    id: "ds_transactions",
+    name: "Transactions",
+    tableName: "transactions",
+  };
+
+  it("includes 'Terminal SQL (DuckDB)' when openSqlRunner is provided", () => {
+    const openSqlRunner = vi.fn();
+    const menu = buildDatasetMenu(ds, { openSqlRunner });
+    const item = byLabel(menu, "Terminal SQL (DuckDB)");
+    expect(item).toBeDefined();
+    item?.onClick?.();
+    expect(openSqlRunner).toHaveBeenCalledWith(
+      "ds_transactions",
+      'SELECT * FROM "transactions" LIMIT 25;',
+    );
+  });
+
+  it("includes 'Exporter en CSV' when exportCsv is provided", () => {
+    const exportCsv = vi.fn();
+    const menu = buildDatasetMenu(ds, { exportCsv });
+    const item = byLabel(menu, "Exporter en CSV");
+    expect(item).toBeDefined();
+    item?.onClick?.();
+    expect(exportCsv).toHaveBeenCalledWith("ds_transactions", "Transactions");
+  });
+
+  it("includes 'Exporter en JSON' when exportJson is provided", () => {
+    const exportJson = vi.fn();
+    const menu = buildDatasetMenu(ds, { exportJson });
+    const item = byLabel(menu, "Exporter en JSON");
+    expect(item).toBeDefined();
+    item?.onClick?.();
+    expect(exportJson).toHaveBeenCalledWith("ds_transactions", "Transactions");
+  });
+
+  it("includes 'Copier la requête SQL (SELECT)' when copySqlQuery is provided", () => {
+    const copySqlQuery = vi.fn();
+    const menu = buildDatasetMenu(ds, { copySqlQuery });
+    const item = byLabel(menu, "Copier la requête SQL (SELECT)");
+    expect(item).toBeDefined();
+    item?.onClick?.();
+    expect(copySqlQuery).toHaveBeenCalledWith("transactions");
+  });
+});
+
 // ─── buildFolderMenu ──────────────────────────────────────────────────────────
 
 describe("buildFolderMenu — structure", () => {

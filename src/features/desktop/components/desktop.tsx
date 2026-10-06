@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, LineChart, PanelRight, Sparkles, X } from "lucide-react";
+import { AlertTriangle, LineChart, PanelLeft, PanelRight, Sparkles, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { DashboardUser } from "@/features/dashboard-shell/nav/nav-config";
@@ -31,6 +31,8 @@ import {
   useDesktopActions,
   useDesktopWindows,
   useGlassPalette,
+  useInspectorDockSide,
+  useInspectorOpen,
   useWallpaper,
 } from "@/features/desktop/store/desktop-store";
 
@@ -79,12 +81,13 @@ export function Desktop({
   const windows = useDesktopWindows();
   const wallpaper = useWallpaper();
   const glassPalette = useGlassPalette();
-  const { openApp, toggleSpotlight } = useDesktopActions();
+  const { openApp, toggleSpotlight, setInspectorOpen } = useDesktopActions();
+  const inspectorDockSide = useInspectorDockSide();
+  const inspectorOpen = useInspectorOpen();
   const [clock, setClock] = useState("");
   const [date, setDate] = useState("");
   const [greeting, setGreeting] = useState("Bonjour");
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [smartDrop, setSmartDrop] = useState<SmartDrop | null>(null);
   const dropDepth = useRef(0);
 
@@ -318,15 +321,19 @@ export function Desktop({
           {visibleCount === 0 && <Spotlight inline greeting={greeting} />}
         </div>
 
-        {/* Right-docked Inspector (toggleable) */}
-        <Inspector open={inspectorOpen} onClose={() => setInspectorOpen(false)} />
+        {/* Docked Inspector (Left or Right) */}
+        <Inspector
+          open={inspectorOpen}
+          onClose={() => setInspectorOpen(false)}
+          dockSide={inspectorDockSide}
+        />
 
-        {/* Inspector toggle — small floating tab on the right edge. */}
+        {/* Inspector toggle — small floating tab on the docked edge (Left or Right). */}
         <button
           type="button"
           aria-label={inspectorOpen ? "Masquer l'inspecteur" : "Afficher l'inspecteur"}
-          onClick={() => setInspectorOpen((v) => !v)}
-          className="absolute right-3 top-3 z-[var(--z-drawer)] grid size-9 place-items-center rounded-xl transition-colors"
+          onClick={() => setInspectorOpen(!inspectorOpen)}
+          className={`absolute ${inspectorDockSide === "left" ? "left-3" : "right-3"} top-3 z-[var(--z-drawer)] grid size-9 place-items-center rounded-xl transition-all`}
           style={{
             background: "var(--glass-bg)",
             border: "1px solid var(--glass-border)",
@@ -338,7 +345,11 @@ export function Desktop({
             pointerEvents: inspectorOpen ? "none" : "auto",
           }}
         >
-          <PanelRight className="size-4" />
+          {inspectorDockSide === "left" ? (
+            <PanelLeft className="size-4" />
+          ) : (
+            <PanelRight className="size-4" />
+          )}
         </button>
 
         {/* Smart-drop chip row — quick AI actions on a dropped dataset/folder. */}

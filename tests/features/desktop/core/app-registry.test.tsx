@@ -83,6 +83,7 @@ vi.mock("lucide-react", async (importOriginal) => {
     Settings: icon("Settings"),
     Sparkles: icon("Sparkles"),
     Table2: icon("Table2"),
+    Terminal: icon("Terminal"),
     Trash2: icon("Trash2"),
     TrendingUp: icon("TrendingUp"),
     Upload: icon("Upload"),
@@ -110,6 +111,9 @@ vi.mock("@/features/desktop/screens/TelecomDesktopScreen", () => ({
   TelecomDesktopScreen: () => null,
 }));
 vi.mock("@/features/settings/screens/SettingsScreen", () => ({ default: () => null }));
+vi.mock("@/features/desktop/screens/SqlRunnerScreen", () => ({
+  SqlRunnerScreen: () => null,
+}));
 
 // ── Import the real module AFTER mocks are registered ────────────────────────
 import {
@@ -132,6 +136,7 @@ const KNOWN_IDS = [
   "diagnostics",
   "recycle-bin",
   "settings",
+  "sql-runner",
 ] as const;
 
 // ── DESKTOP_APPS ─────────────────────────────────────────────────────────────
@@ -144,9 +149,9 @@ describe("DESKTOP_APPS", () => {
     expect(DESKTOP_APPS.length).toBeGreaterThan(0);
   });
 
-  it("contains exactly 9 app entries", () => {
-    // Cross-checked against the 9 entries defined in the source file.
-    expect(DESKTOP_APPS).toHaveLength(9);
+  it("contains exactly 10 app entries", () => {
+    // Cross-checked against the 10 entries defined in the source file.
+    expect(DESKTOP_APPS).toHaveLength(10);
   });
 
   it("every entry has a non-empty string id", () => {
@@ -386,9 +391,9 @@ describe("LAUNCHER_APPS", () => {
     expect(LAUNCHER_APPS.length).toBeLessThan(DESKTOP_APPS.length);
   });
 
-  it("has exactly 7 entries (all apps minus recycle-bin)", () => {
-    // 8 total apps, 1 with inLauncher:false → 7 launcher apps
-    expect(LAUNCHER_APPS).toHaveLength(7);
+  it("has exactly 8 entries (all apps minus recycle-bin and pdf-viewer)", () => {
+    // 10 total apps, 2 with inLauncher:false → 8 launcher apps
+    expect(LAUNCHER_APPS).toHaveLength(8);
   });
 });
 
@@ -479,9 +484,9 @@ describe("dynamic loader invocation via captured calls", () => {
   //   • the `name ? () => loader().then(m => m[name]) : loader` branch (line 91)
   // Both paths are needed to reach 100 % branch coverage on the ternary.
 
-  it("dynamic was called once per Component-bearing app (all 9 apps)", () => {
+  it("dynamic was called once per Component-bearing app (all 10 apps)", () => {
     // Every app in the registry now carries a Component (telecom included).
-    expect(dynamicCalls.length).toBe(9);
+    expect(dynamicCalls.length).toBe(10);
   });
 
   it("every captured dynamic call received ssr:false and a loading option", () => {

@@ -130,6 +130,14 @@ export interface DataMenuActions {
   clearCrossFilter?: () => void;
   /** Publish the global context-bus selection. */
   setSelection?: (selection: MenuSelection) => void;
+  /** Open SQL Terminal runner focused on this dataset or with custom query. */
+  openSqlRunner?: (datasetId?: string, query?: string) => void;
+  /** Export dataset directly to CSV. */
+  exportCsv?: (datasetId: string, name: string) => void;
+  /** Export dataset directly to JSON. */
+  exportJson?: (datasetId: string, name: string) => void;
+  /** Copy SQL query to clipboard. */
+  copySqlQuery?: (tableName: string) => void;
 }
 
 // ─── Internal helpers ──────────────────────────────────────────────────────────
@@ -158,12 +166,27 @@ const SEPARATOR: MenuItem = { separator: true };
  * Context menu for a dataset (sidebar item, desktop icon, table header, etc.).
  */
 export function buildDatasetMenu(ds: DatasetMenuTarget, actions: DataMenuActions): MenuItem[] {
-  const { openApp, setActiveDataset, askMoudir, setSelection } = actions;
+  const {
+    openApp,
+    setActiveDataset,
+    askMoudir,
+    setSelection,
+    openSqlRunner,
+    exportCsv,
+    exportJson,
+    copySqlQuery,
+  } = actions;
+
+  const targetTable = ds.tableName || ds.name || ds.id;
 
   return clean([
     openApp && {
       label: "Ouvrir dans Télécom",
       onClick: () => openApp("telecom", { props: { datasetId: ds.id } }),
+    },
+    openSqlRunner && {
+      label: "Terminal SQL (DuckDB)",
+      onClick: () => openSqlRunner(ds.id, `SELECT * FROM "${targetTable}" LIMIT 25;`),
     },
     SEPARATOR,
     setActiveDataset && {
@@ -173,6 +196,19 @@ export function buildDatasetMenu(ds: DatasetMenuTarget, actions: DataMenuActions
     setSelection && {
       label: "Sélectionner pour l'inspecteur",
       onClick: () => setSelection({ kind: "dataset", id: ds.id, label: ds.name }),
+    },
+    SEPARATOR,
+    exportCsv && {
+      label: "Exporter en CSV",
+      onClick: () => exportCsv(ds.id, ds.name),
+    },
+    exportJson && {
+      label: "Exporter en JSON",
+      onClick: () => exportJson(ds.id, ds.name),
+    },
+    copySqlQuery && {
+      label: "Copier la requête SQL (SELECT)",
+      onClick: () => copySqlQuery(targetTable),
     },
     SEPARATOR,
     askMoudir && {

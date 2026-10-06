@@ -174,6 +174,17 @@ interface DesktopState {
   setWidgetDate: (date: string | null) => void;
   updateWidgetConfig: (id: string, config: Record<string, unknown>) => void;
 
+  /** Docking side for the Desktop Inspector ("left" or "right"). Default: "left". */
+  inspectorDockSide: "left" | "right";
+  setInspectorDockSide: (side: "left" | "right") => void;
+  toggleInspectorDockSide: () => void;
+  /** Open/collapsed state for the Inspector. */
+  inspectorOpen: boolean;
+  setInspectorOpen: (open: boolean) => void;
+  toggleInspector: () => void;
+  /** Realign icons to the default grid by clearing custom offsets. */
+  realignIcons: () => void;
+
   openApp: (appId: string, opts?: OpenAppOptions) => string | undefined;
   closeWindow: (id: string) => void;
   focusWindow: (id: string) => void;
@@ -265,6 +276,8 @@ export const useDesktopStore = create<DesktopState>()(
       pinnedOnTop: [],
       dockProgress: {},
       widgetDate: null,
+      inspectorDockSide: "left",
+      inspectorOpen: false,
 
       openApp: (appId, opts) => {
         const app = getApp(appId);
@@ -391,8 +404,17 @@ export const useDesktopStore = create<DesktopState>()(
       setGlassPalette: (glassPalette) => set({ glassPalette }),
       closeAll: () => set({ windows: [], pinnedOnTop: [] }),
 
+      setInspectorDockSide: (inspectorDockSide) => set({ inspectorDockSide }),
+      toggleInspectorDockSide: () =>
+        set((s) => ({
+          inspectorDockSide: s.inspectorDockSide === "left" ? "right" : "left",
+        })),
+      setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+      toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
+
       setIconPosition: (id, pos) =>
         set((s) => ({ iconPositions: { ...s.iconPositions, [id]: pos } })),
+      realignIcons: () => set({ iconPositions: {} }),
 
       // Desktop files
       addDesktopFile: (file) => {
@@ -602,6 +624,8 @@ export const useDesktopStore = create<DesktopState>()(
         widgets: s.widgets,
         workspaces: s.workspaces,
         pinnedOnTop: s.pinnedOnTop,
+        inspectorDockSide: s.inspectorDockSide,
+        inspectorOpen: s.inspectorOpen,
       }),
     },
   ),
@@ -621,6 +645,8 @@ export const useWorkspaces = () => useDesktopStore((s) => s.workspaces);
 export const usePinnedOnTop = () => useDesktopStore((s) => s.pinnedOnTop);
 export const useDockProgress = () => useDesktopStore((s) => s.dockProgress);
 export const useWidgetDate = () => useDesktopStore((s) => s.widgetDate);
+export const useInspectorDockSide = () => useDesktopStore((s) => s.inspectorDockSide);
+export const useInspectorOpen = () => useDesktopStore((s) => s.inspectorOpen);
 
 export const useDesktopActions = () =>
   useDesktopStore(
@@ -642,8 +668,14 @@ export const useDesktopActions = () =>
       closeAll: s.closeAll,
       cascadeArrange: s.cascadeArrange,
       reflowWindows: s.reflowWindows,
+      // Inspector
+      setInspectorDockSide: s.setInspectorDockSide,
+      toggleInspectorDockSide: s.toggleInspectorDockSide,
+      setInspectorOpen: s.setInspectorOpen,
+      toggleInspector: s.toggleInspector,
       // Desktop icons & files
       setIconPosition: s.setIconPosition,
+      realignIcons: s.realignIcons,
       addDesktopFile: s.addDesktopFile,
       removeDesktopFile: s.removeDesktopFile,
       renameDesktopFile: s.renameDesktopFile,

@@ -1,25 +1,34 @@
 "use client";
 
 import {
+  ArrowLeftRight,
   BarChart3,
   ChevronRight,
   Clock,
+  FolderPlus,
   Gauge,
   Grid2x2,
   Layers,
   LayoutGrid,
   MonitorOff,
+  PanelLeft,
+  PanelRight,
   Plus,
+  Terminal,
   TrendingUp,
+  Upload,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { useFoldersActions } from "@/core/stores/folders-store";
 import { useShellActions } from "@/features/dashboard-shell/shell/shell-store";
 import { widgetSize } from "@/features/desktop/components/widgets/widget-registry";
 import {
   type DesktopWidget,
   useDesktopActions,
+  useInspectorDockSide,
+  useInspectorOpen,
   useWallpaper,
   WALLPAPERS,
 } from "@/features/desktop/store/desktop-store";
@@ -55,9 +64,23 @@ export function DesktopContextMenu({
   onClose: () => void;
   onExit?: () => void;
 }) {
-  const { toggleLauncher, cascadeArrange, closeAll, setWallpaper, addWidget } = useDesktopActions();
+  const {
+    openApp,
+    toggleLauncher,
+    cascadeArrange,
+    closeAll,
+    setWallpaper,
+    addWidget,
+    setInspectorOpen,
+    toggleInspector,
+    toggleInspectorDockSide,
+    realignIcons,
+  } = useDesktopActions();
+  const { addFolder } = useFoldersActions();
   const { setDesktopMode } = useShellActions();
   const wallpaper = useWallpaper();
+  const inspectorDockSide = useInspectorDockSide();
+  const inspectorOpen = useInspectorOpen();
   const [widgetSubOpen, setWidgetSubOpen] = useState(false);
 
   useEffect(() => {
@@ -90,6 +113,19 @@ export function DesktopContextMenu({
     onClose();
   };
 
+  const handleNewFolder = () => {
+    const name = window.prompt("Nom du nouveau dossier :", "Nouveau dossier");
+    if (name?.trim()) {
+      addFolder({
+        id: `fld-${Date.now().toString(36)}`,
+        name: name.trim(),
+        parentId: null,
+        starred: false,
+      });
+    }
+    onClose();
+  };
+
   const item =
     "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-popover-foreground/80 transition hover:bg-foreground/8";
 
@@ -98,7 +134,7 @@ export function DesktopContextMenu({
     ? Math.min(menu.x, (typeof window !== "undefined" ? window.innerWidth : 9999) - 240)
     : 0;
   const y = menu
-    ? Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 9999) - 280)
+    ? Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 9999) - 340)
     : 0;
 
   return (
@@ -110,10 +146,84 @@ export function DesktopContextMenu({
           exit={{ opacity: 0, scale: 0.96 }}
           transition={{ duration: 0.12 }}
           style={{ left: x, top: y }}
-          className="fixed z-[var(--z-modal)] w-56 rounded-xl border border-border bg-popover/95 p-1.5 shadow-2xl backdrop-blur-xl"
+          className="fixed z-[var(--z-modal)] w-60 rounded-xl border border-border bg-popover/95 p-1.5 shadow-2xl backdrop-blur-xl"
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.preventDefault()}
         >
+          {/* Nouveau dossier & Outils */}
+          <button type="button" className={item} onClick={handleNewFolder}>
+            <FolderPlus className="size-3.5 text-amber-500" /> Nouveau dossier
+          </button>
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              openApp("sql-runner");
+              onClose();
+            }}
+          >
+            <Terminal className="size-3.5 text-sky-500" /> Terminal SQL (DuckDB)
+          </button>
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              openApp("upload");
+              onClose();
+            }}
+          >
+            <Upload className="size-3.5 text-emerald-500" /> Importer des données
+          </button>
+
+          <div className="my-1 h-px bg-border" />
+
+          {/* Inspecteur Moudir */}
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              toggleInspector();
+              onClose();
+            }}
+          >
+            {inspectorDockSide === "left" ? (
+              <PanelLeft className="size-3.5 text-primary" />
+            ) : (
+              <PanelRight className="size-3.5 text-primary" />
+            )}
+            <span>{inspectorOpen ? "Masquer l'inspecteur" : "Afficher l'inspecteur"}</span>
+            <span className="ml-auto text-[10px] text-muted-foreground">
+              ({inspectorDockSide === "left" ? "Gauche" : "Droite"})
+            </span>
+          </button>
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              toggleInspectorDockSide();
+              setInspectorOpen(true);
+              onClose();
+            }}
+          >
+            <ArrowLeftRight className="size-3.5" />
+            <span>
+              Basculer l'inspecteur à {inspectorDockSide === "left" ? "droite" : "gauche"}
+            </span>
+          </button>
+
+          <div className="my-1 h-px bg-border" />
+
+          {/* Organisation du bureau */}
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              realignIcons();
+              onClose();
+            }}
+          >
+            <Grid2x2 className="size-3.5" /> Réaligner les icônes
+          </button>
           <button
             type="button"
             className={item}

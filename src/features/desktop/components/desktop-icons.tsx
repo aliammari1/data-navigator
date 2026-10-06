@@ -31,6 +31,11 @@ import {
 } from "@/features/desktop/core/icon-layout";
 import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
 import {
+  copyToClipboard,
+  exportDatasetToCsv,
+  exportDatasetToJson,
+} from "@/features/desktop/lib/data-exporter";
+import {
   type DesktopFile,
   useDesktopActions,
   useDesktopFiles,
@@ -62,10 +67,17 @@ export function DesktopIcons() {
   const datasets = useDataStore((s) => s.datasets);
   const desktopFiles = useDesktopFiles();
   const removeDataset = useDataStore((s) => s.removeDataset);
+  const updateDataset = useDataStore((s) => s.updateDataset);
   const positions = useIconPositions();
   const recycleBin = useRecycleBin();
-  const { setIconPosition, openApp, recycle, removeDesktopFile, renameDesktopFile } =
-    useDesktopActions();
+  const {
+    setIconPosition,
+    openApp,
+    recycle,
+    removeDesktopFile,
+    renameDesktopFile,
+    setInspectorOpen,
+  } = useDesktopActions();
   const { removeFolder, renameFolder, moveFolder, moveDataset } = useFoldersActions();
   const setActiveDataset = useDataStore((s) => s.setActiveDataset);
   const datasetFolderMap = useFoldersStore((s) => s.datasetFolderMap);
@@ -338,7 +350,10 @@ export function DesktopIcons() {
           { id: folder.id, name: folder.name || "Dossier" },
           {
             openApp,
-            setSelection,
+            setSelection: (sel) => {
+              setSelection(sel);
+              setInspectorOpen(true);
+            },
             askMoudir: (prompt) => {
               askMoudirBridge(prompt, { openApp });
             },
@@ -381,16 +396,41 @@ export function DesktopIcons() {
       const ds = d.dataset;
       items = [
         ...buildDatasetMenu(
-          { id: ds.id, name: ds.name },
+          { id: ds.id, name: ds.name, tableName: ds.name },
           {
             openApp,
             setActiveDataset,
-            setSelection,
+            setSelection: (sel) => {
+              setSelection(sel);
+              setInspectorOpen(true);
+            },
+            openSqlRunner: (datasetId, query) => {
+              openApp("sql-runner", {
+                props: { initialDatasetId: datasetId, initialQuery: query },
+              });
+            },
+            exportCsv: async (_id, name) => {
+              await exportDatasetToCsv(name, `${name}.csv`);
+            },
+            exportJson: async (_id, name) => {
+              await exportDatasetToJson(name, `${name}.json`);
+            },
+            copySqlQuery: async (tableName) => {
+              await copyToClipboard(`SELECT * FROM "${tableName}" LIMIT 25;`);
+            },
             askMoudir: (prompt) => {
               askMoudirBridge(prompt, { datasetId: ds.id, openApp });
             },
           },
         ),
+        { separator: true },
+        {
+          label: "Renommer",
+          onClick: () => {
+            const newName = window.prompt("Renommer le jeu de données", ds.name);
+            if (newName?.trim()) updateDataset(ds.id, { name: newName.trim() });
+          },
+        },
         { separator: true },
         {
           label: "Supprimer",
@@ -410,6 +450,23 @@ export function DesktopIcons() {
       const file = d.file;
       items = [
         { label: "Ouvrir", onClick: () => openIcon(d) },
+        {
+          label: "Inspecter le document",
+          onClick: () => {
+            setSelection({
+              kind: "file",
+              id: file.id,
+              label: file.name,
+              meta: {
+                ...file.metadata,
+                size: file.size,
+                kind: file.kind,
+                dataUrl: file.dataUrl,
+              },
+            });
+            setInspectorOpen(true);
+          },
+        },
         {
           label: "Demander à Moudir",
           onClick: () => {
