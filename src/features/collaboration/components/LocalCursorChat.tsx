@@ -33,6 +33,11 @@ export function LocalCursorChat() {
     return { x: 300, y: 300 };
   });
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
   const status = useSyncExternalStore(subscribeLAN, getLANStatus, () => "off" as const);
   const isConnected = status === "connected";
@@ -129,7 +134,7 @@ export function LocalCursorChat() {
     settings?.peer?.color && SAFE_COLOR.test(settings.peer.color) ? settings.peer.color : "#3b82f6";
   const peerName = settings?.peer?.name || "Moi";
 
-  if (typeof document === "undefined") return null;
+  if (!mounted || typeof document === "undefined") return null;
 
   const activeX = storePos?.x ?? mousePos.x;
   const activeY = storePos?.y ?? mousePos.y;

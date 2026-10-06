@@ -46,9 +46,17 @@ export const useFoldersStore = create<FoldersStore>()(
       starredDatasets: [],
 
       addFolder: (folder) =>
-        set((s) => ({
-          folders: [...s.folders, { ...folder, createdAt: new Date().toISOString() }],
-        })),
+        set((s) => {
+          const index = s.folders.findIndex((f) => f.id === folder.id);
+          if (index >= 0) {
+            const next = [...s.folders];
+            next[index] = { ...next[index], ...folder };
+            return { folders: next };
+          }
+          return {
+            folders: [...s.folders, { ...folder, createdAt: new Date().toISOString() }],
+          };
+        }),
 
       removeFolder: (id) =>
         set((s) => {
@@ -116,19 +124,24 @@ export const useFoldersStore = create<FoldersStore>()(
       migrate: (persisted, _version) => {
         const prev = (persisted ?? {}) as Partial<FoldersStore>;
 
-        const folders: CatalogFolder[] = Array.isArray(prev.folders)
-          ? prev.folders.map((raw) => {
-              const f = (raw ?? {}) as Partial<CatalogFolder>;
-              return {
-                id: f.id ?? "",
-                name: f.name ?? "",
-                parentId: f.parentId ?? null,
-                starred: f.starred ?? false,
-                color: f.color,
-                createdAt: f.createdAt ?? new Date().toISOString(),
-              };
-            })
-          : [];
+        const seenIds = new Set<string>();
+        const folders: CatalogFolder[] = [];
+        if (Array.isArray(prev.folders)) {
+          for (const raw of prev.folders) {
+            const f = (raw ?? {}) as Partial<CatalogFolder>;
+            const id = f.id ?? "";
+            if (id && seenIds.has(id)) continue;
+            if (id) seenIds.add(id);
+            folders.push({
+              id,
+              name: f.name ?? "",
+              parentId: f.parentId ?? null,
+              starred: f.starred ?? false,
+              color: f.color,
+              createdAt: f.createdAt ?? new Date().toISOString(),
+            });
+          }
+        }
 
         const rawMap =
           prev.datasetFolderMap && typeof prev.datasetFolderMap === "object"

@@ -54,6 +54,7 @@
 import { create } from "zustand";
 import type { AttachmentData } from "@/components/ai-elements/attachments";
 import { basenameModel } from "@/components/moudir-chat/utils";
+import { parseCitations } from "@/features/data-formulator/components/moudir-chat/parse-citations";
 import { loadTelecomReportContextForMoudir } from "@/features/telecom/lib/moudir-report-context";
 import { useModelRequiredDialogStore } from "@/platform/ai/models/model-required-dialog-store";
 import {
@@ -79,6 +80,7 @@ import {
   suggestChatFollowUps,
 } from "@/platform/chat/chat-session-client";
 import { getAppSettingRemote } from "@/platform/settings/settings-client";
+import { createId } from "@/shared/id";
 
 /* ── Message model ────────────────────────────────────────────────────────── */
 
@@ -378,7 +380,7 @@ function newId(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${prefix}-${crypto.randomUUID()}`;
   }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return createId(prefix, 16);
 }
 
 /** Rebuild the rich UI message from a persisted chat.db row (content + parts). */
@@ -430,53 +432,6 @@ function clarificationPartFrom(event: ChatToolEvent): ClarificationPart | null {
     options: options.slice(0, 8),
     multiSelect,
   };
-}
-
-const CITATION_LINE = /^\s*\[(table|dataset|column|query)\]\s+(.+?)\s*$/i;
-
-/**
- * The system prompt asks for a trailing "Sources" block in plain text. Parse it
- * into CitationParts and strip it from the rendered markdown, so provenance
- * becomes structured chips instead of a paragraph the user has to read.
- * Previously CitationPart was declared and never produced.
- */
-function parseCitations(text: string): { content: string; citations: CitationPart[] } {
-  const lines = text.split("\n");
-
-  // Find the last "Sources" heading and require the tail to be citation lines.
-  let start = -1;
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (/^\s*#{0,4}\s*\**\s*sources\s*\**\s*:?\s*$/i.test(lines[i])) {
-      start = i;
-      break;
-    }
-  }
-  if (start === -1) return { content: text, citations: [] };
-
-  const citations: CitationPart[] = [];
-  for (const line of lines.slice(start + 1)) {
-    if (!line.trim()) continue;
-    const match = CITATION_LINE.exec(line);
-    if (!match) return { content: text, citations: [] }; // not a clean block — leave it alone
-    const sourceKind = match[1].toLowerCase() as CitationPart["sourceKind"];
-    const raw = match[2];
-    if (sourceKind === "query") {
-      citations.push({ kind: "citation", sourceKind, label: "Requête SQL", query: raw });
-    } else if (sourceKind === "column") {
-      const withTable = /^(.+?)\s*\((.+)\)$/.exec(raw);
-      citations.push({
-        kind: "citation",
-        sourceKind,
-        label: withTable ? withTable[1] : raw,
-        detail: withTable ? withTable[2] : undefined,
-      });
-    } else {
-      citations.push({ kind: "citation", sourceKind, label: raw });
-    }
-  }
-
-  if (citations.length === 0) return { content: text, citations: [] };
-  return { content: lines.slice(0, start).join("\n").trimEnd(), citations };
 }
 
 /** ~4 chars per token is close enough for a throughput chip; label it approximate in UI. */

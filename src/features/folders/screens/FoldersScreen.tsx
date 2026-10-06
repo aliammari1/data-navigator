@@ -31,9 +31,7 @@ import {
   Check,
   ChevronRight,
   Clock,
-  Database,
   Eye,
-  FilePlus2,
   Folder,
   FolderPlus,
   Grid3x3,
@@ -61,8 +59,11 @@ import { BulkActionBar } from "../components/BulkActionBar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { DatasetPreview } from "../components/DatasetPreview";
 import { DateOrganizeModal } from "../components/DateOrganizeModal";
+import { DetailsPanel } from "../components/DetailsPanel";
+import { EmptyState } from "../components/EmptyState";
 import { ExplorerView } from "../components/ExplorerView";
 import { FilterChips } from "../components/FilterChips";
+import { DeleteConfirmModal, NewFolderModal, RenameModal } from "../components/FolderModals";
 import { FolderTree } from "../components/FolderTree";
 import { useAutoOrganize } from "../hooks/use-auto-organize";
 import { useFolderIndex } from "../hooks/use-folder-index";
@@ -75,7 +76,7 @@ import {
   flattenVisible,
   wouldCreateCycle,
 } from "../lib/folder-tree";
-import { FOLDER_COLORS, fileTypeStyle, formatBytes, qualityColor } from "../lib/format";
+import { FOLDER_COLORS, formatBytes } from "../lib/format";
 import { askMoudirAbout, openDesktopApp } from "../lib/open-app";
 import type { FSNode, SortKey } from "../types";
 
@@ -1094,91 +1095,27 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
       </div>
 
       {/* Inline rename overlay (anchored modal — simple + robust) */}
-      <AnimatePresence>
-        {renamingId && (
-          <Overlay onClose={() => setRenamingId(null)}>
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <Pencil className="h-5 w-5 text-amber-500" /> Renommer
-            </h3>
-            <input
-              type="text"
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitRename();
-                if (e.key === "Escape") setRenamingId(null);
-              }}
-              autoFocus
-              className="mb-4 w-full rounded-lg border border-border bg-muted px-3 py-2 placeholder-muted-foreground focus:border-primary focus:outline-none"
-            />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setRenamingId(null)}
-                className="flex-1 rounded-lg bg-accent py-2 text-sm transition-colors hover:bg-accent/80"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={commitRename}
-                disabled={!renameValue.trim()}
-                className="flex-1 rounded-lg bg-primary py-2 text-sm text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-              >
-                Renommer
-              </button>
-            </div>
-          </Overlay>
-        )}
-      </AnimatePresence>
+      <RenameModal
+        open={Boolean(renamingId)}
+        value={renameValue}
+        onChange={setRenameValue}
+        onCommit={commitRename}
+        onClose={() => setRenamingId(null)}
+      />
 
       {/* New folder overlay */}
-      <AnimatePresence>
-        {showNewFolder && (
-          <Overlay onClose={() => setShowNewFolder(false)}>
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <FolderPlus className="h-5 w-5 text-primary" /> Nouveau dossier
-            </h3>
-            <input
-              type="text"
-              placeholder="Nom du dossier…"
-              value={newFolderName}
-              onChange={(e) => setNewFolderName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleCreateFolder();
-                if (e.key === "Escape") setShowNewFolder(false);
-              }}
-              autoFocus
-              className="mb-2 w-full rounded-lg border border-border bg-muted px-3 py-2 placeholder-muted-foreground focus:border-primary focus:outline-none"
-            />
-            <p className="mb-4 text-xs text-muted-foreground">
-              Dans :{" "}
-              <span className="text-foreground">
-                {currentFolderId === ROOT_ID
-                  ? "Tous les fichiers"
-                  : (currentFolder?.name ?? "Tous les fichiers")}
-              </span>
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowNewFolder(false)}
-                className="flex-1 rounded-lg bg-accent py-2 text-sm transition-colors hover:bg-accent/80"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleCreateFolder}
-                disabled={!newFolderName.trim()}
-                className="flex-1 rounded-lg bg-primary py-2 text-sm text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-              >
-                Créer
-              </button>
-            </div>
-          </Overlay>
-        )}
-      </AnimatePresence>
+      <NewFolderModal
+        open={showNewFolder}
+        folderName={newFolderName}
+        parentName={
+          currentFolderId === ROOT_ID
+            ? "Tous les fichiers"
+            : (currentFolder?.name ?? "Tous les fichiers")
+        }
+        onChange={setNewFolderName}
+        onCreate={handleCreateFolder}
+        onClose={() => setShowNewFolder(false)}
+      />
 
       {/* Date & temporal AI organize modal */}
       <DateOrganizeModal
@@ -1190,49 +1127,11 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
       />
 
       {/* Delete confirm overlay */}
-      <AnimatePresence>
-        {confirmDelete && (
-          <Overlay onClose={() => setConfirmDelete(null)}>
-            <h3 className="mb-2 flex items-center gap-2 text-lg font-bold">
-              <Trash2 className="h-5 w-5 text-red-500" />
-              {confirmDelete.type === "folder" ? "Supprimer le dossier" : "Retirer du catalogue"}
-            </h3>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {confirmDelete.type === "folder" ? (
-                <>
-                  Supprimer « <span className="text-foreground">{confirmDelete.name}</span> » ? Les
-                  jeux de données qu'il contient seront déplacés vers la racine (ils ne sont pas
-                  supprimés).
-                </>
-              ) : (
-                <>
-                  Retirer « <span className="text-foreground">{confirmDelete.name}</span> » du
-                  catalogue ?
-                </>
-              )}
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 rounded-lg bg-accent py-2 text-sm transition-colors hover:bg-accent/80"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  performDelete(confirmDelete);
-                  setConfirmDelete(null);
-                }}
-                className="flex-1 rounded-lg bg-red-500 py-2 text-sm text-white transition-colors hover:bg-red-500/90"
-              >
-                {confirmDelete.type === "folder" ? "Supprimer" : "Retirer"}
-              </button>
-            </div>
-          </Overlay>
-        )}
-      </AnimatePresence>
+      <DeleteConfirmModal
+        node={confirmDelete}
+        onConfirm={performDelete}
+        onClose={() => setConfirmDelete(null)}
+      />
 
       {/* Context menu */}
       {menu && (
@@ -1280,273 +1179,6 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-// ─── Sub-components ────────────────────────────────────────────────────────────
-
-function Overlay({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
-        className="w-80 rounded-2xl border border-border bg-card p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function EmptyState({
-  hasDatasets,
-  searching,
-  onImport,
-  onNewFolder,
-}: {
-  hasDatasets: boolean;
-  searching: boolean;
-  onImport: () => void;
-  onNewFolder: () => void;
-}) {
-  if (searching) {
-    return (
-      <div className="flex h-48 flex-col items-center justify-center gap-2 text-muted-foreground">
-        <Search className="h-9 w-9 opacity-20" />
-        <p className="text-sm">Aucun résultat pour cette recherche.</p>
-      </div>
-    );
-  }
-  if (!hasDatasets) {
-    return (
-      <div className="flex h-56 flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Database className="h-10 w-10 opacity-20" />
-        <p className="text-sm">Aucun jeu de données pour l'instant.</p>
-        <button
-          type="button"
-          onClick={onImport}
-          className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs text-primary-foreground hover:bg-primary/90"
-        >
-          <Upload className="h-3.5 w-3.5" /> Importer un jeu de données
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div className="flex h-48 flex-col items-center justify-center gap-3 text-muted-foreground">
-      <Folder className="h-10 w-10 opacity-20" />
-      <p className="text-sm">Ce dossier est vide.</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onNewFolder}
-          className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs hover:bg-accent/80"
-        >
-          <FolderPlus className="h-3.5 w-3.5" /> Sous-dossier
-        </button>
-        <button
-          type="button"
-          onClick={onImport}
-          className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs hover:bg-accent/80"
-        >
-          <FilePlus2 className="h-3.5 w-3.5" /> Ajouter des données
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function DetailsPanel({
-  node,
-  childCount,
-  folderSize,
-  onOpen,
-  onStar,
-  onRename,
-  onPreview,
-  onOpenReport,
-  onAskMoudir,
-}: {
-  node: FSNode | undefined;
-  childCount?: number;
-  folderSize?: number;
-  onOpen: (node: FSNode) => void;
-  onStar: (id: string) => void;
-  onRename: (node: FSNode) => void;
-  onPreview?: (id: string) => void;
-  onOpenReport?: (id: string) => void;
-  onAskMoudir?: (name: string) => void;
-}) {
-  if (!node) {
-    return (
-      <div className="flex flex-col gap-3">
-        <div className="border-b border-border pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Inspecteur
-        </div>
-        <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-          Sélectionnez un dossier ou un jeu de données pour inspecter ses détails.
-        </div>
-      </div>
-    );
-  }
-  const isFolder = node.type === "folder";
-  const style = fileTypeStyle(node.type);
-  const Icon = isFolder ? Folder : style.icon;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between border-b border-border pb-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Inspecteur
-        </span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono uppercase text-muted-foreground">
-          {isFolder ? "Dossier" : `${node.type.toUpperCase()}`}
-        </span>
-      </div>
-
-      <div className="flex items-start gap-3">
-        <div
-          className={`rounded-lg p-2.5 shrink-0 ${isFolder ? "" : style.bg}`}
-          style={isFolder ? { backgroundColor: `${node.color ?? "#1E40AF"}1f` } : undefined}
-        >
-          <Icon
-            className={`h-6 w-6 ${isFolder ? "" : style.color}`}
-            style={isFolder ? { color: node.color ?? "#1E40AF" } : undefined}
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="break-words text-sm font-semibold leading-snug">{node.name}</div>
-          <div className="text-xs text-muted-foreground mt-0.5">
-            {isFolder
-              ? "Dossier de données"
-              : `${node.type.toUpperCase()} · ${node.colCount ?? 0} colonnes`}
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-border bg-card/60 p-2.5">
-        <dl className="space-y-2 text-xs">
-          {isFolder ? (
-            <>
-              <Row label="Éléments" value={`${childCount ?? 0}`} />
-              <Row label="Taille totale" value={formatBytes(folderSize ?? 0)} />
-            </>
-          ) : (
-            <>
-              {node.rowCount !== undefined && (
-                <Row label="Lignes" value={node.rowCount.toLocaleString("fr-FR")} />
-              )}
-              {node.colCount !== undefined && <Row label="Colonnes" value={`${node.colCount}`} />}
-              <Row label="Taille" value={formatBytes(node.size)} />
-              {node.quality !== undefined && (
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">Qualité des données</dt>
-                    <dd
-                      className="font-mono font-semibold"
-                      style={{ color: qualityColor(node.quality) }}
-                    >
-                      {(node.quality * 100).toFixed(0)}%
-                    </dd>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${node.quality * 100}%`,
-                        backgroundColor: qualityColor(node.quality),
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-          <Row label="Modifié le" value={node.updatedAt.toLocaleDateString("fr-FR")} />
-        </dl>
-      </div>
-
-      {node.id !== ROOT_ID && (
-        <div className="flex flex-col gap-2 pt-1">
-          {!isFolder && onOpenReport && (
-            <button
-              type="button"
-              onClick={() => onOpenReport(node.id)}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90"
-            >
-              <BarChart3 className="h-4 w-4" /> Analyser dans le Rapport
-            </button>
-          )}
-          <div className="flex gap-2">
-            {!isFolder && onPreview && (
-              <button
-                type="button"
-                onClick={() => onPreview(node.id)}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-              >
-                <Eye className="h-3.5 w-3.5" /> Aperçu
-              </button>
-            )}
-            {!isFolder && onAskMoudir && (
-              <button
-                type="button"
-                onClick={() => onAskMoudir(node.name)}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-primary" /> Moudir IA
-              </button>
-            )}
-            {isFolder && (
-              <button
-                type="button"
-                onClick={() => onOpen(node)}
-                className="flex-1 rounded-lg bg-primary px-2 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Ouvrir
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onStar(node.id)}
-              title={node.starred ? "Retirer des favoris" : "Ajouter aux favoris"}
-              className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-yellow-400"
-            >
-              <Star
-                className={`h-4 w-4 ${node.starred ? "fill-yellow-400 text-yellow-400" : ""}`}
-              />
-            </button>
-            {isFolder && (
-              <button
-                type="button"
-                onClick={() => onRename(node)}
-                title="Renommer"
-                className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="truncate font-medium">{value}</dd>
     </div>
   );
 }

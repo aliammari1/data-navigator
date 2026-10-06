@@ -21,6 +21,7 @@
 "use client";
 
 import * as Y from "yjs";
+import { createId } from "@/shared/id";
 import { ydoc } from "./collab";
 
 // ─── Shared singletons on the app doc ─────────────────────────────────────────
@@ -91,10 +92,7 @@ export interface CollabAuditEvent {
 // ─── id helper ────────────────────────────────────────────────────────────────
 
 function makeId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2, 10);
+  return createId();
 }
 
 // ─── Annotation accessors ─────────────────────────────────────────────────────

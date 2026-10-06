@@ -6,6 +6,7 @@
  * server round-trips.
  */
 
+import Papa from "papaparse";
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
 
 /**
@@ -21,16 +22,19 @@ export function escapeCsvCell(value: unknown): string {
 }
 
 /**
- * Converts an array of row objects into RFC 4180 CSV string with UTF-8 BOM.
+ * Converts an array of row objects into RFC 4180 CSV string with CRLF line endings.
+ * Uses PapaParse with JSON object normalization.
  */
 export function rowsToCsv(rows: Record<string, unknown>[]): string {
   if (!rows.length) return "";
-  const headers = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
-
-  const headerLine = headers.map(escapeCsvCell).join(",");
-  const dataLines = rows.map((row) => headers.map((h) => escapeCsvCell(row[h])).join(","));
-
-  return [headerLine, ...dataLines].join("\r\n");
+  const normalized = rows.map((row) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row)) {
+      out[k] = typeof v === "object" && v !== null ? JSON.stringify(v) : v;
+    }
+    return out;
+  });
+  return Papa.unparse(normalized, { newline: "\r\n" });
 }
 
 /**

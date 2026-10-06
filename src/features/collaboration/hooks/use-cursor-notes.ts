@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { sharedLanRoom } from "@/platform/collab";
 import { readLANSettings, subscribeLANRoom } from "@/platform/lan/lan-collab";
+import { createId } from "@/shared/id";
 
 export interface CursorNote {
   id: string;
@@ -105,9 +106,9 @@ export function useCursorNotes(sectionId: string | null): CursorNote[] {
 export function addCursorNote(note: Omit<CursorNote, "id" | "createdAt">): CursorNote {
   const settings = readLANSettings();
   const id =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
-      : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      : createId("cn_");
   const createdAt = Date.now();
   const safeColor = SAFE_COLOR.test(note.authorColor) ? note.authorColor : settings.peer.color;
   const full: CursorNote = {

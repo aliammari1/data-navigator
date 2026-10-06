@@ -8,6 +8,8 @@
  * statistics used by the chart renderer for trendlines and outlier marking.
  */
 
+import { linearRegression, linearRegressionLine } from "simple-statistics";
+
 // ─── Outlier detection (IQR) ──────────────────────────────────────────────────
 
 export function flagOutliers(values: number[]): boolean[] {
@@ -26,16 +28,12 @@ export function flagOutliers(values: number[]): boolean[] {
 export function linearTrendline(values: number[]): number[] {
   const n = values.length;
   if (n < 2) return values.slice();
-  const xs = Array.from({ length: n }, (_, i) => i);
-  const meanX = (n - 1) / 2;
-  const meanY = values.reduce((a, b) => a + b, 0) / n;
-  let num = 0;
-  let den = 0;
-  for (let i = 0; i < n; i++) {
-    num += (xs[i] - meanX) * (values[i] - meanY);
-    den += (xs[i] - meanX) ** 2;
+  const points = values.map((y, x) => [x, y] as [number, number]);
+  const reg = linearRegression(points);
+  if (!Number.isFinite(reg.m) || !Number.isFinite(reg.b)) {
+    const meanY = values.reduce((a, b) => a + b, 0) / n;
+    return values.map(() => meanY);
   }
-  const slope = den === 0 ? 0 : num / den;
-  const intercept = meanY - slope * meanX;
-  return xs.map((x) => slope * x + intercept);
+  const line = linearRegressionLine(reg);
+  return values.map((_, i) => line(i));
 }

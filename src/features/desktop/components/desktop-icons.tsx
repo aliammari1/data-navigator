@@ -136,8 +136,26 @@ export function DesktopIcons() {
 
   useEffect(() => () => clearSpring(), [clearSpring]);
 
-  const desktopFolders = folders.filter((f) => f.parentId === null);
-  const desktopDatasets = datasets.filter((ds) => !datasetFolderMap[ds.id]);
+  const seenFolderIds = new Set<string>();
+  const desktopFolders = folders.filter((f) => {
+    if (f.parentId !== null || !f.id || seenFolderIds.has(f.id)) return false;
+    seenFolderIds.add(f.id);
+    return true;
+  });
+
+  const seenDatasetIds = new Set<string>();
+  const desktopDatasets = datasets.filter((ds) => {
+    if (datasetFolderMap[ds.id] || !ds.id || seenDatasetIds.has(ds.id)) return false;
+    seenDatasetIds.add(ds.id);
+    return true;
+  });
+
+  const seenFileIds = new Set<string>();
+  const uniqueDesktopFiles = desktopFiles.filter((f) => {
+    if (!f.id || seenFileIds.has(f.id)) return false;
+    seenFileIds.add(f.id);
+    return true;
+  });
 
   const icons: IconDescriptor[] = [
     {
@@ -170,7 +188,7 @@ export function DesktopIcons() {
       kind: "dataset" as const,
       dataset: ds,
     })),
-    ...desktopFiles.map((f) => ({
+    ...uniqueDesktopFiles.map((f) => ({
       id: `file:${f.id}`,
       label: f.name || "Rapport PDF",
       icon: FileText,

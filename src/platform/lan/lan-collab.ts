@@ -36,6 +36,7 @@ import {
 } from "@/platform/collab/collab";
 import { setRuntimeMode } from "@/platform/runtime-mode";
 import { STORAGE_KEYS } from "@/platform/storage/storage-keys";
+import { createId } from "@/shared/id";
 import {
   getHostSecret,
   getHostSecretAsync,
@@ -233,7 +234,7 @@ export function hasCollabHubBridge(): boolean {
 }
 
 function uid(): string {
-  return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return createId();
 }
 
 function normalizeRole(role: string | undefined): LANRole {

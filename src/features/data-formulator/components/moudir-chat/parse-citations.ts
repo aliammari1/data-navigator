@@ -33,6 +33,8 @@ function citationKey(citation: CitationPart): string {
 export interface CitationsParseResult {
   /** Source content with the citation lines removed. */
   cleanContent: string;
+  /** Alias for cleanContent for consumers expecting `content`. */
+  content: string;
   /** Citations in the order they were emitted. */
   citations: CitationPart[];
 }
@@ -58,7 +60,7 @@ function lineToCitation(line: string): CitationPart | null {
 }
 
 export function parseCitations(content: string): CitationsParseResult {
-  if (!content) return { cleanContent: "", citations: [] };
+  if (!content) return { cleanContent: "", content: "", citations: [] };
   const lines = content.split("\n");
   const kept: string[] = [];
   const citations: CitationPart[] = [];
@@ -84,7 +86,7 @@ export function parseCitations(content: string): CitationsParseResult {
   }
 
   if (citations.length === 0) {
-    return { cleanContent: content, citations: [] };
+    return { cleanContent: content, content, citations: [] };
   }
 
   // Drop the now-empty "Sources" heading, plus any trailing rule/blank lines it
@@ -98,5 +100,6 @@ export function parseCitations(content: string): CitationsParseResult {
     break;
   }
 
-  return { cleanContent: kept.join("\n").trimEnd(), citations };
+  const cleanContent = kept.join("\n").trimEnd();
+  return { cleanContent, content: cleanContent, citations };
 }

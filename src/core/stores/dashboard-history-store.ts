@@ -6,6 +6,7 @@ import { useWidgetRegistry } from "@/features/data-formulator/core/widget-regist
 import type { DesktopWidget } from "@/features/desktop/store/desktop-store";
 import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { createDrizzleStorage, STORAGE_KEYS } from "@/platform/storage";
+import { createId } from "@/shared/id";
 
 type HistoryEntryType =
   | "pin-formulator-widget"
@@ -62,7 +63,7 @@ interface DashboardHistoryState {
 }
 
 function nextId() {
-  return `dh-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  return createId(`dh-${Date.now()}-`);
 }
 
 function getRegistry() {

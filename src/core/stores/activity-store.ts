@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import { STORAGE_KEYS } from "@/platform/storage";
 import { createDrizzleStorage } from "@/platform/storage/drizzle-storage";
+import { createId } from "@/shared/id";
 
 export type ActivityType =
   | "dataset_uploaded"
@@ -48,7 +49,7 @@ export const useActivityStore = create<ActivityStore>()(
           events: [
             {
               ...event,
-              id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              id: createId(`evt_${Date.now()}_`),
               createdAt: new Date().toISOString(),
             },
             ...s.events,

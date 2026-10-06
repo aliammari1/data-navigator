@@ -38,6 +38,7 @@
  */
 
 import Dexie, { type Table } from "dexie";
+import { createId } from "@/shared/id";
 
 // ─── Schema types ────────────────────────────────────────────────────────────
 
@@ -366,15 +367,7 @@ function newId(): string {
   const c = globalThis.crypto;
   if (c && typeof c.randomUUID === "function") return c.randomUUID();
   const time = Date.now().toString(36).padStart(9, "0");
-  let rand = "";
-  if (c && typeof c.getRandomValues === "function") {
-    const buf = new Uint8Array(10);
-    c.getRandomValues(buf);
-    for (const b of buf) rand += (b % 36).toString(36);
-  } else {
-    for (let i = 0; i < 10; i++) rand += Math.floor(Math.random() * 36).toString(36);
-  }
-  return `${time}${rand}`;
+  return `${time}${createId()}`;
 }
 
 /** Local calendar day string ("YYYY-MM-DD") for `day` range/group indexes. */

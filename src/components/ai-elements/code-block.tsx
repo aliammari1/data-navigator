@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LRUCache } from "@/shared/cache";
 import { cn } from "@/shared/utils";
 
 // Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline
@@ -128,8 +129,17 @@ const highlighterCache = new Map<
   Promise<HighlighterGeneric<BundledLanguage, BundledTheme>>
 >();
 
-// Token cache
-const tokensCache = new Map<string, TokenizedCode>();
+// Token cache (bounded LRU with recency refresh)
+const MAX_TOKENS_CACHE = 200;
+const tokensCache = new LRUCache<string, TokenizedCode>(MAX_TOKENS_CACHE);
+
+function getCachedTokens(key: string): TokenizedCode | undefined {
+  return tokensCache.get(key);
+}
+
+function setCachedTokens(key: string, value: TokenizedCode): void {
+  tokensCache.set(key, value);
+}
 
 // Subscribers for async token updates
 const subscribers = new Map<string, Set<(result: TokenizedCode) => void>>();
@@ -183,7 +193,7 @@ const highlightCode = (
   const tokensCacheKey = getTokensCacheKey(code, language);
 
   // Return cached result if available
-  const cached = tokensCache.get(tokensCacheKey);
+  const cached = getCachedTokens(tokensCacheKey);
   if (cached) {
     return cached;
   }
@@ -217,8 +227,8 @@ const highlightCode = (
         tokens: result.tokens,
       };
 
-      // Cache the result
-      tokensCache.set(tokensCacheKey, tokenized);
+      // Cache the result with LRU eviction
+      setCachedTokens(tokensCacheKey, tokenized);
 
       // Notify all subscribers
       const subs = subscribers.get(tokensCacheKey);

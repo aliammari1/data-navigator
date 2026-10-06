@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { exportRowsToCsv } from "@/features/desktop/lib/data-exporter";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import type { CollabAuditEvent as AuditEvent, AuditEventType } from "@/platform/collab";
 import { cn } from "@/shared/utils";
@@ -105,22 +106,14 @@ function formatDate(ts: number) {
 }
 
 function exportToCSV(events: AuditEvent[]) {
-  const header = ["ID", "Type", "Description", "User", "Timestamp"];
-  const rows = events.map((e) => [
-    e.id,
-    e.type,
-    `"${e.description.replace(/"/g, '""')}"`,
-    e.user,
-    new Date(e.at).toISOString(),
-  ]);
-  const csv = [header, ...rows].map((r) => r.join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `audit-trail-${Date.now()}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const rows = events.map((e) => ({
+    ID: e.id,
+    Type: e.type,
+    Description: e.description,
+    User: e.user,
+    Timestamp: new Date(e.at).toISOString(),
+  }));
+  exportRowsToCsv(rows, `audit-trail-${Date.now()}.csv`);
 }
 
 // ─── Event row ────────────────────────────────────────────────────────────────

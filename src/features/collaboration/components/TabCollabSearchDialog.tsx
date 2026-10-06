@@ -39,6 +39,9 @@ import {
 } from "@/platform/lan/lan-collab";
 import { cn } from "@/shared/utils";
 
+const EMPTY_PEERS: LANPeer[] = [];
+const getEmptyPeers = () => EMPTY_PEERS;
+
 const SAFE_COLOR = /^#[0-9a-f]{3,8}$/i;
 
 function initials(name: string): string {
@@ -72,7 +75,7 @@ export function TabCollabSearchDialog() {
   const [newNoteText, setNewNoteText] = useState("");
   const [newNoteColor, setNewNoteColor] = useState<"yellow" | "blue" | "green" | "pink">("yellow");
 
-  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, () => [] as LANPeer[]);
+  const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
   const settings = useMemo(() => (typeof window !== "undefined" ? readLANSettings() : null), []);
   const myId = settings?.peer?.id;
   const isHost = settings?.peer?.role === "host";

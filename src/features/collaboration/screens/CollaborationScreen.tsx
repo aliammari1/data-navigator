@@ -23,27 +23,20 @@ import {
   BarChart3,
   CheckCircle2,
   ClipboardList,
-  Edit3,
-  Filter,
   GitBranch,
   HardDrive,
   History,
   MessageSquare,
-  Plus,
   Search,
   Send,
   Share2,
-  Star,
   StickyNote,
-  Trash2,
   Users,
-  X,
   Zap,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as Y from "yjs";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useDataStore } from "@/core/stores/data-store";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
@@ -58,12 +51,19 @@ import { type EChartsOption, OffscreenChart } from "@/platform/viz";
 import { useApprovalCRDT, useAuditCRDT, useCollabHubReady } from "../collab/collab-hub-crdt";
 import { ApprovalWorkflow } from "../components/ApprovalWorkflow";
 import { AuditTrail } from "../components/AuditTrail";
+import { ChangeItem } from "../components/ChangeItem";
+import {
+  Avatar,
+  CommentCard,
+  type CommentType,
+  formatAge,
+  initialsOf,
+} from "../components/CommentCard";
 import { InviteDialog } from "../components/InviteDialog";
 import { PresenceBar } from "../components/PresenceBar";
-import { StickyNoteAnnotation } from "../components/StickyNoteAnnotation";
+import { HubLoading, REPORT_SECTIONS, ReportAnnotations } from "../components/ReportAnnotations";
 import { VirtualList } from "../components/VirtualList";
 import { useCurrentPage } from "../hooks/use-current-page";
-import { useAnnotations } from "../hooks/useAnnotations";
 import {
   changeFromYMap,
   chatFromYMap,
@@ -88,374 +88,8 @@ import { useLAN, useLANAudit } from "../lib/use-lan";
 import { usePresence } from "../lib/use-presence";
 import { shallowArrayEqual, useYArray } from "../lib/use-y";
 
-type CommentType = RoomComment["type"];
-
-// ─── Telecom report sections (annotation/approval/audit targets) ──────────────
-// These are the exact report sections collab-hub targeted; the collaboration
-// screen now owns them so review/approval/audit ride one CRDT substrate.
-const REPORT_SECTIONS = [
-  { id: "overview", label: "Overview" },
-  { id: "transactions", label: "Transactions" },
-  { id: "channels", label: "Channels" },
-  { id: "anomalies", label: "Anomalies" },
-  { id: "operators", label: "Operators" },
-  { id: "regions", label: "Regions" },
-];
-
-const QUICK_EMOJIS = ["👍", "✅", "❓", "🚀"] as const;
-
-// ─── Utils ────────────────────────────────────────────────────────────────────
-
-function formatAge(ms: number): string {
-  const sec = Math.floor((Date.now() - ms) / 1000);
-  if (sec < 60) return "just now";
-  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
-  return `${Math.floor(sec / 86400)}d ago`;
-}
-
-function initialsOf(name: string): string {
-  const t = name.trim();
-  return t ? t[0].toUpperCase() : "?";
-}
-
 function quoteIdentifier(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
-}
-
-// ─── Sub-components ─────────────────────────────────────────────────────────
-
-function Avatar({ name, color, size = "sm" }: { name: string; color: string; size?: "sm" | "md" }) {
-  const sz = size === "sm" ? "w-7 h-7 text-xs" : "w-9 h-9 text-sm";
-  return (
-    <div
-      className={`${sz} rounded-full flex items-center justify-center text-white font-bold shrink-0`}
-      style={{ backgroundColor: color }}
-    >
-      {initialsOf(name)}
-    </div>
-  );
-}
-
-function CommentCard({
-  comment,
-  myId,
-  canEdit,
-  onResolve,
-  onReact,
-  onReply,
-  onPin,
-}: {
-  comment: RoomComment;
-  myId: string;
-  canEdit: boolean;
-  onResolve: (id: string) => void;
-  onReact: (id: string, emoji: string) => void;
-  onReply: (id: string, text: string) => void;
-  onPin: (id: string) => void;
-}) {
-  const [showReply, setShowReply] = useState(false);
-  const [replyText, setReplyText] = useState("");
-  const [expanded, setExpanded] = useState(!comment.resolved);
-
-  const typeStyle: Record<CommentType, { color: string; label: string }> = {
-    comment: { color: "text-muted-foreground", label: "comment" },
-    suggestion: { color: "text-blue-400", label: "suggestion" },
-    question: { color: "text-yellow-400", label: "question" },
-    approval: { color: "text-green-400", label: "approval" },
-  };
-  const ts = typeStyle[comment.type];
-  const reactionEntries = Object.entries(comment.reactions);
-
-  const submitReply = () => {
-    if (!replyText.trim()) return;
-    onReply(comment.id, replyText.trim());
-    setReplyText("");
-    setShowReply(false);
-  };
-
-  return (
-    <div
-      className={`rounded-xl border overflow-hidden mb-2 ${
-        comment.pinned
-          ? "border-yellow-500/30 bg-yellow-500/5"
-          : comment.resolved
-            ? "border-border bg-muted"
-            : "border-border bg-card"
-      }`}
-      style={{ opacity: comment.resolved ? 0.6 : 1 }}
-    >
-      <button type="button" className="w-full text-left p-3" onClick={() => setExpanded(!expanded)}>
-        <div className="flex items-start gap-2">
-          <Avatar name={comment.authorName} color={comment.authorColor} />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-foreground">{comment.authorName}</span>
-              <span className={`text-xs ${ts.color}`}>{ts.label}</span>
-              {comment.cell && (
-                <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded font-mono">
-                  {comment.cell}
-                </span>
-              )}
-              {comment.pinned && <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />}
-              {comment.resolved && <CheckCircle2 className="w-3 h-3 text-green-400" />}
-              <span className="text-xs text-muted-foreground ml-auto">
-                {formatAge(comment.timestamp)}
-              </span>
-            </div>
-            <p className="text-xs text-foreground mt-1 line-clamp-2">{comment.content}</p>
-          </div>
-        </div>
-      </button>
-
-      {expanded && (
-        <div className="px-3 pb-3 space-y-2 border-t border-border pt-2">
-          <p className="text-xs text-foreground">{comment.content}</p>
-
-          {/* Reactions */}
-          <div className="flex items-center gap-1 flex-wrap">
-            {reactionEntries.map(([emoji, users]) => (
-              <button
-                key={emoji}
-                type="button"
-                disabled={!canEdit}
-                onClick={() => onReact(comment.id, emoji)}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs text-foreground transition-colors disabled:opacity-50 ${
-                  users.includes(myId) ? "bg-indigo-500/20" : "bg-muted hover:bg-accent"
-                }`}
-              >
-                {emoji} {users.length}
-              </button>
-            ))}
-            {QUICK_EMOJIS.filter((e) => !comment.reactions[e]).map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                disabled={!canEdit}
-                onClick={() => onReact(comment.id, emoji)}
-                className="text-xs px-1.5 py-0.5 rounded-full bg-muted hover:bg-accent text-muted-foreground transition-colors disabled:opacity-50"
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-
-          {/* Replies */}
-          {comment.replies.map((reply) => (
-            <div key={reply.id} className="flex gap-2 pl-3 border-l border-border">
-              <Avatar name={reply.authorName} color="#64748b" />
-              <div className="flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-foreground">{reply.authorName}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatAge(reply.timestamp)}
-                  </span>
-                </div>
-                <p className="text-xs text-foreground mt-0.5">{reply.content}</p>
-              </div>
-            </div>
-          ))}
-
-          {/* Actions */}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={!canEdit}
-              onClick={() => setShowReply(!showReply)}
-              className="text-xs px-2 py-1 bg-muted hover:bg-accent rounded-lg text-foreground transition-colors disabled:opacity-50"
-            >
-              Reply
-            </button>
-            <button
-              type="button"
-              disabled={!canEdit}
-              onClick={() => onPin(comment.id)}
-              className="text-xs px-2 py-1 bg-muted hover:bg-accent rounded-lg text-foreground transition-colors disabled:opacity-50"
-            >
-              {comment.pinned ? "Unpin" : "Pin"}
-            </button>
-            {!comment.resolved && (
-              <button
-                type="button"
-                disabled={!canEdit}
-                onClick={() => onResolve(comment.id)}
-                className="text-xs px-2 py-1 bg-green-500/10 hover:bg-green-500/20 rounded-lg text-green-300 transition-colors disabled:opacity-50"
-              >
-                Resolve
-              </button>
-            )}
-          </div>
-
-          {showReply && (
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Write a reply..."
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") submitReply();
-                }}
-                className="flex-1 px-2 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:border-indigo-500"
-              />
-              <button
-                type="button"
-                aria-label="Send reply"
-                onClick={submitReply}
-                className="p-1.5 bg-primary hover:bg-primary/90 rounded-lg text-primary-foreground"
-              >
-                <Send className="w-3 h-3" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const CHANGE_ICONS: Record<RoomChange["type"], React.ElementType> = {
-  edit: Edit3,
-  add_row: Plus,
-  delete_row: Trash2,
-  schema: GitBranch,
-  filter: Filter,
-  sort: BarChart3,
-};
-const CHANGE_COLORS: Record<RoomChange["type"], string> = {
-  edit: "text-blue-400 bg-blue-400/10",
-  add_row: "text-green-400 bg-green-400/10",
-  delete_row: "text-red-400 bg-red-400/10",
-  schema: "text-orange-400 bg-orange-400/10",
-  filter: "text-purple-400 bg-purple-400/10",
-  sort: "text-cyan-400 bg-cyan-400/10",
-};
-
-function ChangeItem({ change }: { change: RoomChange }) {
-  const Icon = CHANGE_ICONS[change.type] ?? Edit3;
-  const color = CHANGE_COLORS[change.type] ?? CHANGE_COLORS.edit;
-  return (
-    <div className="flex items-start gap-3 p-3 rounded-xl bg-card border border-border mb-2">
-      <div className={`p-1.5 rounded-lg shrink-0 ${color}`}>
-        <Icon className="w-3.5 h-3.5" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-foreground">{change.authorName}</span>
-          <span className="text-xs text-muted-foreground">{formatAge(change.timestamp)}</span>
-          {change.approved === true && <CheckCircle2 className="w-3 h-3 text-green-400" />}
-          {change.approved === false && <X className="w-3 h-3 text-red-400" />}
-        </div>
-        <p className="text-xs text-foreground mt-1">{change.description}</p>
-        <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-          {change.rowsAffected !== undefined && (
-            <span>{change.rowsAffected.toLocaleString()} rows</span>
-          )}
-          {change.oldValue && change.newValue && (
-            <span className="font-mono">
-              <span className="text-red-300">{change.oldValue}</span>
-              {" → "}
-              <span className="text-green-300">{change.newValue}</span>
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Report annotations (ported from collab-hub AnnotationsTab) ──────────────
-
-function HubLoading() {
-  return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-      <Activity className="size-4 animate-pulse" />
-      Loading collaboration data…
-    </div>
-  );
-}
-
-function SectionAnnotationRow({
-  section,
-  onCount,
-}: {
-  section: (typeof REPORT_SECTIONS)[number];
-  onCount: (sectionId: string, count: number) => void;
-}) {
-  const { notes, unresolvedCount } = useAnnotations(section.id);
-
-  useEffect(() => {
-    onCount(section.id, notes.length);
-  }, [section.id, notes.length, onCount]);
-
-  if (notes.length === 0) return null;
-
-  return (
-    <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
-      <div className="flex items-center gap-3">
-        <StickyNote className="size-4 text-amber-500 shrink-0" />
-        <div>
-          <p className="text-sm font-medium text-foreground">{section.label}</p>
-          <p className="text-xs text-muted-foreground">
-            {notes.length} note{notes.length !== 1 ? "s" : ""}
-            {unresolvedCount > 0 && ` · ${unresolvedCount} unresolved`}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        {unresolvedCount > 0 && (
-          <Badge className="bg-amber-500 text-white text-[10px]">{unresolvedCount}</Badge>
-        )}
-        <StickyNoteAnnotation sectionId={section.id} sectionLabel={section.label} />
-      </div>
-    </div>
-  );
-}
-
-function ReportAnnotationsEmpty() {
-  return (
-    <div className="flex flex-col items-center gap-3 py-12">
-      <StickyNote className="size-10 text-muted-foreground/30" />
-      <div className="text-center">
-        <p className="text-sm font-medium text-muted-foreground">No annotations yet</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          Add notes to any report section using the sticky note button.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2 justify-center">
-        {REPORT_SECTIONS.map((s) => (
-          <div
-            key={s.id}
-            className="flex items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2"
-          >
-            <span className="text-xs text-muted-foreground">{s.label}</span>
-            <StickyNoteAnnotation sectionId={s.id} sectionLabel={s.label} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ReportAnnotations() {
-  const [counts, setCounts] = useState<Record<string, number>>({});
-
-  const handleCount = useCallback((sectionId: string, count: number) => {
-    setCounts((prev) => (prev[sectionId] === count ? prev : { ...prev, [sectionId]: count }));
-  }, []);
-
-  const hasAny = useMemo(() => Object.values(counts).some((c) => c > 0), [counts]);
-
-  // Always mount the rows so each `useAnnotations` hook stays subscribed and
-  // reports its count; toggle the empty-state overlay from the reactive totals.
-  return (
-    <div className="space-y-3">
-      {REPORT_SECTIONS.map((section) => (
-        <SectionAnnotationRow key={section.id} section={section} onCount={handleCount} />
-      ))}
-      {!hasAny && <ReportAnnotationsEmpty />}
-    </div>
-  );
 }
 
 // ─── Main ────────────────────────────────────────────────────────────────────
