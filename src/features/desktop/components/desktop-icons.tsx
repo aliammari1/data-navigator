@@ -559,7 +559,7 @@ export function DesktopIcons() {
     openApp("folders", { props: { initialFolderId: folderId }, forceNew: false });
   };
 
-  // Folder/dataset icons are draggable so other windows/dock can receive them.
+  // Folder/dataset/file icons are draggable so other windows/dock can receive them.
   const onIconDragStart = (e: React.DragEvent, d: IconDescriptor) => {
     if (d.kind === "folder" && d.folder) {
       const payload: DesktopDragPayload = {
@@ -573,6 +573,20 @@ export function DesktopIcons() {
         kind: "dataset",
         id: d.dataset.id,
         label: d.dataset.name || "Jeu de données",
+      };
+      serializeDrag(e, payload);
+    } else if (d.kind === "file" && d.file) {
+      const payload: DesktopDragPayload = {
+        kind: "file",
+        id: d.file.id,
+        label: d.file.name,
+        meta: {
+          fileId: d.file.id,
+          file: d.file,
+          kind: d.file.kind,
+          size: d.file.size,
+          metadata: d.file.metadata,
+        },
       };
       serializeDrag(e, payload);
     } else {

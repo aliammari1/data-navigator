@@ -65,7 +65,7 @@ interface SmartDrop {
  * Windows taskbar + Start menu anchor the bottom.
  */
 export function Desktop({
-  user,
+  user: _user,
   onExitDesktop,
 }: {
   user?: DashboardUser;
@@ -74,7 +74,7 @@ export function Desktop({
   const windows = useDesktopWindows();
   const wallpaper = useWallpaper();
   const glassPalette = useGlassPalette();
-  const { openApp, toggleLauncher, toggleSpotlight } = useDesktopActions();
+  const { openApp, toggleSpotlight } = useDesktopActions();
   const [clock, setClock] = useState("");
   const [date, setDate] = useState("");
   const [greeting, setGreeting] = useState("Bonjour");
@@ -189,7 +189,10 @@ export function Desktop({
       }
       // Desktop payload dropped on empty canvas → offer a smart-drop chip row.
       const payload = readDrag(e);
-      if (payload && (payload.kind === "dataset" || payload.kind === "folder")) {
+      if (
+        payload &&
+        (payload.kind === "dataset" || payload.kind === "folder" || payload.kind === "file")
+      ) {
         e.preventDefault();
         setSmartDrop({ payload, x: e.clientX, y: e.clientY });
       }
@@ -202,20 +205,27 @@ export function Desktop({
       const drop = smartDrop;
       if (!drop) return;
       const name = drop.payload.label ?? drop.payload.id;
+      const isFile = drop.payload.kind === "file";
       if (action === "report") {
         askMoudir(
           openApp,
-          `Génère un rapport synthétique pour le jeu de données « ${name} » : KPIs clés, tendances et points d'attention.`,
+          isFile
+            ? `Génère une synthèse détaillée du document « ${name} » : points clés, métriques et recommandations.`
+            : `Génère un rapport synthétique pour le jeu de données « ${name} » : KPIs clés, tendances et points d'attention.`,
         );
       } else if (action === "forecast") {
         askMoudir(
           openApp,
-          `Établis une prévision à partir du jeu de données « ${name} » et explique les hypothèses retenues.`,
+          isFile
+            ? `Analyse les perspectives et prévisions mentionnées dans le document « ${name} ».`
+            : `Établis une prévision à partir du jeu de données « ${name} » et explique les hypothèses retenues.`,
         );
       } else {
         askMoudir(
           openApp,
-          `Détecte les anomalies dans le jeu de données « ${name} » et classe-les par gravité.`,
+          isFile
+            ? `Détecte les anomalies, incohérences ou risques dans le document « ${name} ».`
+            : `Détecte les anomalies dans le jeu de données « ${name} » et classe-les par gravité.`,
         );
       }
       setSmartDrop(null);

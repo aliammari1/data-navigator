@@ -280,6 +280,19 @@ export const useDesktopStore = create<DesktopState>()(
           if (existing) {
             get().restoreWindow(existing.id);
             get().focusWindow(existing.id);
+            if (opts?.props || opts?.title) {
+              set((s) => ({
+                windows: s.windows.map((w) =>
+                  w.id === existing.id
+                    ? {
+                        ...w,
+                        title: opts.title ?? w.title,
+                        props: opts.props ? { ...w.props, ...opts.props } : w.props,
+                      }
+                    : w,
+                ),
+              }));
+            }
             set({ launcherOpen: false });
             return existing.id;
           }

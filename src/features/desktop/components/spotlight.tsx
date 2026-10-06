@@ -33,7 +33,7 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
   // datasets, appearance, calculator, export, and an always-present Moudir
   // fallback). Only shown once the user has typed something.
   const term = q.trim();
-  const commands = useMemo(() => (term ? resolveCommands(term) : []), [term]);
+  const commands = useMemo(() => (term ? resolveCommands(term, { openApp }) : []), [term, openApp]);
 
   // Keep the keyboard selection in range as results change.
   // biome-ignore lint/correctness/useExhaustiveDependencies: term is an intentional trigger to reset the selection when the query changes; it is not read in the effect body.
@@ -100,7 +100,6 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
-          // biome-ignore lint/a11y/noAutofocus: spotlight is the primary input surface of the empty desktop
           autoFocus={inline}
           placeholder="Demandez ou cherchez…  (ex. « top 5 canaux », « ouvrir le rapport »)"
           className="w-full rounded-2xl border border-[var(--win-border)] bg-[var(--win-acrylic)] py-3.5 pl-12 pr-12 text-[15px] text-foreground shadow-[0_18px_50px_-12px_rgba(0,0,0,0.4)] outline-none backdrop-blur-2xl ring-[hsl(var(--win-accent))]/40 placeholder:text-foreground/40 focus:ring-2"

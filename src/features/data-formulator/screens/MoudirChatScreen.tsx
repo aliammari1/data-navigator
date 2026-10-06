@@ -35,7 +35,7 @@
  * bus, the shortcut map, and the cross-app "moudir:ask" handoff.
  */
 
-import { Database, PanelLeft, Search, X } from "lucide-react";
+import { Database, PanelLeft, Search, Sparkles, X } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type LayoutStorage, useDefaultLayout } from "react-resizable-panels";
 import { toast } from "sonner";
@@ -55,8 +55,15 @@ import { Input } from "@/components/ui/input";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useActiveDatasetId, useDataStore } from "@/core/stores/data-store";
+import {
+  type DesktopDragPayload,
+  readDrag,
+  WINDOW_DROP_EVENT,
+  type WindowDropDetail,
+} from "@/features/desktop/core/dnd";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
 import { useWindowId } from "@/features/desktop/core/menu/window-context";
+import type { DesktopFile } from "@/features/desktop/store/desktop-store";
 import { DEFAULT_GGUF_MODEL } from "@/platform/ai/models/model-manifest";
 import { cn } from "@/shared/utils";
 import { MoudirMark } from "../components/moudir/moudir-kit";
@@ -310,17 +317,32 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
   // create a conversation if none is active, then stream the turn scoped to the
   // active dataset. State is re-read after the await — the pre-await snapshot
   // predates the new conversation.
+  const lastExecutedPromptRef = useRef<{ text: string; time: number } | null>(null);
   const askFlow = useCallback(
     async (prompt: string) => {
       const text = prompt.trim();
       if (!text) return;
+      const now = Date.now();
+      if (
+        lastExecutedPromptRef.current &&
+        lastExecutedPromptRef.current.text === text &&
+        now - lastExecutedPromptRef.current.time < 1200
+      ) {
+        return;
+      }
+      lastExecutedPromptRef.current = { text, time: now };
+      useMoudirChatStore.getState().setPendingPrompt(null);
       const current = useMoudirChatStore.getState().status;
       if (current === "streaming" || current === "loading-model") return;
 
-      if (!useMoudirChatStore.getState().activeId) {
-        await useMoudirChatStore.getState().newConversation(activeDatasetId ?? null, null);
+      try {
+        if (!useMoudirChatStore.getState().activeId) {
+          await useMoudirChatStore.getState().newConversation(activeDatasetId ?? null, null);
+        }
+        await useMoudirChatStore.getState().send(text, { datasetId: activeDatasetId ?? null });
+      } catch (err) {
+        console.warn("[MoudirChatScreen] Failed to execute askFlow:", err);
       }
-      await useMoudirChatStore.getState().send(text, { datasetId: activeDatasetId ?? null });
     },
     [activeDatasetId],
   );
@@ -353,6 +375,127 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
       void askFlow(promptToRun);
     }
   }, [initialPrompt, pendingPrompt, askFlow]);
+
+  // Cross-window drag-and-drop: attach dropped files/datasets/columns to Moudir
+  const handleDropPayload = useCallback(
+    (payload: DesktopDragPayload | null | undefined, files?: File[]) => {
+      if (payload) {
+        if (payload.kind === "file") {
+          const fileMeta = payload.meta?.file as DesktopFile | undefined;
+          const fileName = payload.label || fileMeta?.name || "Document";
+          toast.success(`Fichier « ${fileName} » attaché au chat Moudir`);
+          window.dispatchEvent(
+            new CustomEvent("moudir-chat:prefill-composer", {
+              detail: {
+                text: `Analyse le document « ${fileName} » et dégage les métriques, tendances et conclusions principales.`,
+                file: fileMeta ?? { id: payload.id, name: fileName },
+                autoSend: false,
+              },
+            }),
+          );
+          return;
+        }
+        if (payload.kind === "dataset") {
+          const dsName = payload.label || payload.id;
+          useDataStore.getState().setActiveDataset(payload.id);
+          toast.success(`Jeu de données « ${dsName} » lié à la conversation`);
+          window.dispatchEvent(
+            new CustomEvent("moudir-chat:prefill-composer", {
+              detail: {
+                text: `Analyse le jeu de données « ${dsName} » : présente les dimensions clés, indicateurs globaux et anomalies éventuelles.`,
+                datasetId: payload.id,
+                autoSend: false,
+              },
+            }),
+          );
+          return;
+        }
+        if (payload.kind === "column") {
+          const colName = payload.label || payload.id;
+          toast.success(`Colonne « ${colName} » liée à la conversation`);
+          window.dispatchEvent(
+            new CustomEvent("moudir-chat:prefill-composer", {
+              detail: {
+                text: `Quelle est la distribution, la complétude et les valeurs aberrantes de la colonne « ${colName} » ?`,
+                autoSend: false,
+              },
+            }),
+          );
+          return;
+        }
+        if (payload.kind === "chart" || payload.kind === "kpi") {
+          const itemLabel = payload.label || payload.id;
+          toast.success(`Indicateur « ${itemLabel} » lié à la conversation`);
+          window.dispatchEvent(
+            new CustomEvent("moudir-chat:prefill-composer", {
+              detail: {
+                text: `Analyse cet indicateur « ${itemLabel} » : commente la performance et donne des recommandations opérationnelles.`,
+                autoSend: false,
+              },
+            }),
+          );
+          return;
+        }
+      }
+
+      if (files && files.length > 0) {
+        const fileNames = files.map((f) => f.name).join(", ");
+        toast.success(`${files.length} document(s) attaché(s) (« ${fileNames} »)`);
+        window.dispatchEvent(
+          new CustomEvent("moudir-chat:prefill-composer", {
+            detail: {
+              text: `Analyse les documents attachés (« ${fileNames} ») et synthétise les points critiques.`,
+              autoSend: false,
+            },
+          }),
+        );
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const onWindowDrop = (e: Event) => {
+      const detail = (e as CustomEvent<WindowDropDetail>).detail;
+      if (!detail) return;
+      if (detail.windowId && windowId && detail.windowId !== windowId) return;
+      if (detail.appId && detail.appId !== "moudir-chat") return;
+      handleDropPayload(detail.payload, detail.files);
+    };
+    window.addEventListener(WINDOW_DROP_EVENT, onWindowDrop as EventListener);
+    return () => window.removeEventListener(WINDOW_DROP_EVENT, onWindowDrop as EventListener);
+  }, [windowId, handleDropPayload]);
+
+  const [isDragHover, setIsDragHover] = useState(false);
+  const dragDepthRef = useRef(0);
+
+  const onScreenDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+  }, []);
+
+  const onScreenDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    setIsDragHover(true);
+  }, []);
+
+  const onScreenDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setIsDragHover(false);
+  }, []);
+
+  const onScreenDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      dragDepthRef.current = 0;
+      setIsDragHover(false);
+      const payload = readDrag(e);
+      const files = e.dataTransfer.files?.length ? Array.from(e.dataTransfer.files) : undefined;
+      handleDropPayload(payload, files);
+    },
+    [handleDropPayload],
+  );
 
   // Search palette → open the conversation AND hand the target message to the
   // list, which consumes pendingScrollToMessageId and scrolls to it. If the
@@ -647,7 +790,26 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-col overflow-hidden">
+      <div
+        role="region"
+        aria-label="Zone de discussion Moudir"
+        className="relative flex min-w-0 flex-col overflow-hidden"
+        onDragOver={onScreenDragOver}
+        onDragEnter={onScreenDragEnter}
+        onDragLeave={onScreenDragLeave}
+        onDrop={onScreenDrop}
+      >
+        {isDragHover && (
+          <div className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary bg-primary/10 backdrop-blur-xs">
+            <Sparkles className="size-8 animate-bounce text-primary" />
+            <span className="font-semibold text-primary text-sm">
+              Déposer pour lier au chat Moudir
+            </span>
+            <span className="text-muted-foreground text-xs">
+              Fichiers, rapports PDF, jeux de données ou colonnes
+            </span>
+          </div>
+        )}
         {header}
         {notice}
         {statusLine}

@@ -9,7 +9,13 @@ import { SnapOverlay } from "@/features/desktop/components/snap-overlay";
 import { captureSnapshot } from "@/features/desktop/components/snapshots-layer";
 import { WindowTabBar } from "@/features/desktop/components/window-tabs";
 import { getApp } from "@/features/desktop/core/app-registry";
-import { readDrag } from "@/features/desktop/core/dnd";
+import {
+  DESKTOP_DND_MIME,
+  readDrag,
+  WINDOW_DROP_EVENT,
+  type WindowDropDetail,
+} from "@/features/desktop/core/dnd";
+
 import { WindowProvider } from "@/features/desktop/core/menu/window-context";
 import {
   rectForZone,
@@ -47,9 +53,6 @@ import {
 
 /** Reserve under the dock so snap zones never tuck a window behind the dock. */
 const DOCK_INSET = 96;
-
-/** CustomEvent name a hosted screen can listen for to react to dropped items. */
-const WINDOW_DROP_EVENT = "desktop:window-drop";
 
 export function WindowFrame({ win }: { win: DesktopWindow }) {
   const {
@@ -198,7 +201,7 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
     const types = e.dataTransfer?.types;
     if (!types) return false;
     for (let i = 0; i < types.length; i++) {
-      if (types[i] === "application/x-data-navigator") return true;
+      if (types[i] === DESKTOP_DND_MIME || types[i] === "Files") return true;
     }
     return false;
   }, []);
@@ -240,15 +243,18 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
       dropDepth.current = 0;
       setIsDropOver(false);
       const payload = readDrag(e);
-      if (!payload) return;
+      const files = e.dataTransfer.files?.length ? Array.from(e.dataTransfer.files) : undefined;
+      if (!payload && (!files || files.length === 0)) return;
       e.preventDefault();
       focusWindow(win.id);
-      // Forward to the hosted screen; it decides what a dropped dataset/column means.
-      window.dispatchEvent(
-        new CustomEvent(WINDOW_DROP_EVENT, {
-          detail: { windowId: win.id, appId: win.appId, payload },
-        }),
-      );
+      // Forward to the hosted screen; it decides what a dropped dataset/file means.
+      const detail: WindowDropDetail = {
+        windowId: win.id,
+        appId: win.appId,
+        payload,
+        files,
+      };
+      window.dispatchEvent(new CustomEvent(WINDOW_DROP_EVENT, { detail }));
     },
     [focusWindow, win.id, win.appId],
   );

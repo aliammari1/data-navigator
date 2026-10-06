@@ -17,17 +17,25 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useDataStore } from "@/core/stores/data-store";
+import {
+  DESKTOP_DND_MIME,
+  type DesktopDragPayload,
+  WINDOW_DROP_EVENT,
+  type WindowDropDetail,
+} from "@/features/desktop/core/dnd";
+import { useWindowContext } from "@/features/desktop/core/menu/window-context";
 import { askMoudir } from "@/features/desktop/core/moudir-bridge";
 import {
   type DesktopFile,
   useDesktopActions,
   useDesktopFiles,
+  useDesktopStore,
 } from "@/features/desktop/store/desktop-store";
 import { formatBytes } from "@/shared/format";
 
@@ -52,13 +60,118 @@ export default function PdfViewerScreen({
   const desktopFiles = useDesktopFiles();
   const { openApp } = useDesktopActions();
   const activeDataset = useDataStore((s) => s.activeDatasetId);
+  const winCtx = useWindowContext();
 
-  // Locate the active file from props or store
+  const [currentFileId, setCurrentFileId] = useState<string | undefined>(fileId);
+  const [currentFile, setCurrentFile] = useState<DesktopFile | null>(initialFile ?? null);
+  const [dragOver, setDragOver] = useState(false);
+
+  // Locate the active file from props, state or store
   const file = useMemo(() => {
-    if (initialFile) return initialFile;
-    if (fileId) return desktopFiles.find((f) => f.id === fileId);
+    if (currentFile) return currentFile;
+    const targetId = currentFileId || fileId;
+    if (targetId) return desktopFiles.find((f) => f.id === targetId) ?? null;
     return desktopFiles.find((f) => f.kind === "pdf") ?? null;
-  }, [initialFile, fileId, desktopFiles]);
+  }, [currentFile, currentFileId, fileId, desktopFiles]);
+
+  // Listen to cross-window drop events dispatched to this window/app
+  useEffect(() => {
+    const handleWindowDrop = (e: Event) => {
+      const detail = (e as CustomEvent<WindowDropDetail>).detail;
+      if (!detail) return;
+      if (
+        (detail.windowId && detail.windowId === winCtx?.windowId) ||
+        (detail.appId && detail.appId === "pdf-viewer") ||
+        (!detail.windowId && !detail.appId)
+      ) {
+        if (detail.payload?.kind === "file") {
+          const droppedFile = detail.payload.meta?.file as DesktopFile | undefined;
+          if (droppedFile) {
+            setCurrentFile(droppedFile);
+            setCurrentFileId(droppedFile.id);
+            toast.success(`Affichage du document « ${droppedFile.name} »`);
+          } else if (detail.payload.id) {
+            setCurrentFileId(detail.payload.id);
+            setCurrentFile(null);
+          }
+        }
+      }
+    };
+
+    window.addEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+    return () => window.removeEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+  }, [winCtx?.windowId]);
+
+  const onScreenDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const onScreenDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(true);
+  }, []);
+
+  const onScreenDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      setDragOver(false);
+    }
+  }, []);
+
+  const onScreenDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(false);
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const nativeFile = Array.from(e.dataTransfer.files).find(
+        (f) => f.name.toLowerCase().endsWith(".pdf") || f.type === "application/pdf",
+      );
+      if (nativeFile) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result as string;
+          const newDoc: DesktopFile = {
+            id: `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            name: nativeFile.name,
+            kind: "pdf",
+            size: nativeFile.size,
+            createdAt: Date.now(),
+            dataUrl,
+          };
+          useDesktopStore.getState().addDesktopFile(newDoc);
+          setCurrentFile(newDoc);
+          setCurrentFileId(newDoc.id);
+          toast.success(`Fichier « ${nativeFile.name} » importé et ouvert`);
+        };
+        reader.readAsDataURL(nativeFile);
+        return;
+      }
+    }
+
+    try {
+      const raw = e.dataTransfer.getData(DESKTOP_DND_MIME);
+      if (raw) {
+        const payload = JSON.parse(raw) as DesktopDragPayload;
+        if (payload.kind === "file") {
+          const droppedFile = payload.meta?.file as DesktopFile | undefined;
+          if (droppedFile) {
+            setCurrentFile(droppedFile);
+            setCurrentFileId(droppedFile.id);
+            toast.success(`Affichage du document « ${droppedFile.name} »`);
+          } else if (payload.id) {
+            setCurrentFileId(payload.id);
+            setCurrentFile(null);
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // View mode and zoom controls
   const [viewMode, setViewMode] = useState<"doc" | "kpis">(initialTab === "kpis" ? "kpis" : "doc");
@@ -198,7 +311,23 @@ export default function PdfViewerScreen({
 
   if (!file) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
+      <div
+        role="region"
+        aria-label="Zone de visualisation PDF"
+        className="relative flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground"
+        onDragOver={onScreenDragOver}
+        onDragEnter={onScreenDragEnter}
+        onDragLeave={onScreenDragLeave}
+        onDrop={onScreenDrop}
+      >
+        {dragOver && (
+          <div className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-rose-500 bg-rose-500/10 backdrop-blur-xs">
+            <FileText className="size-8 animate-bounce text-rose-500" />
+            <span className="font-semibold text-rose-600 dark:text-rose-400 text-sm">
+              Déposer un document PDF à ouvrir
+            </span>
+          </div>
+        )}
         <FileText className="size-12 stroke-1 text-muted-foreground/50" />
         <h3 className="font-semibold text-foreground text-base">Aucun document PDF sélectionné</h3>
         <p className="max-w-sm text-sm">
@@ -209,7 +338,23 @@ export default function PdfViewerScreen({
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-background text-foreground select-none">
+    <div
+      role="region"
+      aria-label="Zone de visualisation PDF"
+      className="relative flex h-full w-full flex-col bg-background text-foreground select-none"
+      onDragOver={onScreenDragOver}
+      onDragEnter={onScreenDragEnter}
+      onDragLeave={onScreenDragLeave}
+      onDrop={onScreenDrop}
+    >
+      {dragOver && (
+        <div className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-rose-500 bg-rose-500/10 backdrop-blur-xs">
+          <FileText className="size-8 animate-bounce text-rose-500" />
+          <span className="font-semibold text-rose-600 dark:text-rose-400 text-sm">
+            Déposer un document PDF à ouvrir
+          </span>
+        </div>
+      )}
       {/* ── Top Bar / Action Controls ── */}
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-border/60 bg-muted/30 px-3 backdrop-blur-md">
         {/* Left: File Title & Badges */}
