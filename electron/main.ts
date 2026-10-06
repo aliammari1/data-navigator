@@ -581,23 +581,6 @@ async function withBoundedHeavyQuery<T>(
   );
 }
 
-// ─── DevTools ────────────────────────────────────────────────────────────────
-
-async function installReactDevTools(): Promise<void> {
-  if (!isDev || process.env.PLAYWRIGHT_TEST || process.env.NODE_ENV === "test") return;
-
-  try {
-    const { installExtension, REACT_DEVELOPER_TOOLS } = await import(
-      "@tomjs/electron-devtools-installer"
-    );
-
-    const extension = await installExtension(REACT_DEVELOPER_TOOLS);
-    console.log(`[electron] Installed ${extension.name}`);
-  } catch (error) {
-    console.warn("[electron] React DevTools install failed:", error);
-  }
-}
-
 // ─── IPC: Settings Bridge ────────────────────────────────────────────────────
 // Durable client state (zustand stores, theme, dashboard access, analytics
 // snapshots) persisted into per-domain SQLite files owned here in the main
@@ -1900,8 +1883,6 @@ async function createWindow(): Promise<void> {
   });
 
   if (isDev) {
-    void installReactDevTools();
-
     const devPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
     currentAppOrigin = `http://localhost:${devPort}`;
     await mainWindow.loadURL(`http://localhost:${devPort}/dashboard`);
@@ -2323,6 +2304,37 @@ app
         console.error("[electron:onHeadersReceived:error]", err);
         callback({ responseHeaders: details.responseHeaders });
       }
+    });
+
+    // ── Global WebContents hardening (per Electron security tutorial recommendations) ──
+    app.on("web-contents-created", (_event, contents) => {
+      // 1. Block unauthorized new windows across all created WebContents
+      contents.setWindowOpenHandler(({ url }) => {
+        if (shouldOpenExternalUrl(url, runtimeMode)) void shell.openExternal(url);
+        return { action: "deny" };
+      });
+
+      // 2. Block navigation away from allowed app origins
+      contents.on("will-navigate", (event, url) => {
+        if (!isAllowedAppNavigation(url, currentAppOrigin ?? undefined, ELECTRON_AUTH_PROTOCOL)) {
+          event.preventDefault();
+          console.warn("[electron:security] blocked navigation on created webContents to:", url);
+        }
+      });
+
+      // 3. Block redirects to disallowed origins
+      contents.on("will-redirect", (event, url) => {
+        if (!isAllowedAppNavigation(url, currentAppOrigin ?? undefined, ELECTRON_AUTH_PROTOCOL)) {
+          event.preventDefault();
+          console.warn("[electron:security] blocked redirect on created webContents to:", url);
+        }
+      });
+
+      // 4. Deny webview attachment on any webcontents
+      contents.on("will-attach-webview", (event) => {
+        event.preventDefault();
+        console.warn("[electron:security] blocked webview attachment on created webContents");
+      });
     });
 
     console.log(
