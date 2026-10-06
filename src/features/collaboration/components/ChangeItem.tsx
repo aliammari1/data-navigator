@@ -5,7 +5,7 @@ import type { ElementType } from "react";
 import type { RoomChange } from "../lib/room";
 import { formatAge } from "./CommentCard";
 
-export const CHANGE_ICONS: Record<RoomChange["type"], ElementType> = {
+const CHANGE_ICONS: Record<RoomChange["type"], ElementType> = {
   edit: Edit3,
   add_row: Plus,
   delete_row: Trash2,
@@ -14,7 +14,7 @@ export const CHANGE_ICONS: Record<RoomChange["type"], ElementType> = {
   sort: BarChart3,
 };
 
-export const CHANGE_COLORS: Record<RoomChange["type"], string> = {
+const CHANGE_COLORS: Record<RoomChange["type"], string> = {
   edit: "text-blue-400 bg-blue-400/10",
   add_row: "text-green-400 bg-green-400/10",
   delete_row: "text-red-400 bg-red-400/10",

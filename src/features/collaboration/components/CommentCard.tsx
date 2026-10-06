@@ -6,7 +6,7 @@ import type { RoomComment } from "../lib/room";
 
 export type CommentType = RoomComment["type"];
 
-export const QUICK_EMOJIS = ["👍", "✅", "❓", "🚀"] as const;
+const QUICK_EMOJIS = ["👍", "✅", "❓", "🚀"] as const;
 
 export function formatAge(ms: number): string {
   const sec = Math.floor((Date.now() - ms) / 1000);

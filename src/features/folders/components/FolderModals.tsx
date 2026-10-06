@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { FSNode } from "../types";
 
-export function Overlay({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function Overlay({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}

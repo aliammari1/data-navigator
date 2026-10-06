@@ -132,7 +132,7 @@ export function generateNarrative(
 // ─── AI Insights Engine (Rules Engine Pattern) ───────────────────────────────
 // Pure deterministic rule evaluators — decoupled rules evaluated against a common context.
 
-export interface InsightContext {
+interface InsightContext {
   kpi: KPISummary;
   canals: CanalSummary[];
   hourly: HourlyRow[];

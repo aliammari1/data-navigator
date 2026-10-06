@@ -24,7 +24,7 @@ export function HubLoading() {
   );
 }
 
-export function SectionAnnotationRow({
+function SectionAnnotationRow({
   section,
   onCount,
 }: {
@@ -61,7 +61,7 @@ export function SectionAnnotationRow({
   );
 }
 
-export function ReportAnnotationsEmpty() {
+function ReportAnnotationsEmpty() {
   return (
     <div className="flex flex-col items-center gap-3 py-12">
       <StickyNote className="size-10 text-muted-foreground/30" />

@@ -18,7 +18,7 @@ function safeMax(values: number[], floor = 0): number {
 
 // ─── Strategy Pattern Definitions ─────────────────────────────────────────────
 
-export interface ChartOptionContext {
+interface ChartOptionContext {
   spec: ChartSpec;
   data: Record<string, unknown>[];
   base: {
@@ -52,7 +52,7 @@ export interface ChartOptionContext {
   };
 }
 
-export type ChartOptionStrategy = (ctx: ChartOptionContext) => Record<string, unknown>;
+type ChartOptionStrategy = (ctx: ChartOptionContext) => Record<string, unknown>;
 
 function createChartOptionContext(
   spec: ChartSpec,
@@ -106,11 +106,7 @@ function createChartOptionContext(
 // ─── Concrete Strategies ──────────────────────────────────────────────────────
 
 /** Strategy for Pie and Donut charts. */
-export function pieDonutStrategy({
-  spec,
-  data,
-  base,
-}: ChartOptionContext): Record<string, unknown> {
+function pieDonutStrategy({ spec, data, base }: ChartOptionContext): Record<string, unknown> {
   return {
     ...base,
     tooltip: {
@@ -149,7 +145,7 @@ export function pieDonutStrategy({
 }
 
 /** Strategy for Scatter and Bubble charts. */
-export function scatterBubbleStrategy({
+function scatterBubbleStrategy({
   spec,
   data,
   base,
@@ -183,11 +179,7 @@ export function scatterBubbleStrategy({
 }
 
 /** Strategy for 2D Heatmaps. */
-export function heatmapStrategy({
-  data,
-  base,
-  catAxis,
-}: ChartOptionContext): Record<string, unknown> {
+function heatmapStrategy({ data, base, catAxis }: ChartOptionContext): Record<string, unknown> {
   const xs = [...new Set(data.map((d) => String(d.x_val ?? "")))];
   const ys = [...new Set(data.map((d) => String(d.color_val ?? "")))];
   const vals = data.map((d) => [
@@ -229,7 +221,7 @@ export function heatmapStrategy({
 }
 
 /** Strategy for Treemaps. */
-export function treemapStrategy({ data, base }: ChartOptionContext): Record<string, unknown> {
+function treemapStrategy({ data, base }: ChartOptionContext): Record<string, unknown> {
   return {
     ...base,
     tooltip: {
@@ -265,7 +257,7 @@ export function treemapStrategy({ data, base }: ChartOptionContext): Record<stri
 }
 
 /** Strategy for Funnel charts. */
-export function funnelStrategy({ data, base }: ChartOptionContext): Record<string, unknown> {
+function funnelStrategy({ data, base }: ChartOptionContext): Record<string, unknown> {
   const sorted = [...data].sort((a, b) => Number(b.y_val ?? 0) - Number(a.y_val ?? 0));
   return {
     ...base,
@@ -298,7 +290,7 @@ export function funnelStrategy({ data, base }: ChartOptionContext): Record<strin
 }
 
 /** Strategy for Radar charts. */
-export function radarStrategy({
+function radarStrategy({
   spec,
   base,
   xLabels,
@@ -331,7 +323,7 @@ export function radarStrategy({
 }
 
 /** Strategy for multi-series grouped/stacked bar and multi-line charts pivoted on color. */
-export function stackedPivotStrategy({
+function stackedPivotStrategy({
   spec,
   data,
   base,
@@ -385,7 +377,7 @@ export function stackedPivotStrategy({
 }
 
 /** Strategy for single series Bar, Horizontal Bar, Line, and Area charts. */
-export function singleSeriesStrategy({
+function singleSeriesStrategy({
   spec,
   base,
   yValues,
