@@ -2,6 +2,8 @@
 
 import { ChevronDown, Download, FileSpreadsheet, FileText, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { KPI_FIELDS } from "@/features/telecom/constants";
 import {
   buildHierarchicalCanalCsv,
@@ -16,6 +18,18 @@ import type * as Types from "@/features/telecom/types";
 import { useAI } from "@/platform/ai/provider";
 import { saveBytes } from "@/platform/viz";
 import { cn } from "@/shared/utils";
+
+function arrayBufferToDataUrl(buffer: ArrayBuffer, mimeType = "application/pdf"): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const len = bytes.byteLength;
+  const chunkSize = 8192;
+  for (let i = 0; i < len; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, len));
+    binary += String.fromCharCode.apply(null, chunk as unknown as number[]);
+  }
+  return `data:${mimeType};base64,${btoa(binary)}`;
+}
 
 export function ExportPanel({
   kpi,
@@ -1000,7 +1014,45 @@ export function ExportPanel({
       // Save through the platform bridge (Electron fs save-dialog / browser
       // fallback) instead of jsPDF's renderer-side <a download>.
       const pdfBytes = doc.output("arraybuffer") as ArrayBuffer;
-      await saveBytes(pdfBytes, `telecom_report_${reportDate}.pdf`, "pdf");
+      const reportFileName = `telecom_report_${reportDate || "journalier"}.pdf`;
+      await saveBytes(pdfBytes, reportFileName, "pdf");
+
+      // Stage the exported PDF directly onto the Virtual Desktop
+      try {
+        const dataUrl = arrayBufferToDataUrl(pdfBytes);
+        const deckBrief = await getDeckBrief().catch(() => null);
+        const fileId = useDesktopStore.getState().addDesktopFile({
+          name: reportFileName,
+          kind: "pdf",
+          size: pdfBytes.byteLength,
+          dataUrl,
+          metadata: {
+            reportDate,
+            totalAmount: kpi.totalAmount,
+            totalTransactions: kpi.totalTransactions,
+            successRate: kpi.successRate,
+            summary: deckBrief?.brief?.executiveSummary,
+            kpis: kpiRows().map(([label, value]) => ({ label, value })),
+            findings: deckBrief?.brief?.keyFindings,
+            actions: deckBrief?.brief?.recommendedActions,
+          },
+        });
+
+        toast.success("Rapport placé sur le Bureau", {
+          description: `« ${reportFileName} » est maintenant disponible sur le Bureau`,
+          action: {
+            label: "Ouvrir",
+            onClick: () => {
+              useDesktopStore.getState().openApp("pdf-viewer", {
+                title: reportFileName,
+                props: { fileId },
+              });
+            },
+          },
+        });
+      } catch (fileErr) {
+        console.warn("Could not stage PDF to desktop store:", fileErr);
+      }
     } catch (err) {
       console.error("PDF export failed:", err);
     } finally {
