@@ -28,6 +28,7 @@ export type DesktopSelectionKind =
   | "kpi"
   | "column"
   | "window"
+  | "file"
   | null;
 
 /** What is currently selected anywhere on the desktop (drives Inspector / Quick Look / select-to-ask). */

@@ -41,6 +41,7 @@ const KIND_LABEL: Record<Exclude<DesktopSelectionKind, null>, string> = {
   kpi: "Indicateur",
   column: "Colonne",
   window: "Fenêtre",
+  file: "Document PDF",
 };
 
 function KindIcon({ kind }: { kind: DesktopSelectionKind }) {
@@ -58,6 +59,8 @@ function KindIcon({ kind }: { kind: DesktopSelectionKind }) {
       return <Columns3 className={className} />;
     case "window":
       return <Layers className={className} />;
+    case "file":
+      return <FileText className={className} />;
     default:
       return <Sparkles className={className} />;
   }

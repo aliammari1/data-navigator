@@ -41,6 +41,34 @@ export const GLASS_PALETTES = [
 
 export type GlassPaletteId = (typeof GLASS_PALETTES)[number]["id"];
 
+/** A virtual desktop file placed directly on the virtual workspace (e.g. exported PDF reports). */
+export interface DesktopFile {
+  id: string;
+  name: string;
+  kind: "pdf" | "report" | "csv" | "json";
+  size: number;
+  createdAt: number;
+  /** Base64 data URL (e.g. data:application/pdf;base64,...) */
+  dataUrl?: string;
+  /** Structured report metadata for instant executive summaries & DuckDB fact checking */
+  metadata?: {
+    reportDate?: string;
+    totalAmount?: number;
+    totalTransactions?: number;
+    successRate?: number;
+    datasetId?: string;
+    summary?: string;
+    kpis?: Array<{ label: string; value: string | number }>;
+    findings?: Array<{
+      title: string;
+      summary: string;
+      bullets: string[];
+      risk: "low" | "medium" | "high";
+    }>;
+    actions?: string[];
+  };
+}
+
 /** A pinned snapshot tile living on the desktop canvas (durable). */
 export interface DesktopSnapshot {
   id: string;
@@ -96,7 +124,7 @@ interface DesktopWorkspace {
 /** A soft-deleted item living in the Recycle Bin until restored or purged. */
 interface RecycleItem {
   id: string;
-  kind: "folder" | "dataset" | "shortcut";
+  kind: "folder" | "dataset" | "shortcut" | "file";
   name: string;
   deletedAt: number;
   /** Enough data to restore the item (kind-specific). */
@@ -116,8 +144,20 @@ interface DesktopState {
   spawnSeed: number;
   /** Free-positioned desktop icon coordinates, keyed by icon id. */
   iconPositions: Record<string, { x: number; y: number }>;
-  /** Soft-deleted items (folders/datasets) awaiting restore or purge. */
+  /** Soft-deleted items (folders/datasets/files) awaiting restore or purge. */
   recycleBin: RecycleItem[];
+
+  /** Virtual files placed on the desktop (exported PDF reports, etc.). */
+  desktopFiles: DesktopFile[];
+  addDesktopFile: (
+    file: Omit<DesktopFile, "id" | "createdAt"> & Partial<Pick<DesktopFile, "id" | "createdAt">>,
+  ) => string;
+  removeDesktopFile: (id: string) => void;
+  renameDesktopFile: (id: string, name: string) => void;
+  updateDesktopFileMetadata: (
+    id: string,
+    metadata: Partial<NonNullable<DesktopFile["metadata"]>>,
+  ) => void;
 
   /** Pinned snapshot tiles on the desktop canvas (durable). */
   snapshots: DesktopSnapshot[];
@@ -195,6 +235,7 @@ const nextId = () => `win-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 const nextSnapshotId = () => `snap-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 const nextWidgetId = () => `wgt-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 const nextWorkspaceId = () => `ws-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
+const nextFileId = () => `file-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 
 function defaultRect(appId: string, seed: number): WindowRect {
   const app = getApp(appId);
@@ -217,6 +258,7 @@ export const useDesktopStore = create<DesktopState>()(
       spawnSeed: 0,
       iconPositions: {},
       recycleBin: [],
+      desktopFiles: [],
       snapshots: [],
       widgets: [],
       workspaces: [],
@@ -339,6 +381,33 @@ export const useDesktopStore = create<DesktopState>()(
       setIconPosition: (id, pos) =>
         set((s) => ({ iconPositions: { ...s.iconPositions, [id]: pos } })),
 
+      // Desktop files
+      addDesktopFile: (file) => {
+        const id = file.id ?? nextFileId();
+        const full: DesktopFile = {
+          ...file,
+          id,
+          createdAt: file.createdAt ?? Date.now(),
+        };
+        set((s) => ({
+          desktopFiles: [full, ...s.desktopFiles.filter((f) => f.id !== id)],
+        }));
+        return id;
+      },
+      removeDesktopFile: (id) =>
+        set((s) => ({ desktopFiles: s.desktopFiles.filter((f) => f.id !== id) })),
+      renameDesktopFile: (id, name) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, name } : f)),
+        })),
+      updateDesktopFileMetadata: (id, metadata) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) =>
+            f.id === id ? { ...f, metadata: { ...f.metadata, ...metadata } } : f,
+          ),
+        })),
+
+      // Recycle bin
       recycle: (item) =>
         set((s) => ({
           recycleBin: [{ ...item, deletedAt: Date.now() }, ...s.recycleBin],
@@ -346,6 +415,13 @@ export const useDesktopStore = create<DesktopState>()(
 
       restoreFromBin: (id) => {
         const item = get().recycleBin.find((r) => r.id === id);
+        if (item?.kind === "file" && item.payload?.file) {
+          set((s) => ({
+            desktopFiles: [item.payload.file as DesktopFile, ...s.desktopFiles],
+            recycleBin: s.recycleBin.filter((r) => r.id !== id),
+          }));
+          return item;
+        }
         set((s) => ({ recycleBin: s.recycleBin.filter((r) => r.id !== id) }));
         return item;
       },
@@ -508,6 +584,7 @@ export const useDesktopStore = create<DesktopState>()(
         spawnSeed: s.spawnSeed,
         iconPositions: s.iconPositions,
         recycleBin: s.recycleBin,
+        desktopFiles: s.desktopFiles,
         snapshots: s.snapshots,
         widgets: s.widgets,
         workspaces: s.workspaces,
@@ -523,6 +600,7 @@ export const useSpotlightOpen = () => useDesktopStore((s) => s.spotlightOpen);
 export const useWallpaper = () => useDesktopStore((s) => s.wallpaper);
 export const useGlassPalette = () => useDesktopStore((s) => s.glassPalette);
 export const useRecycleBin = () => useDesktopStore((s) => s.recycleBin);
+export const useDesktopFiles = () => useDesktopStore((s) => s.desktopFiles);
 export const useIconPositions = () => useDesktopStore((s) => s.iconPositions);
 export const useSnapshots = () => useDesktopStore((s) => s.snapshots);
 export const useWidgets = () => useDesktopStore((s) => s.widgets);
@@ -551,8 +629,12 @@ export const useDesktopActions = () =>
       closeAll: s.closeAll,
       cascadeArrange: s.cascadeArrange,
       reflowWindows: s.reflowWindows,
-      // Desktop icons
+      // Desktop icons & files
       setIconPosition: s.setIconPosition,
+      addDesktopFile: s.addDesktopFile,
+      removeDesktopFile: s.removeDesktopFile,
+      renameDesktopFile: s.renameDesktopFile,
+      updateDesktopFileMetadata: s.updateDesktopFileMetadata,
       // Recycle bin
       recycle: s.recycle,
       restoreFromBin: s.restoreFromBin,
