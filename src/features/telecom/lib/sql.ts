@@ -17,6 +17,7 @@ import {
   RECHARGE_VOICE_MOBILE_VOUCHER,
   VOUCHER_CONVERGENT,
   VOUCHER_FOR_PAYMENT,
+  VOUCHER_LEN_CONDITIONS,
 } from "./report-engine";
 
 export { SEMANTIC_TO_CATEGORY, SPEC_STATUS_CODES };
@@ -148,5 +149,18 @@ export function canalCaseExpr(m: ColumnMapping): string {
     WHEN ${w.data_sabba}           THEN 'Internet Sabba'
     WHEN ${w.voice_mobile_voucher} THEN 'Mobile by Voucher'
     ELSE 'Other'
+  END`;
+}
+
+/**
+ * Voucher subtype classification expression based on code and serial lengths (PFE V4.0, p. 14).
+ */
+export function voucherSubtypeCaseExpr(): string {
+  return `CASE
+    WHEN ${VOUCHER_LEN_CONDITIONS.payment} THEN 'Evoucher de Paiement'
+    WHEN ${VOUCHER_LEN_CONDITIONS.evoucherOnDemand} THEN 'Evoucher On Demand'
+    WHEN ${VOUCHER_LEN_CONDITIONS.legacy} THEN 'Legacy Voucher'
+    WHEN ${VOUCHER_LEN_CONDITIONS.tbt} THEN 'TBT Voucher'
+    ELSE 'Autre'
   END`;
 }

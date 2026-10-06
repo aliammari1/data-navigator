@@ -10,6 +10,7 @@ import {
   SPEC_STATUS_CODES,
   sqlLiteral,
   statusNorm,
+  voucherSubtypeCaseExpr,
 } from "@/features/telecom/lib/sql";
 import { DEFAULT_STATUS_MAPPINGS } from "@/features/telecom/lib/status-definitions";
 import type { CanalKey, ColumnMapping, StatusMapping } from "@/features/telecom/types";
@@ -559,6 +560,35 @@ describe("canalCaseExpr — canal classification CASE", () => {
     const ctIdx = sql.indexOf("'Credit Transfer'");
     const bpIdx = sql.indexOf("'Bill Payment'");
     expect(ctIdx).toBeLessThan(bpIdx);
+  });
+});
+
+describe("voucherSubtypeCaseExpr (PFE V4.0 p. 14 length identification)", () => {
+  it("opens with CASE and ends with END", () => {
+    const sql = voucherSubtypeCaseExpr();
+    expect(sql).toMatch(/^CASE/);
+    expect(sql).toMatch(/END$/);
+  });
+
+  it("contains all 4 standard voucher subtype labels matching spec", () => {
+    const sql = voucherSubtypeCaseExpr();
+    expect(sql).toContain("'Evoucher de Paiement'");
+    expect(sql).toContain("'Evoucher On Demand'");
+    expect(sql).toContain("'Legacy Voucher'");
+    expect(sql).toContain("'TBT Voucher'");
+    expect(sql).toContain("ELSE 'Autre'");
+  });
+
+  it("checks code length 16 and serial 14 for payment", () => {
+    const sql = voucherSubtypeCaseExpr();
+    expect(sql).toContain("= 16");
+    expect(sql).toContain("= 14");
+  });
+
+  it("checks code length 12 and serial 15 for evoucher on demand", () => {
+    const sql = voucherSubtypeCaseExpr();
+    expect(sql).toContain("= 12");
+    expect(sql).toContain("= 15");
   });
 });
 

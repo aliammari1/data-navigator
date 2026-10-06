@@ -27,10 +27,18 @@ import {
   RECHARGE_DATA_SABBA,
   RECHARGE_VOICE_FIXED_TTCASH,
   RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
   RECHARGE_VOICE_MOBILE_TTCASH,
   RECHARGE_VOICE_MOBILE_VOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
   VOUCHER_CONVERGENT_CARTE_ACTIVATION,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
 } from "@/features/telecom/lib/report-engine";
 
@@ -200,6 +208,24 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
                 "#d1fae5",
                 RECHARGE_VOICE_FIXED_VOUCHER,
               ),
+              leafNode(
+                "recharge:voix:fixe:voucher:evoucher",
+                "Evoucher On Demand (1.1.1.2.1)",
+                "#a6e3a1",
+                RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+              ),
+              leafNode(
+                "recharge:voix:fixe:voucher:legacy",
+                "Legacy Voucher (1.1.1.2.2)",
+                "#f9e2af",
+                RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+              ),
+              leafNode(
+                "recharge:voix:fixe:voucher:tbt",
+                "TBT Voucher (1.1.1.2.3)",
+                "#cba6f7",
+                RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+              ),
             ],
           },
           {
@@ -219,6 +245,24 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
                 "Par Voucher",
                 "#34d399",
                 RECHARGE_VOICE_MOBILE_VOUCHER,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher:legacy",
+                "Legacy Voucher (1.1.2.2)",
+                "#f9e2af",
+                RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher:tbt",
+                "TBT Voucher (1.1.2.3)",
+                "#cba6f7",
+                RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher:evoucher",
+                "Evoucher On Demand",
+                "#a6e3a1",
+                RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
               ),
             ],
           },
@@ -294,12 +338,18 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
             color: "#f3e8ff",
             channels: VOUCHER_CONVERGENT_CARTE_ACTIVATION,
             children: [
-              leafNode("conv:batch:act", "Activation", "#f5d0fe", [
-                VOUCHER_CONVERGENT_CARTE_ACTIVATION[0],
-              ]),
-              leafNode("conv:batch:ann", "Annulation de l'activation", "#fae8ff", [
-                VOUCHER_CONVERGENT_CARTE_ACTIVATION[1],
-              ]),
+              leafNode(
+                "conv:batch:act",
+                "Activation (Brand 163 — §5.2.2)",
+                "#f5d0fe",
+                VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+              ),
+              leafNode(
+                "conv:batch:ann",
+                "Annulation suite Activation / Refund (Brand 167 — §5.2.3)",
+                "#fae8ff",
+                VOUCHER_CONVERGENT_CARTE_REFUND,
+              ),
             ],
           },
         ],
