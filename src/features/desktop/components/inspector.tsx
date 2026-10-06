@@ -170,12 +170,37 @@ export function Inspector({ open, onClose }: InspectorProps) {
           ? `Analyse le jeu de données « ${datasetEntity.name} » et présente une synthèse complète de ses données.`
           : `Analyse ${selectionPrompt}.`);
 
+      const isFile = selection.kind === "file";
+      const fileObj =
+        isFile && selection.id
+          ? {
+              id: selection.id,
+              name: selection.label || "Document",
+              url:
+                (selection.meta?.dataUrl as string | undefined) ??
+                (selection.meta?.url as string | undefined),
+              format:
+                (selection.meta?.kind as string | undefined) ??
+                (selection.meta?.format as string | undefined),
+              metadata: selection.meta?.metadata as Record<string, unknown> | undefined,
+            }
+          : undefined;
+
       askMoudir(prompt, {
         datasetId: datasetEntity?.id ?? (selection.kind === "dataset" ? selection.id : undefined),
+        file: fileObj,
         openApp,
       });
     },
-    [datasetEntity, selectionPrompt, selection.kind, selection.id, openApp],
+    [
+      datasetEntity,
+      selectionPrompt,
+      selection.kind,
+      selection.id,
+      selection.label,
+      selection.meta,
+      openApp,
+    ],
   );
 
   const explain = useCallback(async () => {

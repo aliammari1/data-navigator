@@ -213,9 +213,31 @@ function DatasetChip({ datasetId }: { datasetId: string | null }) {
   );
 }
 
-/* ── Screen ───────────────────────────────────────────────────────────────── */
+export interface MoudirChatScreenProps {
+  initialPrompt?: string;
+  initialFile?: {
+    id: string;
+    name: string;
+    url?: string;
+    format?: string;
+    metadata?: Record<string, unknown>;
+  };
+  initialFiles?: Array<{
+    id: string;
+    name: string;
+    url?: string;
+    format?: string;
+    metadata?: Record<string, unknown>;
+  }>;
+  autoSend?: boolean;
+}
 
-export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: string } = {}) {
+export default function MoudirChatScreen({
+  initialPrompt,
+  initialFile,
+  initialFiles,
+  autoSend,
+}: MoudirChatScreenProps = {}) {
   const windowId = useWindowId();
   const activeDatasetId = useActiveDatasetId();
 
@@ -319,9 +341,28 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
   // predates the new conversation.
   const lastExecutedPromptRef = useRef<{ text: string; time: number } | null>(null);
   const askFlow = useCallback(
-    async (prompt: string) => {
+    async (
+      prompt: string,
+      options?: {
+        file?: {
+          id: string;
+          name: string;
+          url?: string;
+          format?: string;
+          metadata?: Record<string, unknown>;
+        };
+        files?: Array<{
+          id: string;
+          name: string;
+          url?: string;
+          format?: string;
+          metadata?: Record<string, unknown>;
+        }>;
+        autoSend?: boolean;
+      },
+    ) => {
       const text = prompt.trim();
-      if (!text) return;
+      if (!text && !options?.file && !options?.files?.length) return;
       const now = Date.now();
       if (
         lastExecutedPromptRef.current &&
@@ -332,6 +373,19 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
       }
       lastExecutedPromptRef.current = { text, time: now };
       useMoudirChatStore.getState().setPendingPrompt(null);
+
+      // Directly write into the composer input so the message and files appear immediately
+      window.dispatchEvent(
+        new CustomEvent("moudir-chat:prefill-composer", {
+          detail: {
+            text,
+            file: options?.file,
+            files: options?.files,
+            autoSend: options?.autoSend ?? true,
+          },
+        }),
+      );
+
       const current = useMoudirChatStore.getState().status;
       if (current === "streaming" || current === "loading-model") return;
 
@@ -339,9 +393,8 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
         if (!useMoudirChatStore.getState().activeId) {
           await useMoudirChatStore.getState().newConversation(activeDatasetId ?? null, null);
         }
-        await useMoudirChatStore.getState().send(text, { datasetId: activeDatasetId ?? null });
       } catch (err) {
-        console.warn("[MoudirChatScreen] Failed to execute askFlow:", err);
+        console.warn("[MoudirChatScreen] Failed to ensure conversation:", err);
       }
     },
     [activeDatasetId],
@@ -359,8 +412,33 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
   // Cross-app handoff: other apps dispatch `moudir:ask` to delegate a question.
   useEffect(() => {
     const handler = (e: Event) => {
-      const prompt = (e as CustomEvent<{ prompt?: string }>).detail?.prompt;
-      if (prompt) void askFlow(prompt);
+      const detail = (
+        e as CustomEvent<{
+          prompt?: string;
+          autoSend?: boolean;
+          file?: {
+            id: string;
+            name: string;
+            url?: string;
+            format?: string;
+            metadata?: Record<string, unknown>;
+          };
+          files?: Array<{
+            id: string;
+            name: string;
+            url?: string;
+            format?: string;
+            metadata?: Record<string, unknown>;
+          }>;
+        }>
+      ).detail;
+      if (detail?.prompt || detail?.file || detail?.files) {
+        void askFlow(detail.prompt || "", {
+          file: detail.file,
+          files: detail.files,
+          autoSend: detail.autoSend ?? true,
+        });
+      }
     };
     window.addEventListener("moudir:ask", handler as EventListener);
     return () => window.removeEventListener("moudir:ask", handler as EventListener);
@@ -370,11 +448,15 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
   const pendingPrompt = useMoudirChatStore((s) => s.pendingPrompt);
   useEffect(() => {
     const promptToRun = initialPrompt || pendingPrompt;
-    if (promptToRun) {
+    if (promptToRun || initialFile || initialFiles?.length) {
       useMoudirChatStore.getState().setPendingPrompt(null);
-      void askFlow(promptToRun);
+      void askFlow(promptToRun || "", {
+        file: initialFile,
+        files: initialFiles,
+        autoSend: autoSend ?? true,
+      });
     }
-  }, [initialPrompt, pendingPrompt, askFlow]);
+  }, [initialPrompt, pendingPrompt, initialFile, initialFiles, autoSend, askFlow]);
 
   // Cross-window drag-and-drop: attach dropped files/datasets/columns to Moudir
   const handleDropPayload = useCallback(
@@ -388,7 +470,15 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
             new CustomEvent("moudir-chat:prefill-composer", {
               detail: {
                 text: `Analyse le document « ${fileName} » et dégage les métriques, tendances et conclusions principales.`,
-                file: fileMeta ?? { id: payload.id, name: fileName },
+                file: fileMeta
+                  ? {
+                      id: fileMeta.id,
+                      name: fileMeta.name,
+                      url: fileMeta.dataUrl,
+                      format: fileMeta.kind,
+                      metadata: fileMeta.metadata,
+                    }
+                  : { id: payload.id, name: fileName },
                 autoSend: false,
               },
             }),
@@ -441,14 +531,42 @@ export default function MoudirChatScreen({ initialPrompt }: { initialPrompt?: st
       if (files && files.length > 0) {
         const fileNames = files.map((f) => f.name).join(", ");
         toast.success(`${files.length} document(s) attaché(s) (« ${fileNames} »)`);
-        window.dispatchEvent(
-          new CustomEvent("moudir-chat:prefill-composer", {
-            detail: {
-              text: `Analyse les documents attachés (« ${fileNames} ») et synthétise les points critiques.`,
-              autoSend: false,
-            },
-          }),
-        );
+
+        Promise.all(
+          files.map(
+            (file) =>
+              new Promise<{ id: string; name: string; url: string; format: string }>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                  resolve({
+                    id: `file-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    name: file.name,
+                    url: (reader.result as string) || "attachment://context",
+                    format: file.type || "application/octet-stream",
+                  });
+                };
+                reader.onerror = () => {
+                  resolve({
+                    id: `file-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    name: file.name,
+                    url: "attachment://context",
+                    format: file.type || "application/octet-stream",
+                  });
+                };
+                reader.readAsDataURL(file);
+              }),
+          ),
+        ).then((attachedFiles) => {
+          window.dispatchEvent(
+            new CustomEvent("moudir-chat:prefill-composer", {
+              detail: {
+                text: `Analyse les documents attachés (« ${fileNames} ») et synthétise les points critiques, métriques et anomalies.`,
+                files: attachedFiles,
+                autoSend: false,
+              },
+            }),
+          );
+        });
       }
     },
     [],

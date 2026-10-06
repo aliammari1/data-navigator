@@ -764,10 +764,17 @@ export default function PdfViewerScreen({
                       className="mt-2 w-full gap-1.5 text-xs"
                       onClick={() => {
                         askMoudir(
-                          `Analyse le rapport ${file.name} pour la date ${meta?.reportDate || "journalière"}`,
+                          `Analyse le rapport ${file.name} pour la date ${meta?.reportDate || "journalière"} : commente les indicateurs de performance et signale toute anomalie.`,
                           {
                             openApp,
                             datasetId: meta?.datasetId,
+                            file: {
+                              id: file.id,
+                              name: file.name,
+                              url: file.dataUrl,
+                              format: file.kind,
+                              metadata: file.metadata,
+                            },
                           },
                         );
                       }}

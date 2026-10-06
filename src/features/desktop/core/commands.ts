@@ -78,8 +78,9 @@ export interface ResolveCommandsOptions {
 function askMoudir(
   prompt: string,
   openApp?: (appId: string, options?: { props?: Record<string, unknown> }) => unknown,
+  autoSend?: boolean,
 ): void {
-  askMoudirBridge(prompt, { openApp });
+  askMoudirBridge(prompt, { openApp, autoSend });
 }
 
 // ─── Fuzzy matching ─────────────────────────────────────────────────────────
@@ -315,21 +316,29 @@ export function resolveCommands(query: string, options?: ResolveCommandsOptions)
   //    ranks at high priority (score 5000) so Enter immediately asks Moudir.
   //    Otherwise provides an ever-present fallback.
   if (term) {
-    const isExplicitMoudir = /^(moudir\s*:\s*|\/moudir\s+|ia\s*:\s*|ai\s*:\s*)/i.test(term);
+    const isExplicitMoudir =
+      /^(@moudir\s*:?|moudir\s*:?|\/moudir|\/ask|ia\s*:?|ai\s*:?|\?|>)\s*/i.test(term);
     const isQuestion =
       /^(quel|quelle|quels|quelles|comment|pourquoi|combien|est-ce|qui|où|ou|quand|analyse|résume|resume|explique|trouve|montre|donne|affiche|compare|calcule|prédit|predit)\b/i.test(
         term,
       ) || term.includes("?");
     const isMultiWord =
       term.split(/\s+/).length >= 3 && !/^(ouvrir|lancer|open|launch|run)\b/i.test(term);
-    const isConversational = isExplicitMoudir || isQuestion || isMultiWord;
+    const isDataKeyword =
+      /\b(churn|ventes|vente|revenu|chiffre|ca|kpi|anomalie|anomalies|transactions|transaction|télécom|telecom|dashboard|tableau|graphique|graphiques|données|donnees|data|taux|client|clients|croissance|perte)\b/i.test(
+        term,
+      );
+    const isConversational = isExplicitMoudir || isQuestion || isMultiWord || isDataKeyword;
 
     const cleanedPrompt =
-      term.replace(/^(moudir\s*:\s*|\/moudir\s+|ia\s*:\s*|ai\s*:\s*)/i, "").trim() || term;
+      term
+        .replace(/^(@moudir\s*:?|moudir\s*:?|\/moudir|\/ask|ia\s*:?|ai\s*:?|\?|>)\s*/i, "")
+        .trim() || term;
 
     const hasStrong = results.some((r) => r.score >= 2000);
-    const moudirScore = isConversational ? 5000 : hasStrong ? 800 : 2500;
+    const moudirScore = isExplicitMoudir ? 15000 : isConversational ? 5000 : hasStrong ? 800 : 2500;
 
+    // 1. Direct Ask (send immediately)
     results.push({
       id: "moudir",
       kind: "moudir",
@@ -341,6 +350,18 @@ export function resolveCommands(query: string, options?: ResolveCommandsOptions)
       hue: 268,
       score: moudirScore,
       run: () => askMoudir(cleanedPrompt, options?.openApp),
+    });
+
+    // 2. Direct Write into Composer (open and populate textarea ready for user edit)
+    results.push({
+      id: "moudir-compose",
+      kind: "moudir",
+      title: `Rédiger dans Moudir : « ${cleanedPrompt} »`,
+      subtitle: "Insérer dans le champ de saisie de Moudir pour modifier avant d'envoyer",
+      icon: Sparkles,
+      hue: 268,
+      score: moudirScore - 10,
+      run: () => askMoudir(cleanedPrompt, options?.openApp, false),
     });
   } else {
     // Empty query: gentle Moudir hint at the very bottom.

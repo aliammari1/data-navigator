@@ -411,6 +411,24 @@ export function DesktopIcons() {
       items = [
         { label: "Ouvrir", onClick: () => openIcon(d) },
         {
+          label: "Demander à Moudir",
+          onClick: () => {
+            askMoudirBridge(
+              `Analyse le document « ${file.name} » et synthétise les points critiques, métriques et recommandations.`,
+              {
+                openApp,
+                file: {
+                  id: file.id,
+                  name: file.name,
+                  url: file.dataUrl,
+                  format: file.kind,
+                  metadata: file.metadata,
+                },
+              },
+            );
+          },
+        },
+        {
           label: "Synthèse IA",
           onClick: () => {
             openApp("pdf-viewer", {

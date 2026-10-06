@@ -21,9 +21,13 @@ import { Spotlight } from "@/features/desktop/components/spotlight";
 import { WidgetsLayer } from "@/features/desktop/components/widgets/widgets-layer";
 import { WindowFrame } from "@/features/desktop/components/window-frame";
 import { DESKTOP_DND_MIME, type DesktopDragPayload, readDrag } from "@/features/desktop/core/dnd";
-import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
+import {
+  askMoudir as askMoudirBridge,
+  type MoudirBridgeFile,
+} from "@/features/desktop/core/moudir-bridge";
 import { useViewportReflow } from "@/features/desktop/core/use-viewport-reflow";
 import {
+  type DesktopFile,
   useDesktopActions,
   useDesktopWindows,
   useGlassPalette,
@@ -47,8 +51,9 @@ const DesktopIconsMemo = memo(DesktopIcons);
 function askMoudir(
   openApp: (id: string, options?: { props?: Record<string, unknown> }) => unknown,
   prompt: string,
+  options?: { datasetId?: string; file?: MoudirBridgeFile },
 ) {
-  askMoudirBridge(prompt, { openApp });
+  askMoudirBridge(prompt, { openApp, ...options });
 }
 
 /** A transient "smart drop" target: an item dropped on the empty canvas. */
@@ -206,12 +211,27 @@ export function Desktop({
       if (!drop) return;
       const name = drop.payload.label ?? drop.payload.id;
       const isFile = drop.payload.kind === "file";
+      const fileMeta = drop.payload.meta?.file as DesktopFile | undefined;
+      const fileObj = isFile
+        ? fileMeta
+          ? {
+              id: fileMeta.id,
+              name: fileMeta.name,
+              url: fileMeta.dataUrl,
+              format: fileMeta.kind,
+              metadata: fileMeta.metadata,
+            }
+          : { id: drop.payload.id, name }
+        : undefined;
+      const datasetId = drop.payload.kind === "dataset" ? drop.payload.id : undefined;
+
       if (action === "report") {
         askMoudir(
           openApp,
           isFile
             ? `Génère une synthèse détaillée du document « ${name} » : points clés, métriques et recommandations.`
             : `Génère un rapport synthétique pour le jeu de données « ${name} » : KPIs clés, tendances et points d'attention.`,
+          { file: fileObj, datasetId },
         );
       } else if (action === "forecast") {
         askMoudir(
@@ -219,6 +239,7 @@ export function Desktop({
           isFile
             ? `Analyse les perspectives et prévisions mentionnées dans le document « ${name} ».`
             : `Établis une prévision à partir du jeu de données « ${name} » et explique les hypothèses retenues.`,
+          { file: fileObj, datasetId },
         );
       } else {
         askMoudir(
@@ -226,6 +247,7 @@ export function Desktop({
           isFile
             ? `Détecte les anomalies, incohérences ou risques dans le document « ${name} ».`
             : `Détecte les anomalies dans le jeu de données « ${name} » et classe-les par gravité.`,
+          { file: fileObj, datasetId },
         );
       }
       setSmartDrop(null);

@@ -51,9 +51,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useDataStore } from "@/core/stores/data-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
+import { WINDOW_DROP_EVENT, type WindowDropDetail } from "@/features/desktop/core/dnd";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
+import { useWindowId } from "@/features/desktop/core/menu/window-context";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { DatasetPreview } from "../components/DatasetPreview";
@@ -137,6 +140,38 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
 
   const organizer = useAutoOrganize();
   const searchMatchIds = useFolderSearch(nodes, searchQuery);
+  const windowId = useWindowId();
+
+  // Cross-window drag-and-drop: dropping datasets or files onto Folders catalog
+  useEffect(() => {
+    const handleWindowDrop = (e: Event) => {
+      const detail = (e as CustomEvent<WindowDropDetail>).detail;
+      if (!detail) return;
+      if (
+        (detail.windowId && windowId && detail.windowId === windowId) ||
+        (detail.appId && detail.appId === "folders") ||
+        (!detail.windowId && !detail.appId)
+      ) {
+        if (detail.payload?.kind === "dataset") {
+          const dsId = detail.payload.id;
+          const dsName = detail.payload.label || dsId;
+          storeMoveDataset(dsId, currentFolderId);
+          toast.success(`Jeu de données « ${dsName} » déplacé dans le dossier`);
+        } else if (detail.payload?.kind === "file") {
+          const fileName = detail.payload.label || "Fichier";
+          toast.info(`Fichier « ${fileName} »`, {
+            action: {
+              label: "Ouvrir",
+              onClick: () => openDesktopApp("pdf-viewer", { fileId: detail.payload?.id }),
+            },
+          });
+        }
+      }
+    };
+
+    window.addEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+    return () => window.removeEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+  }, [windowId, currentFolderId, storeMoveDataset]);
 
   // ── Apply initialFolderId once it resolves in the index ────────────────────
   const appliedInitial = useRef(false);

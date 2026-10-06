@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useDataStore } from "@/core/stores/data-store";
+import { useFoldersStore } from "@/core/stores/folders-store";
 import MoudirChatScreen from "@/features/data-formulator/screens/MoudirChatScreen";
 import { useMoudirChatStore } from "@/features/data-formulator/store/moudir-chat-store";
 import { resolveCommands } from "@/features/desktop/core/commands";
@@ -13,6 +14,11 @@ import {
 import { WindowProvider } from "@/features/desktop/core/menu/window-context";
 import PdfViewerScreen from "@/features/desktop/screens/PdfViewerScreen";
 import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
+import FoldersScreen from "@/features/folders/screens/FoldersScreen";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 describe("Moudir Cross-Linking and DnD User Journey", () => {
   const samplePdf1: DesktopFile = {
@@ -76,15 +82,41 @@ describe("Moudir Cross-Linking and DnD User Journey", () => {
     it("recognizes explicit moudir: prefix, cleans the prompt, and ranks #1", () => {
       const results = resolveCommands("moudir: analyse les ventes télécom");
       expect(results[0].id).toBe("moudir");
-      expect(results[0].score).toBe(5000);
+      expect(results[0].score).toBe(15000);
       expect(results[0].title).toBe("Demander à Moudir : « analyse les ventes télécom »");
     });
 
-    it("recognizes /moudir prefix, cleans the prompt, and ranks #1", () => {
+    it("recognizes @moudir prefix, cleans the prompt, and ranks highest with score 15000", () => {
+      const results = resolveCommands("@moudir quel est le taux de churn ?");
+      expect(results[0].id).toBe("moudir");
+      expect(results[0].score).toBe(15000);
+      expect(results[0].title).toBe("Demander à Moudir : « quel est le taux de churn ? »");
+    });
+
+    it("recognizes /moudir prefix, cleans the prompt, and ranks highest with score 15000", () => {
       const results = resolveCommands("/moudir top 5 canaux");
       expect(results[0].id).toBe("moudir");
-      expect(results[0].score).toBe(5000);
+      expect(results[0].score).toBe(15000);
       expect(results[0].title).toBe("Demander à Moudir : « top 5 canaux »");
+    });
+
+    it("boosts Moudir for data keywords like churn to score 5000 (#1)", () => {
+      const results = resolveCommands("churn");
+      expect(results[0].id).toBe("moudir");
+      expect(results[0].score).toBe(5000);
+    });
+
+    it("provides moudir-compose command which launches Moudir with autoSend: false", () => {
+      const mockOpenApp = vi.fn();
+      const results = resolveCommands("préparer le bilan", { openApp: mockOpenApp });
+      const composeCmd = results.find((r) => r.id === "moudir-compose");
+      expect(composeCmd).toBeDefined();
+      expect(composeCmd?.title).toBe("Rédiger dans Moudir : « préparer le bilan »");
+
+      composeCmd?.run();
+      expect(mockOpenApp).toHaveBeenCalledWith("moudir-chat", {
+        props: { initialPrompt: "préparer le bilan", autoSend: false },
+      });
     });
 
     it("passes openApp handler to bridge when run() is executed", () => {
@@ -237,6 +269,49 @@ describe("Moudir Cross-Linking and DnD User Journey", () => {
       expect(prefillSpy).toHaveBeenCalled();
       const lastCall = prefillSpy.mock.calls[prefillSpy.mock.calls.length - 1][0];
       expect(lastCall.text).toContain("Clients Télécom");
+    });
+  });
+
+  describe("FoldersScreen cross-window DnD dataset moving", () => {
+    it("moves dropped dataset into current folder on WINDOW_DROP_EVENT", async () => {
+      useFoldersStore.setState({
+        folders: [
+          {
+            id: "folder-fin",
+            name: "Finances",
+            parentId: "root",
+            color: "blue",
+            createdAt: Date.now(),
+          },
+        ],
+        datasetFolderMap: {},
+      });
+
+      render(
+        <WindowProvider windowId="folders-win-1" appId="folders">
+          <FoldersScreen initialFolderId="folder-fin" />
+        </WindowProvider>,
+      );
+
+      const payload: DesktopDragPayload = {
+        kind: "dataset",
+        id: "ds-ca-2026",
+        label: "Chiffre d'affaires 2026",
+      };
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent<WindowDropDetail>(WINDOW_DROP_EVENT, {
+            detail: {
+              windowId: "folders-win-1",
+              appId: "folders",
+              payload,
+            },
+          }),
+        );
+      });
+
+      expect(useFoldersStore.getState().datasetFolderMap["ds-ca-2026"]).toBe("folder-fin");
     });
   });
 });

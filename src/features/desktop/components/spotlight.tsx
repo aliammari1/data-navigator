@@ -68,6 +68,13 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (commands.length) setActiveIndex((i) => (i - 1 + commands.length) % commands.length);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      if (commands.length) {
+        setActiveIndex((i) =>
+          e.shiftKey ? (i - 1 + commands.length) % commands.length : (i + 1) % commands.length,
+        );
+      }
     } else if (e.key === "Enter") {
       e.preventDefault();
       submit();

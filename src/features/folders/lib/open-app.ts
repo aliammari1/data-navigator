@@ -16,13 +16,14 @@
 
 import { askMoudir } from "@/features/desktop/core/moudir-bridge";
 
-export type FolderTargetApp = "upload" | "telecom" | "moudir" | "moudir-chat";
+export type FolderTargetApp = "upload" | "telecom" | "moudir" | "moudir-chat" | "pdf-viewer";
 
 const ROUTE_BY_APP: Record<FolderTargetApp, string> = {
   upload: "/dashboard/upload",
   telecom: "/dashboard/telecom-report/overview",
   moudir: "/dashboard/data-formulator",
   "moudir-chat": "/dashboard/moudir",
+  "pdf-viewer": "/dashboard/telecom-report/overview",
 };
 
 /**
