@@ -41,10 +41,17 @@ import {
   RECHARGE_DATA_SABBA,
   RECHARGE_VOICE_FIXED_TTCASH,
   RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
   RECHARGE_VOICE_MOBILE_TTCASH,
   RECHARGE_VOICE_MOBILE_VOUCHER,
-  VOUCHER_CONVERGENT_CARTE_ACTIVATION,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
 } from "@/features/telecom/lib/report-engine";
 import type { ColumnMapping } from "@/features/telecom/types";
@@ -283,30 +290,38 @@ export const CanalTab = memo(function CanalTab({
         dateTo={dateTo}
         fetchSpecChannelStats={fetchSpecChannelStats}
       >
-        {/* 1. Recharge Voix */}
+        {/* 1. Recharge Voix (1.1) */}
         <CL2
-          title="1. Recharge Voix"
+          title="1. Recharge Voix (1.1)"
           summaryGroups={VOIX_SUMMARY_GROUPS}
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
         >
-          {/* 1.1 Lignes Fixes */}
-          <CL3 title="1.1 Lignes Fixes">
+          {/* 1.1 Lignes Fixes (1.1.1) */}
+          <CL3 title="1.1 Lignes Fixes (1.1.1)">
             <VoiceLineSection
+              lineType="fixe"
               ttcash={RECHARGE_VOICE_FIXED_TTCASH}
               voucher={RECHARGE_VOICE_FIXED_VOUCHER}
+              evoucherOnDemand={RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER}
+              legacyVoucher={RECHARGE_VOICE_FIXED_VOUCHER_LEGACY}
+              tbtVoucher={RECHARGE_VOICE_FIXED_VOUCHER_TBT}
               dateFrom={dateFrom}
               dateTo={dateTo}
               fetchSpecChannelStats={fetchSpecChannelStats}
               fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
             />
           </CL3>
-          {/* 1.2 Lignes Mobiles */}
-          <CL3 title="1.2 Lignes Mobiles">
+          {/* 1.2 Lignes Mobiles (1.1.2) */}
+          <CL3 title="1.2 Lignes Mobiles (1.1.2)">
             <VoiceLineSection
+              lineType="mobile"
               ttcash={RECHARGE_VOICE_MOBILE_TTCASH}
               voucher={RECHARGE_VOICE_MOBILE_VOUCHER}
+              legacyVoucher={RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY}
+              tbtVoucher={RECHARGE_VOICE_MOBILE_VOUCHER_TBT}
+              evoucherOnDemand={RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER}
               dateFrom={dateFrom}
               dateTo={dateTo}
               fetchSpecChannelStats={fetchSpecChannelStats}
@@ -315,15 +330,15 @@ export const CanalTab = memo(function CanalTab({
           </CL3>
         </CL2>
 
-        {/* 2. Recharge DATA */}
+        {/* 2. Recharge DATA — Lignes Mobiles uniquement (1.2) */}
         <CL2
-          title="2. Recharge DATA — Lignes Mobiles uniquement"
+          title="2. Recharge DATA — Lignes Mobiles uniquement (1.2)"
           summaryGroups={DATA_SUMMARY_GROUPS}
           dateFrom={dateFrom}
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
         >
-          <CL3 title="2.1 Par Internet Sabba (électronique)">
+          <CL3 title="2.1 Par Internet Sabba (électronique) (1.2.1)">
             <SpecChannelTable
               channels={RECHARGE_DATA_SABBA}
               dateFrom={dateFrom}
@@ -332,7 +347,7 @@ export const CanalTab = memo(function CanalTab({
               fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
             />
           </CL3>
-          <CL3 title="2.2 Par Evoucher DATA">
+          <CL3 title="2.2 Par Evoucher DATA (1.2.2)">
             <SpecChannelTable
               channels={RECHARGE_DATA_EVOUCHER}
               dateFrom={dateFrom}
@@ -460,7 +475,7 @@ export const CanalTab = memo(function CanalTab({
           dateTo={dateTo}
           fetchSpecChannelStats={fetchSpecChannelStats}
         >
-          <CL3 title="2.1 Génération (Brand_D = 166)">
+          <CL3 title="2.1 Génération (Brand_D = 166) — §5.2.1">
             <SpecUnitAmountTable
               channels={VOUCHER_CONVERGENT_CARTE_GENERATION}
               dateFrom={dateFrom}
@@ -468,9 +483,17 @@ export const CanalTab = memo(function CanalTab({
               fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
             />
           </CL3>
-          <CL3 title="2.2 Activation / Annulation (Brand_D = 163, 167)">
+          <CL3 title="2.2 Activation des cartes (Brand_D = 163) — §5.2.2">
             <SpecUnitAmountTable
-              channels={VOUCHER_CONVERGENT_CARTE_ACTIVATION}
+              channels={VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
+            />
+          </CL3>
+          <CL3 title="2.3 Annulation suite Activation — Refund (Brand_D = 167) — §5.2.3">
+            <SpecUnitAmountTable
+              channels={VOUCHER_CONVERGENT_CARTE_REFUND}
               dateFrom={dateFrom}
               dateTo={dateTo}
               fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}

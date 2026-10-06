@@ -229,6 +229,49 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
   { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 153" },
 ];
 
+/**
+ * Voucher length identification criteria (PFE specification V4.0, p. 14):
+ * - Evoucher de Paiement:             LENGTH(VOUCHER_CODE) = 16 AND LENGTH(SERIAL_NUMBER) = 14
+ * - Evoucher For Recharge on demand:  LENGTH(VOUCHER_CODE) = 12 AND LENGTH(SERIAL_NUMBER) = 15
+ * - Legacy Voucher Mobile or Fixed:   LENGTH(VOUCHER_CODE) = 14 AND LENGTH(SERIAL_NUMBER) = 11
+ * - TBT Voucher Convergent Par Batch: LENGTH(VOUCHER_CODE) = 13 AND LENGTH(SERIAL_NUMBER) IN (8, 9, 10, 11, 12)
+ * - TBT Voucher Carte (Ligne 5):      LENGTH(VOUCHER_CODE) = 15 AND LENGTH(SERIAL_NUMBER) = 13
+ */
+export const VOUCHER_LEN_CONDITIONS = {
+  payment:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 16 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 14",
+  evoucherOnDemand:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 12 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 15",
+  legacy:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 14 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 11",
+  tbt: "((LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 13 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) IN (8, 9, 10, 11, 12)) OR (LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 15 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 13))",
+} as const;
+
+function withVoucherSubtype(channels: ChannelDef[], subtypeCond: string): ChannelDef[] {
+  return channels.map((c) => ({
+    name: c.name,
+    condition: `(${c.condition}) AND (${subtypeCond})`,
+  }));
+}
+
+/** (1.1.1.2.1) Lignes Fixes — Par Evoucher On Demand (Longueur code: 12, série: 15) */
+export const RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.evoucherOnDemand,
+);
+
+/** (1.1.1.2.2) Lignes Fixes — Par Legacy Voucher (Longueur code: 14, série: 11) */
+export const RECHARGE_VOICE_FIXED_VOUCHER_LEGACY: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.legacy,
+);
+
+/** (1.1.1.2.3) Lignes Fixes — Par TBT Voucher (Longueur code: 13/15, série: 8-12/13) */
+export const RECHARGE_VOICE_FIXED_VOUCHER_TBT: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.tbt,
+);
+
 export const RECHARGE_VOICE_MOBILE_TTCASH: ChannelDef[] = [
   {
     name: "Espaces TT",
@@ -330,6 +373,24 @@ export const RECHARGE_VOICE_MOBILE_VOUCHER: ChannelDef[] = [
   { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 161" },
   { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 152" },
 ];
+
+/** (1.1.2.2) Lignes Mobiles — Par Legacy Voucher (Longueur code: 14, série: 11) */
+export const RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.legacy,
+);
+
+/** (1.1.2.3) Lignes Mobiles — Par TBT Voucher (Longueur code: 13/15, série: 8-12/13) */
+export const RECHARGE_VOICE_MOBILE_VOUCHER_TBT: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.tbt,
+);
+
+/** Lignes Mobiles — Par Evoucher On Demand (Longueur code: 12, série: 15) */
+export const RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.evoucherOnDemand,
+);
 
 export const RECHARGE_DATA_SABBA: ChannelDef[] = [
   {
@@ -479,15 +540,23 @@ export const VOUCHER_CONVERGENT_CARTE_GENERATION: ChannelDef[] = [
   },
 ];
 
-export const VOUCHER_CONVERGENT_CARTE_ACTIVATION: ChannelDef[] = [
+export const VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY: ChannelDef[] = [
   {
     name: "Activation des cartes de recharge convergente",
     condition: "TRY_CAST(BRAND_D AS INT) = 163",
   },
+];
+
+export const VOUCHER_CONVERGENT_CARTE_REFUND: ChannelDef[] = [
   {
     name: "Annulation de l'activation des cartes de recharge",
     condition: "TRY_CAST(BRAND_D AS INT) = 167",
   },
+];
+
+export const VOUCHER_CONVERGENT_CARTE_ACTIVATION: ChannelDef[] = [
+  ...VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  ...VOUCHER_CONVERGENT_CARTE_REFUND,
 ];
 
 export const VOUCHER_CONVERGENT: ChannelDef[] = [

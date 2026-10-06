@@ -31,6 +31,10 @@ import {
   COMPARE_GROUPS,
   DATA_SUMMARY_GROUPS,
   RECHARGE_SUMMARY_GROUPS,
+  VOIX_FIXED_SUMMARY_GROUPS,
+  VOIX_FIXED_VOUCHER_SUMMARY_GROUPS,
+  VOIX_MOBILE_SUMMARY_GROUPS,
+  VOIX_MOBILE_VOUCHER_SUMMARY_GROUPS,
   VOIX_SUMMARY_GROUPS,
   VOUCHER_CONVERGENT_SUMMARY_GROUPS,
   VOUCHER_FOR_PAYMENT_GENERATION,
@@ -161,6 +165,88 @@ describe("canal-groups — VOIX_SUMMARY_GROUPS", () => {
 
   it("every group is valid with a color", () => {
     for (const g of VOIX_SUMMARY_GROUPS) {
+      expect(isValidGroup(g)).toBe(true);
+      expect(typeof g.color).toBe("string");
+    }
+  });
+});
+
+describe("canal-groups — VOIX_FIXED_SUMMARY_GROUPS", () => {
+  it("has exactly 4 groups representing TTCASH and the 3 voucher subtypes", () => {
+    expect(VOIX_FIXED_SUMMARY_GROUPS).toHaveLength(4);
+  });
+
+  it("contains TTCASH, Evoucher On Demand, Legacy Voucher, and TBT Voucher", () => {
+    const labels = VOIX_FIXED_SUMMARY_GROUPS.map((g) => g.label);
+    expect(labels.some((l) => l.includes("TTCASH"))).toBe(true);
+    expect(labels.some((l) => l.includes("Evoucher On Demand"))).toBe(true);
+    expect(labels.some((l) => l.includes("Legacy Voucher"))).toBe(true);
+    expect(labels.some((l) => l.includes("TBT Voucher"))).toBe(true);
+  });
+
+  it("every group is valid with a color", () => {
+    for (const g of VOIX_FIXED_SUMMARY_GROUPS) {
+      expect(isValidGroup(g)).toBe(true);
+      expect(typeof g.color).toBe("string");
+    }
+  });
+});
+
+describe("canal-groups — VOIX_FIXED_VOUCHER_SUMMARY_GROUPS", () => {
+  it("has exactly 3 groups for the voucher subtypes", () => {
+    expect(VOIX_FIXED_VOUCHER_SUMMARY_GROUPS).toHaveLength(3);
+  });
+
+  it("contains Evoucher On Demand, Legacy Voucher, and TBT Voucher", () => {
+    const labels = VOIX_FIXED_VOUCHER_SUMMARY_GROUPS.map((g) => g.label);
+    expect(labels).toContain("Evoucher On Demand");
+    expect(labels).toContain("Legacy Voucher");
+    expect(labels).toContain("TBT Voucher");
+  });
+
+  it("every group is valid with a color", () => {
+    for (const g of VOIX_FIXED_VOUCHER_SUMMARY_GROUPS) {
+      expect(isValidGroup(g)).toBe(true);
+      expect(typeof g.color).toBe("string");
+    }
+  });
+});
+
+describe("canal-groups — VOIX_MOBILE_SUMMARY_GROUPS", () => {
+  it("has exactly 4 groups representing TTCASH, Legacy, TBT, and Evoucher", () => {
+    expect(VOIX_MOBILE_SUMMARY_GROUPS).toHaveLength(4);
+  });
+
+  it("contains TTCASH, Legacy Voucher, TBT Voucher, and Evoucher On Demand", () => {
+    const labels = VOIX_MOBILE_SUMMARY_GROUPS.map((g) => g.label);
+    expect(labels.some((l) => l.includes("TTCASH"))).toBe(true);
+    expect(labels.some((l) => l.includes("Legacy Voucher"))).toBe(true);
+    expect(labels.some((l) => l.includes("TBT Voucher"))).toBe(true);
+    expect(labels.some((l) => l.includes("Evoucher On Demand"))).toBe(true);
+  });
+
+  it("every group is valid with a color", () => {
+    for (const g of VOIX_MOBILE_SUMMARY_GROUPS) {
+      expect(isValidGroup(g)).toBe(true);
+      expect(typeof g.color).toBe("string");
+    }
+  });
+});
+
+describe("canal-groups — VOIX_MOBILE_VOUCHER_SUMMARY_GROUPS", () => {
+  it("has exactly 3 groups for mobile voucher subtypes", () => {
+    expect(VOIX_MOBILE_VOUCHER_SUMMARY_GROUPS).toHaveLength(3);
+  });
+
+  it("contains Legacy Voucher, TBT Voucher, and Evoucher On Demand", () => {
+    const labels = VOIX_MOBILE_VOUCHER_SUMMARY_GROUPS.map((g) => g.label);
+    expect(labels).toContain("Legacy Voucher");
+    expect(labels).toContain("TBT Voucher");
+    expect(labels).toContain("Evoucher On Demand");
+  });
+
+  it("every group is valid with a color", () => {
+    for (const g of VOIX_MOBILE_VOUCHER_SUMMARY_GROUPS) {
       expect(isValidGroup(g)).toBe(true);
       expect(typeof g.color).toBe("string");
     }
