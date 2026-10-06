@@ -90,22 +90,29 @@ describe("askMoudirAbout", () => {
     askMoudirAbout("Transactions");
 
     const calls = (window.dispatchEvent as ReturnType<typeof vi.spyOn>).mock.calls;
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
 
-    const firstEvent = calls[0][0] as CustomEvent;
-    expect(firstEvent.type).toBe("desktop:open-app");
-    expect(firstEvent.detail.appId).toBe("moudir-chat");
+    const openEvent = calls
+      .map((c) => c[0] as CustomEvent)
+      .find((e) => e.type === "desktop:open-app");
+    expect(openEvent).toBeDefined();
+    expect(openEvent?.detail.appId).toBe("moudir-chat");
 
-    const secondEvent = calls[1][0] as CustomEvent;
-    expect(secondEvent.type).toBe("moudir:ask");
+    const prefillEvent = calls
+      .map((c) => c[0] as CustomEvent)
+      .find((e) => e.type === "moudir-chat:prefill-composer");
+    expect(prefillEvent).toBeDefined();
+
+    const askEvent = calls.map((c) => c[0] as CustomEvent).find((e) => e.type === "moudir:ask");
+    expect(askEvent).toBeDefined();
   });
 
   it("includes the dataset name in the moudir:ask prompt", () => {
     askMoudirAbout("DailyTransactions");
 
     const calls = (window.dispatchEvent as ReturnType<typeof vi.spyOn>).mock.calls;
-    const askEvent = calls[1][0] as CustomEvent;
-    expect(askEvent.detail.prompt).toContain("DailyTransactions");
+    const askEvent = calls.map((c) => c[0] as CustomEvent).find((e) => e.type === "moudir:ask");
+    expect(askEvent?.detail.prompt).toContain("DailyTransactions");
   });
 
   it("embeds the full French analysis prompt for the dataset", () => {
@@ -113,8 +120,8 @@ describe("askMoudirAbout", () => {
     askMoudirAbout(datasetName);
 
     const calls = (window.dispatchEvent as ReturnType<typeof vi.spyOn>).mock.calls;
-    const askEvent = calls[1][0] as CustomEvent;
-    expect(askEvent.detail.prompt).toBe(
+    const askEvent = calls.map((c) => c[0] as CustomEvent).find((e) => e.type === "moudir:ask");
+    expect(askEvent?.detail.prompt).toBe(
       `Analyse le jeu de données « ${datasetName} » : résume sa structure, sa qualité et les points notables.`,
     );
   });
