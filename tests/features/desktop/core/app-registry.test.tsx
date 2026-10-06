@@ -144,9 +144,9 @@ describe("DESKTOP_APPS", () => {
     expect(DESKTOP_APPS.length).toBeGreaterThan(0);
   });
 
-  it("contains exactly 8 app entries", () => {
-    // Cross-checked against the 8 entries defined in the source file.
-    expect(DESKTOP_APPS).toHaveLength(8);
+  it("contains exactly 9 app entries", () => {
+    // Cross-checked against the 9 entries defined in the source file.
+    expect(DESKTOP_APPS).toHaveLength(9);
   });
 
   it("every entry has a non-empty string id", () => {
@@ -479,9 +479,9 @@ describe("dynamic loader invocation via captured calls", () => {
   //   • the `name ? () => loader().then(m => m[name]) : loader` branch (line 91)
   // Both paths are needed to reach 100 % branch coverage on the ternary.
 
-  it("dynamic was called once per Component-bearing app (all 8 apps)", () => {
+  it("dynamic was called once per Component-bearing app (all 9 apps)", () => {
     // Every app in the registry now carries a Component (telecom included).
-    expect(dynamicCalls.length).toBe(8);
+    expect(dynamicCalls.length).toBe(9);
   });
 
   it("every captured dynamic call received ssr:false and a loading option", () => {

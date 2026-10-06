@@ -13,6 +13,7 @@
  */
 
 import {
+  FileText,
   Folders,
   Gauge,
   type LucideIcon,
@@ -169,6 +170,16 @@ export const DESKTOP_APPS: DesktopApp[] = [
     inLauncher: true,
     pinned: true,
     Component: d(() => import("@/features/settings/screens/SettingsScreen")),
+  },
+  {
+    id: "pdf-viewer",
+    title: "Lecteur PDF",
+    blurb: "Visualiseur & Copilot IA",
+    icon: FileText,
+    hue: 350,
+    defaultSize: { w: 1040, h: 760 },
+    inLauncher: false,
+    Component: d(() => import("@/features/desktop/screens/PdfViewerScreen")),
   },
 ];
 
