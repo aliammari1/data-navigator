@@ -41,6 +41,38 @@ export const GLASS_PALETTES = [
 
 export type GlassPaletteId = (typeof GLASS_PALETTES)[number]["id"];
 
+/** A virtual desktop file placed directly on the virtual workspace (e.g. exported PDF reports). */
+export interface DesktopFile {
+  id: string;
+  name: string;
+  kind: "pdf" | "report" | "csv" | "json" | "xlsx" | "pptx" | "docx";
+  size: number;
+  createdAt: number;
+  /** File path in Electron filesystem or local disk */
+  path?: string;
+  /** Catalog export ID linking to FoldersStore.catalogExports */
+  exportId?: string;
+  /** Base64 data URL (e.g. data:application/pdf;base64,...) */
+  dataUrl?: string;
+  /** Structured report metadata for instant executive summaries & DuckDB fact checking */
+  metadata?: {
+    reportDate?: string;
+    totalAmount?: number;
+    totalTransactions?: number;
+    successRate?: number;
+    datasetId?: string;
+    summary?: string;
+    kpis?: Array<{ label: string; value: string | number }>;
+    findings?: Array<{
+      title: string;
+      summary: string;
+      bullets: string[];
+      risk: "low" | "medium" | "high";
+    }>;
+    actions?: string[];
+  };
+}
+
 /** A pinned snapshot tile living on the desktop canvas (durable). */
 export interface DesktopSnapshot {
   id: string;
@@ -96,7 +128,7 @@ interface DesktopWorkspace {
 /** A soft-deleted item living in the Recycle Bin until restored or purged. */
 interface RecycleItem {
   id: string;
-  kind: "folder" | "dataset" | "shortcut";
+  kind: "folder" | "dataset" | "shortcut" | "file";
   name: string;
   deletedAt: number;
   /** Enough data to restore the item (kind-specific). */
@@ -116,8 +148,21 @@ interface DesktopState {
   spawnSeed: number;
   /** Free-positioned desktop icon coordinates, keyed by icon id. */
   iconPositions: Record<string, { x: number; y: number }>;
-  /** Soft-deleted items (folders/datasets) awaiting restore or purge. */
+  /** Soft-deleted items (folders/datasets/files) awaiting restore or purge. */
   recycleBin: RecycleItem[];
+
+  /** Virtual files placed on the desktop (exported PDF reports, etc.). */
+  desktopFiles: DesktopFile[];
+  addDesktopFile: (
+    file: Omit<DesktopFile, "id" | "createdAt"> & Partial<Pick<DesktopFile, "id" | "createdAt">>,
+  ) => string;
+  removeDesktopFile: (id: string) => void;
+  renameDesktopFile: (id: string, name: string) => void;
+  updateDesktopFileContent: (id: string, dataUrl: string, size: number) => void;
+  updateDesktopFileMetadata: (
+    id: string,
+    metadata: Partial<NonNullable<DesktopFile["metadata"]>>,
+  ) => void;
 
   /** Pinned snapshot tiles on the desktop canvas (durable). */
   snapshots: DesktopSnapshot[];
@@ -133,6 +178,17 @@ interface DesktopState {
   widgetDate: string | null;
   setWidgetDate: (date: string | null) => void;
   updateWidgetConfig: (id: string, config: Record<string, unknown>) => void;
+
+  /** Docking side for the Desktop Inspector ("left" or "right"). Default: "left". */
+  inspectorDockSide: "left" | "right";
+  setInspectorDockSide: (side: "left" | "right") => void;
+  toggleInspectorDockSide: () => void;
+  /** Open/collapsed state for the Inspector. */
+  inspectorOpen: boolean;
+  setInspectorOpen: (open: boolean) => void;
+  toggleInspector: () => void;
+  /** Realign icons to the default grid by clearing custom offsets. */
+  realignIcons: () => void;
 
   openApp: (appId: string, opts?: OpenAppOptions) => string | undefined;
   closeWindow: (id: string) => void;
@@ -195,6 +251,7 @@ const nextId = () => `win-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 const nextSnapshotId = () => `snap-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 const nextWidgetId = () => `wgt-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 const nextWorkspaceId = () => `ws-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
+const nextFileId = () => `file-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 
 function defaultRect(appId: string, seed: number): WindowRect {
   const app = getApp(appId);
@@ -217,12 +274,15 @@ export const useDesktopStore = create<DesktopState>()(
       spawnSeed: 0,
       iconPositions: {},
       recycleBin: [],
+      desktopFiles: [],
       snapshots: [],
       widgets: [],
       workspaces: [],
       pinnedOnTop: [],
       dockProgress: {},
       widgetDate: null,
+      inspectorDockSide: "left",
+      inspectorOpen: false,
 
       openApp: (appId, opts) => {
         const app = getApp(appId);
@@ -238,6 +298,19 @@ export const useDesktopStore = create<DesktopState>()(
           if (existing) {
             get().restoreWindow(existing.id);
             get().focusWindow(existing.id);
+            if (opts?.props || opts?.title) {
+              set((s) => ({
+                windows: s.windows.map((w) =>
+                  w.id === existing.id
+                    ? {
+                        ...w,
+                        title: opts.title ?? w.title,
+                        props: opts.props ? { ...w.props, ...opts.props } : w.props,
+                      }
+                    : w,
+                ),
+              }));
+            }
             set({ launcherOpen: false });
             return existing.id;
           }
@@ -265,11 +338,20 @@ export const useDesktopStore = create<DesktopState>()(
         return id;
       },
 
-      closeWindow: (id) =>
+      closeWindow: (id) => {
+        if (typeof window !== "undefined") {
+          const ev = new CustomEvent("desktop:before-close-window", {
+            cancelable: true,
+            detail: { windowId: id },
+          });
+          const allowed = window.dispatchEvent(ev);
+          if (!allowed || ev.defaultPrevented) return;
+        }
         set((s) => ({
           windows: s.windows.filter((w) => w.id !== id),
           pinnedOnTop: s.pinnedOnTop.filter((p) => p !== id),
-        })),
+        }));
+      },
 
       focusWindow: (id) =>
         set((s) => {
@@ -334,11 +416,69 @@ export const useDesktopStore = create<DesktopState>()(
       toggleSpotlight: () => set((s) => ({ spotlightOpen: !s.spotlightOpen, launcherOpen: false })),
       setWallpaper: (wallpaper) => set({ wallpaper }),
       setGlassPalette: (glassPalette) => set({ glassPalette }),
-      closeAll: () => set({ windows: [], pinnedOnTop: [] }),
+      closeAll: () => {
+        const windows = get().windows;
+        const toClose: string[] = [];
+        for (const w of windows) {
+          if (typeof window !== "undefined") {
+            const ev = new CustomEvent("desktop:before-close-window", {
+              cancelable: true,
+              detail: { windowId: w.id },
+            });
+            const allowed = window.dispatchEvent(ev);
+            if (!allowed || ev.defaultPrevented) continue;
+          }
+          toClose.push(w.id);
+        }
+        set((s) => ({
+          windows: s.windows.filter((w) => !toClose.includes(w.id)),
+          pinnedOnTop: s.pinnedOnTop.filter((p) => !toClose.includes(p)),
+        }));
+      },
+
+      setInspectorDockSide: (inspectorDockSide) => set({ inspectorDockSide }),
+      toggleInspectorDockSide: () =>
+        set((s) => ({
+          inspectorDockSide: s.inspectorDockSide === "left" ? "right" : "left",
+        })),
+      setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+      toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
 
       setIconPosition: (id, pos) =>
         set((s) => ({ iconPositions: { ...s.iconPositions, [id]: pos } })),
+      realignIcons: () => set({ iconPositions: {} }),
 
+      // Desktop files
+      addDesktopFile: (file) => {
+        const id = file.id ?? nextFileId();
+        const full: DesktopFile = {
+          ...file,
+          id,
+          createdAt: file.createdAt ?? Date.now(),
+        };
+        set((s) => ({
+          desktopFiles: [full, ...s.desktopFiles.filter((f) => f.id !== id)],
+        }));
+        return id;
+      },
+      removeDesktopFile: (id) =>
+        set((s) => ({ desktopFiles: s.desktopFiles.filter((f) => f.id !== id) })),
+      renameDesktopFile: (id, name) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, name } : f)),
+        })),
+      updateDesktopFileContent: (id, dataUrl, size) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, dataUrl, size } : f)),
+        })),
+      updateDesktopFileMetadata: (id, metadata) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) =>
+            f.id === id ? { ...f, metadata: { ...f.metadata, ...metadata } } : f,
+          ),
+        })),
+
+      // Recycle bin
       recycle: (item) =>
         set((s) => ({
           recycleBin: [{ ...item, deletedAt: Date.now() }, ...s.recycleBin],
@@ -346,6 +486,13 @@ export const useDesktopStore = create<DesktopState>()(
 
       restoreFromBin: (id) => {
         const item = get().recycleBin.find((r) => r.id === id);
+        if (item?.kind === "file" && item.payload?.file) {
+          set((s) => ({
+            desktopFiles: [item.payload.file as DesktopFile, ...s.desktopFiles],
+            recycleBin: s.recycleBin.filter((r) => r.id !== id),
+          }));
+          return item;
+        }
         set((s) => ({ recycleBin: s.recycleBin.filter((r) => r.id !== id) }));
         return item;
       },
@@ -508,10 +655,13 @@ export const useDesktopStore = create<DesktopState>()(
         spawnSeed: s.spawnSeed,
         iconPositions: s.iconPositions,
         recycleBin: s.recycleBin,
+        desktopFiles: s.desktopFiles,
         snapshots: s.snapshots,
         widgets: s.widgets,
         workspaces: s.workspaces,
         pinnedOnTop: s.pinnedOnTop,
+        inspectorDockSide: s.inspectorDockSide,
+        inspectorOpen: s.inspectorOpen,
       }),
     },
   ),
@@ -523,6 +673,7 @@ export const useSpotlightOpen = () => useDesktopStore((s) => s.spotlightOpen);
 export const useWallpaper = () => useDesktopStore((s) => s.wallpaper);
 export const useGlassPalette = () => useDesktopStore((s) => s.glassPalette);
 export const useRecycleBin = () => useDesktopStore((s) => s.recycleBin);
+export const useDesktopFiles = () => useDesktopStore((s) => s.desktopFiles);
 export const useIconPositions = () => useDesktopStore((s) => s.iconPositions);
 export const useSnapshots = () => useDesktopStore((s) => s.snapshots);
 export const useWidgets = () => useDesktopStore((s) => s.widgets);
@@ -530,6 +681,8 @@ export const useWorkspaces = () => useDesktopStore((s) => s.workspaces);
 export const usePinnedOnTop = () => useDesktopStore((s) => s.pinnedOnTop);
 export const useDockProgress = () => useDesktopStore((s) => s.dockProgress);
 export const useWidgetDate = () => useDesktopStore((s) => s.widgetDate);
+export const useInspectorDockSide = () => useDesktopStore((s) => s.inspectorDockSide);
+export const useInspectorOpen = () => useDesktopStore((s) => s.inspectorOpen);
 
 export const useDesktopActions = () =>
   useDesktopStore(
@@ -551,8 +704,19 @@ export const useDesktopActions = () =>
       closeAll: s.closeAll,
       cascadeArrange: s.cascadeArrange,
       reflowWindows: s.reflowWindows,
-      // Desktop icons
+      // Inspector
+      setInspectorDockSide: s.setInspectorDockSide,
+      toggleInspectorDockSide: s.toggleInspectorDockSide,
+      setInspectorOpen: s.setInspectorOpen,
+      toggleInspector: s.toggleInspector,
+      // Desktop icons & files
       setIconPosition: s.setIconPosition,
+      realignIcons: s.realignIcons,
+      addDesktopFile: s.addDesktopFile,
+      removeDesktopFile: s.removeDesktopFile,
+      renameDesktopFile: s.renameDesktopFile,
+      updateDesktopFileContent: s.updateDesktopFileContent,
+      updateDesktopFileMetadata: s.updateDesktopFileMetadata,
       // Recycle bin
       recycle: s.recycle,
       restoreFromBin: s.restoreFromBin,

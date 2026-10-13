@@ -19,7 +19,6 @@ export default defineConfig((options) => ({
   sourcemap: Boolean(options.watch),
   clean: true,
   cjsInterop: true,
-  noExternal: ["@better-auth/electron"],
   skipNodeModulesBundle: false,
   treeshake: true,
   outDir: "build",

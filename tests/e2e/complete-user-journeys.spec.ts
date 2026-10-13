@@ -79,7 +79,7 @@ test.describe("Complete user journey coverage", () => {
       await loginPage.goto("/login", { waitUntil: "domcontentloaded" });
       const submit = loginPage.getByTestId("auth-submit-btn");
       await expect(submit).toBeVisible({ timeout: 30_000 });
-      await expect(submit).toHaveText(/unlock workspace|complete administrator setup/i);
+      await expect(submit).toHaveText(/unlock workspace|create workspace/i);
       await expect(loginPage.locator('input[type="password"]').first()).toBeVisible();
     } finally {
       await unauthenticated.close();
@@ -104,7 +104,7 @@ test.describe("Complete user journey coverage", () => {
     await expect(page.locator(".dn-desktop-canvas")).toBeVisible();
     await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
 
-    const search = page.getByPlaceholder(/demandez ou cherchez/i);
+    const search = page.getByPlaceholder(/rechercher ou poser une question/i);
     await expect(search).toBeVisible();
     await search.fill("rapport");
     await expect(

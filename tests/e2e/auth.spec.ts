@@ -9,7 +9,7 @@ test.describe("Authentication", () => {
 
     const submit = page.getByTestId("auth-submit-btn");
     await expect(submit).toBeVisible({ timeout: 30_000 });
-    await expect(submit).toHaveText(/unlock workspace|complete administrator setup/i);
+    await expect(submit).toHaveText(/unlock workspace|create workspace/i);
   });
 
   test("should protect the dashboard when no session cookie is present", async ({ page }) => {

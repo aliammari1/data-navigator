@@ -1,4 +1,5 @@
 import { useDataStore } from "@/core/stores/data-store";
+import { CANAL_KEY_HIERARCHY_LEVELS } from "@/features/telecom/export/csv";
 import {
   loadAnalyticsSnapshotFromSQLite,
   type SQLiteAnalyticsSnapshot,
@@ -38,19 +39,92 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
       sharePercent: compactNumber(total > 0 ? (row.count / total) * 100 : 0),
       amount: row.amount,
     })),
-    canals: snapshot.canals.map((canal) => ({
-      key: canal.key,
-      label: canal.label,
-      total: canal.total,
-      success: canal.success,
-      declined: canal.declined,
-      refund: canal.refund,
-      instance: canal.instance,
-      submitted: canal.submitted,
-      amount: canal.amount,
-      successRatePercent: compactNumber(canal.successRate),
-      sharePercent: compactNumber(canal.share),
-    })),
+    productHierarchy: {
+      levels: {
+        level2: "Catégorie de produits",
+        level3: "Type de produits",
+        level4: "Lignes bénéficiaires",
+        level5: "Produits",
+        level6: "Canaux",
+      },
+      categories: [
+        {
+          name: "Bill Payment",
+          types: ["Paiement de facture"],
+        },
+        {
+          name: "Recharge",
+          types: [
+            {
+              type: "Voix",
+              lignes: [
+                {
+                  ligne: "Lignes Fixes",
+                  produits: ["Par TTCASH (etopup)", "Par Voucher"],
+                },
+                {
+                  ligne: "Lignes Mobiles",
+                  produits: ["Par TTCASH (etopup)", "Par Voucher"],
+                },
+              ],
+            },
+            {
+              type: "DATA",
+              lignes: [
+                { ligne: "Internet Sabba", produits: ["Par TTCASH"] },
+                { ligne: "Evoucher DATA", produits: ["Par Evoucher"] },
+              ],
+            },
+          ],
+        },
+        {
+          name: "Voucher For Payment",
+          types: [
+            {
+              type: "Voucher For Payment",
+              produits: ["Génération", "Rédemption", "Remboursement (Refund)"],
+            },
+          ],
+        },
+        {
+          name: "Credit Transfer",
+          types: ["Transfert de crédit"],
+        },
+        {
+          name: "Voucher Convergent",
+          types: [
+            {
+              type: "Evoucher on Demand",
+              lignes: ["Voix", "DATA"],
+            },
+            {
+              type: "Voucher Par Batch (Carte & Ticket)",
+              produits: ["Génération", "Activation", "Annulation de l'activation"],
+            },
+          ],
+        },
+      ],
+    },
+    canals: snapshot.canals.map((canal) => {
+      const h = CANAL_KEY_HIERARCHY_LEVELS[canal.key];
+      return {
+        key: canal.key,
+        label: canal.label,
+        categorie: h?.categorie ?? "",
+        typeProduit: h?.typeProduit ?? "",
+        ligneBeneficiaire: h?.ligneBeneficiaire ?? "",
+        produit: h?.produit ?? "",
+        total: canal.total,
+        success: canal.success,
+        declined: canal.declined,
+        refund: canal.refund,
+        instance: canal.instance,
+        submitted: canal.submitted,
+        amount: canal.amount,
+        successRatePercent: compactNumber(canal.successRate),
+        sharePercent: compactNumber(canal.share),
+      };
+    }),
     peakHours: [...snapshot.hourly]
       .sort((a, b) => b.total - a.total)
       .slice(0, 5)

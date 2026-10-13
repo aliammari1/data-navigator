@@ -107,6 +107,7 @@ export function Dock() {
 
   const openJump = (e: React.MouseEvent, app: { id: string; title: string }) => {
     e.preventDefault();
+    window.dispatchEvent(new CustomEvent("desktop:close-context-menu"));
     const rect = e.currentTarget.getBoundingClientRect();
     setJump({
       app,

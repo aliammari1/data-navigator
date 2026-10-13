@@ -46,7 +46,7 @@ function InputGroupAddon({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: addon is a non-interactive group; the click handler only forwards focus to the inner input, which keyboard users reach directly via Tab.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: click forwards focus to adjacent input element
     <div
       role="group"
       data-slot="input-group-addon"
@@ -134,4 +134,11 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<"texta
   );
 }
 
-export { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea };
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+};

@@ -1,3 +1,4 @@
+import { CANAL_NODE_BY_ID, DEEP_CANAL_NODE_BY_ID } from "@/features/telecom/lib/canal-hierarchy";
 import { safeNum } from "@/features/telecom/lib/format";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import {
@@ -387,26 +388,34 @@ export async function fetchOperatorsForGroup(
   m: ColumnMapping,
   groupKeys: CanalKey[],
   sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  subchannels?: ChannelDef[],
 ): Promise<OperatorRow[]> {
   const sn = statusNorm(m, sm);
   const amt = qc(m.amount);
-  const op = qc(m.operator);
+  const op = qc("ACCOUNT_MSISDN");
+  const accountName = qc("ACCOUNT_NAME");
   const canal = canalCaseExpr(m);
   const labels = groupKeys.map((k) => sqlLiteral(CANAL_KEY_TO_LABEL[k])).join(", ");
+  const subfilter = subchannels?.length
+    ? `AND (${subchannels.map((channel) => `(${channel.condition})`).join(" OR ")})`
+    : "";
   try {
     const rows = await runReadOnlyQuery(`
       SELECT
         COALESCE(CAST(${op} AS VARCHAR), 'Inconnu') AS operator,
+        MAX(CAST(${accountName} AS VARCHAR)) AS accountName,
         COUNT(*)                                    AS total,
         COUNT(*) FILTER (WHERE ${sn}='SUCCESS') AS success,
         ROUND(SUM(TRY_CAST(${amt} AS DOUBLE)), 3)  AS amount
       FROM ${qc(tableName)}
       WHERE (${canal}) IN (${labels})
+        ${subfilter}
         AND ${op} IS NOT NULL AND CAST(${op} AS VARCHAR) <> ''
-      GROUP BY 1 ORDER BY 2 DESC LIMIT 50
+      GROUP BY 1 ORDER BY 3 DESC LIMIT 100
     `);
     return rows.map((r) => ({
       operator: String(r.operator ?? ""),
+      accountName: String(r.accountName ?? ""),
       total: safeNum(r.total),
       success: safeNum(r.success),
       amount: safeNum(r.amount),
@@ -457,12 +466,16 @@ export async function fetchDestinationsForGroup(
   m: ColumnMapping,
   groupKeys: CanalKey[],
   sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  subchannels?: ChannelDef[],
 ): Promise<OperatorRow[]> {
   const sn = statusNorm(m, sm);
   const amt = qc(m.amount);
-  const dst = qc("GENERATION_ACCOUNT_NAME");
+  const dst = qc("CUSTOMER_MSISDN");
   const canal = canalCaseExpr(m);
   const labels = groupKeys.map((k) => sqlLiteral(CANAL_KEY_TO_LABEL[k])).join(", ");
+  const subfilter = subchannels?.length
+    ? `AND (${subchannels.map((channel) => `(${channel.condition})`).join(" OR ")})`
+    : "";
   try {
     const rows = await runReadOnlyQuery(`
       SELECT
@@ -472,8 +485,9 @@ export async function fetchDestinationsForGroup(
         ROUND(SUM(TRY_CAST(${amt} AS DOUBLE)), 3)   AS amount
       FROM ${qc(tableName)}
       WHERE (${canal}) IN (${labels})
+        ${subfilter}
         AND ${dst} IS NOT NULL AND CAST(${dst} AS VARCHAR) <> ''
-      GROUP BY 1 ORDER BY 2 DESC LIMIT 50
+      GROUP BY 1 ORDER BY 2 DESC LIMIT 100
     `);
     return rows.map((r) => ({
       operator: String(r.operator ?? ""),
@@ -727,6 +741,17 @@ function buildFilteredWhere(
   const sn2 = qc(m.serviceName);
   const conds: string[] = [];
   if (f.status) conds.push(`${sn} = ${sqlLiteral(f.status)}`);
+  if (f.canal) {
+    const node = DEEP_CANAL_NODE_BY_ID.get(f.canal) ?? CANAL_NODE_BY_ID.get(f.canal);
+    if (node && node.channels.length > 0) {
+      conds.push(`(${node.channels.map((c) => `(${c.condition})`).join(" OR ")})`);
+    } else {
+      const w = canalWhere(m);
+      if (f.canal in w) {
+        conds.push(w[f.canal as CanalKey]);
+      }
+    }
+  }
   if (f.region)
     conds.push(`UPPER(CAST(${reg} AS VARCHAR)) = ${sqlLiteral(f.region.toUpperCase())}`);
   if (f.operator)
@@ -845,6 +870,13 @@ export async function fetchDistinctStatuses(
   }
 }
 
+function safeCondition(cond: string): string {
+  return cond.replace(
+    /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
+    "NULL",
+  );
+}
+
 export async function fetchSpecChannelStats(
   tableName: string,
   channels: ChannelDef[],
@@ -867,8 +899,8 @@ export async function fetchSpecChannelStats(
   const cols = channels
     .map(
       (ch, i) =>
-        `COUNT(*) FILTER (WHERE (${ch.condition})) AS n_${i},
-         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${ch.condition})), 0) AS m_${i}`,
+        `COUNT(*) FILTER (WHERE (${safeCondition(ch.condition)})) AS n_${i},
+         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${safeCondition(ch.condition)})), 0) AS m_${i}`,
     )
     .join(",\n");
   try {
@@ -928,7 +960,9 @@ export async function fetchSpecStatusStats(
   // AND so it can be reused both as a per-status FILTER suffix and as the
   // grand-total FILTER predicate.
   const channelScope =
-    channels.length > 0 ? `(${channels.map((ch) => `(${ch.condition})`).join(" OR ")})` : "";
+    channels.length > 0
+      ? `(${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      : "";
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
   const statusCases = [
     ["Réussie", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success)],
@@ -1000,42 +1034,34 @@ export async function fetchSpecCanalStatusMatrix(
   const inF = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.instance);
   const dcF = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.declined);
 
-  const cols = channels
-    .map(
-      (ch, i) => `
-        COUNT(*) FILTER (WHERE (${ch.condition}) AND (${okF})) AS ok_${i},
-        COUNT(*) FILTER (WHERE (${ch.condition}) AND (${anF})) AS an_${i},
-        COUNT(*) FILTER (WHERE (${ch.condition}) AND (${inF})) AS in_${i},
-        COUNT(*) FILTER (WHERE (${ch.condition}) AND (${dcF})) AS dc_${i},
-        COUNT(*) FILTER (WHERE (${ch.condition}))              AS al_${i}`,
-    )
-    .join(",\n");
+  // Expand each transaction into its matching channels once, then aggregate
+  // statuses by channel index. The index preserves channels with equal names.
+  const matches = channels.map((ch, i) => `(${i}, (${safeCondition(ch.condition)}))`).join(",\n");
 
-  try {
-    const res = await runReadOnlyQuery(`
-      SELECT ${cols}
-      FROM ${qc(tableName)}
-      WHERE 1=1${df}
-    `);
-    const row = res[0] ?? {};
-    return channels.map((ch, i) => ({
+  const res = await runReadOnlyQuery(`
+    SELECT channel_index,
+      COUNT(*) FILTER (WHERE ${okF}) AS ok_count,
+      COUNT(*) FILTER (WHERE ${anF}) AS an_count,
+      COUNT(*) FILTER (WHERE ${inF}) AS in_count,
+      COUNT(*) FILTER (WHERE ${dcF}) AS dc_count,
+      COUNT(*) AS total_count
+    FROM ${qc(tableName)}
+    CROSS JOIN LATERAL (VALUES ${matches}) AS channel(channel_index, matches)
+    WHERE matches${df}
+    GROUP BY channel_index
+  `);
+  const byIndex = new Map(res.map((row) => [safeNum(row.channel_index), row]));
+  return channels.map((ch, i) => {
+    const row = byIndex.get(i) ?? {};
+    return {
       canal: ch.name,
-      réussie: safeNum(row[`ok_${i}`]),
-      annulation: safeNum(row[`an_${i}`]),
-      instance: safeNum(row[`in_${i}`]),
-      échec: safeNum(row[`dc_${i}`]),
-      total: safeNum(row[`al_${i}`]),
-    }));
-  } catch {
-    return channels.map((ch) => ({
-      canal: ch.name,
-      réussie: 0,
-      annulation: 0,
-      instance: 0,
-      échec: 0,
-      total: 0,
-    }));
-  }
+      réussie: safeNum(row.ok_count),
+      annulation: safeNum(row.an_count),
+      instance: safeNum(row.in_count),
+      échec: safeNum(row.dc_count),
+      total: safeNum(row.total_count),
+    };
+  });
 }
 
 export async function fetchSpecUnitAmountStats(
@@ -1056,7 +1082,9 @@ export async function fetchSpecUnitAmountStats(
   }
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
   const scope =
-    channels.length > 0 ? `AND (${channels.map((ch) => `(${ch.condition})`).join(" OR ")})` : "";
+    channels.length > 0
+      ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      : "";
   const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
   const successFilter = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);

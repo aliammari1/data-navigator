@@ -27,6 +27,7 @@ export interface DeckExportOptions {
   modelName?: string;
   chartImages?: Map<string, string>; // chart title -> base64 PNG data URL
   download?: boolean; // trigger browser download (default: true)
+  format?: "html" | "pptx";
 }
 
 export interface GeneratedDeck {
@@ -34,6 +35,7 @@ export interface GeneratedDeck {
   html: string;
   css: string;
   fileName: string;
+  bytes: ArrayBuffer;
 }
 
 interface StatMetric {
@@ -447,6 +449,126 @@ export async function generateExecutivePresentation(
   const { html, css } = marp.render(markdown);
 
   const cleanDeckTitle = cleanTitle(options.title || "Rapport_Executif");
+  const isPptx = options.format === "pptx" || Boolean(options.title?.startsWith("Presentation"));
+
+  if (isPptx) {
+    const { default: PptxGenJS } = await import("pptxgenjs");
+    const pptx = new PptxGenJS();
+    pptx.layout = "LAYOUT_WIDE";
+    pptx.title = options.title || "Présentation Exécutive";
+
+    // Slide 1: Cover
+    const s1 = pptx.addSlide();
+    s1.background = { color: "0B132B" };
+    s1.addText(options.title || "Présentation Exécutive", {
+      x: 1.0,
+      y: 2.2,
+      w: 11.3,
+      h: 1.5,
+      fontSize: 36,
+      bold: true,
+      color: "FFFFFF",
+    });
+    if (options.datasetName) {
+      s1.addText(`Jeu de données : ${options.datasetName}`, {
+        x: 1.0,
+        y: 4.0,
+        w: 11.3,
+        h: 0.5,
+        fontSize: 14,
+        color: "94A3B8",
+      });
+    }
+
+    // Slide 2: Synthèse Exécutive
+    const s2 = pptx.addSlide();
+    s2.addText("SYNTHÈSE EXÉCUTIVE", {
+      x: 0.8,
+      y: 0.6,
+      w: 11.5,
+      h: 0.6,
+      fontSize: 24,
+      bold: true,
+      color: "0F172A",
+    });
+    const assistantTurns = messages.filter((m) => m.role === "assistant" && m.status === "done");
+    const bullets: string[] = [];
+    for (const turn of assistantTurns) {
+      const clean = turn.content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+      for (const line of clean.split("\n")) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+          bullets.push(trimmed.slice(2).trim());
+        }
+      }
+    }
+    const bulletItems = bullets.slice(0, 4).map((b) => ({ text: b, options: { bullet: true } }));
+    s2.addText(bulletItems.length > 0 ? bulletItems : "Analyse préliminaire des opérations.", {
+      x: 0.8,
+      y: 1.5,
+      w: 11.5,
+      h: 4.5,
+      fontSize: 16,
+      color: "334155",
+    });
+
+    // Slide 3: Recommandations
+    const s3 = pptx.addSlide();
+    s3.addText("RECOMMANDATIONS", {
+      x: 0.8,
+      y: 0.6,
+      w: 11.5,
+      h: 0.6,
+      fontSize: 24,
+      bold: true,
+      color: "0F172A",
+    });
+    s3.addText("Plan d'action et priorités stratégiques.", {
+      x: 0.8,
+      y: 1.5,
+      w: 11.5,
+      h: 4.5,
+      fontSize: 16,
+      color: "334155",
+    });
+
+    const fileName = `${cleanDeckTitle}_${new Date().toISOString().slice(0, 10)}.pptx`;
+    const rawBytes = await pptx.write({ outputType: "arraybuffer" });
+    const bytes: ArrayBuffer = (
+      rawBytes instanceof ArrayBuffer ? rawBytes : (rawBytes as Uint8Array).buffer
+    ) as ArrayBuffer;
+
+    if (
+      options.download !== false &&
+      typeof window !== "undefined" &&
+      typeof document !== "undefined"
+    ) {
+      try {
+        const blob = new Blob([bytes], {
+          type: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        console.warn("[deck-generator] Browser download dispatch bypassed:", e);
+      }
+    }
+
+    return {
+      markdown,
+      html: `<!DOCTYPE html><html><body>${html}</body></html>`,
+      css,
+      fileName,
+      bytes,
+    };
+  }
+
   const fileName = `${cleanDeckTitle}_${new Date().toISOString().slice(0, 10)}.html`;
 
   const standaloneHtml = `<!DOCTYPE html>
@@ -504,5 +626,6 @@ export async function generateExecutivePresentation(
     html: standaloneHtml,
     css,
     fileName,
+    bytes: new TextEncoder().encode(standaloneHtml).buffer,
   };
 }

@@ -22,17 +22,22 @@ import { QuotaBar, Section, SettingRow } from "../controls";
 export function StoragePanel() {
   const [stats, setStats] = useState<StorageStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [clearing, setClearing] = useState<keyof typeof OPFS_NS | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       // ensurePersistentStorage is idempotent — also pins the origin so the OS
       // won't silently evict our IndexedDB/OPFS caches under pressure.
       await ensurePersistentStorage();
       setStats(await readStorageStats());
+    } catch {
+      setStats(null);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -46,10 +51,10 @@ export function StoragePanel() {
     setClearing(id);
     try {
       await clearCacheNamespace(id);
-      toast.success(`Cleared ${label.toLowerCase()} cache`);
+      toast.success(`${label} cache cleared`);
       setStats(await readStorageStats());
     } catch {
-      toast.error(`Failed to clear ${label.toLowerCase()} cache`);
+      toast.error(`Could not clear ${label.toLowerCase()} cache`);
     } finally {
       setClearing(null);
     }
@@ -59,7 +64,7 @@ export function StoragePanel() {
     setBusy(true);
     try {
       await downloadSettingsBackup();
-      toast.success("Settings backed up");
+      toast.success("Settings backup downloaded");
     } catch {
       toast.error("Could not create backup");
     } finally {
@@ -73,11 +78,16 @@ export function StoragePanel() {
       const result = await restoreSettingsFromFile(file);
       if (result.ok) {
         toast.success("Settings restored", {
-          description: `${result.restoredKeys} key(s) imported.`,
+          description: `${result.restoredKeys} settings restored.`,
         });
       } else {
         toast.error("Restore failed", { description: result.error });
       }
+    } catch (error) {
+      toast.error("Could not restore settings", {
+        description:
+          error instanceof Error ? error.message : "Check the backup file and try again.",
+      });
     } finally {
       setBusy(false);
     }
@@ -92,24 +102,33 @@ export function StoragePanel() {
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Used</span>
             <span className="text-foreground tabular-nums">
-              {loading || !overall
+              {loading
                 ? "…"
-                : `${formatBytes(overall.usedMB * 1024 * 1024)} / ${formatBytes(
-                    overall.quotaMB * 1024 * 1024,
-                  )}`}
+                : !overall
+                  ? "Unavailable"
+                  : `${formatBytes(overall.usedMB * 1024 * 1024)} / ${formatBytes(
+                      overall.quotaMB * 1024 * 1024,
+                    )}`}
             </span>
           </div>
           <QuotaBar pct={overall?.pct ?? 0} ariaLabel="Device storage used" />
-          <div className="flex items-center justify-between">
+          {loadError && (
+            <p role="alert" className="text-xs text-destructive">
+              Storage details could not be loaded. Select Refresh usage to try again.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck
                 className={overall?.isPersistent ? "w-3.5 h-3.5 text-emerald-400" : "w-3.5 h-3.5"}
               />
-              {overall?.isPersistent
-                ? "Storage is persisted (eviction-protected)"
-                : overall?.supported === false
-                  ? "Storage API unavailable in this context"
-                  : "Storage not yet persisted"}
+              {loadError
+                ? "Protection status is unavailable"
+                : overall?.isPersistent
+                  ? "Your data is protected from automatic cleanup"
+                  : overall?.supported === false
+                    ? "Storage details are unavailable here"
+                    : "Your device may clear cached data when space is low"}
             </div>
             <Button
               type="button"
@@ -123,24 +142,35 @@ export function StoragePanel() {
               ) : (
                 <RefreshCw className="w-3.5 h-3.5" />
               )}
-              Refresh
+              Refresh usage
             </Button>
           </div>
         </div>
       </Section>
 
       <Section title="Cached Models & Data" icon={Database}>
-        {stats && !stats.opfsAvailable ? (
+        {loading ? (
+          <p className="py-2 text-sm text-muted-foreground">Checking cached data…</p>
+        ) : loadError ? (
+          <p className="py-2 text-sm text-muted-foreground">Cached data could not be checked.</p>
+        ) : stats && !stats.opfsAvailable ? (
           <p className="text-xs text-muted-foreground">
-            On-device caches (OPFS) are not available in this context.
+            Cached data is unavailable in this environment.
           </p>
+        ) : stats?.caches.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">There is no cached data to clear.</p>
         ) : (
           <div className="space-y-3">
             {(stats?.caches ?? []).map((c) => (
-              <div key={c.id} className="flex items-center justify-between gap-4">
+              <div
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3 last:border-b-0 last:pb-0"
+              >
                 <div className="min-w-0">
                   <div className="text-sm text-foreground">{c.label}</div>
-                  <div className="text-xs text-muted-foreground truncate">{c.description}</div>
+                  <div className="text-xs leading-relaxed text-muted-foreground">
+                    {c.description}
+                  </div>
                 </div>
                 <div className="flex items-center gap-3 flex-none">
                   <span className="text-sm text-foreground tabular-nums w-16 text-right">
@@ -159,7 +189,7 @@ export function StoragePanel() {
                     ) : (
                       <Trash2 className="w-3.5 h-3.5" />
                     )}
-                    Clear
+                    Clear cache
                   </Button>
                 </div>
               </div>
@@ -171,7 +201,7 @@ export function StoragePanel() {
       <Section title="Backup & Restore" icon={Download}>
         <SettingRow
           label="Settings backup"
-          description="Export every preference as an offline JSON file, or restore from one"
+          description="Download your preferences as a JSON file, or restore them from a previous backup."
         >
           <div className="flex flex-wrap gap-2">
             <Button
@@ -181,7 +211,7 @@ export function StoragePanel() {
               disabled={busy}
               onClick={() => void handleExport()}
             >
-              <Download className="w-3.5 h-3.5" /> Export
+              <Download className="w-3.5 h-3.5" /> Download backup
             </Button>
             <Button
               type="button"
@@ -190,7 +220,7 @@ export function StoragePanel() {
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="w-3.5 h-3.5" /> Import
+              <Upload className="w-3.5 h-3.5" /> Restore backup
             </Button>
             <input
               ref={fileInputRef}

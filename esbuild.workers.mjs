@@ -11,31 +11,10 @@ const isProduction = process.env.NODE_ENV === "production";
 copyWorkerAssets();
 
 const workers = [
-  {
-    in: "src/workers/python-sandbox.worker.ts",
-    out: "public/workers/python-sandbox.worker.js",
-  },
-  // Shared Comlink workers (web-build pre-bundle path; the renderer also loads
-  // these via `new Worker(new URL(...), { type: "module" })` through Next).
-  {
-    in: "src/workers/analysis.worker.ts",
-    out: "public/workers/analysis.worker.js",
-  },
+  // Shared Comlink worker for OffscreenCanvas chart rendering.
   {
     in: "src/workers/chart.worker.ts",
     out: "public/workers/chart.worker.js",
-  },
-  {
-    in: "src/workers/parse.worker.ts",
-    out: "public/workers/parse.worker.js",
-  },
-  {
-    in: "src/workers/layout.worker.ts",
-    out: "public/workers/layout.worker.js",
-  },
-  {
-    in: "src/workers/export.worker.ts",
-    out: "public/workers/export.worker.js",
   },
 ];
 

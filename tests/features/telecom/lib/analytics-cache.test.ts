@@ -1046,9 +1046,12 @@ describe("putTelecomSourceFileMeta — indexedDB undefined early return (branch 
     const originalFakeIDB = (globalThis as typeof globalThis & { indexedDB: unknown }).indexedDB;
     let openCallsDone = 0;
     const selfNullifyingFake = {
-      open(name: string, version: number) {
+      open(name: string, version: number): IDBOpenDBRequest {
         openCallsDone++;
-        const result = (originalFakeIDB as typeof selfNullifyingFake).open(name, version);
+        const result: IDBOpenDBRequest = (originalFakeIDB as typeof selfNullifyingFake).open(
+          name,
+          version,
+        );
         if (openCallsDone === 1) {
           // After the first open's microtask resolves (when onsuccess fires), null the global.
           // We do this by wrapping onsuccess on the request.
@@ -1061,7 +1064,7 @@ describe("putTelecomSourceFileMeta — indexedDB undefined early return (branch 
               // By the time 2 microtask rounds pass after the first open, the source-put
               // transaction's onsuccess has fired and cacheTelecomSourceFile is about to
               // call putTelecomSourceFileMeta. Set indexedDB to undefined now.
-              (globalThis as typeof globalThis & { indexedDB: unknown }).indexedDB = undefined;
+              (globalThis as unknown as { indexedDB: unknown }).indexedDB = undefined;
             });
           });
         }

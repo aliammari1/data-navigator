@@ -4,6 +4,7 @@ import { Undo2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
 import { create } from "zustand";
+import { createId } from "@/shared/id";
 import { cn } from "@/shared/utils";
 
 /**
@@ -107,10 +108,7 @@ interface ToastStore {
 // Store
 // ---------------------------------------------------------------------------
 
-const uid = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `hud_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const uid = () => createId("hud_");
 
 const MAX_TOASTS = 4;
 let centerTimer: ReturnType<typeof setTimeout> | null = null;

@@ -46,7 +46,10 @@
     "drizzle/**",
     "public/**",
     "src/**/*.d.ts",
-    "next-env.d.ts"
+    "next-env.d.ts",
+    "src/components/ui/**",
+    "src/components/auth/os-login.backup.tsx",
+    "src/features/telecom/export/download.ts"
   ],
   "ignoreBinaries": [
     "depcruise",

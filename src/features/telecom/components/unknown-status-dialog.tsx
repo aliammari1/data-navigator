@@ -7,8 +7,18 @@
  * dismiss it without completing all assignments.
  */
 
-import { AlertTriangle, Check, ChevronDown } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   SEMANTIC_STATUS_OPTIONS,
   STATUS_PRESENTATION,
@@ -26,31 +36,31 @@ function SemanticSelect({
   onChange: (v: Types.StatusSemantic) => void;
 }) {
   return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as Types.StatusSemantic)}
+    <Select
+      value={value || "unassigned"}
+      onValueChange={(val) => {
+        if (val !== "unassigned") onChange(val as Types.StatusSemantic);
+      }}
+    >
+      <SelectTrigger
         className={cn(
-          "h-9 w-full appearance-none rounded-lg border pl-3 pr-8 text-[13px] font-medium",
-          "outline-none transition-colors",
-          "focus:border-[#2f6bff] focus:ring-2 focus:ring-[#2f6bff]/15",
+          "h-9 w-full text-xs font-medium shadow-2xs",
           value === ""
-            ? "border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-300"
+            ? "border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-300"
             : "border-border bg-background text-foreground",
         )}
       >
-        <option value="" disabled>
-          — Choisir une catégorie —
-        </option>
+        <SelectValue placeholder="— Choisir une catégorie —" />
+      </SelectTrigger>
+      <SelectContent>
         {SEMANTIC_STATUS_OPTIONS.filter((o) => o.value !== "other").map((opt) => (
-          <option key={opt.value} value={opt.value}>
+          <SelectItem key={opt.value} value={opt.value}>
             {opt.label}
-          </option>
+          </SelectItem>
         ))}
-        <option value="other">Autre (non classifié)</option>
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-    </div>
+        <SelectItem value="other">Autre (non classifié)</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -88,23 +98,16 @@ function StatusRow({
           {isUnassigned && <AlertTriangle className="size-3.5 shrink-0 text-amber-500" />}
           <code className="text-[13px] font-semibold tracking-wide text-foreground">{code}</code>
           {presentation && (
-            <span
-              className={cn(
-                "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                presentation.badgeClass,
-              )}
+            <Badge
+              variant="outline"
+              className={cn("text-[11px] font-medium", presentation.badgeClass)}
             >
               {presentation.label}
-            </span>
+            </Badge>
           )}
         </div>
         <div className="mt-1.5 flex items-center gap-2">
-          <div className="h-1 w-32 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-[#2f6bff]/60 transition-all"
-              style={{ width: `${Math.min(pct, 100)}%` }}
-            />
-          </div>
+          <Progress value={Math.min(pct, 100)} className="h-1 w-32" />
           <span className="text-[11px] text-muted-foreground">
             {count.toLocaleString()} ({pct.toFixed(1)}%)
           </span>
@@ -212,12 +215,10 @@ export function UnknownStatusDialog({ pending, rawStatuses, onConfirm }: Unknown
 
           {/* Progress pill */}
           <div className="mt-4 flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-[#2f6bff] transition-all duration-300"
-                style={{ width: `${((pending.length - unassigned) / pending.length) * 100}%` }}
-              />
-            </div>
+            <Progress
+              value={((pending.length - unassigned) / pending.length) * 100}
+              className="h-1.5 flex-1"
+            />
             <span className="text-[12px] font-medium text-muted-foreground tabular-nums">
               {pending.length - unassigned} / {pending.length}
             </span>
@@ -259,21 +260,15 @@ export function UnknownStatusDialog({ pending, rawStatuses, onConfirm }: Unknown
               )}
             </p>
 
-            <button
+            <Button
               type="button"
               onClick={handleConfirm}
               disabled={!canConfirm}
-              className={cn(
-                "flex h-10 items-center gap-2 rounded-xl px-5 text-[14px] font-semibold",
-                "text-white transition-all",
-                canConfirm
-                  ? "bg-[#2f6bff] hover:bg-[#1d5ce0] active:scale-[0.98]"
-                  : "cursor-not-allowed bg-muted text-muted-foreground",
-              )}
+              className="h-10 gap-2 px-5 text-sm font-semibold"
             >
               {canConfirm && <Check className="size-4" strokeWidth={2.5} />}
               Confirmer et continuer
-            </button>
+            </Button>
           </div>
         </div>
       </div>

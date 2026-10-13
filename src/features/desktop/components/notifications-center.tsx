@@ -241,14 +241,13 @@ export function NotificationsCenter({ open, onClose }: { open: boolean; onClose:
                   <BellOff className="size-6" style={{ color: "var(--glass-text-dim)" }} />
                 </div>
                 <p className="text-sm font-medium" style={{ color: "var(--glass-text)" }}>
-                  Aucune notification
+                  Vous êtes à jour
                 </p>
                 <p
                   className="max-w-[15rem] text-xs leading-relaxed"
                   style={{ color: "var(--glass-text-dim)" }}
                 >
-                  Les alertes de seuil, les anomalies détectées et les briefings IA terminés
-                  apparaîtront ici.
+                  Les nouvelles alertes et informations de vos applications apparaîtront ici.
                 </p>
               </div>
             ) : (

@@ -13,9 +13,24 @@ import { useAI } from "@/platform/ai/provider/use-ai";
  * instant and never re-pays for inference. Offline-only: the answer is produced
  * by the local model via `useAI().generate`.
  */
-const explanationCache = new Map<string, string>();
+import { LRUCache } from "@/shared/cache";
 
-function cacheKey(value: string, label: string): string {
+const MAX_EXPLANATIONS = 100;
+const explanationCache = new LRUCache<string, string>(MAX_EXPLANATIONS);
+
+export function getCachedExplanation(key: string): string | undefined {
+  return explanationCache.get(key);
+}
+
+export function setCachedExplanation(key: string, text: string): void {
+  explanationCache.set(key, text);
+}
+
+export function clearExplanationCache(): void {
+  explanationCache.clear();
+}
+
+export function cacheKey(value: string, label: string): string {
   return `${label}\u0000${value}`;
 }
 
@@ -76,7 +91,7 @@ export function Explainable({
 
   const explain = useCallback(async () => {
     const key = cacheKey(value, label);
-    const cached = explanationCache.get(key);
+    const cached = getCachedExplanation(key);
     if (cached) {
       setState({ status: "ready", text: cached });
       return;
@@ -105,7 +120,7 @@ export function Explainable({
         if (mountedRef.current) setState({ status: "error" });
         return;
       }
-      explanationCache.set(key, text);
+      setCachedExplanation(key, text);
       if (mountedRef.current) setState({ status: "ready", text });
     } catch (err) {
       if (controller.signal.aborted) return;

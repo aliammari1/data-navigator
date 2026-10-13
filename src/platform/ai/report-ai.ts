@@ -18,6 +18,15 @@ type LLMGenerate = (
   opts: { systemPrompt: string; maxTokens: number; temperature: number },
 ) => Promise<string>;
 
+function parseJsonWithRepair<T>(raw: string): T {
+  const block = extractJsonBlock(raw);
+  try {
+    return JSON.parse(block ?? raw) as T;
+  } catch {
+    return JSON.parse(repairJson(raw)) as T;
+  }
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface ReportSummary {
@@ -144,13 +153,7 @@ export async function generateReportSummary(
       temperature: 0.3,
     });
 
-    const block = extractJsonBlock(raw);
-    let parsed: ReportSummary;
-    try {
-      parsed = JSON.parse(block ?? raw) as ReportSummary;
-    } catch {
-      parsed = JSON.parse(repairJson(raw)) as ReportSummary;
-    }
+    const parsed = parseJsonWithRepair<ReportSummary>(raw);
     if (!parsed || !parsed.narrative) throw new Error("Missing narrative field");
 
     return {
@@ -202,16 +205,7 @@ export async function askReportQuestion(
       temperature: 0.2,
     });
 
-    const block = extractJsonBlock(raw);
-    let parsed: {
-      sql: string;
-      explanation: string;
-    };
-    try {
-      parsed = JSON.parse(block ?? raw) as { sql: string; explanation: string };
-    } catch {
-      parsed = JSON.parse(repairJson(raw)) as { sql: string; explanation: string };
-    }
+    const parsed = parseJsonWithRepair<{ sql: string; explanation?: string }>(raw);
     if (!parsed || !parsed.sql) throw new Error("Missing sql field");
 
     // Ensure LIMIT 1000 is present

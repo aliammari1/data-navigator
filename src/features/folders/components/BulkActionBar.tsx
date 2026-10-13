@@ -1,10 +1,10 @@
 "use client";
 
-import { FolderInput, Star, Trash2, X } from "lucide-react";
+import { FolderInput, Sparkles, Star, Trash2, X } from "lucide-react";
 
 /**
  * Floating action bar shown when one or more datasets are multi-selected in the
- * catalogue. Bulk operations (move / star / remove) make organising a large
+ * catalogue. Bulk operations (move / star / remove / ask Moudir) make organising a large
  * catalogue fast — the catalogue's core job.
  */
 
@@ -15,6 +15,7 @@ export interface BulkActionBarProps {
   onStar: () => void;
   onRemove: () => void;
   onClear: () => void;
+  onAskMoudir?: () => void;
 }
 
 const MOVE_PLACEHOLDER = "__placeholder__";
@@ -27,6 +28,7 @@ export function BulkActionBar({
   onStar,
   onRemove,
   onClear,
+  onAskMoudir,
 }: BulkActionBarProps) {
   if (count === 0) return null;
 
@@ -59,6 +61,16 @@ export function BulkActionBar({
           ))}
         </select>
       </label>
+
+      {onAskMoudir && (
+        <button
+          type="button"
+          onClick={onAskMoudir}
+          className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
+        >
+          <Sparkles className="h-4 w-4 text-primary" /> Moudir IA
+        </button>
+      )}
 
       <button
         type="button"

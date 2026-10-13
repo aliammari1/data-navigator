@@ -7,7 +7,8 @@
  */
 
 import { hasElectronFS, saveFileDialog, writeLocalFile } from "@/platform/electron/electron-fs";
-import type { ExportKind } from "@/workers/export-types";
+
+export type ExportKind = "pdf" | "xlsx" | "docx" | "pptx";
 
 const MIME: Record<ExportKind, string> = {
   pdf: "application/pdf",
@@ -32,6 +33,7 @@ export async function saveBytes(
   bytes: ArrayBuffer,
   fileName: string,
   kind: ExportKind,
+  editableSource?: unknown,
 ): Promise<SaveResult> {
   if (hasElectronFS()) {
     const filePath = await saveFileDialog({
@@ -40,6 +42,15 @@ export async function saveBytes(
     });
     if (!filePath) return { saved: false };
     await writeLocalFile(filePath, bytes);
+    if (editableSource) {
+      const sourcePath = filePath.replace(/\.[^/.]+$/, ".source.json");
+      try {
+        const sourceData = new TextEncoder().encode(JSON.stringify(editableSource)).buffer;
+        await writeLocalFile(sourcePath, sourceData);
+      } catch (err) {
+        console.warn("[saveBytes] Failed to save editable source sidecar:", err);
+      }
+    }
     return { saved: true, path: filePath };
   }
 

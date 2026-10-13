@@ -200,4 +200,25 @@ describe("LiveCursors Component", () => {
 
     expect(getByText("Alice")).toBeDefined();
   });
+
+  it("renders remote peer cursor chat message bubble next to cursor", () => {
+    mocks.peers = [
+      {
+        clientId: 200,
+        name: "Alice",
+        color: "#10b981",
+        cursor: {
+          x: 0.5,
+          y: 200,
+          at: Date.now(),
+          page: "/dashboard/telecom-report/overview",
+          chatMessage: "Hello from cursor chat!",
+          chatAt: Date.now(),
+        },
+      },
+    ];
+
+    const { getByText } = render(<LiveCursors />);
+    expect(getByText("Hello from cursor chat!")).toBeInTheDocument();
+  });
 });

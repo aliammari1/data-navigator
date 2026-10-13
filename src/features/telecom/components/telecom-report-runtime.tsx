@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, HardDrive, Radio, Settings2, Signal, Upload } from "lucide-react";
+import { Database, HardDrive, Settings2, Signal, Upload } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,13 +14,21 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useActiveDataset, useDatasets, useSetActiveDataset } from "@/core/queries/datasets";
 import { useActivityStore } from "@/core/stores/activity-store";
 import { useAppContextStore } from "@/core/stores/app-context-store";
 import { useTelecomSessionStore } from "@/core/stores/app-session-store";
 import { useDataStore } from "@/core/stores/data-store";
 import { useCurrentPage } from "@/features/collaboration/hooks/use-current-page";
+import { TimeTravelAppbarWidget } from "@/features/telecom/components/time-travel-appbar";
 import { KPI_FIELDS } from "@/features/telecom/constants";
 import { useSharedOverview } from "@/features/telecom/hooks/use-shared-overview";
 import { useTelecomAnalytics } from "@/features/telecom/hooks/use-telecom-analytics";
@@ -53,12 +61,22 @@ import {
   fetchServiceCodeRows as _fetchServiceCodeRows,
   runCustomKPIExpr as _runCustomKPIExpr,
 } from "@/features/telecom/lib/queries";
+import {
+  fetchReplayDates,
+  fetchReplayDay,
+  type ReplayDayData,
+  selectReplaySlice,
+} from "@/features/telecom/lib/replay-day";
+import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import { getDatasetReportDate, isTelecomDataset } from "@/features/telecom/lib/telecom-dataset";
-import { DEFAULT_MAPPING, useTelecomStore } from "@/features/telecom/store";
+import {
+  deriveEffectiveTemporalData,
+  useTelecomTimeStore,
+} from "@/features/telecom/lib/telecom-time-store";
+import { DEFAULT_MAPPING, inferColumnMapping, useTelecomStore } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import { listRegisteredDatasets } from "@/platform/duckdb/duckdb";
-import { ColumnMapper } from "./column-mapper";
 import { ExportPanel } from "./export-panel";
 import { TelecomTabStrip } from "./telecom-tab-strip";
 import { UnknownStatusDialog } from "./unknown-status-dialog";
@@ -103,6 +121,11 @@ interface TelecomReportRuntimeValue {
   overviewCanals: Types.CanalSummary[];
   overviewHourly: Types.HourlyRow[];
   overviewStatusData: Types.StatusRow[];
+  replayDate: string | null;
+  replayDates: string[];
+  replayLoading: boolean;
+  replayError: string | null;
+  setReplayDate: (date: string) => void;
   analyticsHistory: AnalyticsSnapshotHistoryMeta[];
   snapshotedAt: number | null;
   selectedKpis: Set<keyof Types.KPISummary>;
@@ -115,6 +138,7 @@ interface TelecomReportRuntimeValue {
   fetchOperatorsForGroup: (
     m: Types.ColumnMapping,
     groupKeys: Types.CanalKey[],
+    subchannels?: ChannelDef[],
   ) => Promise<Types.OperatorRow[]>;
   fetchRegionsForGroup: (
     m: Types.ColumnMapping,
@@ -123,6 +147,7 @@ interface TelecomReportRuntimeValue {
   fetchDestinationsForGroup: (
     m: Types.ColumnMapping,
     groupKeys: Types.CanalKey[],
+    subchannels?: ChannelDef[],
   ) => Promise<Types.OperatorRow[]>;
   fetchCanalHourlyMatrix: (m: Types.ColumnMapping) => Promise<Types.CanalHourCell[]>;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
@@ -218,6 +243,7 @@ export function TelecomReportRuntimeProvider({
   const fileNameRef = useRef("");
   const tableNameRef = useRef("");
   const snapshotLoadedForRef = useRef("");
+  const lastLoadedDatasetIdRef = useRef<string | null>(null);
   const lastAutoSavedRef = useRef<string | null>(null);
 
   const { data: datasets = [] } = useDatasets();
@@ -279,19 +305,11 @@ export function TelecomReportRuntimeProvider({
 
   const telecomRole = access.role === "owner" ? "admin" : "user";
 
-  const {
-    showMapper,
-    setShowMapper,
-    installPrompt,
-    setInstallPrompt,
-    mapping,
-    setMapping,
-    statusMapping,
-    setStatusMapping,
-  } = useTelecomUI({
-    defaultMapping: DEFAULT_MAPPING,
-    fileNameRef,
-  });
+  const { installPrompt, setInstallPrompt, mapping, setMapping, statusMapping, setStatusMapping } =
+    useTelecomUI({
+      defaultMapping: DEFAULT_MAPPING,
+      fileNameRef,
+    });
 
   const telecomDatasets = useMemo(
     () =>
@@ -343,9 +361,9 @@ export function TelecomReportRuntimeProvider({
   }, []);
 
   const fetchOperatorsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[]) =>
+    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[], subchannels?: ChannelDef[]) =>
       tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchOperatorsForGroup(tableNameRef.current, m, groupKeys)
+        ? _fetchOperatorsForGroup(tableNameRef.current, m, groupKeys, undefined, subchannels)
         : Promise.resolve([]),
     [],
   );
@@ -359,9 +377,9 @@ export function TelecomReportRuntimeProvider({
   );
 
   const fetchDestinationsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[]) =>
+    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[], subchannels?: ChannelDef[]) =>
       tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchDestinationsForGroup(tableNameRef.current, m, groupKeys)
+        ? _fetchDestinationsForGroup(tableNameRef.current, m, groupKeys, undefined, subchannels)
         : Promise.resolve([]),
     [],
   );
@@ -465,12 +483,21 @@ export function TelecomReportRuntimeProvider({
   useEffect(() => {
     if (!activeTelecomDataset || !dashboardTableName) return;
 
+    if (lastLoadedDatasetIdRef.current === activeTelecomDataset.id) return;
+    lastLoadedDatasetIdRef.current = activeTelecomDataset.id;
+
     if (!windowDatasetId && activeDatasetId !== activeTelecomDataset.id) {
       setActiveDatasetMutation.mutate(activeTelecomDataset.id);
     }
 
     fileNameRef.current = activeTelecomDataset.name;
     firstLoad.current = true;
+
+    const datasetCols = activeTelecomDataset.columns?.map((c) => c.name) ?? [];
+    if (datasetCols.length > 0) {
+      const autoMapping = inferColumnMapping(datasetCols);
+      setMapping(autoMapping);
+    }
 
     setTelecomSession({
       tableName: dashboardTableName,
@@ -484,6 +511,7 @@ export function TelecomReportRuntimeProvider({
     dashboardTableName,
     setActiveDatasetMutation,
     setTelecomSession,
+    setMapping,
   ]);
 
   const kpi = analytics.kpi;
@@ -492,6 +520,71 @@ export function TelecomReportRuntimeProvider({
   const statusData = analytics.statusData;
   const operators = analytics.operators;
   const regions = analytics.regions;
+  const [replayDates, setReplayDates] = useState<string[]>([]);
+  const replayDate = useTelecomTimeStore((state) => state.replayDate);
+  const setReplayDate = useTelecomTimeStore((state) => state.setReplayDate);
+  const [replayDay, setReplayDay] = useState<ReplayDayData | null>(null);
+  const [replayLoading, setReplayLoading] = useState(false);
+  const [replayError, setReplayError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!dashboardLoaded || !dashboardTableName) {
+      setReplayDates([]);
+      setReplayDate(null, false);
+      setReplayDay(null);
+      setReplayError(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchReplayDates(dashboardTableName, mapping)
+      .then((dates) => {
+        if (cancelled) return;
+        setReplayDates(dates);
+        setReplayError(null);
+        const current = useTelecomTimeStore.getState().replayDate;
+        if (current && !dates.includes(current)) {
+          setReplayDate(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReplayDates([]);
+          setReplayDate(null, false);
+          setReplayError("Dates indisponibles pour ce jeu de données.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboardLoaded, dashboardTableName, mapping, setReplayDate]);
+
+  useEffect(() => {
+    if (!dashboardLoaded || !dashboardTableName || !replayDate) {
+      setReplayDay(null);
+      setReplayLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setReplayLoading(true);
+    setReplayError(null);
+    setReplayDay(null);
+    void fetchReplayDay(dashboardTableName, mapping, statusMapping, replayDate)
+      .then((day) => {
+        if (!cancelled) setReplayDay(day);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReplayDay(null);
+          setReplayError("Le rejeu du jour n'a pas pu être calculé.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setReplayLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboardLoaded, dashboardTableName, mapping, statusMapping, replayDate]);
 
   const [persistingSnapshot, setPersistingSnapshot] = useState(false);
   const [snapshotedAt, setSnapshotedAt] = useState<number | null>(null);
@@ -723,20 +816,64 @@ export function TelecomReportRuntimeProvider({
   const effectiveReportDate = sharedOverviewMode
     ? remoteOverview?.reportDate || dashboardReportDate
     : dashboardReportDate;
-  const effectiveKpi = sharedOverviewMode ? (remoteOverview?.kpi ?? null) : kpi;
-  const effectiveCanals = sharedOverviewMode ? (remoteOverview?.canals ?? []) : canals;
-  const effectiveHourly = sharedOverviewMode ? (remoteOverview?.hourly ?? []) : hourly;
-  const effectiveStatusData = sharedOverviewMode ? (remoteOverview?.statusData ?? []) : statusData;
+  const selectedHour = useTelecomTimeStore((s) => s.selectedHour);
+  const rawKpi = sharedOverviewMode ? (remoteOverview?.kpi ?? null) : kpi;
+  const rawCanals = sharedOverviewMode ? (remoteOverview?.canals ?? []) : canals;
+  const rawStatusData = sharedOverviewMode ? (remoteOverview?.statusData ?? []) : statusData;
+
+  const replaySlice = useMemo(
+    () =>
+      !sharedOverviewMode &&
+      replayDay?.date === replayDate &&
+      replayDay?.tableName === dashboardTableName &&
+      rawKpi
+        ? selectReplaySlice(replayDay, selectedHour, rawKpi, rawCanals)
+        : null,
+    [
+      sharedOverviewMode,
+      replayDay,
+      replayDate,
+      dashboardTableName,
+      selectedHour,
+      rawKpi,
+      rawCanals,
+    ],
+  );
+  const fallbackSlice = useMemo(
+    () =>
+      deriveEffectiveTemporalData({
+        kpi: rawKpi,
+        canals: rawCanals,
+        statusData: rawStatusData,
+        hourly: sharedOverviewMode ? (remoteOverview?.hourly ?? []) : hourly,
+        selectedHour,
+      }),
+    [
+      rawKpi,
+      rawCanals,
+      rawStatusData,
+      hourly,
+      selectedHour,
+      sharedOverviewMode,
+      remoteOverview?.hourly,
+    ],
+  );
+  const effectiveKpi = replaySlice?.kpi ?? fallbackSlice.effectiveKpi;
+  const effectiveCanals = replaySlice?.canals ?? fallbackSlice.effectiveCanals;
+  const effectiveStatusData = replaySlice?.statusData ?? fallbackSlice.effectiveStatusData;
+  const effectiveHourly =
+    replaySlice?.hourly ?? (sharedOverviewMode ? (remoteOverview?.hourly ?? []) : hourly);
   const effectiveOperators = sharedOverviewMode ? (remoteOverview?.operators ?? []) : operators;
   const effectiveRegions = sharedOverviewMode ? (remoteOverview?.regions ?? []) : regions;
   const effectiveRawStatuses = sharedOverviewMode
     ? (remoteOverview?.rawStatuses ?? [])
     : rawStatuses;
 
-  const overviewKpi = effectiveKpi;
-  const overviewCanals = effectiveCanals;
-  const overviewHourly = effectiveHourly;
-  const overviewStatusData = effectiveStatusData;
+  const replayPending = Boolean(replayDate && !replaySlice && !sharedOverviewMode);
+  const overviewKpi = replayPending ? null : effectiveKpi;
+  const overviewCanals = replayPending ? [] : effectiveCanals;
+  const overviewHourly = replayPending ? [] : effectiveHourly;
+  const overviewStatusData = replayPending ? [] : effectiveStatusData;
 
   async function loadAnalyticsFromHistory(id: number) {
     const cached = await getAnalyticsSnapshot(id);
@@ -810,6 +947,11 @@ export function TelecomReportRuntimeProvider({
     overviewCanals,
     overviewHourly,
     overviewStatusData,
+    replayDate: sharedOverviewMode ? null : replayDate,
+    replayDates: sharedOverviewMode ? [] : replayDates,
+    replayLoading,
+    replayError,
+    setReplayDate,
     analyticsHistory,
     snapshotedAt,
     selectedKpis,
@@ -845,16 +987,16 @@ export function TelecomReportRuntimeProvider({
         className="mask-[radial-gradient(900px_circle_at_center,white,transparent)] opacity-35"
       />
 
-      <div className="sticky top-0 z-10 flex-none border-b border-border bg-background/95 px-6 py-3 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-0 z-10 flex-none border-b border-border bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-linear-to-br from-primary to-primary/80">
               <Signal className="h-5 w-5 text-primary-foreground" />
             </div>
 
             <div className="min-w-0">
-              <div className="text-sm font-bold text-foreground">
-                Rapport Journalier des Transactions Télécom
+              <div className="text-sm font-semibold text-foreground">
+                Rapport des transactions télécom
               </div>
 
               <div className="mt-1">
@@ -904,7 +1046,7 @@ export function TelecomReportRuntimeProvider({
                   <>
                     <span>·</span>
                     <span className="font-semibold text-primary">
-                      {fmtN(effectiveKpi.totalTransactions)} tx
+                      {fmtN(effectiveKpi.totalTransactions)} transactions
                     </span>
                   </>
                 )}
@@ -928,7 +1070,7 @@ export function TelecomReportRuntimeProvider({
                   <>
                     <span>·</span>
                     <span
-                      title={`Snapshot calculé le ${new Date(snapshotedAt).toLocaleString()}`}
+                      title={`Analyse enregistrée le ${new Date(snapshotedAt).toLocaleString()}`}
                       className="flex items-center gap-0.5 text-amber-500 dark:text-amber-400"
                     >
                       <HardDrive className="h-3 w-3" />
@@ -940,7 +1082,19 @@ export function TelecomReportRuntimeProvider({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            {(dashboardLoaded || sharedOverviewMode) && (
+              <TimeTravelAppbarWidget
+                hourly={overviewHourly}
+                totalTransactions={overviewHourly.reduce((total, row) => total + row.total, 0)}
+                replayDate={sharedOverviewMode ? null : replayDate}
+                replayDates={sharedOverviewMode ? [] : replayDates}
+                replayLoading={replayLoading || replayPending}
+                replayError={replayError}
+                onReplayDateChange={sharedOverviewMode ? undefined : setReplayDate}
+              />
+            )}
+
             {dashboardLoaded && kpi && (
               <button
                 type="button"
@@ -949,7 +1103,7 @@ export function TelecomReportRuntimeProvider({
                 className="flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/15 disabled:opacity-50"
               >
                 <Database className="h-3.5 w-3.5" />
-                {persistingSnapshot ? "Sauvegarde…" : "Persister"}
+                {persistingSnapshot ? "Enregistrement…" : "Enregistrer l'analyse"}
               </button>
             )}
 
@@ -963,7 +1117,7 @@ export function TelecomReportRuntimeProvider({
                 className="flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
               >
                 <HardDrive className="h-3.5 w-3.5" />
-                Installer
+                Installer l'application
               </button>
             )}
 
@@ -974,20 +1128,11 @@ export function TelecomReportRuntimeProvider({
               className="flex items-center gap-1.5 rounded-xl border-transparent bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Upload className="h-3.5 w-3.5" />
-              Importer
+              Importer des données
             </button>
 
             {dashboardLoaded && (
               <>
-                <button
-                  type="button"
-                  onClick={() => setShowMapper(true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-border bg-muted px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent"
-                >
-                  <Settings2 className="h-3.5 w-3.5" />
-                  Colonnes
-                </button>
-
                 <ExportPanel
                   kpi={kpi}
                   canals={canals}
@@ -1013,30 +1158,37 @@ export function TelecomReportRuntimeProvider({
         )}
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto p-6">
+      <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
         {!reportContentVisible && (
           <div className="space-y-5">
-            <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-8 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-10 text-center sm:py-14">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Upload className="h-5 w-5" />
               </div>
 
-              <h2 className="text-sm font-bold text-foreground">Aucun rapport télécom chargé</h2>
+              <h2 className="text-lg font-semibold text-foreground">
+                Commencez avec un fichier de transactions
+              </h2>
 
-              <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-                Les fichiers sont chargés depuis la page Upload centrale. Après import, le rapport
-                sera disponible ici pour analyse.
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                Importez un fichier pour consulter les indicateurs, explorer les canaux et analyser
+                les transactions. Le rapport s'ouvrira ici après l'import.
               </p>
 
               <button
                 type="button"
                 onClick={goToTelecomUpload}
                 disabled={!access.permissions.canUpload}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Upload className="h-4 w-4" />
-                Ouvrir Upload
+                Importer un fichier
               </button>
+              {!access.permissions.canUpload && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Demandez l'accès à l'import pour ajouter un rapport.
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -1044,38 +1196,18 @@ export function TelecomReportRuntimeProvider({
         {reportContentVisible && (
           <TelecomReportRuntimeContext.Provider value={runtimeValue}>
             {sharedOverviewMode && remoteOverview && (
-              <div className="rounded-2xl border border-primary/25 bg-primary/8 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                      <Radio className="h-4 w-4 animate-pulse" />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          variant="default"
-                          className="gap-1 bg-primary text-primary-foreground text-[10px] font-semibold uppercase tracking-wider"
-                        >
-                          <Radio className="h-3 w-3 animate-pulse" />
-                          Live
-                        </Badge>
-                        <span className="text-sm font-bold text-foreground">
-                          Live overview presented by {remoteOverview.presenterName} —{" "}
-                          {remoteOverview.fileName} · {remoteOverview.reportDate}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-muted-foreground">
-                        Analytics agrégées reçues en direct. Aucun fichier source ni ligne brute
-                        n&apos;est transféré sur cet appareil.
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-[11px] tabular-nums text-muted-foreground">
-                    Mis à jour à {new Date(remoteOverview.updatedAt).toLocaleTimeString()}
-                  </div>
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-primary/20 bg-primary/5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="size-2 rounded-full bg-primary flex-none" />
+                  <span className="font-semibold text-foreground truncate">
+                    Présentation partagée par {remoteOverview.presenterName}
+                  </span>
+                  <span className="text-muted-foreground hidden sm:inline truncate">
+                    · {remoteOverview.fileName} ({remoteOverview.reportDate})
+                  </span>
+                </div>
+                <div className="text-[11px] tabular-nums text-muted-foreground flex-none">
+                  Mis à jour à {new Date(remoteOverview.updatedAt).toLocaleTimeString()}
                 </div>
               </div>
             )}
@@ -1101,28 +1233,6 @@ export function TelecomReportRuntimeProvider({
           </TelecomReportRuntimeContext.Provider>
         )}
       </div>
-
-      <AnimatePresence>
-        {showMapper && (
-          <ColumnMapper
-            mapping={mapping}
-            columns={dashboardCsvCols}
-            onChange={(m) => {
-              setMapping(m);
-
-              import("@/platform/collab/collab").then(({ sharedMapping: yMapping, ydoc }) => {
-                ydoc.transact(() => {
-                  for (const [k, v] of Object.entries(m)) {
-                    yMapping.set(k, v as string);
-                  }
-                });
-              });
-            }}
-            onClose={() => setShowMapper(false)}
-            defaultMapping={DEFAULT_MAPPING}
-          />
-        )}
-      </AnimatePresence>
 
       {/* ── Unknown-status gate — blocks interaction until all codes are assigned ── */}
       {pendingUnknown && pendingUnknown.length > 0 && (
@@ -1170,32 +1280,34 @@ function TelecomDatasetPicker({
 }) {
   if (datasets.length === 0) {
     return (
-      <button
+      <Button
         type="button"
+        size="sm"
         onClick={onUpload}
-        className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+        className="gap-2 rounded-xl text-xs font-bold shadow-sm"
       >
         <Upload className="h-4 w-4" />
         Charger un rapport
-      </button>
+      </Button>
     );
   }
 
   return (
     <div className="flex items-center gap-2">
-      <Database className="h-4 w-4 text-muted-foreground" />
+      <Database className="h-4 w-4 text-muted-foreground shrink-0" />
 
-      <select
-        value={activeDatasetId ?? ""}
-        onChange={(event) => onSelect(event.target.value)}
-        className="h-9 max-w-72 rounded-xl border border-border bg-background px-3 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {datasets.map((dataset) => (
-          <option key={dataset.id} value={dataset.id}>
-            {dataset.name} · {dataset.rowCount.toLocaleString()} rows
-          </option>
-        ))}
-      </select>
+      <Select value={activeDatasetId ?? undefined} onValueChange={(val) => onSelect(val)}>
+        <SelectTrigger className="h-9 max-w-72 rounded-xl border-border bg-background text-xs shadow-xs">
+          <SelectValue placeholder="Choisir un rapport" />
+        </SelectTrigger>
+        <SelectContent>
+          {datasets.map((dataset) => (
+            <SelectItem key={dataset.id} value={dataset.id} className="text-xs">
+              {dataset.name} · {dataset.rowCount.toLocaleString("fr-FR")} lignes
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

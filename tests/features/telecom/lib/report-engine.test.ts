@@ -56,7 +56,9 @@ import {
   BILL_PAYMENT_CHANNELS,
   type ChannelDef,
   CREDIT_TRANSFER,
+  EVOUCHER_ON_DEMAND_DATA,
   EVOUCHER_ON_DEMAND_GENERATION,
+  EVOUCHER_ON_DEMAND_VOIX,
   getChannelStats,
   getHourlyDistribution,
   getStatusSummary,
@@ -66,16 +68,25 @@ import {
   RECHARGE_DATA_SABBA,
   RECHARGE_VOICE_FIXED_TTCASH,
   RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
   RECHARGE_VOICE_MOBILE_TTCASH,
   RECHARGE_VOICE_MOBILE_VOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
   REPORT_SECTIONS,
   REPORT_TABLE,
   STATUS_MAP,
   TRANSACTION_COLUMNS,
   VOUCHER_CONVERGENT,
   VOUCHER_CONVERGENT_CARTE_ACTIVATION,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
+  VOUCHER_LEN_CONDITIONS,
 } from "@/features/telecom/lib/report-engine";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -231,10 +242,11 @@ describe("RECHARGE_VOICE_FIXED_TTCASH", () => {
     expect(RECHARGE_VOICE_FIXED_TTCASH.length).toBeGreaterThan(10);
   });
 
-  it("includes Espaces TT and MyTT", () => {
+  it("includes Espaces TT, MyTT, and TARAJI MOBILE", () => {
     const names = RECHARGE_VOICE_FIXED_TTCASH.map((c) => c.name);
     expect(names).toContain("Espaces TT");
     expect(names).toContain("MyTT");
+    expect(names).toContain("TARAJI MOBILE");
   });
 });
 
@@ -250,15 +262,63 @@ describe("RECHARGE_VOICE_FIXED_VOUCHER", () => {
   });
 });
 
+describe("VOUCHER_LEN_CONDITIONS (PFE V4.0 p. 14)", () => {
+  it("defines correct lengths for payment vouchers (code 16, serial 14)", () => {
+    expect(VOUCHER_LEN_CONDITIONS.payment).toContain("= 16");
+    expect(VOUCHER_LEN_CONDITIONS.payment).toContain("= 14");
+  });
+
+  it("defines correct lengths for evoucher on demand (code 12, serial 15)", () => {
+    expect(VOUCHER_LEN_CONDITIONS.evoucherOnDemand).toContain("= 12");
+    expect(VOUCHER_LEN_CONDITIONS.evoucherOnDemand).toContain("= 15");
+  });
+
+  it("defines correct lengths for legacy vouchers (code 14, serial 11)", () => {
+    expect(VOUCHER_LEN_CONDITIONS.legacy).toContain("= 14");
+    expect(VOUCHER_LEN_CONDITIONS.legacy).toContain("= 11");
+  });
+
+  it("defines correct lengths for TBT vouchers (code 13 with serial 8-12, or code 15 with serial 13)", () => {
+    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("= 13");
+    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("IN (8, 9, 10, 11, 12)");
+    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("= 15");
+    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("= 13");
+  });
+});
+
+describe("RECHARGE_VOICE_FIXED_VOUCHER subtypes", () => {
+  it("RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER has same channel count as base and injects length condition", () => {
+    expect(RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER).toHaveLength(RECHARGE_VOICE_FIXED_VOUCHER.length);
+    for (const c of RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER) {
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.evoucherOnDemand);
+    }
+  });
+
+  it("RECHARGE_VOICE_FIXED_VOUCHER_LEGACY has same channel count as base and injects legacy length condition", () => {
+    expect(RECHARGE_VOICE_FIXED_VOUCHER_LEGACY).toHaveLength(RECHARGE_VOICE_FIXED_VOUCHER.length);
+    for (const c of RECHARGE_VOICE_FIXED_VOUCHER_LEGACY) {
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.legacy);
+    }
+  });
+
+  it("RECHARGE_VOICE_FIXED_VOUCHER_TBT has same channel count as base and injects TBT length condition", () => {
+    expect(RECHARGE_VOICE_FIXED_VOUCHER_TBT).toHaveLength(RECHARGE_VOICE_FIXED_VOUCHER.length);
+    for (const c of RECHARGE_VOICE_FIXED_VOUCHER_TBT) {
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.tbt);
+    }
+  });
+});
+
 describe("RECHARGE_VOICE_MOBILE_TTCASH", () => {
   it("contains more than 15 channels", () => {
     expect(RECHARGE_VOICE_MOBILE_TTCASH.length).toBeGreaterThan(15);
   });
 
-  it("includes DTOne and Bonus DTone channels", () => {
+  it("includes DTOne, Bonus DTone, and TARAJI MOBILE channels", () => {
     const names = RECHARGE_VOICE_MOBILE_TTCASH.map((c) => c.name);
     expect(names).toContain("DTOne");
     expect(names).toContain("Bonus DTone");
+    expect(names).toContain("TARAJI MOBILE");
   });
 });
 
@@ -268,15 +328,46 @@ describe("RECHARGE_VOICE_MOBILE_VOUCHER", () => {
   });
 });
 
+describe("RECHARGE_VOICE_MOBILE_VOUCHER subtypes", () => {
+  it("RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY has same channel count as base and injects legacy length condition", () => {
+    expect(RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY).toHaveLength(RECHARGE_VOICE_MOBILE_VOUCHER.length);
+    for (const c of RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY) {
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.legacy);
+    }
+  });
+
+  it("RECHARGE_VOICE_MOBILE_VOUCHER_TBT has same channel count as base and injects TBT length condition", () => {
+    expect(RECHARGE_VOICE_MOBILE_VOUCHER_TBT).toHaveLength(RECHARGE_VOICE_MOBILE_VOUCHER.length);
+    for (const c of RECHARGE_VOICE_MOBILE_VOUCHER_TBT) {
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.tbt);
+    }
+  });
+
+  it("RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER has same channel count as base and injects evoucher length condition", () => {
+    expect(RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER).toHaveLength(
+      RECHARGE_VOICE_MOBILE_VOUCHER.length,
+    );
+    for (const c of RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER) {
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.evoucherOnDemand);
+    }
+  });
+});
+
 describe("RECHARGE_DATA_SABBA", () => {
   it("contains more than 5 channels", () => {
     expect(RECHARGE_DATA_SABBA.length).toBeGreaterThan(5);
   });
 
-  it("includes TOPNET and MYTT channels", () => {
+  it("includes TOPNET, MYTT, and TARAJI MOBILE channels", () => {
     const names = RECHARGE_DATA_SABBA.map((c) => c.name);
     expect(names).toContain("TOPNET");
     expect(names).toContain("MYTT");
+    expect(names).toContain("TARAJI MOBILE");
+  });
+
+  it("TOPNET condition includes ACCOUNT_GROUP_ID = 696 as per spec", () => {
+    const topnet = RECHARGE_DATA_SABBA.find((c) => c.name === "TOPNET");
+    expect(topnet?.condition).toContain("ACCOUNT_GROUP_ID AS INT) = 696");
   });
 });
 
@@ -311,8 +402,8 @@ describe("CREDIT_TRANSFER", () => {
 });
 
 describe("EVOUCHER_ON_DEMAND_GENERATION", () => {
-  it("contains 8 channels", () => {
-    expect(EVOUCHER_ON_DEMAND_GENERATION).toHaveLength(8);
+  it("contains 9 channels (8 Voix + 1 DATA)", () => {
+    expect(EVOUCHER_ON_DEMAND_GENERATION).toHaveLength(9);
   });
 
   it("includes MyTT, AZIZA and USSD 170", () => {
@@ -320,6 +411,13 @@ describe("EVOUCHER_ON_DEMAND_GENERATION", () => {
     expect(names).toContain("MyTT");
     expect(names).toContain("AZIZA");
     expect(names).toContain("USSD 170");
+  });
+
+  it("exports EVOUCHER_ON_DEMAND_VOIX and EVOUCHER_ON_DEMAND_DATA matching the specification", () => {
+    expect(EVOUCHER_ON_DEMAND_VOIX).toHaveLength(8);
+    expect(EVOUCHER_ON_DEMAND_DATA).toHaveLength(1);
+    expect(EVOUCHER_ON_DEMAND_DATA[0].name).toBe("AZIZA");
+    expect(EVOUCHER_ON_DEMAND_DATA[0].condition).toContain("157");
   });
 });
 
@@ -332,12 +430,33 @@ describe("VOUCHER_CONVERGENT_CARTE_GENERATION", () => {
   });
 });
 
+describe("VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY", () => {
+  it("has exactly 1 channel for activation (Brand 163)", () => {
+    expect(VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY).toHaveLength(1);
+    expect(VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY[0].name).toBe(
+      "Activation des cartes de recharge convergente",
+    );
+    expect(VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY[0].condition).toContain("163");
+  });
+});
+
+describe("VOUCHER_CONVERGENT_CARTE_REFUND", () => {
+  it("has exactly 1 channel for refund / annulation (Brand 167)", () => {
+    expect(VOUCHER_CONVERGENT_CARTE_REFUND).toHaveLength(1);
+    expect(VOUCHER_CONVERGENT_CARTE_REFUND[0].name).toBe(
+      "Annulation de l'activation des cartes de recharge",
+    );
+    expect(VOUCHER_CONVERGENT_CARTE_REFUND[0].condition).toContain("167");
+  });
+});
+
 describe("VOUCHER_CONVERGENT_CARTE_ACTIVATION", () => {
-  it("has exactly 2 channels (activation + annulation)", () => {
+  it("has exactly 2 channels combining activation only and refund", () => {
     expect(VOUCHER_CONVERGENT_CARTE_ACTIVATION).toHaveLength(2);
-    const names = VOUCHER_CONVERGENT_CARTE_ACTIVATION.map((c) => c.name);
-    expect(names).toContain("Activation des cartes de recharge convergente");
-    expect(names).toContain("Annulation de l'activation des cartes de recharge");
+    expect(VOUCHER_CONVERGENT_CARTE_ACTIVATION).toEqual([
+      ...VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+      ...VOUCHER_CONVERGENT_CARTE_REFUND,
+    ]);
   });
 });
 

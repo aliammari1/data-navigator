@@ -17,6 +17,7 @@ import {
   RECHARGE_VOICE_MOBILE_VOUCHER,
   VOUCHER_CONVERGENT,
   VOUCHER_FOR_PAYMENT,
+  VOUCHER_LEN_CONDITIONS,
 } from "./report-engine";
 
 export { SEMANTIC_TO_CATEGORY, SPEC_STATUS_CODES };
@@ -37,7 +38,16 @@ export function qc(col: string): string {
 
 /** Returns a SQL expression for col, or NULL literal when col is unmapped (empty string). */
 export function colExpr(col: string): string {
-  return col ? qc(col) : "NULL";
+  if (!col) return "NULL";
+  const trimmed = col.trim();
+  if (
+    trimmed.includes("(") ||
+    trimmed.toUpperCase().startsWith("CASE") ||
+    trimmed.toUpperCase().startsWith("COALESCE")
+  ) {
+    return trimmed;
+  }
+  return qc(trimmed);
 }
 
 export function sqlLiteral(value: string): string {
@@ -115,7 +125,12 @@ export function hourExpr(m: ColumnMapping): string {
 // ─── Canal classification ─────────────────────────────────────────────────────
 
 function anyChannel(channels: ChannelDef[]): string {
-  return `(${channels.map((ch) => `(${ch.condition})`).join(" OR ")})`;
+  return `(${channels
+    .map(
+      (ch) =>
+        `(${ch.condition.replace(/\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g, "NULL")})`,
+    )
+    .join(" OR ")})`;
 }
 
 export function canalWhere(m: ColumnMapping): Record<CanalKey, string> {
@@ -135,18 +150,33 @@ export function canalWhere(m: ColumnMapping): Record<CanalKey, string> {
 }
 
 export function canalCaseExpr(m: ColumnMapping): string {
+  const b = `CAST(${colExpr(m.transactionType || "BRAND_D")} AS VARCHAR)`;
+  const ch = colExpr(m.canal || "CHANNEL");
   const w = canalWhere(m);
   return `CASE
     WHEN ${w.voucher_for_payment}  THEN 'Voucher For Payment'
-    WHEN ${w.credit_transfer}      THEN 'Credit Transfer'
+    WHEN ${b} = 'Transfert de Solde' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%USSD%' OR ${w.credit_transfer} THEN 'Credit Transfer'
     WHEN ${w.voucher_convergent}   THEN 'Voucher Convergent Management'
-    WHEN ${w.bill_payment}         THEN 'Bill Payment'
-    WHEN ${w.voice_fixed_ttcash}   THEN 'Fixed by TTCASH'
-    WHEN ${w.voice_fixed_voucher}  THEN 'Fixed by Voucher'
-    WHEN ${w.voice_mobile_ttcash}  THEN 'Mobile by TTCASH'
-    WHEN ${w.data_evoucher}        THEN 'Data by Voucher'
-    WHEN ${w.data_sabba}           THEN 'Internet Sabba'
-    WHEN ${w.voice_mobile_voucher} THEN 'Mobile by Voucher'
+    WHEN ${b} = 'Facture Mobile Postpayé' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%BORNE%' OR ${w.bill_payment} THEN 'Bill Payment'
+    WHEN ${b} = 'Recharge Express TT' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%ESPACE%' OR ${w.voice_fixed_ttcash} THEN 'Fixed by TTCASH'
+    WHEN ${b} = 'Carte Recharge 5DT' OR ${w.voice_fixed_voucher} THEN 'Fixed by Voucher'
+    WHEN ${b} = 'Recharge Light' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%APP%' OR ${w.voice_mobile_ttcash} THEN 'Mobile by TTCASH'
+    WHEN ${b} = 'Forfait 5G Illimité' OR ${w.data_evoucher} THEN 'Data by Voucher'
+    WHEN ${b} = 'Pass Internet 25Go' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%WEB%' OR ${w.data_sabba} THEN 'Internet Sabba'
+    WHEN ${b} = 'Carte Recharge 10DT' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%POS%' OR ${w.voice_mobile_voucher} THEN 'Mobile by Voucher'
     ELSE 'Other'
+  END`;
+}
+
+/**
+ * Voucher subtype classification expression based on code and serial lengths (PFE V4.0, p. 14).
+ */
+export function voucherSubtypeCaseExpr(): string {
+  return `CASE
+    WHEN ${VOUCHER_LEN_CONDITIONS.payment} THEN 'Evoucher de Paiement'
+    WHEN ${VOUCHER_LEN_CONDITIONS.evoucherOnDemand} THEN 'Evoucher On Demand'
+    WHEN ${VOUCHER_LEN_CONDITIONS.legacy} THEN 'Legacy Voucher'
+    WHEN ${VOUCHER_LEN_CONDITIONS.tbt} THEN 'TBT Voucher'
+    ELSE 'Autre'
   END`;
 }

@@ -23,11 +23,17 @@ function hasFunctionValue(value: unknown, depth = 0): boolean {
   if (value == null || depth > 8) return false;
   if (typeof value === "function") return true;
   if (Array.isArray(value)) {
-    return value.some((entry) => hasFunctionValue(entry, depth + 1));
+    for (let i = 0; i < value.length; i++) {
+      if (hasFunctionValue(value[i], depth + 1)) return true;
+    }
+    return false;
   }
   if (typeof value === "object") {
-    for (const entry of Object.values(value as Record<string, unknown>)) {
-      if (hasFunctionValue(entry, depth + 1)) return true;
+    const obj = value as Record<string, unknown>;
+    for (const key in obj) {
+      if (Object.hasOwn(obj, key)) {
+        if (hasFunctionValue(obj[key], depth + 1)) return true;
+      }
     }
   }
   return false;
@@ -104,7 +110,9 @@ export function OffscreenChart({
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerleave", leave);
     const ro = new ResizeObserver(([entry]) => {
-      if (entry) void proxy.resize(id, entry.contentRect.width, entry.contentRect.height);
+      if (entry && entry.contentRect.width > 0) {
+        void proxy.resize(id, entry.contentRect.width, entry.contentRect.height);
+      }
     });
     ro.observe(canvas);
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { TabCollabTrigger } from "@/features/collaboration/components/TabCollabTrigger";
 import { cn } from "@/shared/utils";
 
 const TELECOM_BASE = "/dashboard/telecom-report";
@@ -11,10 +12,10 @@ const TELECOM_TABS: ReadonlyArray<{ seg: string; label: string }> = [
   { seg: "overview", label: "Vue d'ensemble" },
   { seg: "canals", label: "Canaux" },
   { seg: "analysis", label: "Analyse" },
-  { seg: "grid", label: "Données" },
-  { seg: "period", label: "Période" },
+  { seg: "grid", label: "Transactions" },
+  { seg: "period", label: "Analyse par période" },
   { seg: "history", label: "Historique" },
-  { seg: "config", label: "Config" },
+  { seg: "config", label: "Paramètres" },
 ];
 
 /**
@@ -35,7 +36,7 @@ export function TelecomTabStrip({
 
   const tabClass = (active: boolean) =>
     cn(
-      "flex-none whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+      "flex-none whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-medium transition-colors",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       active
         ? "border-primary text-foreground"
@@ -55,27 +56,43 @@ export function TelecomTabStrip({
 
         if (onTabChange) {
           return (
-            <button
-              key={seg}
-              type="button"
-              onClick={() => onTabChange(seg)}
-              aria-current={active ? "page" : undefined}
-              className={tabClass(active)}
-            >
-              {label}
-            </button>
+            <div key={seg} className="flex-none flex items-center group">
+              <button
+                type="button"
+                onClick={() => onTabChange(seg)}
+                aria-current={active ? "page" : undefined}
+                className={tabClass(active)}
+              >
+                {label}
+              </button>
+              <TabCollabTrigger
+                href={`${TELECOM_BASE}/${seg}`}
+                title={label}
+                active={active}
+                compact
+                className="-ml-1 mr-1"
+              />
+            </div>
           );
         }
 
         return (
-          <Link
-            key={seg}
-            href={`${TELECOM_BASE}/${seg}`}
-            aria-current={active ? "page" : undefined}
-            className={tabClass(active)}
-          >
-            {label}
-          </Link>
+          <div key={seg} className="flex-none flex items-center group">
+            <Link
+              href={`${TELECOM_BASE}/${seg}`}
+              aria-current={active ? "page" : undefined}
+              className={tabClass(active)}
+            >
+              {label}
+            </Link>
+            <TabCollabTrigger
+              href={`${TELECOM_BASE}/${seg}`}
+              title={label}
+              active={active}
+              compact
+              className="-ml-1 mr-1"
+            />
+          </div>
         );
       })}
     </nav>

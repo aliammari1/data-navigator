@@ -1,21 +1,34 @@
 // ─── Number / duration formatters ────────────────────────────────────────────
 
+// Flyweight pool: Intl.NumberFormat instantiation is expensive in V8.
+// Reusing instances keyed by configuration eliminates allocation churn in hot loops.
+const numberFormatPool = new Map<string, Intl.NumberFormat>();
+
+function getNumberFormatter(key: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  let formatter = numberFormatPool.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("fr-FR", options);
+    numberFormatPool.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function fmtN(n: number, dec = 0): string {
-  return new Intl.NumberFormat("fr-FR", {
+  return getNumberFormatter(`n:${dec}`, {
     maximumFractionDigits: dec,
     minimumFractionDigits: dec,
   }).format(n);
 }
 
 export function fmtCompact(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
+  return getNumberFormatter("compact:1", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
 }
 
 export function fmtAmount(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
+  return getNumberFormatter("amount:3", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   }).format(n);

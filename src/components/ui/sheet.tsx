@@ -3,6 +3,7 @@
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import * as React from "react";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/shared/utils";
 
@@ -117,4 +118,13 @@ function SheetDescription({
   );
 }
 
-export { Sheet, SheetContent, SheetTitle };
+export {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+};

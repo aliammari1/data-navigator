@@ -126,16 +126,24 @@ export function shouldAllowRendererRequest(
   if (mode === "online") return true;
   try {
     const target = new URL(url);
-    if (target.protocol === "http:") {
+    if (target.protocol === "http:" || target.protocol === "ws:") {
       if (!appOrigin) return false;
       const app = new URL(appOrigin);
       return (
-        app.protocol === "http:" &&
         target.port === app.port &&
         (target.hostname === "localhost" || target.hostname === "127.0.0.1")
       );
     }
-    return ["about:", "blob:", "data:", "pyodide:"].includes(target.protocol);
+    return [
+      "about:",
+      "blob:",
+      "data:",
+      "pyodide:",
+      "devtools:",
+      "chrome-devtools:",
+      "chrome-extension:",
+      "chrome:",
+    ].includes(target.protocol);
   } catch {
     return false;
   }

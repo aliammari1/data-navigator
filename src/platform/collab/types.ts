@@ -38,6 +38,8 @@ export interface AwarenessCursor {
   /** Pointer y in px from the top of the main content (content coordinates, scroll-independent). */
   y?: number;
   selection?: string;
+  chatMessage?: string;
+  chatAt?: number;
   at: number;
 }
 

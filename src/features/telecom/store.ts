@@ -19,9 +19,9 @@ export const DEFAULT_MAPPING: ColumnMapping = {
   canal: "CHANNEL",
   serviceCode: "SERVICE_CLASS_NAME",
   serviceName: "SERVICE_CLASS_NAME",
-  transactionType: "BRAND_CATEGORY_NAME",
+  transactionType: "BRAND_D",
   subscriberType: "",
-  msisdn: "CUSTOMER_MSISDN",
+  msisdn: "ACCOUNT_MSISDN",
   amount: "ORIGINAL_AMOUNT",
   status: "TRANSACTION_STATUS",
   errorCode: "REMARK",
@@ -68,6 +68,81 @@ export function normalizeColumnMapping(mapping?: Partial<ColumnMapping> | null):
     processingTimeMs: merged.processingTimeMs ?? "",
     retryCount: merged.retryCount ?? "",
   };
+}
+
+export function inferColumnMapping(
+  availableColumns: readonly string[],
+  baseMapping?: Partial<ColumnMapping> | null,
+): ColumnMapping {
+  if (!availableColumns || availableColumns.length === 0) {
+    return normalizeColumnMapping(baseMapping);
+  }
+
+  const colMap = new Map<string, string>();
+  for (const c of availableColumns) {
+    if (typeof c === "string") {
+      colMap.set(c.trim().toUpperCase(), c.trim());
+    }
+  }
+
+  const find = (...candidates: string[]): string => {
+    for (const cand of candidates) {
+      const match = colMap.get(cand.toUpperCase());
+      if (match) return match;
+    }
+    return "";
+  };
+
+  const detected: Partial<ColumnMapping> = {
+    transactionId:
+      find("TRANSACTION_ID", "TX_ID", "ID_TRANSACTION", "ID") || DEFAULT_MAPPING.transactionId,
+    transactionDate:
+      find("TRANSACTION_DATE", "TX_DATE", "DATE_TRANSACTION", "DATE") ||
+      DEFAULT_MAPPING.transactionDate,
+    transactionTime: find("TRANSACTION_TIME", "TX_TIME", "HEURE"),
+    canal: find("CHANNEL", "CANAL") || DEFAULT_MAPPING.canal,
+    serviceCode:
+      find("SERVICE_CLASS_NAME", "SERVICE_CLASS_ID", "SERVICE_CODE", "SERVICE") ||
+      DEFAULT_MAPPING.serviceCode,
+    serviceName:
+      find("SERVICE_CLASS_NAME", "SERVICE_NAME", "NOM_SERVICE") || DEFAULT_MAPPING.serviceName,
+    transactionType:
+      find("BRAND_D", "BRAND_NAME", "TRANSACTION_TYPE", "TYPE") || DEFAULT_MAPPING.transactionType,
+    subscriberType: find("SUBSCRIBER_TYPE", "TYPE_ABONNE"),
+    // Prioritize CUSTOMER_MSISDN (the real end-user subscriber) over ACCOUNT_MSISDN (distributor/merchant account)
+    msisdn:
+      find("CUSTOMER_MSISDN", "ACCOUNT_MSISDN", "MSISDN", "PHONE", "ACCOUNT_ID") ||
+      DEFAULT_MAPPING.msisdn,
+    amount: find("ORIGINAL_AMOUNT", "AMOUNT", "MONTANT", "TOTAL_AMOUNT") || DEFAULT_MAPPING.amount,
+    status: find("TRANSACTION_STATUS", "STATUS", "STATUT") || DEFAULT_MAPPING.status,
+    errorCode: find("REMARK", "ERROR_CODE", "ERR_CODE", "CODE_ERREUR") || DEFAULT_MAPPING.errorCode,
+    errorMessage:
+      find("REMARK", "ERROR_MESSAGE", "ERR_MSG", "MESSAGE_ERREUR") || DEFAULT_MAPPING.errorMessage,
+    operator: find("SALES_PERSON", "OPERATOR", "OPERATEUR") || DEFAULT_MAPPING.operator,
+    region: find("ACCOUNT_GROUP_ID", "REGION", "ZONE") || DEFAULT_MAPPING.region,
+    previousBalance: find("BALANCE_BEFORE", "SOLDE_AVANT") || DEFAULT_MAPPING.previousBalance,
+    newBalance: find("BALANCE_AFTER", "SOLDE_APRES") || DEFAULT_MAPPING.newBalance,
+    totalAmount: find("ORIGINAL_AMOUNT", "TOTAL_AMOUNT", "MONTANT") || DEFAULT_MAPPING.totalAmount,
+    retryCount: find("RETRY_COUNT", "NB_TENTATIVES"),
+  };
+
+  const procCol = find("PROCESSING_TIME_MS", "DURATION_MS", "PROC_MS", "PROCESSING_TIME");
+  if (procCol) {
+    detected.processingTimeMs = procCol;
+  } else {
+    const reqDate = find("REQUEST_DATE", "DATE_DEMANDE");
+    const appDate = find("APPROVE_DATE", "DATE_VALIDATION", "DATE_CONFIRMATION");
+    if (reqDate && appDate) {
+      detected.processingTimeMs = `DATEDIFF('millisecond', COALESCE(TRY_CAST("${reqDate}" AS TIMESTAMP), TRY_STRPTIME(CAST("${reqDate}" AS VARCHAR), '%d/%m/%Y %H:%M:%S'), TRY_STRPTIME(CAST("${reqDate}" AS VARCHAR), '%Y-%m-%d %H:%M:%S')), COALESCE(TRY_CAST("${appDate}" AS TIMESTAMP), TRY_STRPTIME(CAST("${appDate}" AS VARCHAR), '%d/%m/%Y %H:%M:%S'), TRY_STRPTIME(CAST("${appDate}" AS VARCHAR), '%Y-%m-%d %H:%M:%S')))`;
+    } else {
+      detected.processingTimeMs = "";
+    }
+  }
+
+  return normalizeColumnMapping({
+    ...detected,
+    ...(baseMapping ?? {}),
+  });
 }
 
 interface TelecomStore {

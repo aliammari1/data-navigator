@@ -10,10 +10,6 @@ export function inferType(dbType: string): ColType {
 }
 
 export function genId(): string {
-  // Collision-resistant identifier. Prefer the platform crypto RNG (available in
-  // both the renderer and workers) over `Math.random`, which is neither uniform
-  // nor collision-safe for the volume of encoding/card/derived-field ids minted
-  // here. Falls back only when `crypto` is somehow unavailable.
   const c = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
   if (c?.randomUUID) return c.randomUUID().replace(/-/g, "").slice(0, 12);
   if (c?.getRandomValues) {

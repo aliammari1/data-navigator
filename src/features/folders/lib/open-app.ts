@@ -14,15 +14,40 @@
  * hosted inside the desktop.
  */
 
-import { askMoudir } from "@/features/desktop/core/moudir-bridge";
+import { useDataStore } from "@/core/stores/data-store";
+import { askMoudir, type MoudirBridgeFile } from "@/features/desktop/core/moudir-bridge";
 
-export type FolderTargetApp = "upload" | "telecom" | "moudir" | "moudir-chat";
+export type FolderTargetApp =
+  | "upload"
+  | "telecom"
+  | "moudir"
+  | "moudir-chat"
+  | "pdf-viewer"
+  | "document-editor";
+
+export function getCatalogExportDestination(kind: string, id: string) {
+  const isPdf = kind === "pdf";
+  return {
+    appId: isPdf ? ("pdf-viewer" as const) : ("document-editor" as const),
+    route: `/dashboard/${isPdf ? "pdf" : "document"}/${encodeURIComponent(id)}`,
+  };
+}
+
+export function getDesktopFileApp(kind: string): "pdf-viewer" | "document-editor" {
+  return kind === "pdf" ? "pdf-viewer" : "document-editor";
+}
+
+export function getDesktopFileRoute(id: string): string {
+  return `/dashboard/file/${encodeURIComponent(id)}`;
+}
 
 const ROUTE_BY_APP: Record<FolderTargetApp, string> = {
   upload: "/dashboard/upload",
   telecom: "/dashboard/telecom-report/overview",
   moudir: "/dashboard/data-formulator",
   "moudir-chat": "/dashboard/moudir",
+  "pdf-viewer": "/dashboard/telecom-report/overview",
+  "document-editor": "/dashboard/folders",
 };
 
 /**
@@ -41,11 +66,67 @@ export function openDesktopApp(appId: FolderTargetApp, props?: Record<string, un
 
 /**
  * Open the Moudir assistant and hand off a question about a dataset via the
- * bulletproof unified Moudir bridge.
+ * bulletproof unified Moudir bridge with full attachment support.
  */
 export function askMoudirAbout(datasetName: string, datasetId?: string): void {
+  let file: MoudirBridgeFile | undefined;
+  if (datasetId) {
+    const ds = useDataStore.getState().datasets.find((d) => d.id === datasetId);
+    const format = ds?.format || "dataset";
+    const fileName = datasetName.includes(".")
+      ? datasetName
+      : `${datasetName}.${format === "dataset" ? "csv" : format}`;
+    file = {
+      id: datasetId,
+      name: fileName,
+      format,
+      metadata: ds
+        ? {
+            rowCount: ds.rowCount,
+            sizeBytes: ds.sizeBytes,
+            columns: ds.columns?.length,
+          }
+        : undefined,
+    };
+  }
+
   askMoudir(
     `Analyse le jeu de données « ${datasetName} » : résume sa structure, sa qualité et les points notables.`,
-    { datasetId },
+    { datasetId, file },
+  );
+}
+
+/**
+ * Open Moudir with multiple datasets attached for comparative or bulk analysis.
+ */
+export function askMoudirAboutDatasets(datasets: Array<{ id: string; name: string }>): void {
+  if (datasets.length === 0) return;
+  if (datasets.length === 1) {
+    askMoudirAbout(datasets[0].name, datasets[0].id);
+    return;
+  }
+  const names = datasets.map((d) => `« ${d.name} »`).join(", ");
+  const files: MoudirBridgeFile[] = datasets.map((d) => {
+    const ds = useDataStore.getState().datasets.find((item) => item.id === d.id);
+    const format = ds?.format || "dataset";
+    const fileName = d.name.includes(".")
+      ? d.name
+      : `${d.name}.${format === "dataset" ? "csv" : format}`;
+    return {
+      id: d.id,
+      name: fileName,
+      format,
+      metadata: ds
+        ? {
+            rowCount: ds.rowCount,
+            sizeBytes: ds.sizeBytes,
+            columns: ds.columns?.length,
+          }
+        : undefined,
+    };
+  });
+  askMoudir(
+    `Analyse comparativement les jeux de données sélectionnés (${names}) : compare leurs structures, volumétries et métriques clés.`,
+    { datasetId: datasets[0].id, files },
   );
 }

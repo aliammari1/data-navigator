@@ -34,7 +34,9 @@ import {
   sharedPresence,
   ydoc,
 } from "@/platform/collab/collab";
+import { setRuntimeMode } from "@/platform/runtime-mode";
 import { STORAGE_KEYS } from "@/platform/storage/storage-keys";
+import { createId } from "@/shared/id";
 import {
   getHostSecret,
   getHostSecretAsync,
@@ -232,7 +234,7 @@ export function hasCollabHubBridge(): boolean {
 }
 
 function uid(): string {
-  return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return createId();
 }
 
 function normalizeRole(role: string | undefined): LANRole {
@@ -502,6 +504,7 @@ export async function connectLAN(settings: LANSettings): Promise<void> {
   activeSettings = settings;
   lastAuthError = null;
   sessionScope = null;
+  void setRuntimeMode("online");
   emit();
 
   try {
@@ -529,7 +532,10 @@ export async function connectLAN(settings: LANSettings): Promise<void> {
       }),
       onStatus: ({ status: next }) => {
         status = next === "connected" ? "connected" : next === "connecting" ? "connecting" : "off";
-        if (status === "connected") appendAudit("peer.connected");
+        if (status === "connected") {
+          appendAudit("peer.connected");
+          void setRuntimeMode("online");
+        }
         emit();
       },
       onAuthenticated: ({ scope }) => {
@@ -645,6 +651,8 @@ interface CursorDraft {
   x?: number;
   y?: number;
   selection?: string;
+  chatMessage?: string;
+  chatAt?: number;
   row?: number;
   selectionStart?: number;
   selectionEnd?: number;
@@ -677,7 +685,11 @@ function flushCursor() {
 }
 
 function queueCursor(patch: Partial<CursorDraft>) {
+  const currentAwarenessCursor = sharedAwareness?.getLocalState()?.cursor as
+    | Partial<CursorDraft>
+    | undefined;
   pendingCursor = {
+    ...(currentAwarenessCursor ?? {}),
     ...(pendingCursor ?? {}),
     ...patch,
     page: currentPage(),
@@ -735,6 +747,19 @@ export function clearPointer() {
   queueCursor({ x: undefined, y: undefined });
 }
 
+/** Publish real-time ephemeral cursor chat message (Figma-style). Throttled. */
+export function publishCursorChat(message: string) {
+  queueCursor({
+    chatMessage: message || undefined,
+    chatAt: message ? Date.now() : undefined,
+  });
+}
+
+/** Clear active cursor chat message. */
+export function clearCursorChat() {
+  queueCursor({ chatMessage: undefined, chatAt: undefined });
+}
+
 /** Publish a section-anchored cursor (used by table components). Throttled. */
 export function publishSectionCursor(patch: {
   sectionId: string;
@@ -774,9 +799,37 @@ export function requestFollowMe(targetPeerId: string, toPage: string, toTab?: st
   appendAudit("follow.request", `→ ${targetPeerId} → ${toPage}${toTab ? `#${toTab}` : ""}`);
 }
 
+/** Broadcast a "follow me" request to all connected peers in the room. */
+export function broadcastFollowMe(toPage: string, toTab?: string) {
+  if (typeof window === "undefined") return;
+  const settings = activeSettings ?? readLANSettings();
+  const request: LANFollowRequest = {
+    fromPeerId: settings.peer.id,
+    fromPeerName: settings.peer.name,
+    toPage,
+    toTab,
+    ts: Date.now(),
+    expiresAt: Date.now() + 30_000,
+  };
+  const json = JSON.stringify(request);
+  const currentPeers = getLANPeers();
+  for (const peer of currentPeers) {
+    if (peer.id !== settings.peer.id) {
+      sharedLanRoom.set(`followRequest:${peer.id}`, json);
+    }
+  }
+  sharedLanRoom.set("followRequest:all", json);
+  appendAudit("follow.broadcast", `→ all → ${toPage}${toTab ? `#${toTab}` : ""}`);
+}
+
+const dismissedFollowTs = new Set<number>();
+
 /** Accept a pending follow request and signal resolution. */
 export function acceptFollowMe(request: LANFollowRequest) {
   if (typeof window === "undefined") return;
+  const settings = activeSettings ?? readLANSettings();
+  dismissedFollowTs.add(request.ts);
+  sharedLanRoom.set(`followRequest:${settings.peer.id}`, "");
   sharedLanRoom.set(`followRequest:${request.fromPeerId}`, "");
   appendAudit("follow.accept", `← ${request.fromPeerName} → ${request.toPage}`);
 }
@@ -784,6 +837,9 @@ export function acceptFollowMe(request: LANFollowRequest) {
 /** Decline a pending follow request. */
 export function declineFollowMe(request: LANFollowRequest) {
   if (typeof window === "undefined") return;
+  const settings = activeSettings ?? readLANSettings();
+  dismissedFollowTs.add(request.ts);
+  sharedLanRoom.set(`followRequest:${settings.peer.id}`, "");
   sharedLanRoom.set(`followRequest:${request.fromPeerId}`, "");
   appendAudit("follow.decline", `← ${request.fromPeerName} → ${request.toPage}`);
 }
@@ -792,11 +848,23 @@ export function declineFollowMe(request: LANFollowRequest) {
 export function readFollowRequest(): LANFollowRequest | null {
   if (typeof window === "undefined") return null;
   const settings = readLANSettings();
-  const raw = sharedLanRoom.get(`followRequest:${settings.peer.id}`);
+  let raw = sharedLanRoom.get(`followRequest:${settings.peer.id}`);
+  if (!raw) {
+    const broadcastRaw = sharedLanRoom.get("followRequest:all");
+    if (broadcastRaw) {
+      try {
+        const parsed = JSON.parse(broadcastRaw) as LANFollowRequest;
+        if (parsed.fromPeerId !== settings.peer.id && parsed.expiresAt >= Date.now()) {
+          raw = broadcastRaw;
+        }
+      } catch {}
+    }
+  }
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as LANFollowRequest;
     if (parsed.expiresAt < Date.now()) return null;
+    if (dismissedFollowTs.has(parsed.ts)) return null;
     return parsed;
   } catch {
     return null;

@@ -33,7 +33,7 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
   // datasets, appearance, calculator, export, and an always-present Moudir
   // fallback). Only shown once the user has typed something.
   const term = q.trim();
-  const commands = useMemo(() => (term ? resolveCommands(term) : []), [term]);
+  const commands = useMemo(() => (term ? resolveCommands(term, { openApp }) : []), [term, openApp]);
 
   // Keep the keyboard selection in range as results change.
   // biome-ignore lint/correctness/useExhaustiveDependencies: term is an intentional trigger to reset the selection when the query changes; it is not read in the effect body.
@@ -68,6 +68,13 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (commands.length) setActiveIndex((i) => (i - 1 + commands.length) % commands.length);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      if (commands.length) {
+        setActiveIndex((i) =>
+          e.shiftKey ? (i - 1 + commands.length) % commands.length : (i + 1) % commands.length,
+        );
+      }
     } else if (e.key === "Enter") {
       e.preventDefault();
       submit();
@@ -77,32 +84,32 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
   };
 
   const bar = (
-    <div className="w-full max-w-xl">
+    <div className="pointer-events-none w-full max-w-xl">
       {inline && (
-        <div className="mb-7 flex flex-col items-center text-center">
-          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground shadow-sm backdrop-blur-xl">
+        <div className="pointer-events-none mb-7 flex flex-col items-center text-center select-none">
+          <span className="pointer-events-none mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[11px] font-medium tracking-wide text-muted-foreground shadow-sm backdrop-blur-xl select-none">
             <span className="size-1.5 animate-pulse-dot rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
             Data Navigator
           </span>
-          <h1 className="text-[2.75rem] font-semibold leading-[1.05] tracking-tight text-foreground [text-shadow:0_2px_28px_rgb(0_0_0_/_0.18)]">
+          <h1 className="pointer-events-none text-[2.75rem] font-semibold leading-[1.05] tracking-tight text-foreground select-none [text-shadow:0_2px_28px_rgb(0_0_0_/_0.18)]">
             {greeting ?? "Bonjour"}
           </h1>
-          <p className="mt-2.5 max-w-sm text-sm text-muted-foreground">
-            Cherchez une application ou posez une question sur vos données.
+          <p className="pointer-events-none mt-2.5 max-w-sm text-sm text-muted-foreground select-none">
+            Ouvrez une application ou explorez vos données.
           </p>
         </div>
       )}
 
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-foreground/40" />
+      <div className="relative pointer-events-auto">
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-foreground/40 select-none" />
         <input
           ref={inputRef}
+          aria-label="Rechercher ou poser une question"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
-          // biome-ignore lint/a11y/noAutofocus: spotlight is the primary input surface of the empty desktop
           autoFocus={inline}
-          placeholder="Demandez ou cherchez…  (ex. « top 5 canaux », « ouvrir le rapport »)"
+          placeholder="Rechercher ou poser une question…"
           className="w-full rounded-2xl border border-[var(--win-border)] bg-[var(--win-acrylic)] py-3.5 pl-12 pr-12 text-[15px] text-foreground shadow-[0_18px_50px_-12px_rgba(0,0,0,0.4)] outline-none backdrop-blur-2xl ring-[hsl(var(--win-accent))]/40 placeholder:text-foreground/40 focus:ring-2"
         />
         {term && (
@@ -133,7 +140,7 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
       </div>
 
       {inline && !q.trim() && (
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className="pointer-events-auto mt-5 flex flex-wrap justify-center gap-2 select-none">
           {PINNED_APPS.slice(0, 5).map((a) => {
             const Icon = a.icon;
             return (
@@ -141,7 +148,7 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
                 key={a.id}
                 type="button"
                 onClick={() => openApp(a.id)}
-                className="group flex items-center gap-2 rounded-full border border-border bg-card/60 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/80"
+                className="group flex items-center gap-2 rounded-full border border-border bg-card/60 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/80 select-none"
               >
                 <Icon className="size-3.5 text-primary" /> {a.title}
               </button>
@@ -154,8 +161,8 @@ export function Spotlight({ inline = false, greeting }: { inline?: boolean; gree
 
   if (inline) {
     return (
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
-        <div className="pointer-events-auto flex w-full justify-center">{bar}</div>
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 select-none">
+        <div className="pointer-events-none flex w-full justify-center">{bar}</div>
       </div>
     );
   }

@@ -27,7 +27,7 @@ export function CL3({ title, children }: { title: string; children: React.ReactN
               open ? "bg-muted-foreground/60" : "bg-border",
             )}
           />
-          <span className="text-xs font-semibold text-muted-foreground">{title}</span>
+          <span className="text-xs font-semibold text-foreground/90">{title}</span>
         </div>
         <ChevronDown
           className={cn(

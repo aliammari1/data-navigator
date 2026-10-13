@@ -11,6 +11,9 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { AnalyticsSnapshotHistoryMeta } from "@/features/telecom/lib/analytics-sqlite-snapshot";
 import { fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type { LoadedFile, TelecomIngestionMode } from "../types";
@@ -57,14 +60,16 @@ export function FileManagementModal({
               Ajouter, remplacer, restaurer une journée ou exporter la base locale.
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             aria-label="Fermer la gestion des fichiers"
             onClick={onClose}
-            className="rounded-xl p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-xl h-8 w-8 text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="border-b border-border p-5">
@@ -94,11 +99,11 @@ export function FileManagementModal({
                       className="min-w-0 flex-1 text-left"
                     >
                       {editing ? (
-                        <input
+                        <Input
                           value={draftName}
                           onChange={(event) => setDraftName(event.target.value)}
                           onClick={(event) => event.stopPropagation()}
-                          className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs font-semibold text-foreground"
+                          className="h-8 text-xs font-semibold"
                         />
                       ) : (
                         <>
@@ -113,35 +118,42 @@ export function FileManagementModal({
                       )}
                     </button>
                     {activeFileIdx === file.id && (
-                      <span className="rounded-full bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
+                      <Badge
+                        variant="outline"
+                        className="rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/20 text-[10px] px-2 py-0.5"
+                      >
                         actif
-                      </span>
+                      </Badge>
                     )}
                     {editing ? (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() => {
                           onRenameFile(file.id, draftName);
                           setEditingId(null);
                         }}
                         disabled={!canMutate}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/25 text-emerald-600 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-8 w-8 border-emerald-500/25 text-emerald-600 hover:bg-emerald-500/10"
                       >
                         <Check className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     ) : (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() => {
                           setEditingId(file.id);
                           setDraftName(file.name);
                         }}
                         disabled={!canMutate}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-8 w-8 text-muted-foreground hover:bg-muted hover:text-foreground"
                         title="Renommer cette version"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 );

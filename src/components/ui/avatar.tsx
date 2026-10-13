@@ -2,7 +2,6 @@
 
 import { Avatar as AvatarPrimitive } from "radix-ui";
 import * as React from "react";
-
 import { cn } from "@/shared/utils";
 
 function Avatar({
@@ -93,4 +92,4 @@ function AvatarGroupCount({ className, ...props }: React.ComponentProps<"div">) 
   );
 }
 
-export { Avatar, AvatarFallback, AvatarGroup };
+export { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage };

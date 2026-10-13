@@ -7,12 +7,19 @@ import {
   LayoutDashboard,
   Network,
   Settings,
+  Sparkles,
   Table as TableIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useDataStore } from "@/core/stores/data-store";
+import { WINDOW_DROP_EVENT, type WindowDropDetail } from "@/features/desktop/core/dnd";
 import { useAppCommands, useRegisterPages } from "@/features/desktop/core/menu/app-commands";
 import type { AppPage } from "@/features/desktop/core/menu/types";
 import { useWindowId } from "@/features/desktop/core/menu/window-context";
+import { askMoudir } from "@/features/desktop/core/moudir-bridge";
+import { useDesktopActions } from "@/features/desktop/store/desktop-store";
 import { AnalysisTab } from "@/features/telecom/components/analysis-tab";
 import { AnalyticsHistoryTab } from "@/features/telecom/components/analytics-history-tab";
 import { CanalTab } from "@/features/telecom/components/canal-tab";
@@ -157,22 +164,57 @@ const TELECOM_PAGES: AppPage[] = [
  */
 function TelecomMenuBridge() {
   const report = useTelecomReportRuntime();
+  const { openApp } = useDesktopActions();
+
   useAppCommands("telecom", {
     export: () => void report.exportActiveDatabase(),
     "refresh-history": () => void report.refreshAnalyticsHistory(),
+    "ask-moudir": () => {
+      askMoudir(
+        "Analyse le rapport de télécommunications en cours : présente une synthèse des volumes, du taux de réussite global et des anomalies majeures.",
+        {
+          openApp,
+          datasetId: report.dashboardTableName,
+        },
+      );
+    },
   });
   return null;
 }
 
-/**
- * Desktop-window version of the Rapport Télécom.
- * Runs as a native Component (not an iframe) so it shares the same React
- * context, Zustand stores, and Electron IPC bridge as the rest of the app.
- * Tab navigation uses local state instead of the Next.js router.
- */
+function TelecomDesktopActionBar({ onAskMoudir }: { onAskMoudir: () => void }) {
+  const report = useTelecomReportRuntime();
+  return (
+    <div className="flex h-9 shrink-0 items-center justify-between border-b border-border/40 bg-muted/20 px-3 text-xs gap-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="font-semibold text-foreground text-[11px] truncate">Rapport Télécom</span>
+        <span className="text-muted-foreground text-[11px] hidden sm:inline">·</span>
+        <span className="font-mono text-muted-foreground text-[11px] truncate hidden sm:inline">
+          {report.dashboardFileName || "DailyTransactions"}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 gap-1.5 px-2 text-[11px] text-primary hover:bg-primary/10"
+          onClick={onAskMoudir}
+          title="Poser une question à Moudir sur ces données"
+        >
+          <Sparkles className="size-3 text-primary" />
+          <span className="hidden md:inline">Demander à Moudir</span>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function TelecomDesktopScreen({ datasetId }: { datasetId?: string }) {
   const [activeTab, setActiveTab] = useState("overview");
+  const [currentDatasetId, setCurrentDatasetId] = useState<string | undefined>(datasetId);
   const windowId = useWindowId();
+  const { openApp } = useDesktopActions();
 
   useRegisterPages(windowId, TELECOM_PAGES, activeTab);
   useAppCommands("telecom", {
@@ -182,14 +224,64 @@ export function TelecomDesktopScreen({ datasetId }: { datasetId?: string }) {
     },
   });
 
+  // Cross-window drag-and-drop: dropping datasets or files onto Telecom
+  useEffect(() => {
+    const handleWindowDrop = (e: Event) => {
+      const detail = (e as CustomEvent<WindowDropDetail>).detail;
+      if (!detail) return;
+      if (
+        (detail.windowId && detail.windowId === windowId) ||
+        (detail.appId && detail.appId === "telecom") ||
+        (!detail.windowId && !detail.appId)
+      ) {
+        if (detail.payload?.kind === "dataset") {
+          const dsName = detail.payload.label || detail.payload.id;
+          setCurrentDatasetId(detail.payload.id);
+          useDataStore.getState().setActiveDataset(detail.payload.id);
+          toast.success(`Jeu de données « ${dsName} » chargé dans le Rapport Télécom`);
+        } else if (detail.payload?.kind === "file") {
+          const fileName = detail.payload.label || "Fichier";
+          if (fileName.toLowerCase().endsWith(".pdf")) {
+            toast.info(`Rapport PDF « ${fileName} »`, {
+              action: {
+                label: "Ouvrir",
+                onClick: () => openApp("pdf-viewer", { props: { fileId: detail.payload?.id } }),
+              },
+            });
+          } else {
+            toast.success(`Fichier « ${fileName} » associé au contexte Télécom`);
+          }
+        }
+      }
+    };
+
+    window.addEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+    return () => window.removeEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+  }, [windowId, openApp]);
+
+  const handleAskMoudir = useCallback(() => {
+    askMoudir(
+      "Analyse le rapport de télécommunications en cours : présente une synthèse des volumes, du taux de réussite global et des anomalies majeures.",
+      {
+        openApp,
+        datasetId: currentDatasetId,
+      },
+    );
+  }, [openApp, currentDatasetId]);
+
   return (
     <TelecomReportRuntimeProvider
       activeTab={activeTab}
       onTabChange={setActiveTab}
-      windowDatasetId={datasetId}
+      windowDatasetId={currentDatasetId}
     >
       <TelecomMenuBridge />
-      <TelecomTabContent activeTab={activeTab} />
+      <div className="flex h-full w-full flex-col overflow-hidden">
+        <TelecomDesktopActionBar onAskMoudir={handleAskMoudir} />
+        <div className="min-h-0 flex-1 overflow-auto">
+          <TelecomTabContent activeTab={activeTab} />
+        </div>
+      </div>
     </TelecomReportRuntimeProvider>
   );
 }

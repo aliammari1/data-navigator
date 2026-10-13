@@ -1,0 +1,27 @@
+{
+  "collectedAt": "2026-10-07T10:55:07Z",
+  "git": {
+    "commit": "e743c0b",
+    "branch": "refactor/prune-unused-workers-and-telecom-enhancements",
+    "dirty": true
+  },
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+    "physicalCores": 12,
+    "threads": 16,
+    "maxMhz": 4500.0,
+    "totalRamGb": 23.2,
+    "freeRamGb": 9.2
+  },
+  "os": {
+    "type": "Linux",
+    "release": "7.2.5-3-omarchy",
+    "arch": "x86_64",
+    "prettyName": "Omarchy"
+  },
+  "runtime": {
+    "node": "v24.21.0",
+    "pnpm": "11.28.2",
+    "duckdb": "1.5.4-r.1"
+  }
+}

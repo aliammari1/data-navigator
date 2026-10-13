@@ -20,5 +20,5 @@
     "**/*.mts",
     "electron/**/*.ts"
   ],
-  "exclude": ["node_modules", "out", "dist", "tests"]
+  "exclude": ["node_modules", "out", "dist", "tests", "scratch"]
 }

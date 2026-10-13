@@ -9,6 +9,7 @@
 "use client";
 
 import * as Y from "yjs";
+import { createId } from "@/shared/id";
 import type {
   ChangeKind,
   CommentKind,
@@ -25,7 +26,7 @@ export interface LocalPeer {
 }
 
 function newId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return createId(prefix);
 }
 
 export function addComment(

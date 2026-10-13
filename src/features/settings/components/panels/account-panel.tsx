@@ -11,19 +11,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollabHubStore } from "@/core/stores/collab-hub-store";
-import type { DashboardRole } from "@/core/stores/settings-store";
-import { useSettingsStore } from "@/core/stores/settings-store";
 import { useSession } from "@/platform/auth/auth-client";
 import {
   changePassword as changePasswordIpc,
   lockApp as lockAppIpc,
   logout as logoutIpc,
 } from "@/platform/auth/auth-ipc-client";
-import { Section, SettingRow, SettingSelect } from "../controls";
+import { Section, SettingRow } from "../controls";
 
 function AccessSection() {
-  const role = useSettingsStore((s) => s.role);
-  const setRole = useSettingsStore((s) => s.setRole);
   const username = useCollabHubStore.use.username();
   const setUsername = useCollabHubStore.use.setUsername();
   const [nameDraft, setNameDraft] = useState(username);
@@ -35,6 +31,7 @@ function AccessSection() {
         description="Shown to teammates in collaboration, comments, and audit history"
       >
         <input
+          aria-label="Display name"
           value={nameDraft}
           onChange={(e) => setNameDraft(e.target.value)}
           onBlur={() => {
@@ -45,10 +42,10 @@ function AccessSection() {
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          className="w-40 bg-card border border-border text-sm text-foreground rounded-lg px-3 py-1.5 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="w-48 max-w-[42vw] rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         />
       </SettingRow>
-      <SettingRow label="Role" description="Administrator of this installation.">
+      <SettingRow label="Role" description="Your access level on this device.">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
           <ShieldCheck className="size-3.5" />
           Administrator
@@ -93,7 +90,7 @@ function ChangePasswordForm() {
 
   return (
     <form
-      className="space-y-3"
+      className="max-w-sm space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         void form.handleSubmit();
@@ -207,11 +204,11 @@ export function AccountPanel() {
       <>
         <AccessSection />
         <Section title="Account" icon={User}>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <div className="text-sm text-foreground">Not signed in</div>
-              <div className="text-xs text-muted-foreground">
-                Sign in to manage your local account and change your password.
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="max-w-sm">
+              <div className="text-sm font-medium text-foreground">You’re not signed in</div>
+              <div className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Sign in to manage your account and change your password.
               </div>
             </div>
             <Button asChild size="sm">
@@ -239,10 +236,7 @@ export function AccountPanel() {
             <span className="text-sm text-foreground">{user.name}</span>
           </SettingRow>
         )}
-        <SettingRow
-          label="Session"
-          description="Stored locally; sign out to clear it from this device"
-        >
+        <SettingRow label="Session" description="Sign out to end your session on this device.">
           <Button
             type="button"
             size="sm"
@@ -268,7 +262,7 @@ export function AccountPanel() {
         </SettingRow>
         <SettingRow
           label="Lock workspace"
-          description="Lock the app without signing out. Your session stays active until midnight."
+          description="Require your password to reopen the app. Your session stays active until midnight."
         >
           <Button
             type="button"
@@ -284,7 +278,7 @@ export function AccountPanel() {
             }}
           >
             <Lock className="w-3.5 h-3.5" />
-            Lock
+            Lock workspace
           </Button>
         </SettingRow>
       </Section>

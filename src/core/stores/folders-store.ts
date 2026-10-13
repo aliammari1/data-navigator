@@ -14,6 +14,17 @@ export interface CatalogFolder {
   createdAt: string; // ISO string (serialisable)
 }
 
+export interface CatalogExport {
+  id: string;
+  name: string;
+  kind: "pdf" | "xlsx" | "pptx" | "docx";
+  path: string;
+  sourcePath?: string;
+  sourceType?: string;
+  size: number;
+  createdAt: string;
+}
+
 interface FoldersStore {
   /** User-created folders */
   folders: CatalogFolder[];
@@ -21,6 +32,8 @@ interface FoldersStore {
   datasetFolderMap: Record<string, string | null>;
   /** Starred dataset IDs */
   starredDatasets: string[];
+  /** Managed desktop/report exports */
+  catalogExports: CatalogExport[];
 
   // Folder actions
   addFolder: (folder: Omit<CatalogFolder, "createdAt">) => void;
@@ -36,6 +49,11 @@ interface FoldersStore {
 
   // Dataset starring
   starDataset: (datasetId: string) => void;
+
+  // Catalog exports
+  addCatalogExport: (exp: CatalogExport) => void;
+  updateCatalogExport: (id: string, patch: Partial<CatalogExport>) => void;
+  removeCatalogExport: (id: string) => void;
 }
 
 export const useFoldersStore = create<FoldersStore>()(
@@ -44,11 +62,20 @@ export const useFoldersStore = create<FoldersStore>()(
       folders: [],
       datasetFolderMap: {},
       starredDatasets: [],
+      catalogExports: [],
 
       addFolder: (folder) =>
-        set((s) => ({
-          folders: [...s.folders, { ...folder, createdAt: new Date().toISOString() }],
-        })),
+        set((s) => {
+          const index = s.folders.findIndex((f) => f.id === folder.id);
+          if (index >= 0) {
+            const next = [...s.folders];
+            next[index] = { ...next[index], ...folder };
+            return { folders: next };
+          }
+          return {
+            folders: [...s.folders, { ...folder, createdAt: new Date().toISOString() }],
+          };
+        }),
 
       removeFolder: (id) =>
         set((s) => {
@@ -106,6 +133,21 @@ export const useFoldersStore = create<FoldersStore>()(
             : [...s.starredDatasets, datasetId];
           return { starredDatasets: starred };
         }),
+
+      addCatalogExport: (exp) =>
+        set((s) => ({
+          catalogExports: [...s.catalogExports.filter((e) => e.id !== exp.id), exp],
+        })),
+
+      updateCatalogExport: (id, patch) =>
+        set((s) => ({
+          catalogExports: s.catalogExports.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+        })),
+
+      removeCatalogExport: (id) =>
+        set((s) => ({
+          catalogExports: s.catalogExports.filter((e) => e.id !== id),
+        })),
     }),
     {
       name: STORAGE_KEYS.folders,
@@ -116,19 +158,24 @@ export const useFoldersStore = create<FoldersStore>()(
       migrate: (persisted, _version) => {
         const prev = (persisted ?? {}) as Partial<FoldersStore>;
 
-        const folders: CatalogFolder[] = Array.isArray(prev.folders)
-          ? prev.folders.map((raw) => {
-              const f = (raw ?? {}) as Partial<CatalogFolder>;
-              return {
-                id: f.id ?? "",
-                name: f.name ?? "",
-                parentId: f.parentId ?? null,
-                starred: f.starred ?? false,
-                color: f.color,
-                createdAt: f.createdAt ?? new Date().toISOString(),
-              };
-            })
-          : [];
+        const seenIds = new Set<string>();
+        const folders: CatalogFolder[] = [];
+        if (Array.isArray(prev.folders)) {
+          for (const raw of prev.folders) {
+            const f = (raw ?? {}) as Partial<CatalogFolder>;
+            const id = f.id ?? "";
+            if (id && seenIds.has(id)) continue;
+            if (id) seenIds.add(id);
+            folders.push({
+              id,
+              name: f.name ?? "",
+              parentId: f.parentId ?? null,
+              starred: f.starred ?? false,
+              color: f.color,
+              createdAt: f.createdAt ?? new Date().toISOString(),
+            });
+          }
+        }
 
         const rawMap =
           prev.datasetFolderMap && typeof prev.datasetFolderMap === "object"
@@ -145,12 +192,24 @@ export const useFoldersStore = create<FoldersStore>()(
           ? prev.starredDatasets.filter((id): id is string => typeof id === "string")
           : [];
 
-        return { folders, datasetFolderMap, starredDatasets };
+        const catalogExports: CatalogExport[] = Array.isArray(prev.catalogExports)
+          ? prev.catalogExports.filter(
+              (item): item is CatalogExport =>
+                typeof item === "object" &&
+                item !== null &&
+                typeof item.id === "string" &&
+                typeof item.name === "string" &&
+                typeof item.path === "string",
+            )
+          : [];
+
+        return { folders, datasetFolderMap, starredDatasets, catalogExports };
       },
       partialize: (s) => ({
         folders: s.folders,
         datasetFolderMap: s.datasetFolderMap,
         starredDatasets: s.starredDatasets,
+        catalogExports: s.catalogExports,
       }),
     },
   ),
@@ -164,6 +223,7 @@ export const useFoldersSlice = () =>
       folders: s.folders,
       datasetFolderMap: s.datasetFolderMap,
       starredDatasets: s.starredDatasets,
+      catalogExports: s.catalogExports,
     })),
   );
 
@@ -178,5 +238,8 @@ export const useFoldersActions = () =>
       moveDataset: s.moveDataset,
       removeDatasetFromMap: s.removeDatasetFromMap,
       starDataset: s.starDataset,
+      addCatalogExport: s.addCatalogExport,
+      updateCatalogExport: s.updateCatalogExport,
+      removeCatalogExport: s.removeCatalogExport,
     })),
   );

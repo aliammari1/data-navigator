@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { ChartSpec, QueryResult } from "@/features/data-formulator/core/types";
+import { createId } from "@/shared/id";
 
 export type WidgetSize = "sm" | "md" | "lg" | "wide" | "full";
 
@@ -42,7 +43,7 @@ export const useWidgetRegistry = create<WidgetRegistryStore>()(
           widgets: [
             {
               ...widget,
-              id: `widget_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              id: createId(`widget_${Date.now()}_`),
               createdAt: Date.now(),
             },
             ...s.widgets,

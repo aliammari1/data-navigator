@@ -15,15 +15,31 @@ import {
   VOUCHER_FOR_PAYMENT_GENERATION,
   VOUCHER_FOR_PAYMENT_REDEMPTION,
 } from "@/features/telecom/lib/canal-groups";
+import type { SpecChStatusRow } from "@/features/telecom/lib/queries";
 import {
   BILL_PAYMENT_CHANNELS,
   type ChannelDef,
   CREDIT_TRANSFER,
+  EVOUCHER_ON_DEMAND_DATA,
   EVOUCHER_ON_DEMAND_GENERATION,
+  EVOUCHER_ON_DEMAND_VOIX,
   RECHARGE_DATA_EVOUCHER,
   RECHARGE_DATA_SABBA,
+  RECHARGE_VOICE_FIXED_TTCASH,
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+  RECHARGE_VOICE_MOBILE_TTCASH,
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
   VOUCHER_CONVERGENT_CARTE_ACTIVATION,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
+  VOUCHER_FOR_PAYMENT,
 } from "@/features/telecom/lib/report-engine";
 
 export interface CanalNode {
@@ -121,12 +137,238 @@ export const CANAL_HIERARCHY: CanalNode[] = [
 /** Every channel across the whole hierarchy (for the "Tous les canaux" root view). */
 export const ALL_CANAL_CHANNELS: ChannelDef[] = CANAL_HIERARCHY.flatMap((s) => s.channels);
 
+/** Aggregate by channel definition identity: display names recur across sections. */
+export function aggregateCanalStatuses(
+  channels: ChannelDef[],
+  statusByChannel: ReadonlyMap<ChannelDef, SpecChStatusRow>,
+) {
+  const total = { réussie: 0, instance: 0, annulation: 0, échec: 0, total: 0 };
+  for (const channel of channels) {
+    const row = statusByChannel.get(channel);
+    if (!row) continue;
+    total.réussie += row.réussie;
+    total.instance += row.instance;
+    total.annulation += row.annulation;
+    total.échec += row.échec;
+    total.total += row.total;
+  }
+  return total;
+}
+
 /** Flat id → node lookup for both rings. */
 export const CANAL_NODE_BY_ID: Map<string, CanalNode> = (() => {
   const map = new Map<string, CanalNode>();
   for (const section of CANAL_HIERARCHY) {
     map.set(section.id, section);
     for (const child of section.children ?? []) map.set(child.id, child);
+  }
+  return map;
+})();
+
+/**
+ * Deep multi-level canal hierarchy aligned with PFE specification and domain taxonomy.
+ * Supports arbitrary nested drill-down:
+ *   Niveau 2 (Catégorie) → Niveau 3 (Sous-canal) → Niveau 4 (Sous-sous-canal)
+ *   → Niveau 5 (Sous-sous-sous-canal) → Niveau Détail (Canaux individuels).
+ */
+export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
+  flatSection("bill", "Bill Payment", "#3b82f6", "#93c5fd", BILL_PAYMENT_CHANNELS),
+  {
+    id: "recharge",
+    label: "Recharge",
+    color: "#10b981",
+    channels: [
+      ...ALL_VOICE_FIXED,
+      ...ALL_VOICE_MOBILE,
+      ...RECHARGE_DATA_SABBA,
+      ...RECHARGE_DATA_EVOUCHER,
+    ],
+    children: [
+      {
+        id: "recharge:voix",
+        label: "Voix",
+        color: "#34d399",
+        channels: [...ALL_VOICE_FIXED, ...ALL_VOICE_MOBILE],
+        children: [
+          {
+            id: "recharge:voix:fixe",
+            label: "Lignes Fixes",
+            color: "#6ee7b7",
+            channels: ALL_VOICE_FIXED,
+            children: [
+              leafNode(
+                "recharge:voix:fixe:ttcash",
+                "Par TTCASH (etopup)",
+                "#a7f3d0",
+                RECHARGE_VOICE_FIXED_TTCASH,
+              ),
+              leafNode(
+                "recharge:voix:fixe:voucher",
+                "Par Voucher",
+                "#d1fae5",
+                RECHARGE_VOICE_FIXED_VOUCHER,
+              ),
+              leafNode(
+                "recharge:voix:fixe:voucher:evoucher",
+                "Evoucher On Demand (1.1.1.2.1)",
+                "#a6e3a1",
+                RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+              ),
+              leafNode(
+                "recharge:voix:fixe:voucher:legacy",
+                "Legacy Voucher (1.1.1.2.2)",
+                "#f9e2af",
+                RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+              ),
+              leafNode(
+                "recharge:voix:fixe:voucher:tbt",
+                "TBT Voucher (1.1.1.2.3)",
+                "#cba6f7",
+                RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+              ),
+            ],
+          },
+          {
+            id: "recharge:voix:mobile",
+            label: "Lignes Mobiles",
+            color: "#a7f3d0",
+            channels: ALL_VOICE_MOBILE,
+            children: [
+              leafNode(
+                "recharge:voix:mobile:ttcash",
+                "Par TTCASH (etopup)",
+                "#6ee7b7",
+                RECHARGE_VOICE_MOBILE_TTCASH,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher",
+                "Par Voucher",
+                "#34d399",
+                RECHARGE_VOICE_MOBILE_VOUCHER,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher:legacy",
+                "Legacy Voucher (1.1.2.2)",
+                "#f9e2af",
+                RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher:tbt",
+                "TBT Voucher (1.1.2.3)",
+                "#cba6f7",
+                RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+              ),
+              leafNode(
+                "recharge:voix:mobile:voucher:evoucher",
+                "Evoucher On Demand",
+                "#a6e3a1",
+                RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        id: "recharge:data",
+        label: "DATA",
+        color: "#5eead4",
+        channels: [...RECHARGE_DATA_SABBA, ...RECHARGE_DATA_EVOUCHER],
+        children: [
+          leafNode(
+            "recharge:data:sabba",
+            "Internet Sabba (électronique)",
+            "#99f6e4",
+            RECHARGE_DATA_SABBA,
+          ),
+          leafNode("recharge:data:evoucher", "Evoucher DATA", "#ccfbf1", RECHARGE_DATA_EVOUCHER),
+        ],
+      },
+    ],
+  },
+  {
+    id: "vfp",
+    label: "Voucher For Payment",
+    color: "#06b6d4",
+    channels: [...VOUCHER_FOR_PAYMENT_GENERATION, ...VOUCHER_FOR_PAYMENT_REDEMPTION],
+    children: [
+      leafNode("vfp:gen", "Génération", "#22d3ee", VOUCHER_FOR_PAYMENT_GENERATION),
+      {
+        id: "vfp:red-remb",
+        label: "Rédemption & Remboursement",
+        color: "#67e8f9",
+        channels: VOUCHER_FOR_PAYMENT_REDEMPTION,
+        children: [
+          leafNode("vfp:red", "Rédemption", "#a5f3fc", [VOUCHER_FOR_PAYMENT[1]]),
+          leafNode("vfp:remb", "Remboursement (Refund)", "#cffafe", [VOUCHER_FOR_PAYMENT[2]]),
+        ],
+      },
+    ],
+  },
+  flatSection("credit", "Credit Transfer", "#f97316", "#fdba74", CREDIT_TRANSFER),
+  {
+    id: "conv",
+    label: "Voucher Convergent",
+    color: "#a855f7",
+    channels: [
+      ...EVOUCHER_ON_DEMAND_GENERATION,
+      ...VOUCHER_CONVERGENT_CARTE_GENERATION,
+      ...VOUCHER_CONVERGENT_CARTE_ACTIVATION,
+    ],
+    children: [
+      {
+        id: "conv:evoucher",
+        label: "Evoucher on Demand (Génération)",
+        color: "#c084fc",
+        channels: EVOUCHER_ON_DEMAND_GENERATION,
+        children: [
+          leafNode("conv:evoucher:voix", "Voix", "#d8b4fe", EVOUCHER_ON_DEMAND_VOIX),
+          leafNode("conv:evoucher:data", "DATA", "#e9d5ff", EVOUCHER_ON_DEMAND_DATA),
+        ],
+      },
+      {
+        id: "conv:batch",
+        label: "Voucher Par Batch (Carte & Ticket)",
+        color: "#d8b4fe",
+        channels: [...VOUCHER_CONVERGENT_CARTE_GENERATION, ...VOUCHER_CONVERGENT_CARTE_ACTIVATION],
+        children: [
+          leafNode("conv:batch:gen", "Génération", "#e9d5ff", VOUCHER_CONVERGENT_CARTE_GENERATION),
+          {
+            id: "conv:batch:act-remb",
+            label: "Activation & Annulation",
+            color: "#f3e8ff",
+            channels: VOUCHER_CONVERGENT_CARTE_ACTIVATION,
+            children: [
+              leafNode(
+                "conv:batch:act",
+                "Activation (Brand 163 — §5.2.2)",
+                "#f5d0fe",
+                VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+              ),
+              leafNode(
+                "conv:batch:ann",
+                "Annulation suite Activation / Refund (Brand 167 — §5.2.3)",
+                "#fae8ff",
+                VOUCHER_CONVERGENT_CARTE_REFUND,
+              ),
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+/** Recursive lookup map for DEEP_CANAL_HIERARCHY covering all levels */
+export const DEEP_CANAL_NODE_BY_ID: Map<string, CanalNode> = (() => {
+  const map = new Map<string, CanalNode>();
+  function register(node: CanalNode) {
+    map.set(node.id, node);
+    for (const child of node.children ?? []) {
+      register(child);
+    }
+  }
+  for (const section of DEEP_CANAL_HIERARCHY) {
+    register(section);
   }
   return map;
 })();

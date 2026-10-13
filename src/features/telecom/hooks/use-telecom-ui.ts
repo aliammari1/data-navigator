@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { onBroadcast } from "@/features/telecom/lib/broadcast-sync";
 import { DEFAULT_STATUS_MAPPINGS } from "@/features/telecom/lib/status-definitions";
@@ -71,12 +71,24 @@ export function useTelecomUI({
     normalizeColumnMapping(defaultMapping),
   );
 
-  const setMapping: React.Dispatch<React.SetStateAction<Types.ColumnMapping>> = (value) => {
-    setMappingState((prev) => {
-      const next = typeof value === "function" ? value(prev) : value;
-      return normalizeColumnMapping(next);
-    });
-  };
+  const setMapping: React.Dispatch<React.SetStateAction<Types.ColumnMapping>> = useCallback(
+    (value) => {
+      setMappingState((prev) => {
+        const next = typeof value === "function" ? value(prev) : value;
+        const normalized = normalizeColumnMapping(next);
+        const prevKeys = Object.keys(prev) as (keyof Types.ColumnMapping)[];
+        const nextKeys = Object.keys(normalized) as (keyof Types.ColumnMapping)[];
+        if (
+          prevKeys.length === nextKeys.length &&
+          prevKeys.every((k) => prev[k] === normalized[k])
+        ) {
+          return prev;
+        }
+        return normalized;
+      });
+    },
+    [],
+  );
   const [statusMapping, setStatusMapping] = useState<Types.StatusMapping[]>([
     ...DEFAULT_STATUS_MAPPINGS,
   ]);

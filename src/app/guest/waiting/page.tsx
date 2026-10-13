@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { readLANSettings, saveLANSettings } from "@/platform/lan/lan-collab";
+import { setRuntimeMode } from "@/platform/runtime-mode";
 
 type Status = "loading" | "pending" | "approved" | "denied" | "expired" | "missing";
 type StatusPayload = {
@@ -58,6 +59,7 @@ function GuestWaitingContent() {
           },
         };
         saveLANSettings(updated);
+        await setRuntimeMode("online");
         // Redirect first. The dashboard's LAN access gate reconnects from these
         // persisted approved settings, keeping a single long-lived provider.
         window.location.replace("/dashboard/collaborative");

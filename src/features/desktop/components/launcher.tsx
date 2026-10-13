@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LAUNCHER_APPS } from "@/features/desktop/core/app-registry";
@@ -25,8 +25,15 @@ export function Launcher() {
     }
     setQ("");
     const t = setTimeout(() => inputRef.current?.focus(), 80);
-    return () => clearTimeout(t);
-  }, [open]);
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLauncherOpen(false);
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onEscape);
+    };
+  }, [open, setLauncherOpen]);
 
   const results = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -48,7 +55,7 @@ export function Launcher() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-[var(--z-palette)] flex flex-col items-center px-6 pt-[12vh]"
+          className="fixed inset-0 z-[var(--z-palette)] flex flex-col items-center overflow-y-auto px-4 py-[min(8vh,4rem)] sm:px-6"
           style={{
             background: "var(--glass-bg)",
             backdropFilter: "blur(40px) saturate(1.5)",
@@ -61,25 +68,48 @@ export function Launcher() {
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 10, opacity: 0 }}
             transition={{ type: "spring", stiffness: 280, damping: 26 }}
-            className="flex w-full max-w-4xl flex-col items-center gap-8"
+            className="flex w-full max-w-5xl flex-col gap-7"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Search */}
-            <div className="relative w-full max-w-md">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  className="text-2xl font-semibold tracking-tight sm:text-3xl"
+                  style={{ color: "var(--glass-text)" }}
+                >
+                  Applications
+                </h2>
+                <p className="mt-1 text-sm" style={{ color: "var(--glass-text-dim)" }}>
+                  Choisissez une application ou recherchez-la par nom.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLauncherOpen(false)}
+                aria-label="Fermer les applications"
+                className="grid size-9 shrink-0 place-items-center rounded-full border transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="relative w-full max-w-lg">
               <Search
                 className="absolute left-4 top-1/2 size-4 -translate-y-1/2"
                 style={{ color: "var(--glass-text-dim)" }}
               />
               <input
                 ref={inputRef}
+                type="search"
+                aria-label="Rechercher une application"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") setLauncherOpen(false);
                   if (e.key === "Enter" && results[0]) openApp(results[0].id);
                 }}
-                placeholder="Rechercher"
-                className="w-full rounded-full border py-2.5 pl-11 pr-4 text-center text-sm outline-none"
+                placeholder="Rechercher une application"
+                className="w-full rounded-xl border py-3 pl-11 pr-4 text-sm outline-none focus-visible:ring-2"
                 style={{
                   background: "var(--glass-bg-strong)",
                   borderColor: "var(--glass-border)",
@@ -90,7 +120,7 @@ export function Launcher() {
             </div>
 
             {/* App grid */}
-            <div className="grid max-h-[62vh] grid-cols-4 gap-x-6 gap-y-7 overflow-auto px-2 pb-8 sm:grid-cols-6 lg:grid-cols-7">
+            <div className="grid w-full max-h-[62vh] grid-cols-3 gap-x-3 gap-y-6 overflow-y-auto pb-8 sm:grid-cols-4 sm:gap-x-5 md:grid-cols-6 lg:grid-cols-7">
               {results.map((app, i) => {
                 const Icon = app.icon;
                 return (
@@ -103,7 +133,7 @@ export function Launcher() {
                     whileHover={{ scale: 1.08 }}
                     whileTap={{ scale: 0.94 }}
                     onClick={() => openApp(app.id)}
-                    className="flex w-24 flex-col items-center gap-2"
+                    className="flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     <span
                       className="grid size-16 place-items-center rounded-[22px] border shadow-lg"
@@ -128,7 +158,7 @@ export function Launcher() {
                   className="col-span-full py-12 text-center text-sm"
                   style={{ color: "var(--glass-text-dim)" }}
                 >
-                  Aucune application ne correspond à « {q} ».
+                  Aucune application trouvée. Essayez un autre nom.
                 </p>
               )}
             </div>

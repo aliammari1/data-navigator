@@ -52,7 +52,9 @@ import {
   type UploadStatus,
   type ValidationIssue,
 } from "@/features/data-import/model/types";
+import { WINDOW_DROP_EVENT, type WindowDropDetail } from "@/features/desktop/core/dnd";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
+import { useWindowId } from "@/features/desktop/core/menu/window-context";
 import { isTelecomDataset } from "@/features/telecom/lib/dataset-detection";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import {
@@ -412,6 +414,28 @@ export default function DataImportScreen() {
     },
     multiple: true,
   });
+
+  const windowId = useWindowId();
+
+  // Cross-window drag-and-drop: dropping files into Importer
+  useEffect(() => {
+    const handleWindowDrop = (e: Event) => {
+      const detail = (e as CustomEvent<WindowDropDetail>).detail;
+      if (!detail) return;
+      if (
+        (detail.windowId && windowId && detail.windowId === windowId) ||
+        (detail.appId && detail.appId === "upload") ||
+        (!detail.windowId && !detail.appId)
+      ) {
+        if (detail.files && detail.files.length > 0) {
+          onDrop(detail.files);
+        }
+      }
+    };
+
+    window.addEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+    return () => window.removeEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
+  }, [windowId, onDrop]);
 
   // Bridge the desktop window menu (Importer) to the screen's existing handlers.
   useAppCommands("upload", {

@@ -17,6 +17,14 @@ import { Section, SettingRow, Toggle } from "../controls";
 
 function DesktopNotificationsSection() {
   const [permission, setPermission] = useState<NotificationPermissionState>("default");
+  const permissionLabel =
+    permission === "granted"
+      ? "On"
+      : permission === "denied"
+        ? "Blocked in system settings"
+        : permission === "unsupported"
+          ? "Unavailable on this device"
+          : "Not enabled";
 
   useEffect(() => {
     setPermission(notificationPermission());
@@ -25,8 +33,8 @@ function DesktopNotificationsSection() {
   return (
     <Section title="Desktop Notifications" icon={Monitor}>
       <SettingRow
-        label="OS-level alerts"
-        description={`Status: ${permission}. Used by Channel Monitor and Telecom Report to alert you when the window is in the background.`}
+        label="Desktop alerts"
+        description={`Status: ${permissionLabel}. Alerts from Channel Monitor and Telecom Report can appear while this window is in the background.`}
       >
         <Button
           type="button"
@@ -37,7 +45,13 @@ function DesktopNotificationsSection() {
           }
           onClick={async () => setPermission(await requestNotificationPermission())}
         >
-          {permission === "granted" ? "Enabled" : "Enable"}
+          {permission === "granted"
+            ? "Enabled"
+            : permission === "denied"
+              ? "Blocked"
+              : permission === "unsupported"
+                ? "Unavailable"
+                : "Enable alerts"}
         </Button>
       </SettingRow>
     </Section>
@@ -95,10 +109,10 @@ export function NotificationsPanel() {
         />
       </Section>
 
-      <Section title="Preview" icon={Bell}>
+      <Section title="Try a notification" icon={Bell}>
         <SettingRow
-          label="Test notifications"
-          description="These respect the toggles above — disabled categories stay silent"
+          label="Send a sample alert"
+          description="Samples use your preferences above. Turn on a category to preview its alert."
         >
           <div className="flex flex-wrap gap-2">
             <Button
@@ -116,7 +130,7 @@ export function NotificationsPanel() {
                   });
               }}
             >
-              Upload toast
+              Preview file upload
             </Button>
             <Button
               type="button"
@@ -132,7 +146,7 @@ export function NotificationsPanel() {
                   });
               }}
             >
-              Query toast
+              Preview long query
             </Button>
           </div>
         </SettingRow>

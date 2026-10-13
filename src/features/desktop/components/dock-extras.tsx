@@ -136,16 +136,20 @@ export function DockJumpList({
     if (!open) return;
     const close = () => onClose();
     window.addEventListener("pointerdown", close);
+    window.addEventListener("contextmenu", close);
     window.addEventListener("blur", close);
     window.addEventListener("resize", close);
     window.addEventListener("scroll", close, true);
+    window.addEventListener("desktop:close-context-menu", close);
     const onEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onEsc);
     return () => {
       window.removeEventListener("pointerdown", close);
+      window.removeEventListener("contextmenu", close);
       window.removeEventListener("blur", close);
       window.removeEventListener("resize", close);
       window.removeEventListener("scroll", close, true);
+      window.removeEventListener("desktop:close-context-menu", close);
       window.removeEventListener("keydown", onEsc);
     };
   }, [open, onClose]);

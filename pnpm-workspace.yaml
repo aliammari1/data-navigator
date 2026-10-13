@@ -50,6 +50,9 @@ overrides:
   "@vitest/mocker": ">=4.1.11 <5.0.0"
   "@vitest/browser": ">=4.1.11 <5.0.0"
   joi: ">=18.2.5"
+  "@simple-git/argv-parser": ">=2.0.1"
+  simple-git: ">=4.0.1"
+  katex: ">=0.18.2"
 
 minimumReleaseAgeExclude:
   - undici@6.28.1 || 7.29.1

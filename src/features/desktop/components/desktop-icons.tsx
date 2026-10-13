@@ -2,9 +2,11 @@
 
 import {
   FileSpreadsheet,
+  FileText,
   FolderClosed,
   type LucideIcon,
   MonitorSmartphone,
+  Presentation,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,7 +32,14 @@ import {
 } from "@/features/desktop/core/icon-layout";
 import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
 import {
+  copyToClipboard,
+  exportDatasetToCsv,
+  exportDatasetToJson,
+} from "@/features/desktop/lib/data-exporter";
+import {
+  type DesktopFile,
   useDesktopActions,
+  useDesktopFiles,
   useIconPositions,
   useRecycleBin,
 } from "@/features/desktop/store/desktop-store";
@@ -48,22 +57,84 @@ interface IconDescriptor {
   label: string;
   icon: LucideIcon;
   color: string;
-  kind: "recycle" | "this-pc" | "folder" | "dataset";
+  kind: "recycle" | "this-pc" | "folder" | "dataset" | "file";
   folder?: CatalogFolder;
   dataset?: Dataset;
+  file?: DesktopFile;
+}
+
+function getDesktopFileIcon(kind: DesktopFile["kind"]): { icon: LucideIcon; color: string } {
+  switch (kind) {
+    case "xlsx":
+      return { icon: FileSpreadsheet, color: "142 65% 42%" };
+    case "docx":
+      return { icon: FileText, color: "217 91% 60%" };
+    case "pptx":
+      return { icon: Presentation, color: "25 90% 55%" };
+    case "csv":
+      return { icon: FileSpreadsheet, color: "160 60% 45%" };
+    case "json":
+    case "report":
+      return { icon: FileText, color: "262 83% 58%" };
+    default:
+      return { icon: FileText, color: "350 89% 60%" };
+  }
 }
 
 export function DesktopIcons() {
   const folders = useFoldersStore((s) => s.folders);
   const datasets = useDataStore((s) => s.datasets);
+  const desktopFiles = useDesktopFiles();
+  const catalogExports = useFoldersStore((s) => s.catalogExports);
   const removeDataset = useDataStore((s) => s.removeDataset);
+  const updateDataset = useDataStore((s) => s.updateDataset);
   const positions = useIconPositions();
   const recycleBin = useRecycleBin();
-  const { setIconPosition, openApp, recycle } = useDesktopActions();
+  const {
+    setIconPosition,
+    openApp,
+    recycle,
+    addDesktopFile,
+    removeDesktopFile,
+    renameDesktopFile,
+    setInspectorOpen,
+  } = useDesktopActions();
   const { removeFolder, renameFolder, moveFolder, moveDataset } = useFoldersActions();
   const setActiveDataset = useDataStore((s) => s.setActiveDataset);
   const datasetFolderMap = useFoldersStore((s) => s.datasetFolderMap);
   const { setSelection, clearSelection } = useContextBusActions();
+
+  // Reconcile cataloged exports onto the desktop workspace so previously exported
+  // files (PDF, XLSX, PPTX, DOCX) appear on the desktop shell next to desktop folders.
+  useEffect(() => {
+    if (!catalogExports.length) return;
+    const recycledExportIds = new Set(
+      recycleBin
+        .filter((r) => r.kind === "file")
+        .map((r) => (r.payload?.file as DesktopFile | undefined)?.exportId)
+        .filter(Boolean),
+    );
+    const existingExportIds = new Set(desktopFiles.map((f) => f.exportId).filter(Boolean));
+    const existingNames = new Set(desktopFiles.map((f) => f.name));
+
+    for (const exp of catalogExports) {
+      if (
+        !existingExportIds.has(exp.id) &&
+        !recycledExportIds.has(exp.id) &&
+        !existingNames.has(exp.name)
+      ) {
+        addDesktopFile({
+          id: `file-${exp.id}`,
+          exportId: exp.id,
+          name: exp.name,
+          kind: exp.kind,
+          path: exp.path,
+          size: exp.size,
+          createdAt: new Date(exp.createdAt).getTime() || Date.now(),
+        });
+      }
+    }
+  }, [catalogExports, desktopFiles, recycleBin, addDesktopFile]);
 
   const [selected, setSelected] = useState<string | null>(null);
   // Marquee rubber-band multi-selection (icon ids covered by the drag box).
@@ -118,8 +189,26 @@ export function DesktopIcons() {
 
   useEffect(() => () => clearSpring(), [clearSpring]);
 
-  const desktopFolders = folders.filter((f) => f.parentId === null);
-  const desktopDatasets = datasets.filter((ds) => !datasetFolderMap[ds.id]);
+  const seenFolderIds = new Set<string>();
+  const desktopFolders = folders.filter((f) => {
+    if (f.parentId !== null || !f.id || seenFolderIds.has(f.id)) return false;
+    seenFolderIds.add(f.id);
+    return true;
+  });
+
+  const seenDatasetIds = new Set<string>();
+  const desktopDatasets = datasets.filter((ds) => {
+    if (datasetFolderMap[ds.id] || !ds.id || seenDatasetIds.has(ds.id)) return false;
+    seenDatasetIds.add(ds.id);
+    return true;
+  });
+
+  const seenFileIds = new Set<string>();
+  const uniqueDesktopFiles = desktopFiles.filter((f) => {
+    if (!f.id || seenFileIds.has(f.id)) return false;
+    seenFileIds.add(f.id);
+    return true;
+  });
 
   const icons: IconDescriptor[] = [
     {
@@ -152,6 +241,17 @@ export function DesktopIcons() {
       kind: "dataset" as const,
       dataset: ds,
     })),
+    ...uniqueDesktopFiles.map((f) => {
+      const visual = getDesktopFileIcon(f.kind);
+      return {
+        id: `file:${f.id}`,
+        label: f.name || "Fichier",
+        icon: visual.icon,
+        color: visual.color,
+        kind: "file" as const,
+        file: f,
+      };
+    }),
   ];
 
   const iconPositions = layoutDesktopIcons(
@@ -178,6 +278,23 @@ export function DesktopIcons() {
           title: d.dataset.name || "Rapport Télécom",
           props: { datasetId: d.dataset.id },
         });
+      } else if (d.kind === "file" && d.file) {
+        if (d.file.kind === "pdf") {
+          openApp("pdf-viewer", {
+            title: d.file.name,
+            props: { fileId: d.file.id, file: d.file },
+          });
+        } else if (d.file.exportId) {
+          openApp("document-editor", {
+            title: d.file.name,
+            props: { exportId: d.file.exportId, fileId: d.file.id, file: d.file },
+          });
+        } else {
+          openApp("document-editor", {
+            title: d.file.name,
+            props: { fileId: d.file.id, file: d.file },
+          });
+        }
       }
     },
     [openApp, setActiveDataset],
@@ -193,6 +310,8 @@ export function DesktopIcons() {
         setSelection({ kind: "folder", id: d.folder.id, label: d.folder.name || "Dossier" });
       } else if (d.kind === "dataset" && d.dataset) {
         setSelection({ kind: "dataset", id: d.dataset.id, label: d.dataset.name });
+      } else if (d.kind === "file" && d.file) {
+        setSelection({ kind: "file", id: d.file.id, label: d.file.name });
       } else {
         clearSelection();
       }
@@ -267,6 +386,20 @@ export function DesktopIcons() {
         }
         return;
       }
+      if (info.id.startsWith("file:")) {
+        const fileId = info.id.slice("file:".length);
+        const file = desktopFiles.find((f) => f.id === fileId);
+        if (file) {
+          recycle({
+            id: `rb-file-${fileId}`,
+            kind: "file",
+            name: file.name,
+            payload: { file },
+          });
+          removeDesktopFile(fileId);
+        }
+        return;
+      }
     }
     if (drop?.startsWith("folder:")) {
       const targetId = drop.slice("folder:".length);
@@ -294,6 +427,7 @@ export function DesktopIcons() {
   const openMenu = (e: React.MouseEvent, d: IconDescriptor) => {
     e.preventDefault();
     e.stopPropagation();
+    window.dispatchEvent(new CustomEvent("desktop:close-context-menu"));
     selectIcon(d);
     let items: MenuItem[];
     if (d.kind === "folder" && d.folder) {
@@ -303,7 +437,10 @@ export function DesktopIcons() {
           { id: folder.id, name: folder.name || "Dossier" },
           {
             openApp,
-            setSelection,
+            setSelection: (sel) => {
+              setSelection(sel);
+              setInspectorOpen(true);
+            },
             askMoudir: (prompt) => {
               askMoudirBridge(prompt, { openApp });
             },
@@ -346,16 +483,42 @@ export function DesktopIcons() {
       const ds = d.dataset;
       items = [
         ...buildDatasetMenu(
-          { id: ds.id, name: ds.name },
+          {
+            id: ds.id,
+            name: ds.name,
+            tableName: ds.viewName || ds.tableName || ds.name,
+          },
           {
             openApp,
             setActiveDataset,
-            setSelection,
+            setSelection: (sel) => {
+              setSelection(sel);
+              setInspectorOpen(true);
+            },
+            exportCsv: async (_id, name) => {
+              const tableRef = ds.viewName || ds.tableName || name;
+              await exportDatasetToCsv(tableRef, `${name}.csv`);
+            },
+            exportJson: async (_id, name) => {
+              const tableRef = ds.viewName || ds.tableName || name;
+              await exportDatasetToJson(tableRef, `${name}.json`);
+            },
+            copySqlQuery: async (tableName) => {
+              await copyToClipboard(`SELECT * FROM "${tableName}" LIMIT 25;`);
+            },
             askMoudir: (prompt) => {
               askMoudirBridge(prompt, { datasetId: ds.id, openApp });
             },
           },
         ),
+        { separator: true },
+        {
+          label: "Renommer",
+          onClick: () => {
+            const newName = window.prompt("Renommer le jeu de données", ds.name);
+            if (newName?.trim()) updateDataset(ds.id, { name: newName.trim() });
+          },
+        },
         { separator: true },
         {
           label: "Supprimer",
@@ -368,6 +531,113 @@ export function DesktopIcons() {
               payload: { dataset: ds },
             });
             removeDataset(ds.id);
+          },
+        },
+      ];
+    } else if (d.kind === "file" && d.file) {
+      const file = d.file;
+      items = [
+        { label: "Ouvrir", onClick: () => openIcon(d) },
+        ...(file.kind === "pdf"
+          ? [
+              {
+                label: "Ouvrir dans le Lecteur PDF",
+                onClick: () =>
+                  openApp("pdf-viewer", {
+                    title: file.name,
+                    props: { fileId: file.id, file },
+                  }),
+              },
+            ]
+          : []),
+        ...(file.exportId
+          ? [
+              {
+                label: "Ouvrir dans l'Éditeur",
+                onClick: () =>
+                  openApp("document-editor", {
+                    title: file.name,
+                    props: { exportId: file.exportId, fileId: file.id, file },
+                  }),
+              },
+            ]
+          : []),
+        {
+          label: "Inspecter le document",
+          onClick: () => {
+            setSelection({
+              kind: "file",
+              id: file.id,
+              label: file.name,
+              meta: {
+                ...file.metadata,
+                size: file.size,
+                kind: file.kind,
+                dataUrl: file.dataUrl,
+              },
+            });
+            setInspectorOpen(true);
+          },
+        },
+        {
+          label: "Demander à Moudir",
+          onClick: () => {
+            askMoudirBridge(
+              `Analyse le document « ${file.name} » et synthétise les points critiques, métriques et recommandations.`,
+              {
+                openApp,
+                file: {
+                  id: file.id,
+                  name: file.name,
+                  url: file.dataUrl,
+                  format: file.kind,
+                  metadata: file.metadata,
+                },
+              },
+            );
+          },
+        },
+        {
+          label: "Synthèse IA",
+          onClick: () => {
+            openApp("pdf-viewer", {
+              title: file.name,
+              props: { fileId: file.id, file, initialTab: "ai" },
+            });
+          },
+        },
+        {
+          label: "Télécharger",
+          onClick: () => {
+            if (file.dataUrl) {
+              const a = document.createElement("a");
+              a.href = file.dataUrl;
+              a.download = file.name;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            }
+          },
+        },
+        {
+          label: "Renommer",
+          onClick: () => {
+            const newName = window.prompt("Renommer le fichier", file.name);
+            if (newName?.trim()) renameDesktopFile(file.id, newName.trim());
+          },
+        },
+        { separator: true },
+        {
+          label: "Supprimer",
+          danger: true,
+          onClick: () => {
+            recycle({
+              id: `rb-file-${file.id}`,
+              kind: "file",
+              name: file.name,
+              payload: { file },
+            });
+            removeDesktopFile(file.id);
           },
         },
       ];
@@ -476,7 +746,7 @@ export function DesktopIcons() {
     openApp("folders", { props: { initialFolderId: folderId }, forceNew: false });
   };
 
-  // Folder/dataset icons are draggable so other windows/dock can receive them.
+  // Folder/dataset/file icons are draggable so other windows/dock can receive them.
   const onIconDragStart = (e: React.DragEvent, d: IconDescriptor) => {
     if (d.kind === "folder" && d.folder) {
       const payload: DesktopDragPayload = {
@@ -490,6 +760,20 @@ export function DesktopIcons() {
         kind: "dataset",
         id: d.dataset.id,
         label: d.dataset.name || "Jeu de données",
+      };
+      serializeDrag(e, payload);
+    } else if (d.kind === "file" && d.file) {
+      const payload: DesktopDragPayload = {
+        kind: "file",
+        id: d.file.id,
+        label: d.file.name,
+        meta: {
+          fileId: d.file.id,
+          file: d.file,
+          kind: d.file.kind,
+          size: d.file.size,
+          metadata: d.file.metadata,
+        },
       };
       serializeDrag(e, payload);
     } else {
@@ -516,12 +800,12 @@ export function DesktopIcons() {
                   ? `folder:${d.folder.id}`
                   : undefined
             }
-            draggable={d.kind === "folder" || d.kind === "dataset"}
+            draggable={d.kind === "folder" || d.kind === "dataset" || d.kind === "file"}
             className={`absolute flex w-20 cursor-default select-none flex-col items-center gap-1 rounded-md p-2 text-center ${
               selected === d.id || multi.has(d.id)
                 ? "bg-white/25 ring-1 ring-white/40"
                 : "hover:bg-white/15"
-            } ${springFolder === d.folder?.id ? "ring-2 ring-[hsl(var(--glass-accent))]" : ""} ${drag?.id === d.id ? "z-50 opacity-90" : ""}`}
+            } ${springFolder === d.folder?.id ? "ring-2 ring-[hsl(var(--glass-accent))]" : ""} ${drag?.id === d.id ? "z-50 opacity-90" : "z-10"}`}
             // While dragging, ignore hit-testing on the dragged icon so
             // elementFromPoint can see the drop target (folder / recycle) beneath.
             style={{
@@ -566,6 +850,11 @@ export function DesktopIcons() {
               {d.kind === "dataset" && d.dataset?.format && (
                 <span className="absolute -bottom-1 -right-1 grid h-4 min-w-4 place-items-center rounded bg-emerald-600 px-1 font-mono text-[9px] font-bold uppercase text-white shadow-xs">
                   {d.dataset.format}
+                </span>
+              )}
+              {d.kind === "file" && (
+                <span className="absolute -bottom-1 -right-1 grid h-4 min-w-4 place-items-center rounded bg-rose-600 px-1 font-mono text-[9px] font-bold uppercase text-white shadow-xs">
+                  {d.file?.kind.toUpperCase() || "PDF"}
                 </span>
               )}
             </span>

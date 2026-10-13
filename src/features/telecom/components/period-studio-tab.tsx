@@ -16,6 +16,15 @@ import {
   Zap,
 } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { fmtAmount, fmtCompact, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import {
   type BrandRow,
@@ -25,6 +34,7 @@ import {
   type PeriodKPI,
 } from "@/features/telecom/lib/period-queries";
 import type { ColumnMapping } from "@/features/telecom/types";
+import { cn } from "@/shared/utils";
 import { AnomalyDetectorPanel } from "./anomaly-detector-panel";
 import { PeriodComparePanel } from "./period-compare-panel";
 import { defaultPeriod, PeriodFilterBar, type PeriodValue } from "./period-filter-bar";
@@ -45,16 +55,16 @@ function KCard({
   tone: string;
 }) {
   return (
-    <div className={`rounded-xl border p-3 ${tone}`}>
+    <Card className={cn("rounded-xl border p-3 shadow-2xs", tone)}>
       <div className="flex items-center gap-2 mb-1.5">
-        <Icon className="w-3.5 h-3.5" />
+        <Icon className="size-3.5" />
         <span className="text-[10px] uppercase font-semibold tracking-wide opacity-70">
           {label}
         </span>
       </div>
       <div className="text-2xl font-black tabular-nums leading-none">{value}</div>
       {sub && <div className="text-[10px] mt-1 opacity-70 tabular-nums">{sub}</div>}
-    </div>
+    </Card>
   );
 }
 
@@ -142,21 +152,29 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
     { key: "compare", label: "Comparaison", icon: TrendingUp },
     { key: "leaderboard", label: "Top abonnés", icon: Users },
     { key: "anomaly", label: "Anomalies", icon: Activity },
-    { key: "brands", label: "Brands", icon: Tag },
+    { key: "brands", label: "Marques", icon: Tag },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+          Analyse par période
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choisissez des dates pour comparer les résultats et repérer les variations.
+        </p>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
         {[
           {
-            label: "1. Choisir",
-            detail: days.length > 0 ? `${days.length} jour(s) détecté(s)` : "Chargement des dates",
+            label: "1. Choisir les dates",
+            detail: days.length > 0 ? `${days.length} jours disponibles` : "Recherche des dates…",
             icon: CalendarDays,
             done: days.length > 0,
           },
           {
-            label: "2. Appliquer",
+            label: "2. Afficher la période",
             detail: appliedPeriod
               ? `${appliedPeriod.from} → ${appliedPeriod.to}`
               : "Sélectionnez une période",
@@ -164,14 +182,14 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
             done: Boolean(appliedPeriod),
           },
           {
-            label: "3. Diagnostiquer",
-            detail: kpi ? `${fmtPct(kpi.successRate)} réussite` : "KPI période",
+            label: "3. Examiner les résultats",
+            detail: kpi ? `${fmtPct(kpi.successRate)} de réussite` : "Indicateurs de la période",
             icon: Activity,
             done: Boolean(kpi),
           },
           {
-            label: "4. Agir",
-            detail: "Comparer, anomalies, top comptes, brands",
+            label: "4. Explorer",
+            detail: "Comparaison, anomalies et comptes",
             icon: Brain,
             done: Boolean(kpi),
           },
@@ -203,26 +221,26 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
 
       {!appliedPeriod && (
         <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
-          Sélectionnez une période et cliquez <strong className="text-foreground">Appliquer</strong>
-          . Aucun calcul automatique — vous gardez le contrôle.
+          Choisissez une période, puis cliquez sur{" "}
+          <strong className="text-foreground">Appliquer</strong> pour afficher ses résultats.
         </div>
       )}
 
-      <div className="flex items-center gap-1 bg-muted/40 border border-border rounded-xl p-1 overflow-x-auto">
+      <div className="flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/40 p-1">
         {tabs.map((t) => {
           const I = t.icon;
           return (
             <button
               key={t.key}
               type="button"
+              aria-pressed={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`flex-1 min-w-25 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                tab === t.key
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
+              className={cn(
+                "flex min-w-25 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                tab === t.key && "bg-background text-foreground shadow-sm",
+              )}
             >
-              <I className="w-3.5 h-3.5" />
+              <I className="size-3.5" />
               {t.label}
             </button>
           );
@@ -234,7 +252,7 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
           {kpi ? (
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
               <KCard
-                label="Total tx"
+                label="Transactions"
                 value={fmtCompact(kpi.total)}
                 sub={`${fmtN(kpi.total)}`}
                 icon={Zap}
@@ -286,7 +304,7 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
                 tone="border-cyan-200 bg-cyan-50 text-cyan-900 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-100"
               />
               <KCard
-                label="Brands actifs"
+                label="Marques actives"
                 value={fmtN(kpi.uniqueBrands)}
                 icon={Tag}
                 tone="border-pink-200 bg-pink-50 text-pink-900 dark:border-pink-500/30 dark:bg-pink-500/10 dark:text-pink-100"
@@ -351,36 +369,42 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
           <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
             <Tag className="w-3.5 h-3.5 text-pink-500" />
             <span className="text-xs font-semibold">
-              Top BRAND_ID — drill par marque (top 20 volume)
+              Marques les plus actives · 20 premières par volume
             </span>
           </div>
           <div className="max-h-120 overflow-y-auto">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-muted/60 backdrop-blur">
-                <tr className="border-b border-border">
-                  {["Brand ID", "Nom", "Total", "Réussies", "Taux", "Montant"].map((h) => (
-                    <th
+            <Table className="text-xs">
+              <TableHeader className="sticky top-0 bg-muted/60 backdrop-blur">
+                <TableRow className="border-b border-border">
+                  {["ID marque", "Nom", "Total", "Réussies", "Taux", "Montant"].map((h) => (
+                    <TableHead
                       key={h}
                       className="px-3 py-2 text-left text-[10px] uppercase tracking-wide text-muted-foreground font-semibold"
                     >
                       {h}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {brands.map((b) => (
-                  <tr
+                  <TableRow
                     key={b.brandId}
                     className="border-b border-border last:border-0 hover:bg-muted/40"
                   >
-                    <td className="px-3 py-2 font-mono text-foreground">{b.brandId}</td>
-                    <td className="px-3 py-2 text-foreground truncate max-w-65">{b.brandName}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground">{fmtN(b.total)}</td>
-                    <td className="px-3 py-2 tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <TableCell className="px-3 py-2 font-mono text-foreground">
+                      {b.brandId}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-foreground truncate max-w-65">
+                      {b.brandName}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 tabular-nums text-foreground">
+                      {fmtN(b.total)}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 tabular-nums text-emerald-600 dark:text-emerald-400">
                       {fmtN(b.success)}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 tabular-nums">
                       <span
                         className={
                           b.successRate >= 90
@@ -392,21 +416,24 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
                       >
                         {fmtPct(b.successRate)}
                       </span>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums text-foreground">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 tabular-nums text-foreground">
                       {fmtAmount(b.amount)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {brands.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-xs text-muted-foreground">
+                  <TableRow>
+                    <TableCell
+                      colSpan={6}
+                      className="px-3 py-6 text-center text-xs text-muted-foreground"
+                    >
                       Aucune marque pour la période.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

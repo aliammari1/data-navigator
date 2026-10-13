@@ -75,14 +75,29 @@ function withAlpha(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+let cachedThemeKey: string | null = null;
+let cachedChartTheme: ChartTheme | null = null;
+
+function getDocumentThemeKey(): string {
+  if (typeof document === "undefined") return "ssr";
+  const el = document.documentElement;
+  return `${el.className}|${el.getAttribute("data-theme") ?? ""}|${el.style.colorScheme ?? ""}`;
+}
+
 /**
  * Snapshot the active theme into canvas-safe rgb/rgba strings. Call ONCE at the
  * top of each builder (it touches the DOM, so avoid calling it per-series).
+ * Caches the resolved theme keyed by DOM theme attributes so repeated chart builds
+ * do not cause layout/style recalc thrashing.
  */
 export function chartTheme(): ChartTheme {
+  const key = getDocumentThemeKey();
+  if (cachedChartTheme && cachedThemeKey === key) {
+    return cachedChartTheme;
+  }
   const v = (name: string, fb: string) => resolveCssColor(`var(${name})`, fb);
   const border = v("--border", FALLBACK.tooltipBorder);
-  return {
+  const resolved: ChartTheme = {
     tooltipBg: v("--popover", FALLBACK.tooltipBg),
     tooltipBorder: border,
     tooltipText: v("--popover-foreground", FALLBACK.tooltipText),
@@ -100,6 +115,9 @@ export function chartTheme(): ChartTheme {
     ai: v("--ai", FALLBACK.ai),
     neutralBar: v("--muted-foreground", FALLBACK.neutralBar),
   };
+  cachedThemeKey = key;
+  cachedChartTheme = resolved;
+  return resolved;
 }
 
 /**
@@ -160,7 +178,7 @@ export function retintOption(option: unknown, from: ChartTheme, to: ChartTheme):
 
 // ─── Hourly stacked-bar ───────────────────────────────────────────────────────
 
-export function buildHourlyChartOption(data: HourlyRow[]): object {
+export function buildHourlyChartOption(data: HourlyRow[], highlightHour?: number | null): object {
   const byHour: Record<number, HourlyRow> = {};
   for (const r of data) byHour[r.hour] = r;
 
@@ -219,6 +237,22 @@ export function buildHourlyChartOption(data: HourlyRow[]): object {
         data: hours.map((h) => byHour[h]?.success ?? 0),
         itemStyle: { color: t.success },
         barMaxWidth: 20,
+        markArea:
+          highlightHour !== undefined && highlightHour !== null
+            ? {
+                itemStyle: {
+                  color: "rgba(99, 102, 241, 0.18)",
+                  borderWidth: 1,
+                  borderColor: "rgba(99, 102, 241, 0.6)",
+                },
+                data: [
+                  [
+                    { xAxis: `${highlightHour}`.padStart(2, "0") },
+                    { xAxis: `${highlightHour}`.padStart(2, "0") },
+                  ],
+                ],
+              }
+            : undefined,
       },
       {
         name: "Échec",
@@ -693,17 +727,25 @@ export function buildGroupSummaryHbarOption(data: GroupItem[]): object {
   };
 }
 
-// ─── Canal comparison grouped bar ─────────────────────────────────────────────
-
-interface CompareResult {
+export interface CanalCompareResultItem {
   label: string;
   nombre: number;
   montant: number;
+  activeCount?: number;
   color: string;
+  totalVolume?: number;
+  tauxReussite?: number;
+  montantMoyen?: number;
 }
 
-export function buildCanalCompareBarOption(results: CompareResult[]): object {
+export function buildCanalCompareBarOption(
+  results: CanalCompareResultItem[],
+  metric: "volume" | "montant" | "taux" = "volume",
+): object {
   const t = chartTheme();
+  const isMontant = metric === "montant";
+  const isTaux = metric === "taux";
+
   return {
     backgroundColor: "transparent",
     tooltip: {
@@ -715,43 +757,65 @@ export function buildCanalCompareBarOption(results: CompareResult[]): object {
       formatter: (params: { name: string; value: number }[]) => {
         const p = params[0];
         const r = results.find((x) => x.label === p.name);
-        return `<b>${p.name}</b><br/>Transactions : <b>${fmtN(p.value)}</b><br/>Montant : <b>${fmtAmount(r?.montant ?? 0)} DT</b>`;
+        return `
+          <div style="font-weight:600;margin-bottom:4px;color:${r?.color ?? "#fff"}">${p.name}</div>
+          <div style="font-size:11px;line-height:1.5;">
+            <div>Transactions réussies : <b>${fmtN(r?.nombre ?? 0)}</b></div>
+            <div>Montant total : <b>${fmtAmount(r?.montant ?? 0)} DT</b></div>
+            ${r?.totalVolume ? `<div>Total toutes transactions : <b>${fmtN(r.totalVolume)}</b></div>` : ""}
+            ${r?.tauxReussite !== undefined ? `<div>Taux de réussite : <b>${r.tauxReussite.toFixed(1)}%</b></div>` : ""}
+            ${r?.montantMoyen !== undefined ? `<div>Panier moyen : <b>${fmtAmount(r.montantMoyen)} DT</b></div>` : ""}
+          </div>
+        `;
       },
     },
-    grid: { left: 16, right: 16, top: 8, bottom: 6, containLabel: true },
+    grid: { left: 16, right: 16, top: 16, bottom: 12, containLabel: true },
     xAxis: {
       type: "category",
       data: results.map((r) => r.label),
       axisLabel: {
         color: t.axisDim,
-        fontSize: 9,
-        rotate: 20,
+        fontSize: 10,
+        rotate: results.length > 2 ? 15 : 0,
         overflow: "truncate",
-        width: 90,
+        width: 100,
       },
       axisTick: { show: false },
       axisLine: { lineStyle: { color: t.splitLine } },
     },
     yAxis: {
       type: "value",
-      axisLabel: { color: t.axisDim, fontSize: 9 },
+      axisLabel: {
+        color: t.axisDim,
+        fontSize: 10,
+        formatter: (v: number) => (isTaux ? `${v}%` : fmtCompact(v)),
+      },
       splitLine: { lineStyle: { color: t.splitLine } },
     },
     series: [
       {
-        name: "Transactions réussies",
+        name: isMontant
+          ? "Montant (DT)"
+          : isTaux
+            ? "Taux de réussite (%)"
+            : "Transactions réussies",
         type: "bar",
         data: results.map((r) => ({
-          value: r.nombre,
+          value: isMontant ? r.montant : isTaux ? (r.tauxReussite ?? 0) : r.nombre,
           itemStyle: { color: r.color, borderRadius: [4, 4, 0, 0] },
         })),
-        barMaxWidth: 40,
+        barMaxWidth: 48,
         label: {
           show: true,
           position: "top",
           color: t.legendText,
-          fontSize: 9,
-          formatter: (p: { value: number }) => fmtCompact(p.value),
+          fontSize: 10,
+          formatter: (p: { value: number }) =>
+            isMontant
+              ? `${fmtCompact(p.value)} DT`
+              : isTaux
+                ? `${p.value.toFixed(1)}%`
+                : fmtCompact(p.value),
         },
       },
     ],

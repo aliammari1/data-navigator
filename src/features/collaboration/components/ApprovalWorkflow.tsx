@@ -27,6 +27,7 @@ import {
   makeJoinHttpUrl,
   readLANSettings,
 } from "@/platform/lan/lan-collab";
+import { createId } from "@/shared/id";
 import { cn } from "@/shared/utils";
 import { currentUserName, recordAudit, useApprovalCRDT } from "../collab/collab-hub-crdt";
 import { downloadApprovalRecord } from "../lib/approval-export";
@@ -65,11 +66,8 @@ const STATUS_CONFIG: Record<
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function makeId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2, 10);
+function makeId(): string {
+  return createId();
 }
 
 function formatTime(ts: number) {

@@ -106,6 +106,7 @@ export interface SpecUnitAmountResult {
 
 export interface OperatorRow {
   operator: string;
+  accountName?: string;
   total: number;
   success: number;
   amount: number;

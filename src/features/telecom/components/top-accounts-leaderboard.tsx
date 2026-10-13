@@ -2,6 +2,15 @@
 
 import { Crown, TrendingUp, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import { fetchTopAccounts, type TopAccountRow } from "@/features/telecom/lib/period-queries";
 import type { ColumnMapping } from "@/features/telecom/types";
@@ -43,59 +52,61 @@ export function TopAccountsLeaderboard({
         <Crown className="w-3.5 h-3.5 text-amber-500" />
         <span className="text-xs font-semibold">Top abonnés</span>
         <div className="ml-auto flex items-center gap-1">
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant={by === "amount" ? "secondary" : "ghost"}
             onClick={() => setBy("amount")}
-            className={`h-6 px-2 rounded text-[10px] font-medium border ${
-              by === "amount"
-                ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
-                : "border-border text-muted-foreground hover:bg-muted"
-            }`}
+            className="h-6 px-2 text-[10px] font-medium"
           >
-            <TrendingUp className="w-3 h-3 inline mr-0.5" /> Montant
-          </button>
-          <button
+            <TrendingUp className="w-3 h-3 mr-0.5" /> Montant
+          </Button>
+          <Button
             type="button"
+            size="sm"
+            variant={by === "count" ? "secondary" : "ghost"}
             onClick={() => setBy("count")}
-            className={`h-6 px-2 rounded text-[10px] font-medium border ${
-              by === "count"
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:bg-muted"
-            }`}
+            className="h-6 px-2 text-[10px] font-medium"
           >
-            <Users className="w-3 h-3 inline mr-0.5" /> Volume
-          </button>
+            <Users className="w-3 h-3 mr-0.5" /> Volume
+          </Button>
         </div>
       </div>
 
       <div className="max-h-[420px] overflow-y-auto">
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-muted/60 backdrop-blur">
-            <tr className="border-b border-border">
+        <Table className="text-xs">
+          <TableHeader className="sticky top-0 bg-muted/60 backdrop-blur z-10">
+            <TableRow className="border-b border-border">
               {["#", "MSISDN", "Nom", "Tx", "Réussite", "Montant", "Canal favori"].map((h) => (
-                <th
+                <TableHead
                   key={h}
                   className="px-3 py-2 text-left text-[10px] uppercase tracking-wide text-muted-foreground font-semibold"
                 >
                   {h}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r, i) => {
               const value = by === "amount" ? r.amount : r.total;
               const pct = max > 0 ? (value / max) * 100 : 0;
               return (
-                <tr
+                <TableRow
                   key={r.msisdn}
                   className="border-b border-border last:border-0 hover:bg-muted/40 transition-colors"
                 >
-                  <td className="px-3 py-2 text-muted-foreground tabular-nums w-8">{i + 1}</td>
-                  <td className="px-3 py-2 font-mono text-foreground">{r.msisdn}</td>
-                  <td className="px-3 py-2 text-foreground truncate max-w-45">{r.name}</td>
-                  <td className="px-3 py-2 tabular-nums text-foreground">{fmtN(r.total)}</td>
-                  <td className="px-3 py-2 tabular-nums">
+                  <TableCell className="px-3 py-2 text-muted-foreground tabular-nums w-8">
+                    {i + 1}
+                  </TableCell>
+                  <TableCell className="px-3 py-2 font-mono text-foreground">{r.msisdn}</TableCell>
+                  <TableCell className="px-3 py-2 text-foreground truncate max-w-45">
+                    {r.name}
+                  </TableCell>
+                  <TableCell className="px-3 py-2 tabular-nums text-foreground">
+                    {fmtN(r.total)}
+                  </TableCell>
+                  <TableCell className="px-3 py-2 tabular-nums">
                     <span
                       className={
                         r.successRate >= 90
@@ -107,8 +118,8 @@ export function TopAccountsLeaderboard({
                     >
                       {fmtPct(r.successRate)}
                     </span>
-                  </td>
-                  <td className="px-3 py-2 tabular-nums text-foreground">
+                  </TableCell>
+                  <TableCell className="px-3 py-2 tabular-nums text-foreground">
                     <div className="flex items-center gap-2">
                       <span>{fmtAmount(r.amount)}</span>
                       <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden min-w-[40px]">
@@ -118,32 +129,35 @@ export function TopAccountsLeaderboard({
                         />
                       </div>
                     </div>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground text-[10px] truncate max-w-[140px]">
+                  </TableCell>
+                  <TableCell className="px-3 py-2 text-muted-foreground text-[10px] truncate max-w-[140px]">
                     {r.favCanal}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
             {rows.length === 0 && !loading && (
-              <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-xs text-muted-foreground">
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="px-3 py-6 text-center text-xs text-muted-foreground"
+                >
                   Aucun abonné.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {loading && rows.length === 0 && (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={7}
                   className="px-3 py-6 text-center text-xs text-muted-foreground animate-pulse"
                 >
                   Chargement…
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

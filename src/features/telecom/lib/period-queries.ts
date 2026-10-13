@@ -14,7 +14,7 @@ import {
   transactionDayExpr,
   transactionHourExpr,
 } from "@/features/telecom/lib/queries";
-import { canalCaseExpr, qc } from "@/features/telecom/lib/sql";
+import { canalCaseExpr, colExpr, qc } from "@/features/telecom/lib/sql";
 import {
   RAW_TRANSACTION_STATUS_EXPR,
   REPORT_DOUBT_STATUS_CODES,
@@ -143,9 +143,9 @@ export async function fetchPeriodKPI(
           COUNT(*) FILTER (WHERE ${SPEC_SUBMITTED_FILTER}) AS submitted,
           ROUND(SUM(TRY_CAST(ORIGINAL_AMOUNT AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS amount,
           ROUND(AVG(TRY_CAST(ORIGINAL_AMOUNT AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS avg_amount,
-          APPROX_COUNT_DISTINCT(CAST(CUSTOMER_MSISDN AS VARCHAR)) AS unique_customers,
-          APPROX_COUNT_DISTINCT(CAST(ACCOUNT_ID AS VARCHAR)) AS unique_accounts,
-          APPROX_COUNT_DISTINCT(CAST(BRAND_D AS VARCHAR)) AS unique_brands
+          APPROX_COUNT_DISTINCT(${colExpr(m.msisdn || "ACCOUNT_MSISDN")}) AS unique_customers,
+          APPROX_COUNT_DISTINCT(${colExpr(m.transactionId || "ACCOUNT_ID")}) AS unique_accounts,
+          APPROX_COUNT_DISTINCT(${colExpr(m.transactionType || "BRAND_D")}) AS unique_brands
         FROM ${qc(table)}
         WHERE 1=1 ${df}
       `);

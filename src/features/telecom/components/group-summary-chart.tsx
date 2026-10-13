@@ -21,7 +21,7 @@ const MemoDonutChart = memo(function MemoDonutChart({
   data: Array<{ label: string; nombre: number; montant: number; color: string }>;
 }) {
   const option = useMemo(() => buildGroupSummaryDonutOption(data), [data]);
-  return <EChart option={option} height={170} />;
+  return <EChart option={option} height={170} className="w-full" />;
 });
 
 const MemoHbarChart = memo(function MemoHbarChart({
@@ -30,7 +30,7 @@ const MemoHbarChart = memo(function MemoHbarChart({
   data: Array<{ label: string; nombre: number; montant: number; color: string }>;
 }) {
   const option = useMemo(() => buildGroupSummaryHbarOption(data), [data]);
-  return <EChart option={option} height={data.length * 28 + 20} />;
+  return <EChart option={option} height={data.length * 28 + 20} className="w-full" />;
 });
 
 type FetchSpecChannelStats = (
@@ -146,8 +146,9 @@ export const GroupSummaryChart = memo(function GroupSummaryChart({
 
       {/* Chart */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-x divide-border/30">
-        {/* Donut or hbar */}
-        <div>{useDonut ? <MemoDonutChart data={data} /> : <MemoHbarChart data={data} />}</div>
+        <div className="w-full min-w-0 flex items-center justify-center">
+          {useDonut ? <MemoDonutChart data={data} /> : <MemoHbarChart data={data} />}
+        </div>
 
         {/* Mini comparison table */}
         <div className="px-4 py-3 flex flex-col justify-center">

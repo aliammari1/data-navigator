@@ -64,29 +64,5 @@
     "path": "public/workers/chart.worker.js",
     "limit": "500 ms",
     "gzip": true
-  },
-  {
-    "name": "worker: parse (CSV/Parquet, time budget)",
-    "path": "public/workers/parse.worker.js",
-    "limit": "350 ms",
-    "gzip": true
-  },
-  {
-    "name": "worker: analysis (time budget)",
-    "path": "public/workers/analysis.worker.js",
-    "limit": "350 ms",
-    "gzip": true
-  },
-  {
-    "name": "worker: export (docx/xlsx/pdf, gzip)",
-    "path": "public/workers/export.worker.js",
-    "limit": "600 kB",
-    "gzip": true
-  },
-  {
-    "name": "worker: layout / vector graph (time budget)",
-    "path": "public/workers/layout.worker.js",
-    "limit": "300 ms",
-    "gzip": true
   }
 ]

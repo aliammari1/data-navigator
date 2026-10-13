@@ -13,7 +13,7 @@ import { warmUpOnce } from "./_warmup";
  * its key region. The telecom report only mounts its tab content when a
  * dataset is loaded (or for the always-available history route); when no
  * telecom dataset is present the layout shows a stable French empty state
- * ("Aucun rapport télécom chargé"). Because these E2E tests must remain robust
+ * ("Commencez avec un fichier de transactions"). Because these E2E tests must remain robust
  * whether or not real CSV data has been imported, the per-tab anchors tolerate
  * both the loaded feature surface AND the always-present report shell / empty
  * state. Locators are role/text based (case-insensitive, alternated) rather
@@ -133,9 +133,8 @@ async function gotoTelecom(page: Page, path: string, anchor: RegExp = REPORT_SHE
  */
 function reportRegion(page: Page): Locator {
   return page
-    .locator("#telecom-report-panel")
-    .or(page.getByText(/aucun rapport télécom chargé/i))
-    .or(page.getByText(/rapport journalier des transactions télécom/i))
+    .locator("#telecom-report-panel:visible")
+    .or(page.getByRole("heading", { name: /commencez avec un fichier de transactions/i }))
     .first();
 }
 
@@ -201,7 +200,7 @@ test.describe("Telecom report flagship journey", () => {
     await gotoTelecom(page, `${TELECOM_BASE}/overview`);
 
     // Persistent toolbar chrome: report title + Importer action.
-    await expect(page.getByText(/rapport journalier des transactions télécom/i)).toBeVisible();
+    await expect(page.getByText(/rapport des transactions télécom/i)).toBeVisible();
     await expect(
       page.getByRole("button", { name: /importer|charger un rapport/i }).first(),
     ).toBeVisible();

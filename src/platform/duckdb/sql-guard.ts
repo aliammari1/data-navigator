@@ -1,5 +1,5 @@
 const FORBIDDEN_SQL =
-  /\b(insert|update|delete|drop|alter|create|attach|copy|pragma|truncate|replace|grant|revoke|vacuum|export|install|load)\b/i;
+  /\b(insert|update|delete|drop|alter|create|attach|copy|pragma|truncate|grant|revoke|vacuum|export|install|load)\b|\breplace\b(?!\s*\()/i;
 
 const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF]/g;
 

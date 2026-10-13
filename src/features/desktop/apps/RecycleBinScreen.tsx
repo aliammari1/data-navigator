@@ -1,15 +1,15 @@
 "use client";
 
-import { Database, FolderClosed, RotateCcw, Trash2 } from "lucide-react";
+import { Database, FileText, FolderClosed, RotateCcw, Trash2 } from "lucide-react";
 import { type Dataset, useDataStore } from "@/core/stores/data-store";
 import type { CatalogFolder } from "@/core/stores/folders-store";
-import { useFoldersActions } from "@/core/stores/folders-store";
+import { useFoldersActions, useFoldersStore } from "@/core/stores/folders-store";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 /**
- * The Recycle Bin window — lists soft-deleted folders/datasets with Restore and
- * Empty actions. Restoring a folder re-adds it to the catalog.
+ * The Recycle Bin window — lists soft-deleted folders, datasets, and files with
+ * Restore and Empty actions. Restoring an item returns it to the workspace.
  */
 export default function RecycleBinScreen() {
   const recycleBin = useDesktopStore((s) => s.recycleBin);
@@ -18,6 +18,29 @@ export default function RecycleBinScreen() {
   const emptyBin = useDesktopStore((s) => s.emptyBin);
   const upsertDataset = useDataStore((s) => s.upsertDataset);
   const { addFolder } = useFoldersActions();
+
+  const handlePurge = (id: string) => {
+    const item = recycleBin.find((r) => r.id === id);
+    if (item?.kind === "file") {
+      const file = item.payload?.file as DesktopFile | undefined;
+      if (file?.exportId) {
+        useFoldersStore.getState().removeCatalogExport(file.exportId);
+      }
+    }
+    purgeFromBin(id);
+  };
+
+  const handleEmpty = () => {
+    for (const item of recycleBin) {
+      if (item.kind === "file") {
+        const file = item.payload?.file as DesktopFile | undefined;
+        if (file?.exportId) {
+          useFoldersStore.getState().removeCatalogExport(file.exportId);
+        }
+      }
+    }
+    emptyBin();
+  };
 
   const restore = (id: string) => {
     const item = recycleBin.find((entry) => entry.id === id);
@@ -36,6 +59,9 @@ export default function RecycleBinScreen() {
       const dataset = item.payload.dataset as Dataset | undefined;
       if (!dataset?.id || !dataset.tableName || !Array.isArray(dataset.columns)) return;
       upsertDataset(dataset);
+    } else if (item.kind === "file") {
+      const file = item.payload?.file as DesktopFile | undefined;
+      if (!file?.id) return;
     } else {
       return;
     }
@@ -43,7 +69,7 @@ export default function RecycleBinScreen() {
   };
 
   useAppCommands("recycle-bin", {
-    empty: () => emptyBin(),
+    empty: () => handleEmpty(),
     "restore-all": () => {
       for (const item of [...recycleBin]) restore(item.id);
     },
@@ -59,14 +85,14 @@ export default function RecycleBinScreen() {
           <h2 className="text-sm font-semibold text-foreground/85">Corbeille</h2>
           <p className="text-[11px] text-muted-foreground">
             {recycleBin.length === 0
-              ? "La corbeille est vide"
+              ? "Aucun élément"
               : `${recycleBin.length} élément${recycleBin.length > 1 ? "s" : ""}`}
           </p>
         </div>
         {recycleBin.length > 0 && (
           <button
             type="button"
-            onClick={emptyBin}
+            onClick={handleEmpty}
             className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-[#d13438] transition hover:bg-[#d13438]/10"
           >
             Vider la corbeille
@@ -78,16 +104,23 @@ export default function RecycleBinScreen() {
         {recycleBin.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-muted-foreground">
             <Trash2 className="size-12 opacity-30" />
-            <p className="text-sm">Rien à restaurer pour le moment.</p>
-            <p className="max-w-xs text-xs opacity-70">
-              Les dossiers supprimés du bureau atterrissent ici — vous pouvez les restaurer ou les
-              supprimer définitivement.
+            <p className="text-sm font-medium text-foreground">La corbeille est vide</p>
+            <p className="max-w-xs text-xs leading-relaxed">
+              Les fichiers, dossiers et données supprimés apparaîtront ici. Vous pourrez les
+              restaurer ou les supprimer définitivement.
             </p>
           </div>
         ) : (
           <ul className="grid gap-2">
             {recycleBin.map((item) => {
-              const Icon = item.kind === "folder" ? FolderClosed : Database;
+              const Icon =
+                item.kind === "folder" ? FolderClosed : item.kind === "file" ? FileText : Database;
+              const kindLabel =
+                item.kind === "folder"
+                  ? "Dossier"
+                  : item.kind === "file"
+                    ? "Fichier"
+                    : "Jeu de données";
               return (
                 <li
                   key={item.id}
@@ -99,8 +132,7 @@ export default function RecycleBinScreen() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground/85">{item.name}</p>
                     <p className="text-[11px] text-muted-foreground">
-                      {item.kind === "folder" ? "Dossier" : "Jeu de données"} · supprimé{" "}
-                      {new Date(item.deletedAt).toLocaleDateString("fr-FR")}
+                      {kindLabel} · supprimé {new Date(item.deletedAt).toLocaleDateString("fr-FR")}
                     </p>
                   </div>
                   <button
@@ -112,8 +144,8 @@ export default function RecycleBinScreen() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => purgeFromBin(item.id)}
-                    aria-label="Supprimer définitivement"
+                    onClick={() => handlePurge(item.id)}
+                    aria-label={`Supprimer définitivement ${item.name}`}
                     className="grid size-8 place-items-center rounded-lg text-[#d13438] transition hover:bg-[#d13438]/10"
                   >
                     <Trash2 className="size-4" />

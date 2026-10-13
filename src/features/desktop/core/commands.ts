@@ -71,8 +71,16 @@ function openAppEvent(appId: string, props?: Record<string, unknown>): void {
   );
 }
 
-function askMoudir(prompt: string): void {
-  askMoudirBridge(prompt);
+export interface ResolveCommandsOptions {
+  openApp?: (appId: string, options?: { props?: Record<string, unknown> }) => unknown;
+}
+
+function askMoudir(
+  prompt: string,
+  openApp?: (appId: string, options?: { props?: Record<string, unknown> }) => unknown,
+  autoSend?: boolean,
+): void {
+  askMoudirBridge(prompt, { openApp, autoSend });
 }
 
 // ─── Fuzzy matching ─────────────────────────────────────────────────────────
@@ -224,7 +232,7 @@ const MAX_RESULTS = 8;
  * Pure + synchronous. Reads live store snapshots via `getState()`. When `query`
  * is empty, returns a small set of pinned defaults (top apps + a Moudir hint).
  */
-export function resolveCommands(query: string): CommandResult[] {
+export function resolveCommands(query: string, options?: ResolveCommandsOptions): CommandResult[] {
   const term = query.trim();
   const results: CommandResult[] = [];
 
@@ -304,20 +312,56 @@ export function resolveCommands(query: string): CommandResult[] {
     }
   }
 
-  // 7) Moudir fallback — always offered for any non-empty text query so a
-  //    free-form data question never dead-ends. Ranked below concrete matches
-  //    unless nothing else matched (then it floats up).
+  // 7) Moudir AI resolution — for questions and conversational data queries,
+  //    ranks at high priority (score 5000) so Enter immediately asks Moudir.
+  //    Otherwise provides an ever-present fallback.
   if (term) {
+    const isExplicitMoudir =
+      /^(@moudir\s*:?|moudir\s*:?|\/moudir|\/ask|ia\s*:?|ai\s*:?|\?|>)\s*/i.test(term);
+    const isQuestion =
+      /^(quel|quelle|quels|quelles|comment|pourquoi|combien|est-ce|qui|où|ou|quand|analyse|résume|resume|explique|trouve|montre|donne|affiche|compare|calcule|prédit|predit)\b/i.test(
+        term,
+      ) || term.includes("?");
+    const isMultiWord =
+      term.split(/\s+/).length >= 3 && !/^(ouvrir|lancer|open|launch|run)\b/i.test(term);
+    const isDataKeyword =
+      /\b(churn|ventes|vente|revenu|chiffre|ca|kpi|anomalie|anomalies|transactions|transaction|télécom|telecom|dashboard|tableau|graphique|graphiques|données|donnees|data|taux|client|clients|croissance|perte)\b/i.test(
+        term,
+      );
+    const isConversational = isExplicitMoudir || isQuestion || isMultiWord || isDataKeyword;
+
+    const cleanedPrompt =
+      term
+        .replace(/^(@moudir\s*:?|moudir\s*:?|\/moudir|\/ask|ia\s*:?|ai\s*:?|\?|>)\s*/i, "")
+        .trim() || term;
+
     const hasStrong = results.some((r) => r.score >= 2000);
+    const moudirScore = isExplicitMoudir ? 15000 : isConversational ? 5000 : hasStrong ? 800 : 2500;
+
+    // 1. Direct Ask (send immediately)
     results.push({
       id: "moudir",
       kind: "moudir",
-      title: `Demander à Moudir : « ${term} »`,
-      subtitle: "Poser une question sur vos données",
+      title: `Demander à Moudir : « ${cleanedPrompt} »`,
+      subtitle: isConversational
+        ? "Poser directement cette question à l'assistant IA Moudir"
+        : "Poser une question sur vos données",
       icon: Sparkles,
       hue: 268,
-      score: hasStrong ? 800 : 2500,
-      run: () => askMoudir(term),
+      score: moudirScore,
+      run: () => askMoudir(cleanedPrompt, options?.openApp),
+    });
+
+    // 2. Direct Write into Composer (open and populate textarea ready for user edit)
+    results.push({
+      id: "moudir-compose",
+      kind: "moudir",
+      title: `Rédiger dans Moudir : « ${cleanedPrompt} »`,
+      subtitle: "Insérer dans le champ de saisie de Moudir pour modifier avant d'envoyer",
+      icon: Sparkles,
+      hue: 268,
+      score: moudirScore - 10,
+      run: () => askMoudir(cleanedPrompt, options?.openApp, false),
     });
   } else {
     // Empty query: gentle Moudir hint at the very bottom.

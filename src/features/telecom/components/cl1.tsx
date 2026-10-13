@@ -28,6 +28,7 @@ export function CL1({
   dateTo,
   fetchSpecChannelStats,
   children,
+  defaultOpen = false,
 }: {
   title: string;
   icon: React.ElementType;
@@ -39,8 +40,9 @@ export function CL1({
   dateTo?: string;
   fetchSpecChannelStats?: FetchSpecChannelStats;
   children: React.ReactNode;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div
       className={cn(

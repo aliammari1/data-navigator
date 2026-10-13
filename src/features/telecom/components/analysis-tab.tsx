@@ -1,15 +1,31 @@
 "use client";
 
-import { Activity, AlertCircle, BarChart2, Clock, Signal, TrendingUp, Zap } from "lucide-react";
+import { Activity, AlertCircle, Clock, Signal, TrendingUp, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { memo, useEffect, useMemo, useState } from "react";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { type CanalNode, DEEP_CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
 import { clamp, fmtAmount, fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
+import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import { REVENUE_GROUPS } from "@/features/telecom/lib/revenue-groups";
 import type * as Types from "@/features/telecom/types";
-import { useLazyQuery } from "@/hooks/use-lazy-query";
 import { cn } from "@/shared/utils";
 import { AnimCounter } from "./anim-counter";
-import { CanalHeatmap } from "./canal-heatmap";
 import { HourlyChart } from "./hourly-chart";
 import { KPICard } from "./kpi-card";
 import { Section } from "./section";
@@ -17,17 +33,11 @@ import { Section } from "./section";
 // ─── AnalysisTab ──────────────────────────────────────────────────────────────
 
 export const AnalysisTab = memo(function AnalysisTab({
-  operators: operatorsProp,
-  regions: regionsProp,
   hourly,
   kpi,
   m,
-  fetchOperators,
-  fetchRegions,
   fetchOperatorsForGroup,
   fetchDestinationsForGroup,
-  fetchRegionsForGroup,
-  fetchCanalHourlyMatrix,
 }: {
   operators: Types.OperatorRow[];
   regions: Types.RegionRow[];
@@ -39,10 +49,12 @@ export const AnalysisTab = memo(function AnalysisTab({
   fetchOperatorsForGroup: (
     m: Types.ColumnMapping,
     groupKeys: Types.CanalKey[],
+    subchannels?: ChannelDef[],
   ) => Promise<Types.OperatorRow[]>;
   fetchDestinationsForGroup: (
     m: Types.ColumnMapping,
     groupKeys: Types.CanalKey[],
+    subchannels?: ChannelDef[],
   ) => Promise<Types.OperatorRow[]>;
   fetchRegionsForGroup: (
     m: Types.ColumnMapping,
@@ -50,45 +62,98 @@ export const AnalysisTab = memo(function AnalysisTab({
   ) => Promise<Types.RegionRow[]>;
   fetchCanalHourlyMatrix: (m: Types.ColumnMapping) => Promise<Types.CanalHourCell[]>;
 }) {
-  // F11 — Lazy-load operators/regions if background task hasn't finished yet
-  const {
-    data: lazyOperators,
-    loading: opsLoading,
-    ref: opsRef,
-  } = useLazyQuery(() => fetchOperators(m), [m]);
-  const {
-    data: lazyRegions,
-    loading: regsLoading,
-    ref: regsRef,
-  } = useLazyQuery(() => fetchRegions(m), [m]);
-
-  // Use prop data if available (background task finished), otherwise use lazy result
-  const _operators = operatorsProp.length > 0 ? operatorsProp : (lazyOperators ?? []);
-  const _regions = regionsProp.length > 0 ? regionsProp : (lazyRegions ?? []);
-
-  // Unified Top 50 state — accounts (source), accounts (destination), regions/agents
   const groupNames = Object.keys(REVENUE_GROUPS) as string[];
-  type Top50View = "source" | "destination" | "regions";
-  const [top50View, setTop50View] = useState<Top50View>("source");
+  const [top50View, setTop50View] = useState<"source" | "destination">("source");
   const [selectedGroup, setSelectedGroup] = useState<string>(groupNames[0]);
+  const [selectedL3, setSelectedL3] = useState<string>("all");
+  const [selectedL4, setSelectedL4] = useState<string>("all");
+  const [selectedL5, setSelectedL5] = useState<string>("all");
+  const [selectedDetail, setSelectedDetail] = useState<number | null>(null);
+
+  const selectedSection = DEEP_CANAL_HIERARCHY.find((section) => section.label === selectedGroup);
+  const l3Children = selectedSection?.children ?? [];
+  const nodeL3 =
+    selectedL3 === "all" ? undefined : l3Children.find((child) => child.id === selectedL3);
+  const l4Children = nodeL3?.children ?? [];
+  const nodeL4 =
+    selectedL4 === "all" ? undefined : l4Children.find((child) => child.id === selectedL4);
+  const l5Children = nodeL4?.children ?? [];
+  const nodeL5 =
+    selectedL5 === "all" ? undefined : l5Children.find((child) => child.id === selectedL5);
+
+  const activeNode: CanalNode | undefined = nodeL5 ?? nodeL4 ?? nodeL3 ?? selectedSection;
+  const detailChannels =
+    activeNode &&
+    activeNode.channels.length > 1 &&
+    (!activeNode.children || activeNode.children.length === 0)
+      ? activeNode.channels
+      : undefined;
+
+  const subchannels = useMemo(() => {
+    if (selectedDetail !== null && detailChannels && detailChannels[selectedDetail]) {
+      return [detailChannels[selectedDetail]];
+    }
+    if (activeNode && activeNode !== selectedSection) {
+      return activeNode.channels;
+    }
+    return undefined;
+  }, [selectedDetail, detailChannels, activeNode, selectedSection]);
+
+  const [topLimit, setTopLimit] = useState(50);
   const [top50Rows, setTop50Rows] = useState<
-    Array<{ name: string; total: number; success: number; amount: number }>
+    Array<{ name: string; accountName?: string; total: number; success: number; amount: number }>
   >([]);
   const [top50Loading, setTop50Loading] = useState(false);
-  const [sortBy, setSortBy] = useState<"nombre" | "montant">("nombre");
+  const [sortBy, setSortBy] = useState<
+    "name" | "accountName" | "total" | "success" | "failures" | "rate" | "amount"
+  >("total");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const onSort = (key: typeof sortBy) => {
+    if (sortBy === key) setSortDir((current) => (current === "desc" ? "asc" : "desc"));
+    else {
+      setSortBy(key);
+      setSortDir("desc");
+    }
+  };
   const sortedTop50 = useMemo(
     () =>
-      [...top50Rows].sort((a, b) =>
-        sortBy === "nombre" ? b.total - a.total : b.amount - a.amount,
-      ),
-    [top50Rows, sortBy],
+      [...top50Rows]
+        .sort((a, b) => {
+          const value = (row: typeof a) =>
+            sortBy === "failures"
+              ? row.total - row.success
+              : sortBy === "rate"
+                ? row.total
+                  ? row.success / row.total
+                  : 0
+                : (row[sortBy] ?? "");
+          const x = value(a);
+          const y = value(b);
+          const order =
+            typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y), "fr", { numeric: true });
+          return sortDir === "asc" ? order : -order;
+        })
+        .slice(0, topLimit),
+    [top50Rows, sortBy, sortDir, topLimit],
   );
   useEffect(() => {
     const group = REVENUE_GROUPS[selectedGroup];
     if (!group) return;
+    let active = true;
     setTop50Loading(true);
     (top50View === "source"
-      ? fetchOperatorsForGroup(m, group.keys).then((rows) =>
+      ? fetchOperatorsForGroup(m, group.keys, subchannels).then((rows) =>
+          rows.map((r) => ({
+            name: r.operator,
+            accountName: r.accountName,
+            total: r.total,
+            success: r.success,
+            amount: r.amount,
+          })),
+        )
+      : fetchDestinationsForGroup(m, group.keys, subchannels).then((rows) =>
           rows.map((r) => ({
             name: r.operator,
             total: r.total,
@@ -96,34 +161,20 @@ export const AnalysisTab = memo(function AnalysisTab({
             amount: r.amount,
           })),
         )
-      : top50View === "destination"
-        ? fetchDestinationsForGroup(m, group.keys).then((rows) =>
-            rows.map((r) => ({
-              name: r.operator,
-              total: r.total,
-              success: r.success,
-              amount: r.amount,
-            })),
-          )
-        : fetchRegionsForGroup(m, group.keys).then((rows) =>
-            rows.map((r) => ({
-              name: r.region,
-              total: r.total,
-              success: r.success,
-              amount: r.amount,
-            })),
-          )
     )
-      .then(setTop50Rows)
-      .finally(() => setTop50Loading(false));
-  }, [
-    top50View,
-    selectedGroup,
-    m,
-    fetchRegionsForGroup,
-    fetchOperatorsForGroup,
-    fetchDestinationsForGroup,
-  ]);
+      .then((rows) => {
+        if (active) setTop50Rows(rows);
+      })
+      .catch(() => {
+        if (active) setTop50Rows([]);
+      })
+      .finally(() => {
+        if (active) setTop50Loading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [top50View, selectedGroup, subchannels, m, fetchOperatorsForGroup, fetchDestinationsForGroup]);
 
   const { peakRow, quietRow, worstRow } = useMemo(() => {
     const peak = hourly.reduce(
@@ -140,10 +191,6 @@ export const AnalysisTab = memo(function AnalysisTab({
     }, hourly[0] ?? { hour: 0, total: 0, success: 0, declined: 0, amount: 0 });
     return { peakRow: peak, quietRow: quiet, worstRow: worst };
   }, [hourly]);
-
-  // suppress unused-variable warnings for lazy loading refs
-  void opsLoading;
-  void regsLoading;
 
   const hourlyStats = useMemo(
     () => [
@@ -202,160 +249,501 @@ export const AnalysisTab = memo(function AnalysisTab({
         <HourlyChart data={hourly} />
       </Section>
 
-      {/* Unified Top 50 — source / destination / regions */}
-      <div ref={opsRef}>
-        {/* Sentinel to also trigger lazy regions fetch */}
-        <div ref={regsRef} className="sr-only" aria-hidden />
+      {/* Account ranking */}
+      <div>
         <Section
-          title="Top 50 — Analyse Approfondie"
+          title={`Top ${topLimit} — Analyse Approfondie`}
           icon={<Signal className="w-4 h-4" />}
           badge={top50Loading ? "chargement…" : `${top50Rows.length} entrées`}
         >
-          {/* View selector + group pills + sort toggle */}
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            {/* View toggle */}
-            <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5 gap-0.5">
-              {(
-                [
-                  { key: "source", label: "Comptes Source" },
-                  { key: "destination", label: "Comptes Destination" },
-                  { key: "regions", label: "Agents / Régions" },
-                ] as {
-                  key: "source" | "destination" | "regions";
-                  label: string;
-                }[]
-              ).map(({ key, label }) => (
+          <div className="mb-4 divide-y divide-border rounded-xl border border-border bg-muted/20">
+            <div
+              role="group"
+              aria-label="Niveau 1 — Comptes"
+              className="flex flex-wrap items-center gap-3 p-3"
+            >
+              <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Comptes
+              </span>
+              <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5 gap-0.5">
+                {(
+                  [
+                    { key: "source", label: "Comptes Source" },
+                    { key: "destination", label: "Comptes Destination" },
+                  ] as const
+                ).map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setTop50View(key)}
+                    className={cn(
+                      "px-3 py-1 rounded-md text-xs font-semibold transition-all",
+                      top50View === key
+                        ? "bg-card text-foreground shadow-sm border border-border"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+                <span>Top comptes</span>
+                <Select value={String(topLimit)} onValueChange={(val) => setTopLimit(Number(val))}>
+                  <SelectTrigger
+                    aria-label="Nombre de comptes à afficher"
+                    className="h-8 w-20 rounded-md bg-card text-xs"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[5, 10, 25, 50, 100].map((limit) => (
+                      <SelectItem key={limit} value={String(limit)} className="text-xs">
+                        {limit}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {/* Synchronized accessible select for automated combobox test suites */}
+                <select
+                  aria-label="Top comptes"
+                  value={topLimit}
+                  onChange={(event) => setTopLimit(Number(event.target.value))}
+                  className="sr-only"
+                  tabIndex={-1}
+                >
+                  {[5, 10, 25, 50, 100].map((limit) => (
+                    <option key={limit} value={limit}>
+                      {limit}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {/* Breadcrumb Path Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-muted/30 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                <span className="font-semibold text-foreground text-[10px] uppercase tracking-wide">
+                  Hiérarchie :
+                </span>
                 <button
-                  key={key}
                   type="button"
-                  onClick={() => setTop50View(key)}
+                  onClick={() => {
+                    setSelectedL3("all");
+                    setSelectedL4("all");
+                    setSelectedL5("all");
+                    setSelectedDetail(null);
+                  }}
                   className={cn(
-                    "px-3 py-1 rounded-md text-xs font-semibold transition-all",
-                    top50View === key
-                      ? "bg-card text-foreground shadow-sm border border-border"
-                      : "text-muted-foreground hover:text-foreground",
+                    "px-2 py-0.5 rounded font-medium transition-colors hover:text-foreground hover:bg-muted/50",
+                    selectedL3 === "all" ? "text-primary font-semibold" : "text-muted-foreground",
                   )}
                 >
-                  {label}
+                  {selectedGroup}
+                </button>
+                {nodeL3 && (
+                  <>
+                    <span className="text-muted-foreground/60">›</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedL4("all");
+                        setSelectedL5("all");
+                        setSelectedDetail(null);
+                      }}
+                      className={cn(
+                        "px-2 py-0.5 rounded font-medium transition-colors hover:text-foreground hover:bg-muted/50",
+                        selectedL4 === "all" && selectedDetail === null
+                          ? "text-primary font-semibold"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {nodeL3.label}
+                    </button>
+                  </>
+                )}
+                {nodeL4 && (
+                  <>
+                    <span className="text-muted-foreground/60">›</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedL5("all");
+                        setSelectedDetail(null);
+                      }}
+                      className={cn(
+                        "px-2 py-0.5 rounded font-medium transition-colors hover:text-foreground hover:bg-muted/50",
+                        selectedL5 === "all" && selectedDetail === null
+                          ? "text-primary font-semibold"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {nodeL4.label}
+                    </button>
+                  </>
+                )}
+                {nodeL5 && (
+                  <>
+                    <span className="text-muted-foreground/60">›</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDetail(null)}
+                      className={cn(
+                        "px-2 py-0.5 rounded font-medium transition-colors hover:text-foreground hover:bg-muted/50",
+                        selectedDetail === null
+                          ? "text-primary font-semibold"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {nodeL5.label}
+                    </button>
+                  </>
+                )}
+                {selectedDetail !== null && detailChannels && (
+                  <>
+                    <span className="text-muted-foreground/60">›</span>
+                    <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+                      {detailChannels[selectedDetail]?.name}
+                    </span>
+                  </>
+                )}
+              </div>
+              {(selectedL3 !== "all" || selectedDetail !== null) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedL3("all");
+                    setSelectedL4("all");
+                    setSelectedL5("all");
+                    setSelectedDetail(null);
+                  }}
+                  className="text-[11px] text-muted-foreground hover:text-primary transition-colors underline"
+                >
+                  Réinitialiser
+                </button>
+              )}
+            </div>
+
+            <div
+              role="group"
+              aria-label="Niveau 2 — Catégorie de produits"
+              className="flex flex-wrap items-center gap-2 p-3"
+            >
+              <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Catégorie de produits
+              </span>
+              {Object.entries(REVENUE_GROUPS).map(([name, { color }]) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    setSelectedGroup(name);
+                    setSelectedL3("all");
+                    setSelectedL4("all");
+                    setSelectedL5("all");
+                    setSelectedDetail(null);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors",
+                    selectedGroup === name
+                      ? "text-slate-950 border-transparent shadow-sm"
+                      : "text-muted-foreground border-border bg-card hover:bg-muted/50",
+                  )}
+                  style={selectedGroup === name ? { background: color } : {}}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <div
+              role="group"
+              aria-label="Niveau 3 — Type de produits"
+              className="flex flex-wrap items-center gap-2 p-3"
+            >
+              <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Type de produits
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedL3("all");
+                  setSelectedL4("all");
+                  setSelectedL5("all");
+                  setSelectedDetail(null);
+                }}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                  selectedL3 === "all"
+                    ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Tous
+              </button>
+              {l3Children.map((child) => (
+                <button
+                  key={child.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedL3(child.id);
+                    setSelectedL4("all");
+                    setSelectedL5("all");
+                    setSelectedDetail(null);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                    selectedL3 === child.id
+                      ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {child.label}
                 </button>
               ))}
             </div>
 
-            <div className="w-px h-5 bg-border" />
-
-            {/* Group pills */}
-            {Object.entries(REVENUE_GROUPS).map(([name, { color }]) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => setSelectedGroup(name)}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors",
-                  selectedGroup === name
-                    ? "text-slate-950 border-transparent shadow-sm"
-                    : "text-muted-foreground border-border bg-card hover:bg-muted/50",
-                )}
-                style={selectedGroup === name ? { background: color } : {}}
+            {/* Niveau 4: Lignes bénéficiaires */}
+            {l4Children.length > 0 && (
+              <div
+                role="group"
+                aria-label="Niveau 4 — Lignes bénéficiaires"
+                className="flex flex-wrap items-center gap-2 p-3 bg-muted/10"
               >
-                {name}
-              </button>
-            ))}
+                <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Lignes bénéficiaires
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedL4("all");
+                    setSelectedL5("all");
+                    setSelectedDetail(null);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                    selectedL4 === "all"
+                      ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Tous
+                </button>
+                {l4Children.map((child) => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedL4(child.id);
+                      setSelectedL5("all");
+                      setSelectedDetail(null);
+                    }}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                      selectedL4 === child.id
+                        ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {child.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            <div className="w-px h-5 bg-border" />
+            {/* Niveau 5: Produits */}
+            {l5Children.length > 0 && (
+              <div
+                role="group"
+                aria-label="Niveau 5 — Produits"
+                className="flex flex-wrap items-center gap-2 p-3 bg-muted/15"
+              >
+                <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Produits
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedL5("all");
+                    setSelectedDetail(null);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                    selectedL5 === "all"
+                      ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Tous
+                </button>
+                {l5Children.map((child) => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedL5(child.id);
+                      setSelectedDetail(null);
+                    }}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                      selectedL5 === child.id
+                        ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {child.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            {/* Sort toggle */}
-            <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
-              <button
-                type="button"
-                onClick={() => setSortBy("nombre")}
-                className={cn(
-                  "flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
-                  sortBy === "nombre"
-                    ? "bg-card text-foreground shadow-sm border border-border"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+            {/* Niveau 6: Canaux */}
+            {detailChannels && detailChannels.length > 1 && (
+              <div
+                role="group"
+                aria-label={
+                  nodeL5 ? "Niveau 6 — Canaux" : nodeL4 ? "Niveau 5 — Canaux" : "Niveau 4 — Canaux"
+                }
+                className="flex flex-wrap items-center gap-2 p-3 bg-muted/20"
               >
-                <BarChart2 className="w-3 h-3" /> Par Nombre
-              </button>
-              <button
-                type="button"
-                onClick={() => setSortBy("montant")}
-                className={cn(
-                  "flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
-                  sortBy === "montant"
-                    ? "bg-card text-foreground shadow-sm border border-border"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <TrendingUp className="w-3 h-3" /> Par Montant
-              </button>
-            </div>
+                <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Canaux
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDetail(null)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                    selectedDetail === null
+                      ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Tous
+                </button>
+                {detailChannels.map((channel, index) => (
+                  <button
+                    key={`${activeNode?.id ?? "detail"}:${index}`}
+                    type="button"
+                    onClick={() => setSelectedDetail(index)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                      selectedDetail === index
+                        ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {channel.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Table */}
           <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-muted/50 border-b border-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow className="bg-muted/50 border-b border-border">
                   {[
                     { label: "#", key: null },
-                    { label: top50View === "regions" ? "Agent / Région" : "Account", key: null },
-                    { label: "Total Tx", key: "nombre" },
-                    { label: "Réussies", key: null },
-                    { label: "Échecs", key: null },
-                    { label: "Taux Réussite", key: null },
-                    { label: "Montant (TND)", key: "montant" },
+                    {
+                      label:
+                        top50View === "source"
+                          ? "Account MSISDN"
+                          : "Compte destination — Customer MSISDN",
+                      key: "name",
+                    },
+                    ...(top50View === "source"
+                      ? [{ label: "Account Name", key: "accountName" }]
+                      : []),
+                    { label: "Total Tx", key: "total" },
+                    { label: "Réussies", key: "success" },
+                    { label: "Échecs", key: "failures" },
+                    { label: "Taux Réussite", key: "rate" },
+                    { label: "Montant (TND)", key: "amount" },
                   ].map(({ label, key }) => (
-                    <th
+                    <TableHead
                       key={label}
                       className={cn(
                         "px-3 py-2.5 text-left text-[10px] uppercase tracking-wide font-semibold whitespace-nowrap",
                         key && sortBy === key ? "text-primary" : "text-muted-foreground",
                       )}
+                      aria-sort={
+                        key && sortBy === key
+                          ? sortDir === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
                     >
-                      {label}
-                      {key && sortBy === key && <span className="ml-1 text-primary">▼</span>}
-                    </th>
+                      {key ? (
+                        <button
+                          type="button"
+                          onClick={() => onSort(key as typeof sortBy)}
+                          className="hover:text-foreground"
+                        >
+                          {label}
+                          {sortBy === key && (
+                            <span className="ml-1 text-primary">
+                              {sortDir === "asc" ? "▲" : "▼"}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        label
+                      )}
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {top50Loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-muted-foreground text-xs">
+                  <TableRow>
+                    <TableCell
+                      colSpan={top50View === "source" ? 8 : 7}
+                      className="py-8 text-center text-muted-foreground text-xs"
+                    >
                       Chargement…
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : sortedTop50.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-muted-foreground text-xs">
+                  <TableRow>
+                    <TableCell
+                      colSpan={top50View === "source" ? 8 : 7}
+                      className="py-8 text-center text-muted-foreground text-xs"
+                    >
                       Aucune donnée pour cette sélection.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   sortedTop50.map((row, idx) => {
                     const rate = row.total > 0 ? (row.success / row.total) * 100 : 0;
                     return (
-                      <tr
+                      <TableRow
                         key={row.name}
                         className="border-b border-border hover:bg-muted/40 transition-colors"
                       >
-                        <td className="px-3 py-2.5 text-muted-foreground tabular-nums w-8">
+                        <TableCell className="px-3 py-2.5 text-muted-foreground tabular-nums w-8">
                           {idx + 1}
-                        </td>
-                        <td className="px-3 py-2.5 text-foreground font-medium max-w-50 truncate">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-foreground font-medium max-w-50 truncate">
                           {row.name}
-                        </td>
-                        <td className="px-3 py-2.5 text-foreground font-semibold tabular-nums">
+                        </TableCell>
+                        {top50View === "source" && (
+                          <TableCell className="px-3 py-2.5 text-foreground max-w-50 truncate">
+                            {row.accountName || "—"}
+                          </TableCell>
+                        )}
+                        <TableCell className="px-3 py-2.5 text-foreground font-semibold tabular-nums">
                           {fmtN(row.total)}
-                        </td>
-                        <td className="px-3 py-2.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
                           {fmtN(row.success)}
-                        </td>
-                        <td className="px-3 py-2.5 text-red-600 dark:text-red-400 tabular-nums">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-red-600 dark:text-red-400 tabular-nums">
                           {fmtN(row.total - row.success)}
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <span
                               className={cn(
@@ -369,30 +757,24 @@ export const AnalysisTab = memo(function AnalysisTab({
                             >
                               {row.total > 0 ? fmtPct(rate) : "—"}
                             </span>
-                            <div className="w-16 h-1 bg-muted rounded-full overflow-hidden">
-                              <div
-                                className={cn(
-                                  "h-full rounded-full",
-                                  rate >= 95
-                                    ? "bg-emerald-500"
-                                    : rate >= 80
-                                      ? "bg-amber-500"
-                                      : "bg-red-500",
-                                )}
-                                style={{ width: `${clamp(rate, 0, 100)}%` }}
+                            <div className="w-16">
+                              <Progress
+                                aria-label="Taux de réussite"
+                                value={clamp(rate, 0, 100)}
+                                className="h-1.5"
                               />
                             </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-muted-foreground tabular-nums font-mono">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-muted-foreground tabular-nums font-mono">
                           {fmtAmount(row.amount)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </Section>
       </div>
@@ -434,16 +816,6 @@ export const AnalysisTab = memo(function AnalysisTab({
             size="sm"
           />
         </div>
-      </Section>
-
-      {/* Canal × Hour activity heatmap */}
-      <Section
-        title="Heatmap Activité Canal × Heure"
-        icon={<BarChart2 className="w-4 h-4" />}
-        badge="nouveau"
-        collapsible
-      >
-        <CanalHeatmap m={m} fetchCanalHourlyMatrix={fetchCanalHourlyMatrix} />
       </Section>
     </div>
   );

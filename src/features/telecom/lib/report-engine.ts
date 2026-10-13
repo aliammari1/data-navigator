@@ -8,7 +8,6 @@
  */
 
 import { TELECOM_TABLE_BASE } from "@/features/telecom/lib/names";
-import { createTelecomEnrichedView } from "@/features/telecom/lib/queries";
 import {
   REPORT_DOUBT_STATUS_CODES,
   REPORT_HOLD_STATUS_CODES,
@@ -208,6 +207,10 @@ export const RECHARGE_VOICE_FIXED_TTCASH: ChannelDef[] = [
     condition:
       "TRY_CAST(BRAND_D AS INT) = 38 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885461'",
   },
+  {
+    name: "TARAJI MOBILE",
+    condition: "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+  },
 ];
 
 export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
@@ -225,6 +228,49 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
   { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 162" },
   { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 153" },
 ];
+
+/**
+ * Voucher length identification criteria (PFE specification V4.0, p. 14):
+ * - Evoucher de Paiement:             LENGTH(VOUCHER_CODE) = 16 AND LENGTH(SERIAL_NUMBER) = 14
+ * - Evoucher For Recharge on demand:  LENGTH(VOUCHER_CODE) = 12 AND LENGTH(SERIAL_NUMBER) = 15
+ * - Legacy Voucher Mobile or Fixed:   LENGTH(VOUCHER_CODE) = 14 AND LENGTH(SERIAL_NUMBER) = 11
+ * - TBT Voucher Convergent Par Batch: LENGTH(VOUCHER_CODE) = 13 AND LENGTH(SERIAL_NUMBER) IN (8, 9, 10, 11, 12)
+ * - TBT Voucher Carte (Ligne 5):      LENGTH(VOUCHER_CODE) = 15 AND LENGTH(SERIAL_NUMBER) = 13
+ */
+export const VOUCHER_LEN_CONDITIONS = {
+  payment:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 16 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 14",
+  evoucherOnDemand:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 12 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 15",
+  legacy:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 14 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 11",
+  tbt: "((LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 13 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) IN (8, 9, 10, 11, 12)) OR (LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 15 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 13))",
+} as const;
+
+function withVoucherSubtype(channels: ChannelDef[], subtypeCond: string): ChannelDef[] {
+  return channels.map((c) => ({
+    name: c.name,
+    condition: `(${c.condition}) AND (${subtypeCond})`,
+  }));
+}
+
+/** (1.1.1.2.1) Lignes Fixes — Par Evoucher On Demand (Longueur code: 12, série: 15) */
+export const RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.evoucherOnDemand,
+);
+
+/** (1.1.1.2.2) Lignes Fixes — Par Legacy Voucher (Longueur code: 14, série: 11) */
+export const RECHARGE_VOICE_FIXED_VOUCHER_LEGACY: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.legacy,
+);
+
+/** (1.1.1.2.3) Lignes Fixes — Par TBT Voucher (Longueur code: 13/15, série: 8-12/13) */
+export const RECHARGE_VOICE_FIXED_VOUCHER_TBT: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.tbt,
+);
 
 export const RECHARGE_VOICE_MOBILE_TTCASH: ChannelDef[] = [
   {
@@ -305,6 +351,11 @@ export const RECHARGE_VOICE_MOBILE_TTCASH: ChannelDef[] = [
     condition:
       "TRY_CAST(BRAND_D AS INT) = 96 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885467'",
   },
+  {
+    name: "TARAJI MOBILE",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+  },
 ];
 
 export const RECHARGE_VOICE_MOBILE_VOUCHER: ChannelDef[] = [
@@ -322,6 +373,24 @@ export const RECHARGE_VOICE_MOBILE_VOUCHER: ChannelDef[] = [
   { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 161" },
   { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 152" },
 ];
+
+/** (1.1.2.2) Lignes Mobiles — Par Legacy Voucher (Longueur code: 14, série: 11) */
+export const RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.legacy,
+);
+
+/** (1.1.2.3) Lignes Mobiles — Par TBT Voucher (Longueur code: 13/15, série: 8-12/13) */
+export const RECHARGE_VOICE_MOBILE_VOUCHER_TBT: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.tbt,
+);
+
+/** Lignes Mobiles — Par Evoucher On Demand (Longueur code: 12, série: 15) */
+export const RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.evoucherOnDemand,
+);
 
 export const RECHARGE_DATA_SABBA: ChannelDef[] = [
   {
@@ -365,7 +434,13 @@ export const RECHARGE_DATA_SABBA: ChannelDef[] = [
   },
   {
     name: "TOPNET",
-    condition: "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 696",
+  },
+  {
+    name: "TARAJI MOBILE",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21690082810'",
   },
 ];
 
@@ -373,6 +448,13 @@ export const RECHARGE_DATA_EVOUCHER: ChannelDef[] = [
   { name: "USSD 227", condition: "TRY_CAST(BRAND_D AS INT) = 158" },
 ];
 
+/**
+ * Voucher For Payment operations (PFE specification §Group 3):
+ * - Generation:               Brand_D = 98 AND TRANSACTION_STATUS = SUCCESS
+ * - Refund after Generation:   Brand_D = 98 AND TRANSACTION_STATUS = REFUND
+ * - Redemption:               Brand_D = 99 AND TRANSACTION_STATUS = SUCCESS
+ * - Refund after Redemption:   Brand_D = 100 AND TRANSACTION_STATUS = SUCCESS
+ */
 export const VOUCHER_FOR_PAYMENT: ChannelDef[] = [
   {
     name: "Voucher For Payment GENERATION",
@@ -401,7 +483,7 @@ export const CREDIT_TRANSFER: ChannelDef[] = [
   },
 ];
 
-export const EVOUCHER_ON_DEMAND_GENERATION: ChannelDef[] = [
+export const EVOUCHER_ON_DEMAND_VOIX: ChannelDef[] = [
   {
     name: "MyTT",
     condition: "TRY_CAST(BRAND_D AS INT) IN (119, 120)",
@@ -439,6 +521,18 @@ export const EVOUCHER_ON_DEMAND_GENERATION: ChannelDef[] = [
   },
 ];
 
+export const EVOUCHER_ON_DEMAND_DATA: ChannelDef[] = [
+  {
+    name: "AZIZA",
+    condition: "TRY_CAST(BRAND_D AS INT) = 157",
+  },
+];
+
+export const EVOUCHER_ON_DEMAND_GENERATION: ChannelDef[] = [
+  ...EVOUCHER_ON_DEMAND_VOIX,
+  ...EVOUCHER_ON_DEMAND_DATA,
+];
+
 export const VOUCHER_CONVERGENT_CARTE_GENERATION: ChannelDef[] = [
   {
     name: "TBT_Carte_Convergante_Batch_Generation",
@@ -446,15 +540,23 @@ export const VOUCHER_CONVERGENT_CARTE_GENERATION: ChannelDef[] = [
   },
 ];
 
-export const VOUCHER_CONVERGENT_CARTE_ACTIVATION: ChannelDef[] = [
+export const VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY: ChannelDef[] = [
   {
     name: "Activation des cartes de recharge convergente",
     condition: "TRY_CAST(BRAND_D AS INT) = 163",
   },
+];
+
+export const VOUCHER_CONVERGENT_CARTE_REFUND: ChannelDef[] = [
   {
     name: "Annulation de l'activation des cartes de recharge",
     condition: "TRY_CAST(BRAND_D AS INT) = 167",
   },
+];
+
+export const VOUCHER_CONVERGENT_CARTE_ACTIVATION: ChannelDef[] = [
+  ...VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  ...VOUCHER_CONVERGENT_CARTE_REFUND,
 ];
 
 export const VOUCHER_CONVERGENT: ChannelDef[] = [
@@ -658,6 +760,7 @@ export async function loadReportCSV(
 
   if (mapping) {
     try {
+      const { createTelecomEnrichedView } = await import("@/features/telecom/lib/queries");
       await createTelecomEnrichedView(viewName, mapping);
     } catch (error) {
       console.warn("[loadReportCSV] Failed to create enriched view:", error);

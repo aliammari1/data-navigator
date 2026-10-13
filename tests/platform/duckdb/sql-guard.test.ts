@@ -46,6 +46,13 @@ describe("assertReadOnlySql", () => {
     expect(() => assertReadOnlySql("SELECT load('x')")).toThrow(/non-read-only/);
   });
 
+  it("permits standard scalar replace() function calls while blocking REPLACE INTO", () => {
+    expect(assertReadOnlySql("SELECT replace(title, 'a', 'b') FROM t")).toBe(
+      "SELECT replace(title, 'a', 'b') FROM t",
+    );
+    expect(() => assertReadOnlySql("REPLACE INTO t VALUES (1)")).toThrow();
+  });
+
   it("currently allows file-IO table functions (no file-IO rule in this guard)", () => {
     // Unlike electron/sql-guard.ts, this guard has no FILE_IO_FUNCTION rule —
     // callers needing that must layer it on top. Pinned so any change is deliberate.

@@ -223,12 +223,20 @@ function RemoteCursor({ peer, containerWidth }: { peer: CollabPeer; containerWid
 
   const now = Date.now();
   const age = now - cursor.at;
-  if (age > CURSOR_IDLE_MS) return null;
+  const chatMessage = cursor.chatMessage?.trim();
+  const chatAge = cursor.chatAt ? now - cursor.chatAt : age;
+  const isChatFresh = Boolean(chatMessage && chatAge < 10_000);
+
+  if (!isChatFresh && age > CURSOR_IDLE_MS) return null;
 
   // Smoothly fade out during the final 1.5 seconds before idle timeout
   const FADE_WINDOW_MS = 1_500;
   const fadeStart = CURSOR_IDLE_MS - FADE_WINDOW_MS;
-  const opacity = age > fadeStart ? Math.max(0, 1 - (age - fadeStart) / FADE_WINDOW_MS) : 1;
+  const opacity = isChatFresh
+    ? 1
+    : age > fadeStart
+      ? Math.max(0, 1 - (age - fadeStart) / FADE_WINDOW_MS)
+      : 1;
 
   const color = SAFE_COLOR.test(peer.color) ? peer.color : "#3b82f6";
   const selection = cursor.selection?.trim() ? cursor.selection.trim() : null;
@@ -267,7 +275,15 @@ function RemoteCursor({ peer, containerWidth }: { peer: CollabPeer; containerWid
           >
             {peer.name || "Pair"}
           </span>
-          {selection && (
+          {isChatFresh && (
+            <div
+              className="relative mt-0.5 rounded-xl rounded-tl-xs px-2.5 py-1 text-xs font-medium text-white shadow-lg backdrop-blur-xs max-w-56 sm:max-w-72 border border-white/20 select-none animate-in fade-in zoom-in-95 duration-150"
+              style={{ backgroundColor: color }}
+            >
+              <span className="break-words leading-tight">{chatMessage}</span>
+            </div>
+          )}
+          {selection && !isChatFresh && (
             <span className="block w-max max-w-36 sm:max-w-56 truncate rounded-md bg-zinc-900/90 backdrop-blur-xs px-1.5 py-0.5 text-[10px] leading-tight text-zinc-100 shadow-sm border border-white/10 select-none">
               {selection}
             </span>
@@ -350,6 +366,7 @@ export function LiveCursors() {
   usePresencePageSync(connected);
   useSelectionPublisher(connected);
 
-  if (!connected || peers.length === 0) return null;
-  return <CursorsOverlay peers={peers} />;
+  if (!connected) return null;
+
+  return peers.length > 0 ? <CursorsOverlay peers={peers} /> : null;
 }

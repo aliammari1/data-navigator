@@ -15,7 +15,7 @@ test.describe("Authentication Journey", () => {
 
     const submit = page.getByTestId("auth-submit-btn");
     await expect(submit).toBeVisible({ timeout: 30_000 });
-    await expect(submit).toHaveText(/unlock workspace|complete administrator setup/i);
+    await expect(submit).toHaveText(/unlock workspace|create workspace/i);
     await expect(page.locator('input[type="password"]').first()).toBeVisible();
   });
 

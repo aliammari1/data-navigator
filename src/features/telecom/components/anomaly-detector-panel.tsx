@@ -2,6 +2,8 @@
 
 import { AlertOctagon, Bell, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { fmtN, fmtPct } from "@/features/telecom/lib/format";
 import { fetchAnomalies, type RowAnomaly } from "@/features/telecom/lib/period-queries";
 import type { ColumnMapping } from "@/features/telecom/types";
@@ -44,16 +46,20 @@ export function AnomalyDetectorPanel({
       <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
         <AlertOctagon className="w-3.5 h-3.5 text-red-500" />
         <span className="text-xs font-semibold">Anomalies détectées (z-score canal × heure)</span>
-        <span className="text-[10px] text-muted-foreground ml-2">{rows.length} cas</span>
-        <button
+        <Badge variant="secondary" className="text-[10px] ml-2 font-mono">
+          {rows.length} cas
+        </Badge>
+        <Button
           type="button"
+          variant="outline"
+          size="icon-xs"
           onClick={refresh}
           disabled={loading}
-          className="ml-auto h-6 w-6 rounded border border-border hover:bg-muted flex items-center justify-center"
+          className="ml-auto size-6"
           title="Recalculer"
         >
           <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
-        </button>
+        </Button>
       </div>
 
       <div className="max-h-[360px] overflow-y-auto divide-y divide-border">

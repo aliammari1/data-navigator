@@ -32,7 +32,7 @@
  */
 
 import type { ChatStatus } from "ai";
-import { Check, ChevronDown, Cpu, Download, Paperclip } from "lucide-react";
+import { Check, ChevronDown, Cpu, Download, FileText, Paperclip, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Attachment,
@@ -73,6 +73,7 @@ import {
   usePromptInputAttachments,
 } from "@/components/ai-elements/prompt-input";
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenuItem,
@@ -262,6 +263,15 @@ export function ChatComposer() {
   );
 
   const [value, setValue] = useState("");
+  const [attachedContextFiles, setAttachedContextFiles] = useState<
+    Array<{
+      id: string;
+      name: string;
+      url?: string;
+      format?: string;
+      metadata?: Record<string, unknown>;
+    }>
+  >([]);
   const [mention, setMention] = useState<MentionQuery | null>(null);
 
   const [activeMentionId, setActiveMentionId] = useState<string | null>(null);
@@ -365,17 +375,6 @@ export function ChatComposer() {
     return undefined;
   }, [activeModel, records, setModel]);
 
-  const submitText = useCallback(
-    (raw: string) => {
-      const text = raw.trim();
-      if (!text || busy) return;
-      setValue("");
-      setMention(null);
-      void send(text, { datasetId: activeDatasetId, model: resolveModelForChat() });
-    },
-    [busy, send, activeDatasetId, resolveModelForChat],
-  );
-
   // PromptInput hands us the parsed message; `text` comes from the form field,
   // which mirrors our controlled `value`. Falling back to `value` keeps sends
   // working even if the form resets before FormData is read.
@@ -405,14 +404,33 @@ export function ChatComposer() {
         }),
       );
 
-      const promptToSend = rawText || (attachments.length > 0 ? "Voici les pièces jointes." : "");
+      const allAttachments = [...attachments];
+      for (const ctxFile of attachedContextFiles) {
+        allAttachments.push({
+          id: `att-${ctxFile.id}`,
+          type: "file",
+          filename: ctxFile.name,
+          mediaType: ctxFile.name.endsWith(".pdf")
+            ? "application/pdf"
+            : ctxFile.name.endsWith(".csv")
+              ? "text/csv"
+              : ctxFile.name.endsWith(".json")
+                ? "application/json"
+                : "text/plain",
+          url: ctxFile.url ?? "attachment://context",
+        });
+      }
+      setAttachedContextFiles([]);
+
+      const promptToSend =
+        rawText || (allAttachments.length > 0 ? "Voici les pièces jointes." : "");
       void send(promptToSend, {
         datasetId: activeDatasetId,
         model: resolveModelForChat(),
-        attachments: attachments.length > 0 ? attachments : undefined,
+        attachments: allAttachments.length > 0 ? allAttachments : undefined,
       });
     },
-    [busy, value, send, activeDatasetId, resolveModelForChat],
+    [busy, value, send, activeDatasetId, resolveModelForChat, attachedContextFiles],
   );
 
   const sendChip = useCallback(
@@ -493,16 +511,74 @@ export function ChatComposer() {
   useEffect(() => {
     const focus = () => textareaRef.current?.focus();
     const handlePrefill = (e: Event) => {
-      const custom = e as CustomEvent<{ text: string; autoSend?: boolean }>;
-      if (!custom.detail?.text) return;
-      const { text, autoSend } = custom.detail;
-      if (autoSend && !busy) {
-        void send(text, { datasetId: activeDatasetId, model: resolveModelForChat() });
-      } else {
-        setValue(text);
+      const custom = e as CustomEvent<{
+        text?: string;
+        autoSend?: boolean;
+        file?: {
+          id: string;
+          name: string;
+          url?: string;
+          format?: string;
+          metadata?: Record<string, unknown>;
+        };
+        files?: Array<{
+          id: string;
+          name: string;
+          url?: string;
+          format?: string;
+          metadata?: Record<string, unknown>;
+        }>;
+      }>;
+      if (!custom.detail) return;
+      const { text, autoSend, file, files } = custom.detail;
+      const incoming: Array<{
+        id: string;
+        name: string;
+        url?: string;
+        format?: string;
+        metadata?: Record<string, unknown>;
+      }> = [];
+      if (file) incoming.push(file);
+      if (files?.length) incoming.push(...files);
+
+      if (incoming.length > 0) {
+        setAttachedContextFiles((prev) => {
+          const existingIds = new Set(prev.map((f) => f.id));
+          const toAdd = incoming.filter((f) => !existingIds.has(f.id));
+          return [...prev, ...toAdd];
+        });
+      }
+
+      if (text) {
+        // Write the text into the composer so it is directly visible to the user
+        setValue((prev) =>
+          prev.trim() && prev.trim() !== text.trim() ? `${prev.trim()}\n\n${text}` : text,
+        );
         requestAnimationFrame(() => {
           textareaRef.current?.focus();
         });
+
+        if (autoSend && !busy) {
+          const fileAttachments: AttachmentData[] = incoming.map((f) => ({
+            id: `att-${f.id}`,
+            type: "file",
+            filename: f.name,
+            mediaType: f.name.endsWith(".pdf")
+              ? "application/pdf"
+              : f.name.endsWith(".csv")
+                ? "text/csv"
+                : "text/plain",
+            url: f.url ?? "attachment://context",
+          }));
+
+          void send(text, {
+            datasetId: activeDatasetId,
+            model: resolveModelForChat(),
+            attachments: fileAttachments.length > 0 ? fileAttachments : undefined,
+          });
+          setAttachedContextFiles([]);
+          setValue("");
+        }
       }
     };
 
@@ -545,6 +621,49 @@ export function ChatComposer() {
         >
           <PromptInputHeader>
             <ChatComposerAttachments />
+            {attachedContextFiles.length > 0 && (
+              <div className="mx-2 mt-2 flex flex-wrap items-center gap-1.5">
+                {attachedContextFiles.map((f) => {
+                  const ext = f.name.split(".").pop()?.toUpperCase() || "DOC";
+                  return (
+                    <div
+                      key={f.id}
+                      className="flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs text-primary shadow-2xs"
+                    >
+                      <FileText className="size-3.5 shrink-0 text-primary" />
+                      <span className="max-w-[180px] truncate font-medium text-xs text-foreground">
+                        {f.name}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className="h-4 border-primary/30 px-1 font-mono text-[9px] text-primary"
+                      >
+                        {ext}
+                      </Badge>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAttachedContextFiles((prev) => prev.filter((item) => item.id !== f.id))
+                        }
+                        className="rounded p-0.5 text-muted-foreground transition hover:bg-primary/20 hover:text-foreground"
+                        aria-label={`Détacher ${f.name}`}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+                {attachedContextFiles.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setAttachedContextFiles([])}
+                    className="text-[10px] text-muted-foreground underline-offset-2 hover:underline"
+                  >
+                    Tout retirer
+                  </button>
+                )}
+              </div>
+            )}
           </PromptInputHeader>
           <PromptInputBody>
             <PromptInputTextarea
@@ -653,6 +772,8 @@ export function ChatComposer() {
                           {isHighContext ? "Saturation proche (>75%)" : "Mémoire optimale"}
                         </span>
                       </div>
+                      <ContextInputUsage />
+                      <ContextOutputUsage />
                       {canCompact ? (
                         <Button
                           type="button"

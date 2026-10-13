@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, LineChart, PanelRight, Sparkles, X } from "lucide-react";
+import { AlertTriangle, LineChart, PanelLeft, PanelRight, Sparkles, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { DashboardUser } from "@/features/dashboard-shell/nav/nav-config";
@@ -21,12 +21,18 @@ import { Spotlight } from "@/features/desktop/components/spotlight";
 import { WidgetsLayer } from "@/features/desktop/components/widgets/widgets-layer";
 import { WindowFrame } from "@/features/desktop/components/window-frame";
 import { DESKTOP_DND_MIME, type DesktopDragPayload, readDrag } from "@/features/desktop/core/dnd";
-import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
+import {
+  askMoudir as askMoudirBridge,
+  type MoudirBridgeFile,
+} from "@/features/desktop/core/moudir-bridge";
 import { useViewportReflow } from "@/features/desktop/core/use-viewport-reflow";
 import {
+  type DesktopFile,
   useDesktopActions,
   useDesktopWindows,
   useGlassPalette,
+  useInspectorDockSide,
+  useInspectorOpen,
   useWallpaper,
 } from "@/features/desktop/store/desktop-store";
 
@@ -47,8 +53,9 @@ const DesktopIconsMemo = memo(DesktopIcons);
 function askMoudir(
   openApp: (id: string, options?: { props?: Record<string, unknown> }) => unknown,
   prompt: string,
+  options?: { datasetId?: string; file?: MoudirBridgeFile },
 ) {
-  askMoudirBridge(prompt, { openApp });
+  askMoudirBridge(prompt, { openApp, ...options });
 }
 
 /** A transient "smart drop" target: an item dropped on the empty canvas. */
@@ -65,7 +72,7 @@ interface SmartDrop {
  * Windows taskbar + Start menu anchor the bottom.
  */
 export function Desktop({
-  user,
+  user: _user,
   onExitDesktop,
 }: {
   user?: DashboardUser;
@@ -74,12 +81,13 @@ export function Desktop({
   const windows = useDesktopWindows();
   const wallpaper = useWallpaper();
   const glassPalette = useGlassPalette();
-  const { openApp, toggleLauncher, toggleSpotlight } = useDesktopActions();
+  const { openApp, toggleSpotlight, setInspectorOpen } = useDesktopActions();
+  const inspectorDockSide = useInspectorDockSide();
+  const inspectorOpen = useInspectorOpen();
   const [clock, setClock] = useState("");
   const [date, setDate] = useState("");
   const [greeting, setGreeting] = useState("Bonjour");
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [smartDrop, setSmartDrop] = useState<SmartDrop | null>(null);
   const dropDepth = useRef(0);
 
@@ -189,7 +197,10 @@ export function Desktop({
       }
       // Desktop payload dropped on empty canvas → offer a smart-drop chip row.
       const payload = readDrag(e);
-      if (payload && (payload.kind === "dataset" || payload.kind === "folder")) {
+      if (
+        payload &&
+        (payload.kind === "dataset" || payload.kind === "folder" || payload.kind === "file")
+      ) {
         e.preventDefault();
         setSmartDrop({ payload, x: e.clientX, y: e.clientY });
       }
@@ -202,20 +213,44 @@ export function Desktop({
       const drop = smartDrop;
       if (!drop) return;
       const name = drop.payload.label ?? drop.payload.id;
+      const isFile = drop.payload.kind === "file";
+      const fileMeta = drop.payload.meta?.file as DesktopFile | undefined;
+      const fileObj = isFile
+        ? fileMeta
+          ? {
+              id: fileMeta.id,
+              name: fileMeta.name,
+              url: fileMeta.dataUrl,
+              format: fileMeta.kind,
+              metadata: fileMeta.metadata,
+            }
+          : { id: drop.payload.id, name }
+        : undefined;
+      const datasetId = drop.payload.kind === "dataset" ? drop.payload.id : undefined;
+
       if (action === "report") {
         askMoudir(
           openApp,
-          `Génère un rapport synthétique pour le jeu de données « ${name} » : KPIs clés, tendances et points d'attention.`,
+          isFile
+            ? `Génère une synthèse détaillée du document « ${name} » : points clés, métriques et recommandations.`
+            : `Génère un rapport synthétique pour le jeu de données « ${name} » : KPIs clés, tendances et points d'attention.`,
+          { file: fileObj, datasetId },
         );
       } else if (action === "forecast") {
         askMoudir(
           openApp,
-          `Établis une prévision à partir du jeu de données « ${name} » et explique les hypothèses retenues.`,
+          isFile
+            ? `Analyse les perspectives et prévisions mentionnées dans le document « ${name} ».`
+            : `Établis une prévision à partir du jeu de données « ${name} » et explique les hypothèses retenues.`,
+          { file: fileObj, datasetId },
         );
       } else {
         askMoudir(
           openApp,
-          `Détecte les anomalies dans le jeu de données « ${name} » et classe-les par gravité.`,
+          isFile
+            ? `Détecte les anomalies, incohérences ou risques dans le document « ${name} ».`
+            : `Détecte les anomalies dans le jeu de données « ${name} » et classe-les par gravité.`,
+          { file: fileObj, datasetId },
         );
       }
       setSmartDrop(null);
@@ -254,6 +289,7 @@ export function Desktop({
             target.closest("[data-desktop-surface]")
           ) {
             e.preventDefault();
+            window.dispatchEvent(new CustomEvent("desktop:close-context-menu"));
             setCtxMenu({ x: e.clientX, y: e.clientY });
           }
         }}
@@ -276,25 +312,29 @@ export function Desktop({
           <WidgetsLayerMemo />
           <SnapshotsLayerMemo />
 
+          {/* Spotlight hero on the empty desktop */}
+          {visibleCount === 0 && <Spotlight inline greeting={greeting} />}
+
           <DesktopIconsMemo />
 
           {windows.map((win) => (
             <WindowFrameMemo key={win.id} win={win} />
           ))}
-
-          {/* Spotlight hero on the empty desktop */}
-          {visibleCount === 0 && <Spotlight inline greeting={greeting} />}
         </div>
 
-        {/* Right-docked Inspector (toggleable) */}
-        <Inspector open={inspectorOpen} onClose={() => setInspectorOpen(false)} />
+        {/* Docked Inspector (Left or Right) */}
+        <Inspector
+          open={inspectorOpen}
+          onClose={() => setInspectorOpen(false)}
+          dockSide={inspectorDockSide}
+        />
 
-        {/* Inspector toggle — small floating tab on the right edge. */}
+        {/* Inspector toggle — small floating tab on the docked edge (Left or Right). */}
         <button
           type="button"
           aria-label={inspectorOpen ? "Masquer l'inspecteur" : "Afficher l'inspecteur"}
-          onClick={() => setInspectorOpen((v) => !v)}
-          className="absolute right-3 top-3 z-[var(--z-drawer)] grid size-9 place-items-center rounded-xl transition-colors"
+          onClick={() => setInspectorOpen(!inspectorOpen)}
+          className={`absolute ${inspectorDockSide === "left" ? "left-3" : "right-3"} top-3 z-[var(--z-drawer)] grid size-9 place-items-center rounded-xl transition-all`}
           style={{
             background: "var(--glass-bg)",
             border: "1px solid var(--glass-border)",
@@ -306,7 +346,11 @@ export function Desktop({
             pointerEvents: inspectorOpen ? "none" : "auto",
           }}
         >
-          <PanelRight className="size-4" />
+          {inspectorDockSide === "left" ? (
+            <PanelLeft className="size-4" />
+          ) : (
+            <PanelRight className="size-4" />
+          )}
         </button>
 
         {/* Smart-drop chip row — quick AI actions on a dropped dataset/folder. */}

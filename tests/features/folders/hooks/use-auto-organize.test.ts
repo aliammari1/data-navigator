@@ -61,12 +61,14 @@ vi.mock("@/core/stores/folders-store", () => ({
         datasetFolderMap: typeof mockDatasetFolderMapRef.value;
         addFolder: typeof mockAddFolder;
         moveDataset: typeof mockMoveDataset;
+        folders: [];
       }) => unknown,
     ) =>
       selector({
         datasetFolderMap: mockDatasetFolderMapRef.value,
         addFolder: mockAddFolder,
         moveDataset: mockMoveDataset,
+        folders: [],
       }),
   ),
 }));
@@ -585,7 +587,7 @@ describe("useAutoOrganize – applyPlan()", () => {
     expect(mockAddFolder).toHaveBeenCalledTimes(2);
     expect(mockMoveDataset).toHaveBeenCalledTimes(2);
 
-    const addedNames = mockAddFolder.mock.calls.map((c: [{ name: string }]) => c[0].name);
+    const addedNames = mockAddFolder.mock.calls.map((c: { name: string }[]) => c[0].name);
     expect(addedNames).toContain("Finance");
     expect(addedNames).toContain("HR");
   });
@@ -754,7 +756,7 @@ describe("useAutoOrganize – applyPlan()", () => {
     });
 
     // Assert: folder IDs are distinct strings
-    const ids = mockAddFolder.mock.calls.map((c: [{ id: string }]) => c[0].id) as string[];
+    const ids = mockAddFolder.mock.calls.map((c: { id: string }[]) => c[0].id) as string[];
     expect(ids[0]).not.toBe(ids[1]);
   });
 });

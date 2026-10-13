@@ -39,7 +39,11 @@ export function AboutPanel() {
     try {
       setUpdate(await runtime.checkForUpdates());
     } catch (error) {
-      setUpdateError(error instanceof Error ? error.message : "Could not check for updates.");
+      setUpdateError(
+        error instanceof Error
+          ? error.message
+          : "Could not check for updates. Check your connection and try again.",
+      );
     } finally {
       setChecking(false);
     }
@@ -50,12 +54,12 @@ export function AboutPanel() {
       <Section title="About DataNavigator" icon={Info}>
         <div className="space-y-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-primary to-violet-600 flex items-center justify-center">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-violet-600">
               <Database className="w-7 h-7 text-primary-foreground" />
             </div>
             <div>
               <div className="text-lg font-bold text-foreground">DataNavigator</div>
-              <div className="text-sm text-muted-foreground">offline-first data workspace</div>
+              <div className="text-sm text-muted-foreground">Your workspace for local data</div>
             </div>
           </div>
         </div>
@@ -63,12 +67,16 @@ export function AboutPanel() {
 
       {online && runtime && (
         <Section title="App updates" icon={Info}>
-          <div className="space-y-3 text-sm">
+          <div className="space-y-4 text-sm">
+            <p className="text-muted-foreground">
+              Check for a new version when you’re connected. Updates are never downloaded
+              automatically.
+            </p>
             <button
               type="button"
               onClick={checkForUpdates}
               disabled={checking}
-              className="rounded-lg bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50"
+              className="rounded-lg bg-primary px-3 py-2 text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             >
               {checking ? "Checking…" : "Check for updates"}
             </button>
@@ -88,7 +96,7 @@ export function AboutPanel() {
                   <button
                     type="button"
                     onClick={() => void runtime.openUpdate(update.releaseUrl)}
-                    className="text-primary underline"
+                    className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     Open download page
                   </button>
@@ -100,7 +108,7 @@ export function AboutPanel() {
       )}
 
       <Section title="Privacy & Data" icon={Eye}>
-        <div className="space-y-3 text-sm text-muted-foreground">
+        <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
           <p>
             <strong className="text-foreground">Local by default</strong> - data stays on this
             device. Online mode enables LAN collaboration and manual update checks.
