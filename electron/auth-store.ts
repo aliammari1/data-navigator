@@ -23,6 +23,10 @@ import type Database from "better-sqlite3";
 import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "../src/db/schema";
+import {
+  isAuthDbEncryptionRequested,
+  resolveDekFromEnv,
+} from "../src/platform/auth/auth-db-encryption";
 import { openSqliteHandle } from "../src/platform/storage/db-bootstrap";
 import { recordAuditLog } from "./settings-storage";
 
@@ -102,9 +106,26 @@ function getDb(): {
   mkdirSync(baseDir, { recursive: true });
   const dbPath = path.join(baseDir, AUTH_DB_NAME);
 
+  const encryptionRequested = isAuthDbEncryptionRequested();
+  let customDriver: typeof Database | undefined;
+  let prePragmas: ((sqlite: Database.Database) => void) | undefined;
+
+  if (encryptionRequested) {
+    const key = resolveDekFromEnv();
+    if (key) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      customDriver = require("better-sqlite3-multiple-ciphers") as typeof Database;
+      prePragmas = (sqlite) => {
+        sqlite.pragma(`key = "x'${key}'"`);
+      };
+    }
+  }
+
   const handle = openSqliteHandle({
     path: dbPath,
     schema,
+    driver: customDriver,
+    prePragmas,
     migrationsFolder: authMigrationsFolder,
   });
 

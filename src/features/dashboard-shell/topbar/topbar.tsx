@@ -128,16 +128,17 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
 
       <div className="flex-1" />
 
-      <DatasetPicker />
+      {!pathname.startsWith("/dashboard/telecom-report") && <DatasetPicker />}
 
       {/* Search trigger → universal cmdk palette (folds in old GlobalDataSearch) */}
       <button
         type="button"
         onClick={onCmdPalette}
-        className="flex items-center gap-2 rounded-xl border border-border bg-accent px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground sm:px-3"
+        aria-label="Rechercher une page, un fichier ou une action"
+        className="flex items-center gap-2 rounded-xl border border-border bg-accent px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
       >
         <Search className="w-3.5 h-3.5" />
-        <span className="hidden md:inline">Search…</span>
+        <span className="hidden md:inline">Rechercher…</span>
         <kbd className="hidden md:flex items-center gap-0.5 px-1.5 py-0.5 bg-accent rounded text-[10px] border border-border">
           <Command className="w-2.5 h-2.5" />K
         </kbd>
@@ -174,7 +175,7 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
       <button
         type="button"
         onClick={cycleTheme}
-        aria-label="Cycle theme"
+        aria-label="Changer de thème"
         className="hidden h-8 w-8 items-center justify-center rounded-xl bg-accent text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground sm:flex"
       >
         <ThemeIcon className="w-4 h-4" />
@@ -184,7 +185,7 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
 
       <Link
         href="/dashboard/settings"
-        aria-label="Settings"
+        aria-label="Paramètres"
         className="hidden h-8 w-8 items-center justify-center rounded-xl bg-accent text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground sm:flex"
       >
         <Settings className="w-4 h-4" />

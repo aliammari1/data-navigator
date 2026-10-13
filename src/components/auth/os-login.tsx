@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useAnimate } from "motion/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { scorePassword } from "@/components/auth/password-strength";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -157,16 +157,21 @@ function LaunchModeSelector({
       <p
         className={`text-xs font-semibold uppercase tracking-wide ${dark ? "text-slate-400" : "text-slate-600"}`}
       >
-        Connection mode
+        Workspace mode
       </p>
-      <div role="group" aria-label="Connection mode" className="grid grid-cols-2 gap-2.5">
+      <div role="group" aria-label="Workspace mode" className="grid grid-cols-2 gap-2.5">
         {[
-          { mode: "offline" as const, icon: WifiOff, title: "Offline", detail: "Local workspace" },
+          {
+            mode: "offline" as const,
+            icon: WifiOff,
+            title: "Offline",
+            detail: "Work on this device",
+          },
           {
             mode: "online" as const,
             icon: Wifi,
             title: "Online",
-            detail: "Collaboration + updates",
+            detail: "Share on your network",
           },
         ].map((option) => {
           const Icon = option.icon;
@@ -203,14 +208,13 @@ function LaunchModeSelector({
         })}
       </div>
       <p className={`text-[11px] ${dark ? "text-slate-500" : "text-slate-500"}`}>
-        Online opens LAN access only after you start a collaboration session.
+        Sharing starts only when you open a collaboration session.
       </p>
     </div>
   );
 }
 
 export function OsLogin() {
-  const router = useRouter();
   const params = useSearchParams();
   const redirectTo = params.get("redirect") ?? "/dashboard";
   const reason = params.get("reason");
@@ -292,7 +296,7 @@ export function OsLogin() {
     setLockErr("");
     const email = (stored?.email ?? altEmail).trim();
     if (!email) {
-      setLockErr("Administrator email is required.");
+      setLockErr("Enter the administrator email address.");
       return;
     }
     setLockSt("pending");
@@ -301,17 +305,13 @@ export function OsLogin() {
       await authIpcLogin({ email, password: pw });
       saveUser({ email, name: stored?.name ?? email.split("@")[0] });
       setLockSt("success");
-      // The Better Auth client resolves only after the sign-in response has
-      // installed its session cookie. Navigate once from that confirmed state;
-      // scheduling a replace and an immediate refresh creates competing route
-      // transitions, which can leave a newly authenticated browser on /login.
+      // Electron native auth commits the session cookie in Chromium before resolving.
+      // Navigate to destination.
       window.location.assign(redirectTo);
     } catch (err) {
       setPw("");
       setLockErr(
-        err instanceof Error
-          ? err.message
-          : "Invalid password. Please check your master password and try again.",
+        err instanceof Error ? err.message : "That password did not work. Check it and try again.",
       );
       if (shakeRef.current)
         void doShake(shakeRef.current, { x: [0, -10, 10, -7, 7, -3, 3, 0] }, { duration: 0.4 });
@@ -335,11 +335,11 @@ export function OsLogin() {
     e.preventDefault();
     setSErr("");
     if (sPw.length < 8) {
-      setSErr("Password must be at least 8 characters.");
+      setSErr("Use at least 8 characters for the password.");
       return;
     }
     if (sPw !== sConfirmPw) {
-      setSErr("Passwords do not match. Please re-enter your password.");
+      setSErr("The passwords do not match. Check the confirmation field.");
       return;
     }
     setSSt("pending");
@@ -353,14 +353,13 @@ export function OsLogin() {
       });
       saveUser({ email: sEmail, name });
       setSSt("success");
-      // See sign-in above: a single navigation after the authenticated response
-      // preserves the real Better Auth session during the first dashboard load.
+      // Electron native auth commits the session cookie in Chromium before resolving.
       window.location.assign(redirectTo);
     } catch (err) {
       setSErr(
         err instanceof Error
           ? err.message
-          : "Couldn't create administrator account. Please try again.",
+          : "We could not create the administrator account. Try again.",
       );
       setSSt("idle");
     }
@@ -409,37 +408,41 @@ export function OsLogin() {
       </button>
 
       {/* ── clock ── */}
-      <motion.div
-        className="absolute left-1/2 top-[8vh] -translate-x-1/2 text-center"
-        initial={{ opacity: 0, y: -14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <p
-          className="tabular-nums leading-none"
-          style={{
-            fontSize: "clamp(60px, 12.5vw, 106px)",
-            fontWeight: 200,
-            letterSpacing: "-0.025em",
-            color: T.text,
-          }}
+      {mode === "lock" && (
+        <motion.div
+          className="absolute left-1/2 top-[8vh] -translate-x-1/2 text-center"
+          initial={{ opacity: 0, y: -14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
         >
-          {clock.h || "--"}
-          <span style={{ opacity: 0.35 }}>:</span>
-          {clock.m || "--"}
-        </p>
-        {clock.date && (
           <p
-            className="mt-2.5 text-[13px] font-normal"
-            style={{ color: T.textSub, letterSpacing: "0.02em" }}
+            className="tabular-nums leading-none"
+            style={{
+              fontSize: "clamp(60px, 12.5vw, 106px)",
+              fontWeight: 200,
+              letterSpacing: "-0.025em",
+              color: T.text,
+            }}
           >
-            {clock.date}
+            {clock.h || "--"}
+            <span style={{ opacity: 0.35 }}>:</span>
+            {clock.m || "--"}
           </p>
-        )}
-      </motion.div>
+          {clock.date && (
+            <p
+              className="mt-2.5 text-[13px] font-normal"
+              style={{ color: T.textSub, letterSpacing: "0.02em" }}
+            >
+              {clock.date}
+            </p>
+          )}
+        </motion.div>
+      )}
 
       {/* ── main (vertically centered in remaining space below clock) ── */}
-      <div className="flex min-h-full items-center justify-center px-4 pb-16 pt-[28vh]">
+      <div
+        className={`flex min-h-dvh items-center justify-center px-4 ${mode === "setup" ? "py-16" : "pb-16 pt-[28vh]"}`}
+      >
         <AnimatePresence mode="wait">
           {/* ════════════ LOCK SCREEN ════════════ */}
           {mode === "lock" && (
@@ -478,7 +481,7 @@ export function OsLogin() {
                   }}
                 >
                   <Clock className="size-4 shrink-0" />
-                  <span>Session expired at midnight (00:00). Sign in to unlock.</span>
+                  <span>Your session ended at midnight. Sign in to continue.</span>
                 </motion.div>
               )}
               {reason === "locked" && (
@@ -493,7 +496,7 @@ export function OsLogin() {
                   }}
                 >
                   <Lock className="size-4 shrink-0" />
-                  <span>Workspace locked. Enter your master password.</span>
+                  <span>Enter your password to unlock this workspace.</span>
                 </motion.div>
               )}
 
@@ -522,49 +525,69 @@ export function OsLogin() {
               <div ref={shakeRef} className="w-full">
                 <form onSubmit={handleSignIn} className="flex flex-col gap-3">
                   {!stored?.email && (
-                    <input
-                      type="email"
-                      required
-                      value={altEmail}
-                      onChange={(e) => setAltEmail(e.target.value)}
-                      autoComplete="email"
-                      placeholder="Administrator email address"
-                      style={{ ...inputBase }}
-                      onFocus={onFocus}
-                      onBlur={onBlur}
-                    />
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="login-email"
+                        className="block text-[13px] font-medium"
+                        style={{ color: T.textSub }}
+                      >
+                        Administrator email
+                      </label>
+                      <input
+                        id="login-email"
+                        type="email"
+                        required
+                        value={altEmail}
+                        onChange={(e) => setAltEmail(e.target.value)}
+                        autoComplete="email"
+                        placeholder="name@example.com"
+                        style={{ ...inputBase }}
+                        onFocus={onFocus}
+                        onBlur={onBlur}
+                      />
+                    </div>
                   )}
 
-                  <div className="relative">
-                    <input
-                      type={showPw ? "text" : "password"}
-                      required
-                      autoFocus
-                      autoCapitalize="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      value={pw}
-                      onChange={(e) => {
-                        setPw(e.target.value);
-                        setLockErr("");
-                      }}
-                      onKeyDown={handleKeyModifier}
-                      onKeyUp={handleKeyModifier}
-                      autoComplete="current-password"
-                      placeholder="Enter master password"
-                      style={{ ...inputBase, paddingRight: 48 }}
-                      onFocus={onFocus}
-                      onBlur={onBlur}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPw((v) => !v)}
-                      aria-label={showPw ? "Hide password" : "Show password"}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2"
-                      style={{ color: T.textMuted, opacity: 0.9 }}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="login-password"
+                      className="block text-[13px] font-medium"
+                      style={{ color: T.textSub }}
                     >
-                      {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        type={showPw ? "text" : "password"}
+                        required
+                        autoFocus
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={pw}
+                        onChange={(e) => {
+                          setPw(e.target.value);
+                          setLockErr("");
+                        }}
+                        onKeyDown={handleKeyModifier}
+                        onKeyUp={handleKeyModifier}
+                        autoComplete="current-password"
+                        placeholder="Enter your password"
+                        style={{ ...inputBase, paddingRight: 48 }}
+                        onFocus={onFocus}
+                        onBlur={onBlur}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPw((v) => !v)}
+                        aria-label={showPw ? "Hide password" : "Show password"}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2"
+                        style={{ color: T.textMuted, opacity: 0.9 }}
+                      >
+                        {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
                   </div>
 
                   <AnimatePresence>
@@ -578,7 +601,7 @@ export function OsLogin() {
                         className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-medium text-amber-500 bg-amber-500/10 border border-amber-500/20"
                       >
                         <ArrowBigUp className="size-3.5 shrink-0" />
-                        <span>Caps Lock is ON</span>
+                        <span>Caps Lock is on</span>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -624,33 +647,15 @@ export function OsLogin() {
                         <Check className="size-5" strokeWidth={2.5} />
                       </motion.span>
                     ) : (
-                      "Unlock Workspace"
+                      "Unlock workspace"
                     )}
                   </motion.button>
                 </form>
               </div>
 
-              {/* Single user notice & shortcut tip */}
-              <div
-                className="mt-5 space-y-1.5 text-center text-[12px]"
-                style={{ color: T.textMuted }}
-              >
-                <div>Single-user desktop workspace · Guests connect via LAN</div>
-                <div className="flex items-center justify-center gap-1.5 text-[11px] opacity-75">
-                  <Lock className="size-3" />
-                  <span>
-                    Tip: Press{" "}
-                    <kbd className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] border border-border/40">
-                      ⌘L
-                    </kbd>{" "}
-                    /{" "}
-                    <kbd className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] border border-border/40">
-                      Ctrl+L
-                    </kbd>{" "}
-                    anytime to lock
-                  </span>
-                </div>
-              </div>
+              <p className="mt-5 text-center text-xs" style={{ color: T.textSub }}>
+                Your work stays on this device until you choose to share it.
+              </p>
             </motion.div>
           )}
 
@@ -666,7 +671,7 @@ export function OsLogin() {
             >
               {/* Card */}
               <div
-                className="rounded-2xl px-8 py-9"
+                className="rounded-2xl px-5 py-7 sm:px-8 sm:py-9"
                 style={{
                   background: T.cardBg,
                   border: `1px solid ${T.cardBorder}`,
@@ -684,29 +689,40 @@ export function OsLogin() {
                   >
                     <ShieldCheck className="size-[24px]" />
                   </div>
+                  <span
+                    className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: T.textSub }}
+                  >
+                    Data Navigator
+                  </span>
                   <h1
                     className="text-[22px] font-semibold"
                     style={{ color: T.text, letterSpacing: "-0.01em" }}
                   >
-                    Set up Administrator
+                    Set up your workspace
                   </h1>
                   <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: T.textSub }}>
-                    Create your master key to protect local data.
+                    Create an administrator account to protect your files.
                   </p>
                 </div>
 
                 {/* Form */}
                 <form onSubmit={handleCreate} className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium" style={{ color: T.textSub }}>
-                      Administrator name
+                    <label
+                      htmlFor="setup-name"
+                      className="text-[13px] font-medium"
+                      style={{ color: T.textSub }}
+                    >
+                      Your name
                     </label>
                     <input
+                      id="setup-name"
                       type="text"
                       value={sName}
                       onChange={(e) => setSName(e.target.value)}
                       autoComplete="name"
-                      placeholder="Administrator (optional)"
+                      placeholder="Name (optional)"
                       style={{ ...inputBase }}
                       onFocus={onFocus}
                       onBlur={onBlur}
@@ -714,10 +730,15 @@ export function OsLogin() {
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium" style={{ color: T.textSub }}>
+                    <label
+                      htmlFor="setup-email"
+                      className="text-[13px] font-medium"
+                      style={{ color: T.textSub }}
+                    >
                       Email address
                     </label>
                     <input
+                      id="setup-email"
                       type="email"
                       required
                       value={sEmail}
@@ -734,11 +755,16 @@ export function OsLogin() {
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium" style={{ color: T.textSub }}>
-                      Master password
+                    <label
+                      htmlFor="setup-password"
+                      className="text-[13px] font-medium"
+                      style={{ color: T.textSub }}
+                    >
+                      Password
                     </label>
                     <div className="relative">
                       <input
+                        id="setup-password"
                         type={sShowPw ? "text" : "password"}
                         required
                         minLength={8}
@@ -780,7 +806,7 @@ export function OsLogin() {
                           className="flex items-center gap-1.5 rounded-lg py-1 px-2 text-[11px] font-medium text-amber-500 bg-amber-500/10 border border-amber-500/20"
                         >
                           <ArrowBigUp className="size-3.5 shrink-0" />
-                          <span>Caps Lock is ON</span>
+                          <span>Caps Lock is on</span>
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -861,11 +887,16 @@ export function OsLogin() {
 
                   {/* Confirm password */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium" style={{ color: T.textSub }}>
-                      Confirm master password
+                    <label
+                      htmlFor="setup-confirm-password"
+                      className="text-[13px] font-medium"
+                      style={{ color: T.textSub }}
+                    >
+                      Confirm password
                     </label>
                     <div className="relative">
                       <input
+                        id="setup-confirm-password"
                         type={sShowConfirmPw ? "text" : "password"}
                         required
                         minLength={8}
@@ -880,7 +911,7 @@ export function OsLogin() {
                         onKeyDown={handleKeyModifier}
                         onKeyUp={handleKeyModifier}
                         autoComplete="new-password"
-                        placeholder="Re-enter your master password"
+                        placeholder="Enter the password again"
                         style={{ ...inputBase, paddingRight: 48 }}
                         onFocus={onFocus}
                         onBlur={onBlur}
@@ -942,9 +973,8 @@ export function OsLogin() {
                   >
                     <ShieldAlert className="size-4 shrink-0 mt-0.5 text-amber-500" />
                     <span>
-                      <strong>Offline Security:</strong> Credentials and data are stored 100%
-                      locally. Lost passwords cannot be recovered via email. Please record your
-                      password safely.
+                      Your password cannot be reset by email. Store it somewhere safe so you can get
+                      back into this workspace.
                     </span>
                   </div>
 
@@ -989,7 +1019,7 @@ export function OsLogin() {
                         <Check className="size-5" strokeWidth={2.5} />
                       </motion.span>
                     ) : (
-                      "Complete Administrator Setup"
+                      "Create workspace"
                     )}
                   </motion.button>
                 </form>
@@ -1000,15 +1030,17 @@ export function OsLogin() {
       </div>
 
       {/* ── footer ── */}
-      <motion.p
-        className="absolute bottom-5 left-1/2 -translate-x-1/2 text-[11px] tracking-wide"
-        style={{ color: T.textMuted }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 1.2 }}
-      >
-        Data Navigator
-      </motion.p>
+      {mode === "lock" && (
+        <motion.p
+          className="absolute bottom-5 left-1/2 -translate-x-1/2 text-[11px] tracking-wide"
+          style={{ color: T.textMuted }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1, delay: 1.2 }}
+        >
+          Data Navigator
+        </motion.p>
+      )}
     </div>
   );
 }

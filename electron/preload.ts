@@ -1,8 +1,4 @@
-import { setupRenderer } from "@better-auth/electron/preload";
 import { contextBridge, type IpcRendererEvent, ipcRenderer, webUtils } from "electron";
-import type { ElectronAuthBridges } from "./auth-client";
-
-setupRenderer();
 
 export type DataFileFilter = {
   name: string;
@@ -192,6 +188,9 @@ const electronFS = {
 
   writeFile: (filePath: string, data: ArrayBuffer): Promise<void> =>
     ipcRenderer.invoke("fs:writeFile", filePath, data),
+
+  openLocalFile: (filePath: string): Promise<void> =>
+    ipcRenderer.invoke("fs:openLocalFile", filePath),
 
   deleteFile: (filePath: string): Promise<boolean> => ipcRenderer.invoke("fs:deleteFile", filePath),
 
@@ -827,13 +826,6 @@ contextBridge.exposeInMainWorld("electronRuntime", {
 });
 
 declare global {
-  // Auth bridges come from @better-auth/electron 1.7.x's ExposedBridges
-  // (re-exported as ElectronAuthBridges from ./auth-client), not from the
-  // created authClient's $Infer.
-  type AuthBridges = ElectronAuthBridges;
-
-  interface Window extends AuthBridges {}
-
   interface Window {
     electronFS: typeof electronFS;
     electronDuckDB: typeof electronDuckDB;

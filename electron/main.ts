@@ -41,7 +41,6 @@ import { PROD_PORT_RANGE, resolveAppPort } from "./port-picker";
 let currentServerPort = 3000;
 let currentAppOrigin: string | null = null;
 
-import { authClient } from "./auth-client";
 import {
   changePassword as authChangePassword,
   getOwnerInfo as authGetOwnerInfo,
@@ -292,14 +291,6 @@ function stopLanNextProxy(): void {
   lanNextProxies = [];
   clearApprovedLanIps();
 }
-
-authClient.setupMain({
-  getWindow: () => mainWindow,
-  // Keep better-auth's own CSP rewriter OFF — this app owns the CSP in
-  // electron/security.ts (see withRendererSecurityHeaders). Explicit so a future
-  // edit can't silently activate a competing onHeadersReceived CSP handler.
-  csp: false,
-});
 
 // ─── App Update ───────────────────────────────────────────────────────────────
 // Manual release checks run only when requested in Online mode.
@@ -657,41 +648,39 @@ async function syncSessionCookie(token: string | null, expiresAtMs?: number): Pr
   try {
     const defaultSession = session.defaultSession;
     if (!defaultSession) return;
-    const primaryUrl = BETTER_AUTH_BASE_URL || `http://localhost:${currentServerPort}`;
-    const targetUrls = new Set([
-      primaryUrl,
-      `http://localhost:${currentServerPort}`,
-      `http://127.0.0.1:${currentServerPort}`,
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-    ]);
+    const targetUrls = new Set<string>();
+    if (currentAppOrigin) targetUrls.add(currentAppOrigin);
+    if (BETTER_AUTH_BASE_URL) targetUrls.add(BETTER_AUTH_BASE_URL);
+    targetUrls.add(`http://localhost:${currentServerPort}`);
+    targetUrls.add(`http://127.0.0.1:${currentServerPort}`);
+    targetUrls.add("http://localhost:3000");
+    targetUrls.add("http://127.0.0.1:3000");
 
     const expirationDate = expiresAtMs
       ? Math.floor(expiresAtMs / 1000)
       : Math.floor(getNextLocalMidnight().getTime() / 1000);
 
-    // Store the raw session token so that better-auth's own getSession() can
-    // look it up in the SQLite session table by its primary token column.
-    // Previously we HMAC-wrapped the token here; better-auth read the full
-    // "token.HMAC" string, failed to find a matching row, and responded with
-    // a Set-Cookie header that cleared the cookie from Electron's session
-    // store — causing every server-side layout render to redirect to /login.
+    const cookieNames = ["better-auth.session_token", "__Secure-better-auth.session_token"];
+
     for (const url of targetUrls) {
-      if (token) {
-        await defaultSession.cookies.set({
-          url,
-          name: "better-auth.session_token",
-          value: token,
-          path: "/",
-          httpOnly: true,
-          secure: false,
-          sameSite: "lax",
-          expirationDate,
-        });
-      } else {
-        await defaultSession.cookies.remove(url, "better-auth.session_token");
+      for (const name of cookieNames) {
+        if (token) {
+          await defaultSession.cookies.set({
+            url,
+            name,
+            value: token,
+            path: "/",
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+            expirationDate,
+          });
+        } else {
+          await defaultSession.cookies.remove(url, name);
+        }
       }
     }
+    await defaultSession.cookies.flushStore();
   } catch (error) {
     console.warn("[electron] syncSessionCookie error:", error);
   }
@@ -1057,6 +1046,18 @@ ipcMain.handle("fs:writeFile", async (event, filePath: string, data: ArrayBuffer
     const safePath = assertAllowedWritePath(filePath);
     await ensureParentDirectory(safePath);
     await fs.writeFile(safePath, Buffer.from(data));
+  }),
+);
+
+ipcMain.handle("fs:openLocalFile", async (event, filePath: string) =>
+  withTrustedSender(event, async () => {
+    const safePath = assertAllowedReadPath(filePath);
+    const relative = path.relative(path.join(DATA_DIR, "exports"), safePath);
+    if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+      throw new Error("Only managed catalogue exports can be opened.");
+    }
+    const error = await shell.openPath(safePath);
+    if (error) throw new Error(error);
   }),
 );
 
