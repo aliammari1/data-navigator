@@ -25,7 +25,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtAmount, fmtCompact, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import {
   type BrandRow,
@@ -227,23 +226,26 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
         </div>
       )}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        <TabsList className="w-full h-auto p-1 bg-muted/40 border border-border rounded-xl flex items-center gap-1 overflow-x-auto">
-          {tabs.map((t) => {
-            const I = t.icon;
-            return (
-              <TabsTrigger
-                key={t.key}
-                value={t.key}
-                className="flex-1 min-w-25 gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg"
-              >
-                <I className="size-3.5" />
-                {t.label}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </Tabs>
+      <div className="flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/40 p-1">
+        {tabs.map((t) => {
+          const I = t.icon;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "flex min-w-25 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                tab === t.key && "bg-background text-foreground shadow-sm",
+              )}
+            >
+              <I className="size-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
 
       {appliedPeriod && tab === "overview" && (
         <div className="space-y-4">

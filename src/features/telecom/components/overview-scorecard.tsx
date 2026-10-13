@@ -740,7 +740,7 @@ function ExecutiveHealthRibbon({ kpi }: { kpi: Types.KPISummary }) {
               <Layers className="size-3.5 text-indigo-400" />
               Volume de Flux
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-500">
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
               <span className="size-1.5 rounded-full bg-indigo-500 animate-pulse" />
               Actif
             </span>

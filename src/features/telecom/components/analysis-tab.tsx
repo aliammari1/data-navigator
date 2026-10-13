@@ -290,7 +290,10 @@ export const AnalysisTab = memo(function AnalysisTab({
               <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
                 <span>Top comptes</span>
                 <Select value={String(topLimit)} onValueChange={(val) => setTopLimit(Number(val))}>
-                  <SelectTrigger aria-hidden="true" className="h-8 w-20 rounded-md bg-card text-xs">
+                  <SelectTrigger
+                    aria-label="Nombre de comptes à afficher"
+                    className="h-8 w-20 rounded-md bg-card text-xs"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -755,7 +758,11 @@ export const AnalysisTab = memo(function AnalysisTab({
                               {row.total > 0 ? fmtPct(rate) : "—"}
                             </span>
                             <div className="w-16">
-                              <Progress value={clamp(rate, 0, 100)} className="h-1.5" />
+                              <Progress
+                                aria-label="Taux de réussite"
+                                value={clamp(rate, 0, 100)}
+                                className="h-1.5"
+                              />
                             </div>
                           </div>
                         </TableCell>

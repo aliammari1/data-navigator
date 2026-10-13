@@ -138,7 +138,7 @@ export function SpecUnitAmountTable({
           unitBarOption ? "lg:col-span-7" : "lg:col-span-12",
         )}
       >
-        <Table className="text-xs">
+        <Table className="text-xs" containerLabel="Tableau des montants unitaires">
           <TableHeader>
             <TableRow className="bg-muted/40 border-b border-border/60">
               <TableHead className="px-3.5 py-2.5 text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
