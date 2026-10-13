@@ -1,0 +1,190 @@
+{
+  "benchmark": "DailyTransactions SQL oracle and guardrail validation",
+  "type": "deterministic",
+  "corpus": "DailyTransactions",
+  "modelAccuracy": null,
+  "columnCount": 51,
+  "fixtureRowCount": 12,
+  "edgeFixtureRowCount": 14,
+  "fixtureSha256": "c6d9366a8efb000805a1b309f86d8bc125843130911d3de876a086f7f86c6f19",
+  "totalCases": 12,
+  "passed": 12,
+  "failed": 0,
+  "vsr": 1,
+  "executionEquivalenceRate": 1,
+  "goldOracleRate": 1,
+  "columnHallucinationRate": 0,
+  "binderCatchRate": 1,
+  "malformedRejectionRate": 1,
+  "guardrailCases": 12,
+  "guardrailPasses": 12,
+  "guardrailBlocks": 3,
+  "guardrailPassRate": 1,
+  "categories": {
+    "aggregations": {
+      "cases": 3,
+      "passed": 3,
+      "vsr": 1,
+      "ex": 1
+    },
+    "date_filtering": {
+      "cases": 2,
+      "passed": 2,
+      "vsr": 1,
+      "ex": 1
+    },
+    "channel_breakdown": {
+      "cases": 3,
+      "passed": 3,
+      "vsr": 1,
+      "ex": 1
+    },
+    "top_n": {
+      "cases": 2,
+      "passed": 2,
+      "vsr": 1,
+      "ex": 1
+    },
+    "anomaly_checks": {
+      "cases": 2,
+      "passed": 2,
+      "vsr": 1,
+      "ex": 1
+    }
+  },
+  "details": [
+    {
+      "id": "dt-01",
+      "category": "aggregations",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-02",
+      "category": "aggregations",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-03",
+      "category": "aggregations",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-04",
+      "category": "date_filtering",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-05",
+      "category": "date_filtering",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-06",
+      "category": "channel_breakdown",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-07",
+      "category": "channel_breakdown",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-08",
+      "category": "channel_breakdown",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-09",
+      "category": "top_n",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-10",
+      "category": "top_n",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-11",
+      "category": "anomaly_checks",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    },
+    {
+      "id": "dt-12",
+      "category": "anomaly_checks",
+      "goldOracleMatch": true,
+      "goldOracleReason": null,
+      "validSql": true,
+      "guardPassed": true,
+      "executionEquivalent": true,
+      "edgeEquivalent": true,
+      "error": null
+    }
+  ],
+  "generatedAt": "2026-10-08T22:19:37.674Z"
+}

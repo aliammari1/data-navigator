@@ -43,7 +43,7 @@ export function MessageContent({
         }
         if (segment.text.length === 0) return null;
         return (
-          <div key={`text-${i}`}>
+          <div key={`text-${i}`} dir="auto">
             <Streamdown
               className={proseClassName}
               components={{

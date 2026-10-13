@@ -1,0 +1,61 @@
+{
+  "benchmark": "On-Device LLM Inference Throughput",
+  "modelFile": "minicpm-v-4.6-q4_k_m.gguf",
+  "modelPath": "/home/thethirdone/.config/Electron/models/llm/minicpm-v-4.6-q4_k_m.gguf",
+  "sha256": "6b0c74962c44bc6bf4b655b9b02c13eda9d5a0491543ae976d1ac18e4b7892e2",
+  "byteSize": 529101504,
+  "date": "2026-10-07T11:07:27.605Z",
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 16,
+    "cpuModel": "12th Gen Intel(R) Core(TM) i5-12500H"
+  },
+  "peakRssMB": 1477.7,
+  "summary": {
+    "avgPromptTokens": 290,
+    "avgOutputTokens": 50,
+    "ttftMs": 2763.5,
+    "prefillTokensPerSec": 71.4,
+    "decodeTokensPerSec": 28.3,
+    "totalMs": 4543.1
+  },
+  "scenarios": [
+    {
+      "name": "short-prompt/short-output",
+      "promptTokens": 16,
+      "outputTokens": 18,
+      "ttftMs": 651.7,
+      "prefillTokensPerSec": 24.6,
+      "decodeTokensPerSec": 30.2,
+      "totalMs": 1247.3
+    },
+    {
+      "name": "short-prompt/long-output",
+      "promptTokens": 19,
+      "outputTokens": 59,
+      "ttftMs": 700.7,
+      "prefillTokensPerSec": 27.1,
+      "decodeTokensPerSec": 29.9,
+      "totalMs": 2671.1
+    },
+    {
+      "name": "long-prompt/short-output",
+      "promptTokens": 566,
+      "outputTokens": 48,
+      "ttftMs": 4430.5,
+      "prefillTokensPerSec": 127.8,
+      "decodeTokensPerSec": 23.4,
+      "totalMs": 6483.9
+    },
+    {
+      "name": "long-prompt/long-output",
+      "promptTokens": 560,
+      "outputTokens": 74,
+      "ttftMs": 5270.9,
+      "prefillTokensPerSec": 106.2,
+      "decodeTokensPerSec": 29.6,
+      "totalMs": 7770.1
+    }
+  ]
+}

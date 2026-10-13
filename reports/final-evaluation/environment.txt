@@ -1,0 +1,13 @@
+================================================================================
+Data Navigator Benchmark Environment Metadata
+================================================================================
+Timestamp:    2026-10-07T10:55:07Z
+Git Commit:   e743c0b (refactor/prune-unused-workers-and-telecom-enhancements, dirty: true)
+Host OS:      Omarchy (Linux 7.2.5-3-omarchy x86_64)
+CPU Model:    12th Gen Intel(R) Core(TM) i5-12500H
+Topology:     12 physical cores, 16 logical threads (max 4500.0000 MHz)
+Memory:       23.2 GB RAM (9.2 GB available)
+Node.js:      v24.21.0
+pnpm:         11.28.2
+DuckDB:       @duckdb/node-api 1.5.4-r.1
+================================================================================
