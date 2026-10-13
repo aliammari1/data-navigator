@@ -124,7 +124,7 @@
     "@zxcvbn-ts/language-en": "^4.1.1",
     "ai": "^6.0.256",
     "ansi-to-react": "^6.2.6",
-    "apache-arrow": "21.1.0",
+    "apache-arrow": "21.2.0",
     "arquero": "8.0.3",
     "better-auth": "1.7.7",
     "better-sqlite3": "^13.0.3",
