@@ -112,7 +112,12 @@ export default defineConfig({
         "src/features/eye-tracking/**", // webcam/MediaPipe hardware
         "src/platform/ai/pyodide-ml.ts", // Pyodide WASM bootstrap
         "src/features/forecast-intelligence/core/forecast-pyodide.ts", // Pyodide forecast bootstrap
+        "src/workers/export.worker.ts", // Comlink Worker-realm entry shell
+        "src/workers/parse.worker.ts", // Comlink Worker-realm entry shell
+        "src/workers/python-sandbox.worker.ts", // onmessage Worker-realm entry shell
         "src/workers/chart.worker.ts", // Comlink Worker-realm entry shell
+        "src/workers/layout.worker.ts", // Comlink Worker-realm entry shell
+        "src/features/ai-briefing/core/narrator.worker.ts", // Comlink Worker-realm entry shell
         "electron/workers/**", // electron utility-process workers
         "electron/duckdb-service.ts", // native DuckDB binding
         "electron/llama-service.ts", // node-llama-cpp native binding
