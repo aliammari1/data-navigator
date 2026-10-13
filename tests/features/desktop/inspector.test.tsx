@@ -42,17 +42,22 @@ describe("Inspector component", () => {
           name: "Ventes 2026",
           tableName: "ventes_2026",
           viewName: "ventes_2026",
+          source: "upload",
           format: "csv",
           rowCount: 1000,
           colCount: 3,
           sizeBytes: 45000,
           qualityScore: 95,
+          tags: [],
+          description: "",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
           columns: [
-            { name: "id", type: "BIGINT", nullCount: 0, distinctCount: 1000, sample: [1, 2] },
-            { name: "amount", type: "DOUBLE", nullCount: 5, distinctCount: 350, sample: [100] },
+            { name: "id", type: "number", nullCount: 0, distinctCount: 1000, sample: [1, 2] },
+            { name: "amount", type: "number", nullCount: 5, distinctCount: 350, sample: [100] },
             {
               name: "status",
-              type: "VARCHAR",
+              type: "string",
               nullCount: 0,
               distinctCount: 2,
               sample: ["SUCCESS"],
@@ -139,7 +144,6 @@ describe("Inspector component", () => {
     expect(screen.getByText("Exporter CSV")).toBeDefined();
     expect(screen.getByText("Exporter JSON")).toBeDefined();
     expect(screen.getByText("Copier SQL")).toBeDefined();
-    expect(screen.getByText("Terminal SQL")).toBeDefined();
     expect(screen.getByText("Analyser avec Moudir IA")).toBeDefined();
   });
 

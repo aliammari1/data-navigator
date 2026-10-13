@@ -45,9 +45,13 @@ export type GlassPaletteId = (typeof GLASS_PALETTES)[number]["id"];
 export interface DesktopFile {
   id: string;
   name: string;
-  kind: "pdf" | "report" | "csv" | "json";
+  kind: "pdf" | "report" | "csv" | "json" | "xlsx" | "pptx" | "docx";
   size: number;
   createdAt: number;
+  /** File path in Electron filesystem or local disk */
+  path?: string;
+  /** Catalog export ID linking to FoldersStore.catalogExports */
+  exportId?: string;
   /** Base64 data URL (e.g. data:application/pdf;base64,...) */
   dataUrl?: string;
   /** Structured report metadata for instant executive summaries & DuckDB fact checking */
@@ -154,6 +158,7 @@ interface DesktopState {
   ) => string;
   removeDesktopFile: (id: string) => void;
   renameDesktopFile: (id: string, name: string) => void;
+  updateDesktopFileContent: (id: string, dataUrl: string, size: number) => void;
   updateDesktopFileMetadata: (
     id: string,
     metadata: Partial<NonNullable<DesktopFile["metadata"]>>,
@@ -333,11 +338,20 @@ export const useDesktopStore = create<DesktopState>()(
         return id;
       },
 
-      closeWindow: (id) =>
+      closeWindow: (id) => {
+        if (typeof window !== "undefined") {
+          const ev = new CustomEvent("desktop:before-close-window", {
+            cancelable: true,
+            detail: { windowId: id },
+          });
+          const allowed = window.dispatchEvent(ev);
+          if (!allowed || ev.defaultPrevented) return;
+        }
         set((s) => ({
           windows: s.windows.filter((w) => w.id !== id),
           pinnedOnTop: s.pinnedOnTop.filter((p) => p !== id),
-        })),
+        }));
+      },
 
       focusWindow: (id) =>
         set((s) => {
@@ -402,7 +416,25 @@ export const useDesktopStore = create<DesktopState>()(
       toggleSpotlight: () => set((s) => ({ spotlightOpen: !s.spotlightOpen, launcherOpen: false })),
       setWallpaper: (wallpaper) => set({ wallpaper }),
       setGlassPalette: (glassPalette) => set({ glassPalette }),
-      closeAll: () => set({ windows: [], pinnedOnTop: [] }),
+      closeAll: () => {
+        const windows = get().windows;
+        const toClose: string[] = [];
+        for (const w of windows) {
+          if (typeof window !== "undefined") {
+            const ev = new CustomEvent("desktop:before-close-window", {
+              cancelable: true,
+              detail: { windowId: w.id },
+            });
+            const allowed = window.dispatchEvent(ev);
+            if (!allowed || ev.defaultPrevented) continue;
+          }
+          toClose.push(w.id);
+        }
+        set((s) => ({
+          windows: s.windows.filter((w) => !toClose.includes(w.id)),
+          pinnedOnTop: s.pinnedOnTop.filter((p) => !toClose.includes(p)),
+        }));
+      },
 
       setInspectorDockSide: (inspectorDockSide) => set({ inspectorDockSide }),
       toggleInspectorDockSide: () =>
@@ -434,6 +466,10 @@ export const useDesktopStore = create<DesktopState>()(
       renameDesktopFile: (id, name) =>
         set((s) => ({
           desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, name } : f)),
+        })),
+      updateDesktopFileContent: (id, dataUrl, size) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, dataUrl, size } : f)),
         })),
       updateDesktopFileMetadata: (id, metadata) =>
         set((s) => ({
@@ -679,6 +715,7 @@ export const useDesktopActions = () =>
       addDesktopFile: s.addDesktopFile,
       removeDesktopFile: s.removeDesktopFile,
       renameDesktopFile: s.renameDesktopFile,
+      updateDesktopFileContent: s.updateDesktopFileContent,
       updateDesktopFileMetadata: s.updateDesktopFileMetadata,
       // Recycle bin
       recycle: s.recycle,

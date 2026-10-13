@@ -14,14 +14,13 @@ import {
   PanelLeft,
   PanelRight,
   Plus,
-  Terminal,
   TrendingUp,
   Upload,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { useFoldersActions } from "@/core/stores/folders-store";
+import { useEffect, useRef, useState } from "react";
+import { useFoldersActions, useFoldersStore } from "@/core/stores/folders-store";
 import { useShellActions } from "@/features/dashboard-shell/shell/shell-store";
 import { widgetSize } from "@/features/desktop/components/widgets/widget-registry";
 import {
@@ -32,6 +31,7 @@ import {
   useWallpaper,
   WALLPAPERS,
 } from "@/features/desktop/store/desktop-store";
+import { getUniqueFolderName } from "@/features/folders/lib/folder-naming";
 
 /** Widget types offered by the "Ajouter un widget" submenu, with French labels. */
 const WIDGET_CHOICES: {
@@ -77,6 +77,7 @@ export function DesktopContextMenu({
     realignIcons,
   } = useDesktopActions();
   const { addFolder } = useFoldersActions();
+  const folders = useFoldersStore((s) => s.folders);
   const { setDesktopMode } = useShellActions();
   const wallpaper = useWallpaper();
   const inspectorDockSide = useInspectorDockSide();
@@ -86,13 +87,30 @@ export function DesktopContextMenu({
   useEffect(() => {
     if (!menu) return;
     const close = () => onClose();
-    window.addEventListener("click", close);
+    const onOutside = (e: Event) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        close();
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+
+    window.addEventListener("pointerdown", onOutside, true);
+    window.addEventListener("contextmenu", onOutside, true);
+    window.addEventListener("click", onOutside, true);
     window.addEventListener("blur", close);
     window.addEventListener("resize", close);
+    window.addEventListener("keydown", onEsc);
+    window.addEventListener("desktop:close-context-menu", close);
     return () => {
-      window.removeEventListener("click", close);
+      window.removeEventListener("pointerdown", onOutside, true);
+      window.removeEventListener("contextmenu", onOutside, true);
+      window.removeEventListener("click", onOutside, true);
       window.removeEventListener("blur", close);
       window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("desktop:close-context-menu", close);
     };
   }, [menu, onClose]);
 
@@ -114,11 +132,13 @@ export function DesktopContextMenu({
   };
 
   const handleNewFolder = () => {
-    const name = window.prompt("Nom du nouveau dossier :", "Nouveau dossier");
-    if (name?.trim()) {
+    const rawName = window.prompt("Nom du nouveau dossier :", "Nouveau dossier");
+    if (rawName?.trim()) {
+      const rootNames = folders.filter((f) => !f.parentId).map((f) => f.name);
+      const uniqueName = getUniqueFolderName(rawName.trim(), rootNames);
       addFolder({
-        id: `fld-${Date.now().toString(36)}`,
-        name: name.trim(),
+        id: `fld-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`,
+        name: uniqueName,
         parentId: null,
         starred: false,
       });
@@ -126,43 +146,61 @@ export function DesktopContextMenu({
     onClose();
   };
 
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x: 0, y: 0, subLeft: false, subUp: false });
+
+  // Compute position keeping menu strictly inside viewport bounds with safe margins
+  useEffect(() => {
+    if (!menu) return;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+    const el = menuRef.current;
+    const width = el ? el.offsetWidth : 240;
+    const height = el ? el.offsetHeight : 490;
+    const margin = 12;
+    const subWidth = 180;
+
+    const x = Math.max(margin, Math.min(menu.x, vw - width - margin));
+    const y = Math.max(margin, Math.min(menu.y, vh - height - margin));
+
+    const subLeft = x + width + subWidth + margin > vw;
+    const subUp = y + 330 + 160 > vh;
+
+    setPos({ x, y, subLeft, subUp });
+  }, [menu]);
+
   const item =
     "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-popover-foreground/80 transition hover:bg-foreground/8";
 
-  // Keep the menu on-screen.
-  const x = menu
-    ? Math.min(menu.x, (typeof window !== "undefined" ? window.innerWidth : 9999) - 240)
-    : 0;
-  const y = menu
-    ? Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 9999) - 340)
-    : 0;
+  // Keep the menu on-screen with safe insets
+  const vw = typeof window !== "undefined" ? window.innerWidth : 9999;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 9999;
+  const margin = 12;
+  const initialX = menu ? Math.max(margin, Math.min(menu.x, vw - 240 - margin)) : 0;
+  const initialY = menu ? Math.max(margin, Math.min(menu.y, vh - 490 - margin)) : 0;
+  const renderX = pos.x || initialX;
+  const renderY = pos.y || initialY;
 
   return (
     <AnimatePresence>
       {menu && (
         <motion.div
+          ref={menuRef}
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.96 }}
           transition={{ duration: 0.12 }}
-          style={{ left: x, top: y }}
-          className="fixed z-[var(--z-modal)] w-60 rounded-xl border border-border bg-popover/95 p-1.5 shadow-2xl backdrop-blur-xl"
+          style={{ left: renderX, top: renderY }}
+          className="fixed z-[var(--z-modal)] w-60 max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl border border-border bg-popover/95 p-1.5 shadow-2xl backdrop-blur-xl"
           onClick={(e) => e.stopPropagation()}
-          onContextMenu={(e) => e.preventDefault()}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
         >
           {/* Nouveau dossier & Outils */}
           <button type="button" className={item} onClick={handleNewFolder}>
             <FolderPlus className="size-3.5 text-amber-500" /> Nouveau dossier
-          </button>
-          <button
-            type="button"
-            className={item}
-            onClick={() => {
-              openApp("sql-runner");
-              onClose();
-            }}
-          >
-            <Terminal className="size-3.5 text-sky-500" /> Terminal SQL (DuckDB)
           </button>
           <button
             type="button"
@@ -279,7 +317,7 @@ export function DesktopContextMenu({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.12 }}
-                  className="absolute left-full top-0 ml-1 w-44 rounded-xl border border-border bg-popover/95 p-1.5 shadow-2xl backdrop-blur-xl"
+                  className={`absolute ${pos.subLeft ? "right-full mr-1" : "left-full ml-1"} ${pos.subUp ? "bottom-0" : "top-0"} w-44 rounded-xl border border-border bg-popover/95 p-1.5 shadow-2xl backdrop-blur-xl`}
                 >
                   {WIDGET_CHOICES.map(({ type, label, Icon }) => (
                     <button
@@ -329,7 +367,7 @@ export function DesktopContextMenu({
             <MonitorOff className="size-3.5" /> Mode classique
           </button>
           <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] text-muted-foreground">
-            <Grid2x2 className="size-3" /> ⌘K pour les applications
+            <Grid2x2 className="size-3" /> Ctrl/⌘ K pour rechercher
           </div>
         </motion.div>
       )}

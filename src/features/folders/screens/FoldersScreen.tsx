@@ -31,6 +31,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Copy,
   Eye,
   Folder,
   FolderPlus,
@@ -47,7 +48,6 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDataStore } from "@/core/stores/data-store";
@@ -55,6 +55,8 @@ import { useFoldersStore } from "@/core/stores/folders-store";
 import { WINDOW_DROP_EVENT, type WindowDropDetail } from "@/features/desktop/core/dnd";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
 import { useWindowId } from "@/features/desktop/core/menu/window-context";
+import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { deleteLocalFile } from "@/platform/electron/electron-fs";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { DatasetPreview } from "../components/DatasetPreview";
@@ -70,6 +72,7 @@ import { useFolderIndex } from "../hooks/use-folder-index";
 import { useFolderNodes } from "../hooks/use-folder-nodes";
 import { useFolderSearch } from "../hooks/use-folder-search";
 import { type CatalogFilter, filterFileNodes, matchesFilter } from "../lib/catalog-filters";
+import { getUniqueFolderName } from "../lib/folder-naming";
 import {
   breadcrumbPath,
   computeFolderSizes,
@@ -77,7 +80,14 @@ import {
   wouldCreateCycle,
 } from "../lib/folder-tree";
 import { FOLDER_COLORS, formatBytes } from "../lib/format";
-import { askMoudirAbout, openDesktopApp } from "../lib/open-app";
+import {
+  askMoudirAbout,
+  askMoudirAboutDatasets,
+  getCatalogExportDestination,
+  getDesktopFileApp,
+  getDesktopFileRoute,
+  openDesktopApp,
+} from "../lib/open-app";
 import type { FSNode, SortKey } from "../types";
 
 const ROOT_ID = "root";
@@ -101,6 +111,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
   const removeDataset = useDataStore((s) => s.removeDataset);
   const setActiveDataset = useDataStore((s) => s.setActiveDataset);
 
+  const catalogFolders = useFoldersStore((s) => s.folders);
   const datasetFolderMap = useFoldersStore((s) => s.datasetFolderMap);
   const storeAddFolder = useFoldersStore((s) => s.addFolder);
   const storeRemoveFolder = useFoldersStore((s) => s.removeFolder);
@@ -110,6 +121,8 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
   const storeMoveDataset = useFoldersStore((s) => s.moveDataset);
   const removeDatasetFromMap = useFoldersStore((s) => s.removeDatasetFromMap);
   const storeStarDataset = useFoldersStore((s) => s.starDataset);
+  const storeRemoveCatalogExport = useFoldersStore((s) => s.removeCatalogExport);
+  const catalogExports = useFoldersStore((s) => s.catalogExports);
 
   // ── Catalog → nodes + index ────────────────────────────────────────────────
   const nodes = useFolderNodes();
@@ -160,10 +173,20 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
           toast.success(`Jeu de données « ${dsName} » déplacé dans le dossier`);
         } else if (detail.payload?.kind === "file") {
           const fileName = detail.payload.label || "Fichier";
+          const file = useDesktopStore
+            .getState()
+            .desktopFiles.find((item) => item.id === detail.payload?.id);
           toast.info(`Fichier « ${fileName} »`, {
             action: {
               label: "Ouvrir",
-              onClick: () => openDesktopApp("pdf-viewer", { fileId: detail.payload?.id }),
+              onClick: () => {
+                if (
+                  file &&
+                  !openDesktopApp(getDesktopFileApp(file.kind), { fileId: file.id, file })
+                ) {
+                  router.push(getDesktopFileRoute(file.id));
+                }
+              },
             },
           });
         }
@@ -172,7 +195,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
 
     window.addEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
     return () => window.removeEventListener(WINDOW_DROP_EVENT, handleWindowDrop as EventListener);
-  }, [windowId, currentFolderId, storeMoveDataset]);
+  }, [windowId, currentFolderId, storeMoveDataset, router]);
 
   // ── Apply initialFolderId once it resolves in the index ────────────────────
   const appliedInitial = useRef(false);
@@ -378,15 +401,22 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
     setSelectedId(id);
   }, []);
 
-  const navigateInto = useCallback((node: FSNode) => {
-    if (node.type === "folder") {
-      setCurrentFolderId(node.id);
-      setSelectedId(node.id);
-      setExpanded((prev) => new Set(prev).add(node.id));
-    } else {
-      setPreviewId(node.id);
-    }
-  }, []);
+  const navigateInto = useCallback(
+    (node: FSNode) => {
+      if (node.type === "folder") {
+        setCurrentFolderId(node.id);
+        setSelectedId(node.id);
+        setExpanded((prev) => new Set(prev).add(node.id));
+      } else if (node.localPath) {
+        const destination = getCatalogExportDestination(node.type, node.id);
+        if (!openDesktopApp(destination.appId, { exportId: node.id }))
+          router.push(destination.route);
+      } else {
+        setPreviewId(node.id);
+      }
+    },
+    [router],
+  );
 
   const handleOpenReport = useCallback(
     (datasetId: string) => {
@@ -411,12 +441,16 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
   );
 
   const handleCreateFolder = useCallback(() => {
-    const name = newFolderName.trim();
-    if (!name) return;
+    const rawName = newFolderName.trim();
+    if (!rawName) return;
     const parentId = currentFolder?.id && currentFolder.id !== ROOT_ID ? currentFolder.id : null;
+    const siblingNames = catalogFolders
+      .filter((f) => (f.parentId ?? null) === parentId)
+      .map((f) => f.name);
+    const uniqueName = getUniqueFolderName(rawName, siblingNames);
     storeAddFolder({
-      id: `folder-${Date.now()}-${Math.round(performance.now())}`,
-      name,
+      id: `folder-${Date.now()}-${crypto.randomUUID()}`,
+      name: uniqueName,
       parentId,
       starred: false,
       color: "#1E40AF",
@@ -426,7 +460,27 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
     }
     setNewFolderName("");
     setShowNewFolder(false);
-  }, [newFolderName, currentFolder, storeAddFolder]);
+  }, [newFolderName, currentFolder, catalogFolders, storeAddFolder]);
+
+  const duplicateFolder = useCallback(
+    (node: FSNode) => {
+      if (node.id === ROOT_ID || node.type !== "folder") return;
+      const parentId = node.parentId === ROOT_ID ? null : node.parentId;
+      const siblingNames = catalogFolders
+        .filter((f) => (f.parentId ?? null) === parentId)
+        .map((f) => f.name);
+      const uniqueName = getUniqueFolderName(node.name, siblingNames);
+      storeAddFolder({
+        id: `folder-${Date.now()}-${crypto.randomUUID()}`,
+        name: uniqueName,
+        parentId,
+        starred: node.starred,
+        color: node.color ?? "#1E40AF",
+      });
+      toast.success(`Dossier « ${uniqueName} » créé`);
+    },
+    [catalogFolders, storeAddFolder],
+  );
 
   const beginRename = useCallback((node: FSNode) => {
     setRenamingId(node.id);
@@ -450,11 +504,33 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
     }));
   }, []);
 
+  const deleteCatalogDocument = useCallback(
+    async (id: string, path: string) => {
+      const deleted = await deleteLocalFile(path);
+      if (!deleted) throw new Error("Impossible de supprimer la copie du document");
+      storeRemoveCatalogExport(id);
+      removeDatasetFromMap(id);
+      const sourcePath = catalogExports.find((item) => item.id === id)?.sourcePath;
+      if (sourcePath) {
+        try {
+          await deleteLocalFile(sourcePath);
+        } catch {
+          toast.error("La source modifiable du document n’a pas pu être supprimée");
+        }
+      }
+    },
+    [catalogExports, storeRemoveCatalogExport, removeDatasetFromMap],
+  );
+
   const performDelete = useCallback(
     (node: FSNode) => {
       if (node.id === ROOT_ID) return;
       if (node.type === "folder") {
         storeRemoveFolder(node.id);
+      } else if (node.localPath) {
+        void deleteCatalogDocument(node.id, node.localPath).catch((error: unknown) => {
+          toast.error(error instanceof Error ? error.message : "Impossible de retirer le document");
+        });
       } else {
         removeDataset(node.id);
         removeDatasetFromMap(node.id);
@@ -466,7 +542,14 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
         setSelectedId(null);
       }
     },
-    [storeRemoveFolder, removeDataset, removeDatasetFromMap, currentFolderId, selectedId],
+    [
+      storeRemoveFolder,
+      deleteCatalogDocument,
+      removeDataset,
+      removeDatasetFromMap,
+      currentFolderId,
+      selectedId,
+    ],
   );
 
   // ── Bulk selection + preview + quick actions ───────────────────────────────
@@ -496,11 +579,25 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
 
   const bulkRemove = useCallback(() => {
     for (const id of selectedIds) {
-      removeDataset(id);
-      removeDatasetFromMap(id);
+      const node = index.byId.get(id);
+      if (node?.localPath) {
+        void deleteCatalogDocument(id, node.localPath).catch((error: unknown) => {
+          toast.error(error instanceof Error ? error.message : "Impossible de retirer le document");
+        });
+      } else {
+        removeDataset(id);
+        removeDatasetFromMap(id);
+      }
     }
     clearSelection();
-  }, [selectedIds, removeDataset, removeDatasetFromMap, clearSelection]);
+  }, [
+    selectedIds,
+    index,
+    deleteCatalogDocument,
+    removeDataset,
+    removeDatasetFromMap,
+    clearSelection,
+  ]);
 
   const closePreview = useCallback(() => setPreviewId(null), []);
 
@@ -608,6 +705,13 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
           onSelect: () => beginRename(node),
         },
         {
+          id: "duplicate",
+          label: "Dupliquer",
+          icon: Copy,
+          disabled: isRoot,
+          onSelect: () => duplicateFolder(node),
+        },
+        {
           id: "color",
           label: "Couleur",
           icon: Palette,
@@ -639,26 +743,35 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
         },
       ];
     }
-    // Dataset menu
+    // Dataset or managed export menu
+    const localPath = node.localPath;
     return [
       {
         id: "preview",
-        label: "Aperçu",
-        icon: Eye,
-        onSelect: () => setPreviewId(node.id),
+        label: localPath ? "Modifier dans l’app" : "Aperçu",
+        icon: localPath ? Pencil : Eye,
+        onSelect: () => navigateInto(node),
       },
-      {
-        id: "ask-moudir",
-        label: "Analyser avec Moudir IA",
-        icon: Sparkles,
-        onSelect: () => askMoudirAbout(node.name, node.id),
-      },
-      {
-        id: "report",
-        label: "Analyser dans le Rapport",
-        icon: BarChart3,
-        onSelect: () => handleOpenReport(node.id),
-      },
+      ...(!node.localPath
+        ? [
+            {
+              id: "ask-moudir",
+              label: "Analyser avec Moudir IA",
+              icon: Sparkles,
+              onSelect: () => askMoudirAbout(node.name, node.id),
+            },
+          ]
+        : []),
+      ...(!node.localPath
+        ? [
+            {
+              id: "report",
+              label: "Analyser dans le Rapport",
+              icon: BarChart3,
+              onSelect: () => handleOpenReport(node.id),
+            },
+          ]
+        : []),
       {
         id: "star",
         label: node.starred ? "Retirer l'étoile" : "Mettre en avant",
@@ -680,7 +793,16 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
         onSelect: () => setConfirmDelete(node),
       },
     ];
-  }, [menu, navigateInto, beginRename, colorSubmenu, handleStar, moveSubmenu, handleOpenReport]);
+  }, [
+    menu,
+    navigateInto,
+    beginRename,
+    duplicateFolder,
+    colorSubmenu,
+    handleStar,
+    moveSubmenu,
+    handleOpenReport,
+  ]);
 
   const openContextMenu = useCallback((node: FSNode, x: number, y: number) => {
     setMenu({ node, x, y });
@@ -732,7 +854,9 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
               <HardDrive className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-base font-bold leading-none sm:text-lg">Catalogue de données</h1>
+              <h1 className="text-base font-semibold leading-none sm:text-lg">
+                Catalogue de données
+              </h1>
               <p className="mt-1 text-xs text-muted-foreground">
                 {fileNodes.length} jeux de données · {totalRows.toLocaleString("fr-FR")} lignes ·{" "}
                 {folderNodes.length} dossier{folderNodes.length > 1 ? "s" : ""} ·{" "}
@@ -746,7 +870,8 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Rechercher un jeu ou un dossier…"
+              aria-label="Rechercher dans le catalogue"
+              placeholder="Rechercher un fichier ou un dossier…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-lg border border-border bg-background py-1.5 pl-9 pr-8 text-sm placeholder-muted-foreground focus:border-primary focus:outline-none"
@@ -754,6 +879,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
             {searchQuery && (
               <button
                 type="button"
+                aria-label="Effacer la recherche"
                 onClick={() => setSearchQuery("")}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
               >
@@ -768,16 +894,16 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
               onClick={() => openDesktopApp("upload")}
               className="flex items-center gap-2 rounded-lg bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90"
             >
-              <Upload className="h-4 w-4" /> Importer
+              <Upload className="h-4 w-4" /> Importer des données
             </button>
             <button
               type="button"
               onClick={handleAutoOrganize}
-              title="Organiser intelligemment par date et période (IA)"
+              title="Classer automatiquement les fichiers par date"
               className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
             >
               <Sparkles className="h-4 w-4 text-primary" />
-              <span className="hidden sm:inline">Organiser par date (IA)</span>
+              <span className="hidden sm:inline">Classer par date</span>
             </button>
           </div>
         </div>
@@ -985,7 +1111,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
                     <button
                       key={mode}
                       type="button"
-                      aria-label={mode}
+                      aria-label={mode === "list" ? "Afficher en liste" : "Afficher en grille"}
                       onClick={() => setLayout(mode)}
                       className={`rounded p-1 transition-colors ${
                         layout === mode
@@ -1005,7 +1131,8 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Rechercher un jeu ou un dossier…"
+                aria-label="Rechercher dans le catalogue"
+                placeholder="Rechercher un fichier ou un dossier…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-lg border border-border bg-card py-1.5 pl-8 pr-3 text-xs placeholder-muted-foreground focus:border-primary focus:outline-none"
@@ -1158,6 +1285,15 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
         onStar={bulkStar}
         onRemove={bulkRemove}
         onClear={clearSelection}
+        onAskMoudir={() => {
+          const selectedDatasets = Array.from(selectedIds)
+            .map((id) => index.byId.get(id))
+            .filter((n): n is FSNode => !!n && n.type !== "folder")
+            .map((n) => ({ id: n.id, name: n.name }));
+          if (selectedDatasets.length > 0) {
+            askMoudirAboutDatasets(selectedDatasets);
+          }
+        }}
       />
 
       {/* Auto-organize toast */}

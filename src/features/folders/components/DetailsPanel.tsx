@@ -80,7 +80,9 @@ export function DetailsPanel({
           <div className="text-xs text-muted-foreground mt-0.5">
             {isFolder
               ? "Dossier de données"
-              : `${node.type.toUpperCase()} · ${node.colCount ?? 0} colonnes`}
+              : node.localPath
+                ? "Document exporté"
+                : `${node.type.toUpperCase()} · ${node.colCount ?? 0} colonnes`}
           </div>
         </div>
       </div>
@@ -129,7 +131,7 @@ export function DetailsPanel({
 
       {node.id !== ROOT_ID && (
         <div className="flex flex-col gap-2 pt-1">
-          {!isFolder && onOpenReport && (
+          {!isFolder && !node.localPath && onOpenReport && (
             <button
               type="button"
               onClick={() => onOpenReport(node.id)}
@@ -139,7 +141,16 @@ export function DetailsPanel({
             </button>
           )}
           <div className="flex gap-2">
-            {!isFolder && onPreview && (
+            {!isFolder && node.localPath && (
+              <button
+                type="button"
+                onClick={() => onOpen(node)}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                <Eye className="h-3.5 w-3.5" /> Ouvrir
+              </button>
+            )}
+            {!isFolder && !node.localPath && onPreview && (
               <button
                 type="button"
                 onClick={() => onPreview(node.id)}
@@ -148,7 +159,7 @@ export function DetailsPanel({
                 <Eye className="h-3.5 w-3.5" /> Aperçu
               </button>
             )}
-            {!isFolder && onAskMoudir && (
+            {!isFolder && !node.localPath && onAskMoudir && (
               <button
                 type="button"
                 onClick={() => onAskMoudir(node.name)}

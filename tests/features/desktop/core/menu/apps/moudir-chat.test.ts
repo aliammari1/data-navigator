@@ -48,6 +48,10 @@ describe("moudir-chat buildMenu — file group actions", () => {
   it("export-deck runs ctx.command('export-deck')", () => {
     const ctx = makeMenuContext();
     const groups = buildMenu(ctx);
+    const exportItem = findItem(findGroup(groups, "file")!.items, "export-deck");
+    expect(exportItem && "label" in exportItem ? exportItem.label : undefined).toBe(
+      "Exporter en présentation PowerPoint (.pptx)…",
+    );
     runAction(findGroup(groups, "file")!.items, "export-deck");
     expect(ctx.command).toHaveBeenCalledWith("export-deck");
   });

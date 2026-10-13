@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 /**
  * Behavioral test suite for data-context-menus builders.
@@ -84,17 +84,22 @@ describe("buildDatasetMenu — structure", () => {
 
 describe("buildDatasetMenu — all actions wired", () => {
   const ds: DatasetMenuTarget = { id: "ds1", name: "Ventes 2026" };
-  let openApp: ReturnType<typeof vi.fn>;
-  let setActiveDataset: ReturnType<typeof vi.fn>;
-  let askMoudir: ReturnType<typeof vi.fn>;
-  let setSelection: ReturnType<typeof vi.fn>;
+  let openApp: Mock<
+    (appId: string, opts?: { props?: Record<string, unknown>; forceNew?: boolean }) => void
+  >;
+  let setActiveDataset: Mock<(id: string | null) => void>;
+  let askMoudir: Mock<(prompt: string) => void>;
+  let setSelection: Mock<NonNullable<DataMenuActions["setSelection"]>>;
   let actions: DataMenuActions;
 
   beforeEach(() => {
-    openApp = vi.fn();
-    setActiveDataset = vi.fn();
-    askMoudir = vi.fn();
-    setSelection = vi.fn();
+    openApp =
+      vi.fn<
+        (appId: string, opts?: { props?: Record<string, unknown>; forceNew?: boolean }) => void
+      >();
+    setActiveDataset = vi.fn<(id: string | null) => void>();
+    askMoudir = vi.fn<(prompt: string) => void>();
+    setSelection = vi.fn<NonNullable<DataMenuActions["setSelection"]>>();
     actions = { openApp, setActiveDataset, askMoudir, setSelection };
   });
 
@@ -193,18 +198,6 @@ describe("buildDatasetMenu — extended tools (SQL & exports)", () => {
     tableName: "transactions",
   };
 
-  it("includes 'Terminal SQL (DuckDB)' when openSqlRunner is provided", () => {
-    const openSqlRunner = vi.fn();
-    const menu = buildDatasetMenu(ds, { openSqlRunner });
-    const item = byLabel(menu, "Terminal SQL (DuckDB)");
-    expect(item).toBeDefined();
-    item?.onClick?.();
-    expect(openSqlRunner).toHaveBeenCalledWith(
-      "ds_transactions",
-      'SELECT * FROM "transactions" LIMIT 25;',
-    );
-  });
-
   it("includes 'Exporter en CSV' when exportCsv is provided", () => {
     const exportCsv = vi.fn();
     const menu = buildDatasetMenu(ds, { exportCsv });
@@ -264,15 +257,20 @@ describe("buildFolderMenu — structure", () => {
 
 describe("buildFolderMenu — all actions wired", () => {
   const folder: FolderMenuTarget = { id: "f1", name: "Archives Q1" };
-  let openApp: ReturnType<typeof vi.fn>;
-  let askMoudir: ReturnType<typeof vi.fn>;
-  let setSelection: ReturnType<typeof vi.fn>;
+  let openApp: Mock<
+    (appId: string, opts?: { props?: Record<string, unknown>; forceNew?: boolean }) => void
+  >;
+  let askMoudir: Mock<(prompt: string) => void>;
+  let setSelection: Mock<NonNullable<DataMenuActions["setSelection"]>>;
   let actions: DataMenuActions;
 
   beforeEach(() => {
-    openApp = vi.fn();
-    askMoudir = vi.fn();
-    setSelection = vi.fn();
+    openApp =
+      vi.fn<
+        (appId: string, opts?: { props?: Record<string, unknown>; forceNew?: boolean }) => void
+      >();
+    askMoudir = vi.fn<(prompt: string) => void>();
+    setSelection = vi.fn<NonNullable<DataMenuActions["setSelection"]>>();
     actions = { openApp, askMoudir, setSelection };
   });
 

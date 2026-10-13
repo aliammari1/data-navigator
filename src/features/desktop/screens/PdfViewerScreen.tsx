@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useDataStore } from "@/core/stores/data-store";
+import { useFoldersStore } from "@/core/stores/folders-store";
 import {
   DESKTOP_DND_MIME,
   type DesktopDragPayload,
@@ -37,11 +38,13 @@ import {
   useDesktopFiles,
   useDesktopStore,
 } from "@/features/desktop/store/desktop-store";
+import { hasElectronFS, readLocalFile } from "@/platform/electron/electron-fs";
 import { formatBytes } from "@/shared/format";
 
-interface PdfViewerScreenProps {
+export interface PdfViewerScreenProps {
   fileId?: string;
   file?: DesktopFile;
+  exportId?: string;
   initialTab?: "doc" | "ai" | "kpis";
 }
 
@@ -55,6 +58,7 @@ interface ChatMessage {
 export default function PdfViewerScreen({
   fileId,
   file: initialFile,
+  exportId,
   initialTab = "doc",
 }: PdfViewerScreenProps) {
   const desktopFiles = useDesktopFiles();
@@ -69,10 +73,60 @@ export default function PdfViewerScreen({
   // Locate the active file from props, state or store
   const file = useMemo(() => {
     if (currentFile) return currentFile;
-    const targetId = currentFileId || fileId;
-    if (targetId) return desktopFiles.find((f) => f.id === targetId) ?? null;
+    if (exportId) {
+      const match = desktopFiles.find((f) => f.exportId === exportId || f.id === exportId);
+      if (match) return match;
+    }
+    const targetId = currentFileId || fileId || exportId;
+    if (targetId)
+      return desktopFiles.find((f) => f.id === targetId || f.exportId === targetId) ?? null;
     return desktopFiles.find((f) => f.kind === "pdf") ?? null;
-  }, [currentFile, currentFileId, fileId, desktopFiles]);
+  }, [currentFile, currentFileId, fileId, exportId, desktopFiles]);
+
+  // Catalog entry (durable on-disk copy) backing this file, if any
+  const catalogExport = useFoldersStore((state) =>
+    state.catalogExports.find((item) => item.id === (exportId ?? file?.exportId)),
+  );
+
+  // Lazy-load the binary from disk when the entry carries no in-memory copy
+  // (e.g. reopened after reload, or opened from the file explorer which only
+  // passes an exportId). Mirrors DocumentEditorScreen / PlainFileViewer.
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [docLoading, setDocLoading] = useState(false);
+  useEffect(() => {
+    if (file?.dataUrl) {
+      setPreviewUrl(null);
+      setDocLoading(false);
+      return;
+    }
+    const diskPath = file?.path ?? (catalogExport?.kind === "pdf" ? catalogExport.path : undefined);
+    if (!diskPath || !hasElectronFS()) {
+      setPreviewUrl(null);
+      setDocLoading(false);
+      return;
+    }
+    let active = true;
+    let objectUrl: string | null = null;
+    setDocLoading(true);
+    void readLocalFile(diskPath)
+      .then((bytes) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        setPreviewUrl(objectUrl);
+      })
+      .catch(() => {
+        if (active) setPreviewUrl(null);
+      })
+      .finally(() => {
+        if (active) setDocLoading(false);
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [file?.dataUrl, file?.path, catalogExport?.kind, catalogExport?.path]);
+
+  const docUrl = file?.dataUrl ?? previewUrl ?? null;
 
   // Listen to cross-window drop events dispatched to this window/app
   useEffect(() => {
@@ -201,18 +255,18 @@ export default function PdfViewerScreen({
 
   // Download handler
   const handleDownload = useCallback(() => {
-    if (!file?.dataUrl) {
+    if (!docUrl) {
       toast.error("Contenu du document indisponible pour le téléchargement");
       return;
     }
     const a = document.createElement("a");
-    a.href = file.dataUrl;
-    a.download = file.name;
+    a.href = docUrl;
+    a.download = file?.name ?? "document.pdf";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    toast.success(`Fichier « ${file.name} » téléchargé`);
-  }, [file]);
+    toast.success(`Fichier « ${file?.name ?? "document"} » téléchargé`);
+  }, [docUrl, file?.name]);
 
   // Print handler
   const handlePrint = useCallback(() => {
@@ -329,10 +383,13 @@ export default function PdfViewerScreen({
           </div>
         )}
         <FileText className="size-12 stroke-1 text-muted-foreground/50" />
-        <h3 className="font-semibold text-foreground text-base">Aucun document PDF sélectionné</h3>
-        <p className="max-w-sm text-sm">
-          Exportez un rapport depuis le module Télécom ou déposez un fichier PDF sur le Bureau.
+        <h3 className="font-semibold text-foreground text-base">Ouvrez un document PDF</h3>
+        <p className="max-w-sm text-sm leading-relaxed">
+          Glissez un PDF dans cette fenêtre ou choisissez un document dans Fichiers.
         </p>
+        <Button size="sm" variant="outline" onClick={() => openApp("files")}>
+          Parcourir les fichiers
+        </Button>
       </div>
     );
   }
@@ -476,13 +533,13 @@ export default function PdfViewerScreen({
         <main className="relative flex flex-1 flex-col overflow-auto bg-muted/15 p-2">
           {viewMode === "doc" ? (
             <div className="flex h-full w-full items-center justify-center overflow-auto rounded-lg border border-border/40 bg-muted/30 p-2 shadow-inner">
-              {file.dataUrl ? (
+              {docUrl ? (
                 <div
                   className="flex h-full w-full items-center justify-center transition-transform"
                   style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
                 >
                   <object
-                    data={file.dataUrl}
+                    data={docUrl}
                     type="application/pdf"
                     className="h-full w-full min-h-[500px] rounded shadow-sm"
                   >
@@ -497,6 +554,11 @@ export default function PdfViewerScreen({
                       </Button>
                     </div>
                   </object>
+                </div>
+              ) : docLoading ? (
+                <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                  <RotateCcw className="size-8 animate-spin" />
+                  <p className="text-sm">Chargement du document…</p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">

@@ -15,6 +15,7 @@ export function useFolderNodes(): FSNode[] {
   const catalogFolders = useFoldersStore((s) => s.folders);
   const datasetFolderMap = useFoldersStore((s) => s.datasetFolderMap);
   const starredDatasets = useFoldersStore((s) => s.starredDatasets);
+  const catalogExports = useFoldersStore((s) => s.catalogExports);
 
   return useMemo((): FSNode[] => {
     const root: FSNode = {
@@ -30,18 +31,25 @@ export function useFolderNodes(): FSNode[] {
       color: "#1E40AF",
     };
 
-    const folderNodes: FSNode[] = catalogFolders.map((f) => ({
-      id: f.id,
-      name: f.name,
-      type: "folder" as NodeType,
-      parentId: f.parentId ?? ROOT_ID,
-      size: 0,
-      createdAt: new Date(f.createdAt),
-      updatedAt: new Date(f.createdAt),
-      tags: [],
-      starred: f.starred,
-      color: f.color,
-    }));
+    const seenFolderIds = new Set<string>();
+    const folderNodes: FSNode[] = catalogFolders
+      .filter((f) => {
+        if (!f.id || seenFolderIds.has(f.id)) return false;
+        seenFolderIds.add(f.id);
+        return true;
+      })
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        type: "folder" as NodeType,
+        parentId: f.parentId ?? ROOT_ID,
+        size: 0,
+        createdAt: new Date(f.createdAt),
+        updatedAt: new Date(f.createdAt),
+        tags: [],
+        starred: f.starred,
+        color: f.color,
+      }));
 
     const starredSet = new Set(starredDatasets);
     const fileNodes: FSNode[] = datasets.map((ds) => ({
@@ -60,6 +68,19 @@ export function useFolderNodes(): FSNode[] {
       description: ds.description,
     }));
 
-    return [root, ...folderNodes, ...fileNodes];
-  }, [datasets, catalogFolders, datasetFolderMap, starredDatasets]);
+    const exportNodes: FSNode[] = catalogExports.map((file) => ({
+      id: file.id,
+      name: file.name,
+      type: file.kind,
+      parentId: datasetFolderMap[file.id] ?? ROOT_ID,
+      size: file.size,
+      createdAt: new Date(file.createdAt),
+      updatedAt: new Date(file.createdAt),
+      tags: [],
+      starred: starredSet.has(file.id),
+      localPath: file.path,
+    }));
+
+    return [root, ...folderNodes, ...fileNodes, ...exportNodes];
+  }, [datasets, catalogFolders, datasetFolderMap, starredDatasets, catalogExports]);
 }

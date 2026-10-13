@@ -48,6 +48,16 @@ const mockDatasetFolderMapRef = vi.hoisted(() => ({
 const mockStarredDatasetsRef = vi.hoisted(() => ({
   value: [] as string[],
 }));
+const mockCatalogExportsRef = vi.hoisted(() => ({
+  value: [] as Array<{
+    id: string;
+    name: string;
+    kind: "pdf" | "xlsx" | "pptx" | "docx";
+    path: string;
+    size: number;
+    createdAt: string;
+  }>,
+}));
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
 
@@ -64,12 +74,14 @@ vi.mock("@/core/stores/folders-store", () => ({
         folders: typeof mockCatalogFoldersRef.value;
         datasetFolderMap: typeof mockDatasetFolderMapRef.value;
         starredDatasets: typeof mockStarredDatasetsRef.value;
+        catalogExports: typeof mockCatalogExportsRef.value;
       }) => unknown,
     ) =>
       selector({
         folders: mockCatalogFoldersRef.value,
         datasetFolderMap: mockDatasetFolderMapRef.value,
         starredDatasets: mockStarredDatasetsRef.value,
+        catalogExports: mockCatalogExportsRef.value,
       }),
   ),
 }));
@@ -84,7 +96,6 @@ function makeDataset(
   over: Partial<(typeof mockDatasetsRef.value)[0]> & { id: string } = { id: "ds-1" },
 ) {
   return {
-    id: "ds-1",
     name: "Sales Data",
     format: "csv",
     sizeBytes: 1024,
@@ -103,7 +114,6 @@ function makeFolder(
   over: Partial<(typeof mockCatalogFoldersRef.value)[0]> & { id: string } = { id: "folder-1" },
 ) {
   return {
-    id: "folder-1",
     name: "Finance",
     parentId: null,
     starred: false,
@@ -121,6 +131,34 @@ beforeEach(() => {
   mockCatalogFoldersRef.value = [];
   mockDatasetFolderMapRef.value = {};
   mockStarredDatasetsRef.value = [];
+  mockCatalogExportsRef.value = [];
+});
+
+describe("useFolderNodes — exported documents", () => {
+  it("lists the managed copy as a document in the catalogue root", () => {
+    mockCatalogExportsRef.value = [
+      {
+        id: "export-1",
+        name: "annual.pptx",
+        kind: "pptx",
+        path: "/app/exports/export-1.pptx",
+        size: 42,
+        createdAt: "2026-10-08T00:00:00.000Z",
+      },
+    ];
+
+    const { result } = renderHook(() => useFolderNodes());
+
+    expect(result.current.find((node) => node.id === "export-1")).toEqual(
+      expect.objectContaining({
+        name: "annual.pptx",
+        type: "pptx",
+        parentId: "root",
+        size: 42,
+        localPath: "/app/exports/export-1.pptx",
+      }),
+    );
+  });
 });
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

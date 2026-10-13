@@ -2,7 +2,6 @@
 
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
-
 import { cn } from "@/shared/utils";
 
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -63,4 +62,12 @@ function PopoverDescription({ className, ...props }: React.ComponentProps<"p">) 
   );
 }
 
-export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger };
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+};

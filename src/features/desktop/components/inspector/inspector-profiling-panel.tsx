@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Terminal, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { Dataset } from "@/core/stores/data-store";
 
 export interface InspectorProfilingPanelProps {
@@ -8,7 +8,6 @@ export interface InspectorProfilingPanelProps {
   columnSearch: string;
   onColumnSearchChange: (value: string) => void;
   filteredColumns: Dataset["columns"];
-  onAnalyzeColumnSql: (columnName: string) => void;
 }
 
 export function InspectorProfilingPanel({
@@ -16,7 +15,6 @@ export function InspectorProfilingPanel({
   columnSearch,
   onColumnSearchChange,
   filteredColumns,
-  onAnalyzeColumnSql,
 }: InspectorProfilingPanelProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -80,15 +78,6 @@ export function InspectorProfilingPanel({
                   : "100% complet (aucune valeur nulle)"}
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => onAnalyzeColumnSql(col.name)}
-              title="Analyser cette colonne en SQL"
-              className="rounded p-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-            >
-              <Terminal className="size-3.5" />
-            </button>
           </div>
         ))}
       </div>

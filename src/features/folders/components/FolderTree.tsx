@@ -3,6 +3,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronDown, ChevronRight, FolderOpen, Star } from "lucide-react";
 import { memo, useCallback, useRef } from "react";
+import { type DesktopDragPayload, serializeDrag } from "@/features/desktop/core/dnd";
 import { fileTypeStyle, qualityColor } from "../lib/format";
 import type { FlatRow } from "../types";
 
@@ -65,6 +66,14 @@ const FolderTreeRow = memo(function FolderTreeRow({
       draggable
       onDragStart={(e) => {
         e.stopPropagation();
+        const payload: DesktopDragPayload = {
+          kind: "folder",
+          id: node.id,
+          label: node.name,
+        };
+        serializeDrag(e, payload);
+        e.dataTransfer.setData("text/plain", node.id);
+        e.dataTransfer.effectAllowed = "copyMove";
         onDragStart(node.id);
       }}
       onDragOver={(e) => {

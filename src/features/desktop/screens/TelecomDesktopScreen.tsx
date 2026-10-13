@@ -182,6 +182,34 @@ function TelecomMenuBridge() {
   return null;
 }
 
+function TelecomDesktopActionBar({ onAskMoudir }: { onAskMoudir: () => void }) {
+  const report = useTelecomReportRuntime();
+  return (
+    <div className="flex h-9 shrink-0 items-center justify-between border-b border-border/40 bg-muted/20 px-3 text-xs gap-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="font-semibold text-foreground text-[11px] truncate">Rapport Télécom</span>
+        <span className="text-muted-foreground text-[11px] hidden sm:inline">·</span>
+        <span className="font-mono text-muted-foreground text-[11px] truncate hidden sm:inline">
+          {report.dashboardFileName || "DailyTransactions"}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 gap-1.5 px-2 text-[11px] text-primary hover:bg-primary/10"
+          onClick={onAskMoudir}
+          title="Poser une question à Moudir sur ces données"
+        >
+          <Sparkles className="size-3 text-primary" />
+          <span className="hidden md:inline">Demander à Moudir</span>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function TelecomDesktopScreen({ datasetId }: { datasetId?: string }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [currentDatasetId, setCurrentDatasetId] = useState<string | undefined>(datasetId);
@@ -249,22 +277,7 @@ export function TelecomDesktopScreen({ datasetId }: { datasetId?: string }) {
     >
       <TelecomMenuBridge />
       <div className="flex h-full w-full flex-col overflow-hidden">
-        {/* Quick Cross-linking Action Bar */}
-        <div className="flex h-8 shrink-0 items-center justify-between border-b border-border/40 bg-muted/20 px-3 text-xs">
-          <span className="font-medium text-muted-foreground text-[11px]">
-            Rapport Télécom · DailyTransactions
-          </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-6 gap-1.5 px-2 text-[11px] text-primary hover:bg-primary/10"
-            onClick={handleAskMoudir}
-            title="Poser une question à Moudir sur ces données"
-          >
-            <Sparkles className="size-3 text-primary" />
-            <span>Demander à Moudir</span>
-          </Button>
-        </div>
+        <TelecomDesktopActionBar onAskMoudir={handleAskMoudir} />
         <div className="min-h-0 flex-1 overflow-auto">
           <TelecomTabContent activeTab={activeTab} />
         </div>

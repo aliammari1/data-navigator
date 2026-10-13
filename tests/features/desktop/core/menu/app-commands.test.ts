@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import type { LucideIcon } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   APP_COMMAND_EVENT,
@@ -20,7 +21,7 @@ import type { AppPage } from "@/features/desktop/core/menu/types";
  * have no external boundaries worth stubbing.
  */
 
-const StubIcon = () => null;
+const StubIcon = (() => null) as unknown as LucideIcon;
 
 function resetPageStore() {
   usePageStore.setState({ byWindow: {} }, false);

@@ -174,8 +174,8 @@ describe("downloadSettingsBackup", () => {
 
     createObjectURL = vi.fn(() => "blob:http://localhost/test-url");
     revokeObjectURL = vi.fn();
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL;
+    URL.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL as unknown as typeof URL.revokeObjectURL;
 
     clickSpy = vi.fn();
     removeChildSpy = vi.fn();
@@ -183,17 +183,19 @@ describe("downloadSettingsBackup", () => {
 
     // Patch document.createElement to intercept the anchor
     const originalCreate = document.createElement.bind(document);
-    vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
+    vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
       if (tag === "a") {
         const a = originalCreate("a") as HTMLAnchorElement;
-        a.click = clickSpy;
-        a.remove = removeChildSpy;
+        a.click = clickSpy as unknown as () => void;
+        a.remove = removeChildSpy as unknown as () => void;
         return a;
       }
       return originalCreate(tag);
-    });
+    }) as unknown as typeof document.createElement);
 
-    vi.spyOn(document.body, "appendChild").mockImplementation(appendChildSpy);
+    vi.spyOn(document.body, "appendChild").mockImplementation(
+      appendChildSpy as unknown as (node: Node) => Node,
+    );
   });
 
   it("creates a blob URL and revokes it after download", async () => {
@@ -213,19 +215,23 @@ describe("downloadSettingsBackup", () => {
 
   it("sets the anchor download attribute to a filename with today's date", async () => {
     let capturedAnchor: HTMLAnchorElement | null = null;
-    (document.createElement as ReturnType<typeof vi.spyOn>).mockImplementation((tag: string) => {
+    (
+      document.createElement as unknown as {
+        mockImplementation: (fn: typeof document.createElement) => void;
+      }
+    ).mockImplementation(((tag: string) => {
       if (tag === "a") {
         const a = document.createElementNS(
           "http://www.w3.org/1999/xhtml",
           "a",
         ) as HTMLAnchorElement;
-        a.click = clickSpy;
-        a.remove = removeChildSpy;
+        a.click = clickSpy as unknown as () => void;
+        a.remove = removeChildSpy as unknown as () => void;
         capturedAnchor = a;
         return a;
       }
       return document.createElementNS("http://www.w3.org/1999/xhtml", tag) as HTMLElement;
-    });
+    }) as unknown as typeof document.createElement);
 
     await downloadSettingsBackup();
 

@@ -36,7 +36,7 @@ export const buildMenu: AppMenuBuilder = (ctx) => [
       },
       {
         id: "export-deck",
-        label: "Exporter en présentation (HTML / Marp)…",
+        label: "Exporter en présentation PowerPoint (.pptx)…",
         icon: Presentation,
         shortcut: "⌘E",
         run: () => ctx.command("export-deck"),

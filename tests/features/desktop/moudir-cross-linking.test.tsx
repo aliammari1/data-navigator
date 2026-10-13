@@ -269,6 +269,8 @@ describe("Moudir Cross-Linking and DnD User Journey", () => {
       expect(prefillSpy).toHaveBeenCalled();
       const lastCall = prefillSpy.mock.calls[prefillSpy.mock.calls.length - 1][0];
       expect(lastCall.text).toContain("Clients Télécom");
+      expect(lastCall.file).toBeDefined();
+      expect(lastCall.file.id).toBe("dataset-telecom-churn");
     });
   });
 
@@ -280,8 +282,9 @@ describe("Moudir Cross-Linking and DnD User Journey", () => {
             id: "folder-fin",
             name: "Finances",
             parentId: "root",
+            starred: false,
             color: "blue",
-            createdAt: Date.now(),
+            createdAt: new Date().toISOString(),
           },
         ],
         datasetFolderMap: {},

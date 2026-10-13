@@ -1,4 +1,12 @@
-import { Database, File, FileSpreadsheet, Folder, Hash } from "lucide-react";
+import {
+  Database,
+  File,
+  FileSpreadsheet,
+  FileText,
+  Folder,
+  Hash,
+  Presentation,
+} from "lucide-react";
 import type { ComponentType } from "react";
 import type { NodeType } from "../types";
 
@@ -38,11 +46,18 @@ export function fileTypeStyle(type: NodeType): FileTypeStyle {
         bg: "bg-green-500/15",
       };
     case "excel":
+    case "xlsx":
       return {
         icon: FileSpreadsheet,
         color: "text-emerald-400",
         bg: "bg-emerald-500/15",
       };
+    case "pdf":
+      return { icon: FileText, color: "text-rose-400", bg: "bg-rose-500/15" };
+    case "docx":
+      return { icon: FileText, color: "text-blue-400", bg: "bg-blue-500/15" };
+    case "pptx":
+      return { icon: Presentation, color: "text-orange-400", bg: "bg-orange-500/15" };
     case "parquet":
     case "pq":
       return {

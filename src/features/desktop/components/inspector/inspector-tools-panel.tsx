@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   Lightbulb,
   Sparkles,
-  Terminal,
   TrendingUp,
 } from "lucide-react";
 import { PromptPill } from "./inspector-prompt-pill";
@@ -19,7 +18,6 @@ export interface InspectorToolsPanelProps {
   onExportCsv: () => void;
   onExportJson: () => void;
   onCopySql: () => void;
-  onOpenSqlRunner: () => void;
   onAskMoudir: (customPrompt?: string) => void;
 }
 
@@ -28,7 +26,6 @@ export function InspectorToolsPanel({
   onExportCsv,
   onExportJson,
   onCopySql,
-  onOpenSqlRunner,
   onAskMoudir,
 }: InspectorToolsPanelProps) {
   return (
@@ -69,7 +66,7 @@ export function InspectorToolsPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <button
             type="button"
             onClick={onCopySql}
@@ -81,18 +78,6 @@ export function InspectorToolsPanel({
           >
             <Copy className="size-3.5 text-amber-500" />
             <span>Copier SQL</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSqlRunner}
-            className="flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition hover:bg-foreground/10"
-            style={{
-              background: "var(--glass-bg)",
-              borderColor: "var(--glass-hairline)",
-            }}
-          >
-            <Terminal className="size-3.5 text-purple-500" />
-            <span>Terminal SQL</span>
           </button>
         </div>
       </div>

@@ -66,6 +66,7 @@ describe.each(Object.entries(APP_MENUS))("registered app menu: %s", (appId, buil
     for (const group of groups) {
       for (const item of collectItems(group.items)) {
         if (item.kind === "separator") continue;
+        if (!("label" in item)) continue;
         expect(item.label?.length, `${appId} item "${item.id}" has an empty label`).toBeGreaterThan(
           0,
         );

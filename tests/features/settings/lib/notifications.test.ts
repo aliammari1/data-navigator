@@ -9,7 +9,7 @@
  * is kept real.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 // ---------- mocks (must be declared before any import of the target) ----------
 
@@ -51,12 +51,12 @@ import {
   notifyUpload,
 } from "@/features/settings/lib/notifications";
 
-const mockGetState = useSettingsStore.getState as ReturnType<typeof vi.fn>;
-const mockToast = toast as {
-  success: ReturnType<typeof vi.fn>;
-  error: ReturnType<typeof vi.fn>;
-  info: ReturnType<typeof vi.fn>;
-  warning: ReturnType<typeof vi.fn>;
+const mockGetState = useSettingsStore.getState as unknown as Mock;
+const mockToast = toast as unknown as {
+  success: Mock;
+  error: Mock;
+  info: Mock;
+  warning: Mock;
 };
 
 /** Set the mocked notifications state for all categories. */

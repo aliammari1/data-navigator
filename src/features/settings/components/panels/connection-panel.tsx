@@ -27,8 +27,9 @@ export function ConnectionPanel() {
 
   return (
     <Section title="Connection mode" icon={Wifi}>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Choose how this workspace connects. Every new app launch starts Offline.
+      <p className="mb-5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+        Choose whether this workspace can connect to other devices. It starts offline each time you
+        open the app.
       </p>
       <div role="group" aria-label="Connection mode" className="grid gap-3 sm:grid-cols-2">
         {[
@@ -36,13 +37,13 @@ export function ConnectionPanel() {
             id: "offline" as const,
             icon: WifiOff,
             title: "Offline",
-            description: "Keep the workspace local. Ends any active collaboration session.",
+            description: "Work on this device only. Any active collaboration session will end.",
           },
           {
             id: "online" as const,
             icon: Wifi,
             title: "Online",
-            description: "Show Collaboration and allow manual update checks.",
+            description: "Make collaboration available and check for updates when you choose.",
           },
         ].map((option) => {
           const Icon = option.icon;
@@ -54,7 +55,7 @@ export function ConnectionPanel() {
               aria-pressed={selected}
               disabled={busy}
               onClick={() => void changeMode(option.id)}
-              className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-accent"}`}
+              className={`min-h-32 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${selected ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-accent"}`}
             >
               <Icon
                 className={`mb-3 size-5 ${selected ? "text-primary" : "text-muted-foreground"}`}
@@ -69,8 +70,8 @@ export function ConnectionPanel() {
       </div>
       {mode === "online" && (
         <p className="mt-4 text-xs text-muted-foreground">
-          LAN access opens only while you host a collaboration session. Guests need its invite link
-          and access code, then your approval.
+          Other devices can join only while you host a session. Guests need your invite link and
+          access code, and you approve each request.
         </p>
       )}
     </Section>

@@ -2,7 +2,6 @@
 
 import { Slider as SliderPrimitive } from "radix-ui";
 import * as React from "react";
-
 import { cn } from "@/shared/utils";
 
 function Slider({
@@ -13,7 +12,9 @@ function Slider({
   max = 100,
   thumbAriaLabel,
   ...props
-}: React.ComponentProps<typeof SliderPrimitive.Root> & { thumbAriaLabel?: string }) {
+}: React.ComponentProps<typeof SliderPrimitive.Root> & {
+  thumbAriaLabel?: string;
+}) {
   const _values = React.useMemo(
     () => (Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]),
     [value, defaultValue, min, max],

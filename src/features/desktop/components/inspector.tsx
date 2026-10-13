@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Columns3, Gauge, Table, Terminal } from "lucide-react";
+import { Check, Columns3, Gauge, Table, Wrench } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -212,7 +212,9 @@ export function Inspector({
   const handleExportCsv = async () => {
     if (!datasetEntity) return;
     try {
-      await exportDatasetToCsv(datasetEntity.name, `${datasetEntity.name}.csv`);
+      const tableRef =
+        datasetEntity.viewName || datasetEntity.tableName || datasetEntity.id || datasetEntity.name;
+      await exportDatasetToCsv(tableRef, `${datasetEntity.name}.csv`);
       setExportNotice("Fichier CSV téléchargé avec succès");
       setTimeout(() => setExportNotice(null), 3000);
     } catch {
@@ -224,7 +226,9 @@ export function Inspector({
   const handleExportJson = async () => {
     if (!datasetEntity) return;
     try {
-      await exportDatasetToJson(datasetEntity.name, `${datasetEntity.name}.json`);
+      const tableRef =
+        datasetEntity.viewName || datasetEntity.tableName || datasetEntity.id || datasetEntity.name;
+      await exportDatasetToJson(tableRef, `${datasetEntity.name}.json`);
       setExportNotice("Fichier JSON téléchargé avec succès");
       setTimeout(() => setExportNotice(null), 3000);
     } catch {
@@ -239,26 +243,6 @@ export function Inspector({
     await copyToClipboard(sql);
     setExportNotice("Requête SQL copiée dans le presse-papier");
     setTimeout(() => setExportNotice(null), 3000);
-  };
-
-  const handleOpenSqlRunner = () => {
-    if (!datasetEntity) return;
-    openApp("sql-runner", {
-      props: {
-        initialDatasetId: datasetEntity.id,
-        initialQuery: `SELECT * FROM "${datasetEntity.name}" LIMIT 25;`,
-      },
-    });
-  };
-
-  const handleAnalyzeColumnSql = (columnName: string) => {
-    if (!datasetEntity) return;
-    openApp("sql-runner", {
-      props: {
-        initialDatasetId: datasetEntity.id,
-        initialQuery: `SELECT "${columnName}", COUNT(*) AS total FROM "${datasetEntity.name}" GROUP BY "${columnName}" ORDER BY total DESC LIMIT 15;`,
-      },
-    });
   };
 
   const isLeft = dockSide === "left";
@@ -318,7 +302,7 @@ export function Inspector({
             active={activeTab === "tools"}
             onClick={() => setActiveTab("tools")}
             label="Outils"
-            icon={<Terminal className="size-3.5" />}
+            icon={<Wrench className="size-3.5" />}
           />
         </nav>
       )}
@@ -372,11 +356,7 @@ export function Inspector({
 
             {/* TAB 2: LIVE DATA PREVIEW */}
             {datasetEntity && activeTab === "data" && (
-              <InspectorDataPanel
-                previewLoading={previewLoading}
-                previewRows={previewRows}
-                onOpenSqlRunner={handleOpenSqlRunner}
-              />
+              <InspectorDataPanel previewLoading={previewLoading} previewRows={previewRows} />
             )}
 
             {/* TAB 3: COLUMN PROFILING */}
@@ -386,7 +366,6 @@ export function Inspector({
                 columnSearch={columnSearch}
                 onColumnSearchChange={setColumnSearch}
                 filteredColumns={filteredColumns}
-                onAnalyzeColumnSql={handleAnalyzeColumnSql}
               />
             )}
 
@@ -397,7 +376,6 @@ export function Inspector({
                 onExportCsv={handleExportCsv}
                 onExportJson={handleExportJson}
                 onCopySql={handleCopySql}
-                onOpenSqlRunner={handleOpenSqlRunner}
                 onAskMoudir={handleAskMoudir}
               />
             )}

@@ -13,6 +13,7 @@
  */
 
 import { render } from "@testing-library/react";
+import type { JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
@@ -111,9 +112,6 @@ vi.mock("@/features/desktop/screens/TelecomDesktopScreen", () => ({
   TelecomDesktopScreen: () => null,
 }));
 vi.mock("@/features/settings/screens/SettingsScreen", () => ({ default: () => null }));
-vi.mock("@/features/desktop/screens/SqlRunnerScreen", () => ({
-  SqlRunnerScreen: () => null,
-}));
 
 // ── Import the real module AFTER mocks are registered ────────────────────────
 import {
@@ -136,7 +134,7 @@ const KNOWN_IDS = [
   "diagnostics",
   "recycle-bin",
   "settings",
-  "sql-runner",
+  "document-editor",
 ] as const;
 
 // ── DESKTOP_APPS ─────────────────────────────────────────────────────────────
@@ -149,9 +147,8 @@ describe("DESKTOP_APPS", () => {
     expect(DESKTOP_APPS.length).toBeGreaterThan(0);
   });
 
-  it("contains exactly 10 app entries", () => {
-    // Cross-checked against the 10 entries defined in the source file.
-    expect(DESKTOP_APPS).toHaveLength(10);
+  it("contains exactly 16 app entries", () => {
+    expect(DESKTOP_APPS).toHaveLength(16);
   });
 
   it("every entry has a non-empty string id", () => {
@@ -175,9 +172,9 @@ describe("DESKTOP_APPS", () => {
     }
   });
 
-  it("every entry has an icon (function/component)", () => {
+  it("every entry has an icon component", () => {
     for (const app of DESKTOP_APPS) {
-      expect(typeof app.icon).toBe("function");
+      expect(["function", "object"]).toContain(typeof app.icon);
     }
   });
 
@@ -254,9 +251,9 @@ describe("individual app property contracts", () => {
     expect(app.route).toBeUndefined();
   });
 
-  it("recycle-bin has inLauncher set to false", () => {
+  it("recycle-bin has inLauncher set to true", () => {
     const app = DESKTOP_APPS.find((a) => a.id === "recycle-bin")!;
-    expect(app.inLauncher).toBe(false);
+    expect(app.inLauncher).toBe(true);
   });
 
   it("settings is singleInstance, inLauncher, and pinned", () => {
@@ -372,9 +369,9 @@ describe("LAUNCHER_APPS", () => {
     }
   });
 
-  it("excludes the recycle-bin app (inLauncher: false)", () => {
+  it("includes the recycle-bin app (inLauncher: true)", () => {
     const ids = LAUNCHER_APPS.map((a) => a.id);
-    expect(ids).not.toContain("recycle-bin");
+    expect(ids).toContain("recycle-bin");
   });
 
   it("includes the settings app (inLauncher: true)", () => {
@@ -387,13 +384,24 @@ describe("LAUNCHER_APPS", () => {
     expect(ids).toContain("telecom");
   });
 
-  it("has fewer entries than DESKTOP_APPS (recycle-bin is excluded)", () => {
-    expect(LAUNCHER_APPS.length).toBeLessThan(DESKTOP_APPS.length);
+  it("lists the PDF viewer and the Excel/Word/PowerPoint apps but hides the shared document-editor engine", () => {
+    const ids = LAUNCHER_APPS.map((a) => a.id);
+    for (const id of [
+      "pdf-viewer",
+      "excel",
+      "word",
+      "powerpoint",
+      "files",
+      "data-explorer",
+      "charts",
+    ])
+      expect(ids).toContain(id);
+    expect(ids).not.toContain("document-editor");
   });
 
-  it("has exactly 8 entries (all apps minus recycle-bin and pdf-viewer)", () => {
-    // 10 total apps, 2 with inLauncher:false → 8 launcher apps
-    expect(LAUNCHER_APPS).toHaveLength(8);
+  it("has exactly 15 launcher entries", () => {
+    // 16 total apps, only the shared document-editor engine is hidden
+    expect(LAUNCHER_APPS).toHaveLength(15);
   });
 });
 
@@ -484,9 +492,9 @@ describe("dynamic loader invocation via captured calls", () => {
   //   • the `name ? () => loader().then(m => m[name]) : loader` branch (line 91)
   // Both paths are needed to reach 100 % branch coverage on the ternary.
 
-  it("dynamic was called once per Component-bearing app (all 10 apps)", () => {
+  it("dynamic was called once per Component-bearing app (all 16 apps)", () => {
     // Every app in the registry now carries a Component (telecom included).
-    expect(dynamicCalls.length).toBe(10);
+    expect(dynamicCalls.length).toBe(16);
   });
 
   it("every captured dynamic call received ssr:false and a loading option", () => {

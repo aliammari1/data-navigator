@@ -289,6 +289,7 @@ export function Desktop({
             target.closest("[data-desktop-surface]")
           ) {
             e.preventDefault();
+            window.dispatchEvent(new CustomEvent("desktop:close-context-menu"));
             setCtxMenu({ x: e.clientX, y: e.clientY });
           }
         }}
@@ -311,14 +312,14 @@ export function Desktop({
           <WidgetsLayerMemo />
           <SnapshotsLayerMemo />
 
+          {/* Spotlight hero on the empty desktop */}
+          {visibleCount === 0 && <Spotlight inline greeting={greeting} />}
+
           <DesktopIconsMemo />
 
           {windows.map((win) => (
             <WindowFrameMemo key={win.id} win={win} />
           ))}
-
-          {/* Spotlight hero on the empty desktop */}
-          {visibleCount === 0 && <Spotlight inline greeting={greeting} />}
         </div>
 
         {/* Docked Inspector (Left or Right) */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface ContextMenuState {
   x: number;
@@ -26,34 +26,75 @@ export function IconContextMenu({
   menu: (ContextMenuState & { items: MenuItem[] }) | null;
   onClose: () => void;
 }) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (!menu) return;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+    const el = menuRef.current;
+    const width = el ? el.offsetWidth : 220;
+    const height = el ? el.offsetHeight : menu.items.length * 36 + 24;
+    const margin = 12;
+
+    const x = Math.max(margin, Math.min(menu.x, vw - width - margin));
+    const y = Math.max(margin, Math.min(menu.y, vh - height - margin));
+    setPos({ x, y });
+  }, [menu]);
+
   useEffect(() => {
     if (!menu) return;
     const close = () => onClose();
-    window.addEventListener("pointerdown", close);
+    const onOutside = (e: Event) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        close();
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+
+    window.addEventListener("pointerdown", onOutside, true);
+    window.addEventListener("contextmenu", onOutside, true);
+    window.addEventListener("click", onOutside, true);
     window.addEventListener("blur", close);
     window.addEventListener("resize", close);
-    const onEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onEsc);
+    window.addEventListener("desktop:close-context-menu", close);
     return () => {
-      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("pointerdown", onOutside, true);
+      window.removeEventListener("contextmenu", onOutside, true);
+      window.removeEventListener("click", onOutside, true);
       window.removeEventListener("blur", close);
       window.removeEventListener("resize", close);
       window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("desktop:close-context-menu", close);
     };
   }, [menu, onClose]);
 
   if (!menu) return null;
   const vw = typeof window !== "undefined" ? window.innerWidth : 9999;
   const vh = typeof window !== "undefined" ? window.innerHeight : 9999;
-  const x = Math.min(menu.x, vw - 240);
-  const y = Math.min(menu.y, vh - (menu.items.length * 34 + 16));
+  const margin = 12;
+  const initialWidth = 220;
+  const initialHeight = menu.items.length * 36 + 24;
+  const initialX = Math.max(margin, Math.min(menu.x, vw - initialWidth - margin));
+  const initialY = Math.max(margin, Math.min(menu.y, vh - initialHeight - margin));
+
+  const renderX = pos.x || initialX;
+  const renderY = pos.y || initialY;
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: container-level event shims (preventDefault/stopPropagation), not user interactions; the interactive items are the child buttons
     <div
-      style={{ left: x, top: y }}
-      className="fixed z-[var(--z-modal)] min-w-52 rounded-lg border border-[var(--win-border)] bg-[var(--win-acrylic)] p-1 shadow-2xl backdrop-blur-xl"
-      onContextMenu={(e) => e.preventDefault()}
+      ref={menuRef}
+      style={{ left: renderX, top: renderY }}
+      className="fixed z-[var(--z-modal)] min-w-52 max-h-[calc(100vh-24px)] overflow-y-auto rounded-lg border border-[var(--win-border)] bg-[var(--win-acrylic)] p-1 shadow-2xl backdrop-blur-xl"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       // stop the global pointerdown listener from closing before the click fires
       onPointerDown={(e) => e.stopPropagation()}
     >

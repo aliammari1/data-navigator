@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useDataStore } from "@/core/stores/data-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
 import { useAI } from "@/platform/ai/provider";
+import { getUniqueFolderName } from "../lib/folder-naming";
 
 /**
  * AI-assisted catalog organization.
@@ -62,6 +63,7 @@ export function useAutoOrganize() {
   const datasetFolderMap = useFoldersStore((s) => s.datasetFolderMap);
   const addFolder = useFoldersStore((s) => s.addFolder);
   const moveDataset = useFoldersStore((s) => s.moveDataset);
+  const folders = useFoldersStore((s) => s.folders ?? []);
 
   const [state, setState] = useState<AutoOrganizeState>({
     running: false,
@@ -147,11 +149,16 @@ export function useAutoOrganize() {
     (plan: OrganizePlan) => {
       let applied = 0;
       const assigned = new Set<string>();
+      const existingNames = new Set(
+        (folders ?? []).filter((f) => f.parentId === null).map((f) => f.name),
+      );
       for (const group of plan.groups) {
-        const folderId = `folder-ai-${Date.now()}-${Math.round(performance.now())}-${applied}`;
+        const uniqueName = getUniqueFolderName(group.folderName, existingNames);
+        existingNames.add(uniqueName);
+        const folderId = `folder-ai-${Date.now()}-${crypto.randomUUID()}`;
         addFolder({
           id: folderId,
-          name: group.folderName,
+          name: uniqueName,
           parentId: null,
           starred: false,
           color: "#6366f1",
@@ -166,7 +173,7 @@ export function useAutoOrganize() {
       setState((s) => ({ ...s, appliedCount: applied, lastPlan: null }));
       return applied;
     },
-    [addFolder, moveDataset],
+    [addFolder, moveDataset, folders],
   );
 
   return {

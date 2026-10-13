@@ -12,11 +12,14 @@ import { Section } from "../controls";
 export function ShortcutsPanel() {
   return (
     <Section title="Keyboard Shortcuts" icon={Keyboard}>
-      <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">
+        Use these shortcuts to move through the workspace more quickly.
+      </p>
+      <div className="divide-y divide-border">
         {APP_SHORTCUTS.map((shortcut) => (
           <div
             key={shortcut.id}
-            className="flex items-center justify-between py-2 border-b border-border last:border-0"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
           >
             <span className="text-sm text-foreground">{shortcut.label}</span>
             <div className="flex items-center gap-1">

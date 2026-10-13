@@ -54,8 +54,13 @@ export function AiPanel() {
           <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Checking available models…
           </div>
+        ) : models.length === 0 ? (
+          <p className="py-2 text-sm leading-relaxed text-muted-foreground">
+            No AI model is available yet. Download a model in Offline Models below, then choose it
+            here.
+          </p>
         ) : (
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Active AI model">
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Active AI model">
             {models.map((item) => {
               const active = selected === item.id;
               return (
@@ -66,7 +71,7 @@ export function AiPanel() {
                   aria-checked={active}
                   onClick={() => setModel(item.id)}
                   className={cn(
-                    "rounded-xl border p-3 text-left transition-all",
+                    "min-h-18 rounded-xl border p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     active
                       ? "border-primary bg-primary/10 shadow-[0_0_0_1px_var(--primary)]"
                       : "border-border bg-muted/40 hover:border-foreground/30",

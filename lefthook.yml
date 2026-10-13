@@ -5,7 +5,7 @@ pre-commit:
     # 1. Biome: Format, lint, and organize imports on staged files
     biome:
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,json,jsonc,css,md,yaml,yml}"
-      run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
+      run: ./node_modules/.bin/biome check --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
 
     # 2. Secret Scanning: Prevents accidental credentials in staged diffs
@@ -16,7 +16,7 @@ pre-commit:
     # 3. Typecheck: Project-wide verification whenever TypeScript files are touched
     typecheck:
       glob: "*.{ts,tsx}"
-      run: pnpm run typecheck
+      run: ./node_modules/.bin/tsc --noEmit
 
 pre-push:
   parallel: false

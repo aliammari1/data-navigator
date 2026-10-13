@@ -40,7 +40,7 @@ export function WidgetsLayer() {
 
 function WidgetsLayerInner({ widgets }: { widgets: DesktopWidget[] }) {
   const data = useWidgetTelecomData();
-  const { moveWidget, removeWidget, updateWidgetConfig } = useDesktopActions();
+  const { moveWidget, updateWidgetConfig } = useDesktopActions();
   const doRemoveWidget = useDashboardHistoryStore((s) => s.doRemoveWidget);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
@@ -100,13 +100,14 @@ function WidgetsLayerInner({ widgets }: { widgets: DesktopWidget[] }) {
     dragInfo.current = null;
     const current = drag;
     setDrag(null);
-    if (!info || !info.moved || !current) return;
+    if (!info?.moved || !current) return;
     moveWidget(info.id, current.x, current.y);
   };
 
   const openMenu = (e: React.MouseEvent, w: DesktopWidget) => {
     e.preventDefault();
     e.stopPropagation();
+    window.dispatchEvent(new CustomEvent("desktop:close-context-menu"));
 
     const configItems: MenuItem[] = [];
     if (w.type === "kpi") {

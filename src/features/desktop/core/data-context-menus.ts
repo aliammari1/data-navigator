@@ -130,8 +130,6 @@ export interface DataMenuActions {
   clearCrossFilter?: () => void;
   /** Publish the global context-bus selection. */
   setSelection?: (selection: MenuSelection) => void;
-  /** Open SQL Terminal runner focused on this dataset or with custom query. */
-  openSqlRunner?: (datasetId?: string, query?: string) => void;
   /** Export dataset directly to CSV. */
   exportCsv?: (datasetId: string, name: string) => void;
   /** Export dataset directly to JSON. */
@@ -171,7 +169,6 @@ export function buildDatasetMenu(ds: DatasetMenuTarget, actions: DataMenuActions
     setActiveDataset,
     askMoudir,
     setSelection,
-    openSqlRunner,
     exportCsv,
     exportJson,
     copySqlQuery,
@@ -183,10 +180,6 @@ export function buildDatasetMenu(ds: DatasetMenuTarget, actions: DataMenuActions
     openApp && {
       label: "Ouvrir dans Télécom",
       onClick: () => openApp("telecom", { props: { datasetId: ds.id } }),
-    },
-    openSqlRunner && {
-      label: "Terminal SQL (DuckDB)",
-      onClick: () => openSqlRunner(ds.id, `SELECT * FROM "${targetTable}" LIMIT 25;`),
     },
     SEPARATOR,
     setActiveDataset && {

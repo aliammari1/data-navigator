@@ -17,7 +17,7 @@ import {
   Wifi,
   Zap,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
@@ -139,7 +139,7 @@ const TAB_IDS = new Set<string>(TABS.map((t) => t.id));
 function PanelFallback() {
   return (
     <div className="flex items-center gap-2 px-1 py-8 text-sm text-muted-foreground">
-      <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+      <Loader2 className="w-4 h-4 animate-spin" /> Loading settings…
     </div>
   );
 }
@@ -165,7 +165,7 @@ export default function SettingsScreen() {
 
   const handleReset = () => {
     resetToDefaults();
-    toast.success("Settings reset to defaults");
+    toast.success("All settings restored to defaults");
   };
 
   // Surface the tabs in the desktop menu bar (Affichage + "Sections") and let
@@ -183,14 +183,14 @@ export default function SettingsScreen() {
   const ActivePanel = active.Panel;
 
   return (
-    <div className=" flex h-full text-foreground">
+    <div className="flex h-full min-h-0 text-foreground">
       {/* SettingsEffects is now mounted globally in DashboardClientShell. */}
 
       {/* Left rail */}
-      <aside className="hidden w-52 flex-none space-y-0.5 border-r border-border/80 p-3 md:block">
-        <div className="px-3 py-2 mb-2">
-          <h1 className="text-base font-bold text-foreground">Settings</h1>
-          <p className="text-xs text-muted-foreground">Preferences & configuration</p>
+      <aside className="hidden w-56 flex-none space-y-0.5 overflow-y-auto border-r border-border/80 p-3 md:block">
+        <div className="mb-2 px-3 py-2">
+          <h1 className="text-base font-semibold text-foreground">Settings</h1>
+          <p className="text-xs text-muted-foreground">Make the app work for you</p>
         </div>
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -202,7 +202,7 @@ export default function SettingsScreen() {
               aria-current={isActive ? "page" : undefined}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors text-left border",
+                "flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
                   ? "bg-primary/15 text-primary border-primary/25"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent border-transparent",
@@ -218,17 +218,17 @@ export default function SettingsScreen() {
 
       {/* Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div className=" flex flex-none items-center justify-between px-4 py-3.5 md:px-6">
+        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-4 md:px-6">
           <div>
             <h2 className="text-base font-semibold text-foreground capitalize">{active.label}</h2>
-            <p className="text-xs text-muted-foreground">Changes save automatically</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Changes save automatically.</p>
           </div>
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-accent rounded-lg transition-colors"
+            className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset defaults
+            <RotateCcw className="w-3.5 h-3.5" /> Reset all settings
           </button>
         </div>
 
@@ -257,22 +257,19 @@ export default function SettingsScreen() {
           })}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
-          <div className="max-w-5xl">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeTab}
-                initial={animate ? { opacity: 0, y: 8 } : false}
-                animate={animate ? { opacity: 1, y: 0 } : { opacity: 1 }}
-                exit={animate ? { opacity: 0 } : { opacity: 1 }}
-                transition={{ duration: animate ? 0.15 : 0 }}
-                className="space-y-5 max-w-2xl"
-              >
-                <Suspense fallback={<PanelFallback />}>
-                  <ActivePanel />
-                </Suspense>
-              </motion.div>
-            </AnimatePresence>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8 md:py-6">
+          <div className="mx-auto max-w-4xl">
+            <motion.div
+              key={activeTab}
+              initial={animate ? { opacity: 0, y: 8 } : false}
+              animate={animate ? { opacity: 1, y: 0 } : { opacity: 1 }}
+              transition={{ duration: animate ? 0.15 : 0 }}
+              className="max-w-2xl space-y-5"
+            >
+              <Suspense fallback={<PanelFallback />}>
+                <ActivePanel />
+              </Suspense>
+            </motion.div>
           </div>
         </div>
       </div>

@@ -1,5 +1,4 @@
 import * as React from "react";
-
 import { cn } from "@/shared/utils";
 
 function Card({
@@ -89,4 +88,4 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { Card, CardContent, CardDescription, CardHeader, CardTitle };
+export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };

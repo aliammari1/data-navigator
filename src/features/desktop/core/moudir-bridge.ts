@@ -29,23 +29,54 @@ export interface AskMoudirOptions {
 
 export function askMoudir(prompt: string, options?: AskMoudirOptions): void {
   const text = prompt.trim();
-  if (!text && !options?.file && !options?.files?.length) return;
+  if (!text && !options?.file && !options?.files?.length && !options?.datasetId) return;
 
   // 1. Stage in the active dataset store if specified
   if (options?.datasetId) {
     useDataStore.getState().setActiveDataset(options.datasetId);
   }
 
-  // 2. Stage in MoudirChatStore immediately so any mounting screen reads it
-  if (text) {
-    useMoudirChatStore.getState().setPendingPrompt(text);
+  // Resolve dataset into an attached file if no explicit file was provided
+  let resolvedFile = options?.file;
+  if (!resolvedFile && options?.datasetId) {
+    const ds = useDataStore.getState().datasets.find((d) => d.id === options.datasetId);
+    const dsName = ds?.name || ds?.tableName || "Jeu de données";
+    const format = ds?.format || "dataset";
+    const fileName = dsName.includes(".")
+      ? dsName
+      : `${dsName}.${format === "dataset" ? "csv" : format}`;
+    resolvedFile = {
+      id: options.datasetId,
+      name: fileName,
+      format,
+      metadata: ds
+        ? {
+            rowCount: ds.rowCount,
+            sizeBytes: ds.sizeBytes,
+            columns: ds.columns?.length,
+          }
+        : undefined,
+    };
   }
+
+  const allFiles: MoudirBridgeFile[] = [];
+  if (resolvedFile) allFiles.push(resolvedFile);
+  if (options?.files?.length) {
+    for (const f of options.files) {
+      if (!allFiles.some((item) => item.id === f.id)) {
+        allFiles.push(f);
+      }
+    }
+  }
+
+  // 2. Stage in MoudirChatStore immediately so any mounting screen reads it
+  useMoudirChatStore.getState().setPendingPrompt(text || null);
 
   const props: Record<string, unknown> = {
     initialPrompt: text,
   };
-  if (options?.file) props.initialFile = options.file;
-  if (options?.files) props.initialFiles = options.files;
+  if (resolvedFile) props.initialFile = resolvedFile;
+  if (allFiles.length > 0) props.initialFiles = allFiles;
   if (options?.autoSend !== undefined) props.autoSend = options.autoSend;
 
   // 3. If an explicit openApp function was passed (from useDesktopActions), use it
@@ -70,8 +101,9 @@ export function askMoudir(prompt: string, options?: AskMoudirOptions): void {
       new CustomEvent("moudir-chat:prefill-composer", {
         detail: {
           text,
-          file: options?.file,
-          files: options?.files,
+          datasetId: options?.datasetId,
+          file: resolvedFile,
+          files: allFiles.length > 0 ? allFiles : undefined,
           autoSend: options?.autoSend ?? true,
         },
       }),
@@ -80,10 +112,11 @@ export function askMoudir(prompt: string, options?: AskMoudirOptions): void {
     // 6. Also dispatch moudir:ask for already mounted listeners
     const askDetail: Record<string, unknown> = {
       prompt: text,
+      datasetId: options?.datasetId,
     };
     if (options?.autoSend !== undefined) askDetail.autoSend = options.autoSend;
-    if (options?.file) askDetail.file = options.file;
-    if (options?.files) askDetail.files = options.files;
+    if (resolvedFile) askDetail.file = resolvedFile;
+    if (allFiles.length > 0) askDetail.files = allFiles;
 
     window.dispatchEvent(
       new CustomEvent("moudir:ask", {

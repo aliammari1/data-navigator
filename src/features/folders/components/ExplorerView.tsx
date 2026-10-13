@@ -18,6 +18,7 @@
 
 import { Check, Folder, FolderOpen, MoreVertical, Star } from "lucide-react";
 import { memo, useCallback } from "react";
+import { type DesktopDragPayload, serializeDrag } from "@/features/desktop/core/dnd";
 import { fileTypeStyle, formatAge, formatBytes, qualityColor } from "../lib/format";
 import type { FSNode } from "../types";
 
@@ -107,8 +108,14 @@ const FolderTile = memo(function FolderTile({
         onContextMenu(node, e.clientX, e.clientY);
       }}
       onDragStart={(e) => {
+        const payload: DesktopDragPayload = {
+          kind: "folder",
+          id: node.id,
+          label: node.name,
+        };
+        serializeDrag(e, payload);
         e.dataTransfer.setData("text/plain", node.id);
-        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.effectAllowed = "copyMove";
         onDragStart(node.id);
       }}
       onDragOver={(e) => {
@@ -210,8 +217,19 @@ const DatasetTile = memo(function DatasetTile({
         onContextMenu(node, e.clientX, e.clientY);
       }}
       onDragStart={(e) => {
+        const payload: DesktopDragPayload = {
+          kind: "dataset",
+          id: node.id,
+          label: node.name,
+          meta: {
+            format: node.type,
+            rowCount: node.rowCount,
+            size: node.size,
+          },
+        };
+        serializeDrag(e, payload);
         e.dataTransfer.setData("text/plain", node.id);
-        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.effectAllowed = "copyMove";
         onDragStart(node.id);
       }}
       className={`group relative flex cursor-pointer flex-col gap-2 rounded-xl border p-3 transition-all ${
@@ -320,8 +338,22 @@ const DetailRow = memo(function DetailRow({
         onContextMenu(node, e.clientX, e.clientY);
       }}
       onDragStart={(e) => {
+        const payload: DesktopDragPayload = {
+          kind: node.type === "folder" ? "folder" : "dataset",
+          id: node.id,
+          label: node.name,
+          meta:
+            node.type === "folder"
+              ? undefined
+              : {
+                  format: node.type,
+                  rowCount: node.rowCount,
+                  size: node.size,
+                },
+        };
+        serializeDrag(e, payload);
         e.dataTransfer.setData("text/plain", node.id);
-        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.effectAllowed = "copyMove";
         onDragStart(node.id);
       }}
       onDragOver={

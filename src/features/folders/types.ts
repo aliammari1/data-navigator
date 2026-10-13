@@ -10,7 +10,11 @@ export type NodeType =
   | "pq"
   | "duckdb"
   | "sql"
-  | "json";
+  | "json"
+  | "pdf"
+  | "xlsx"
+  | "pptx"
+  | "docx";
 
 export interface FSNode {
   id: string;
@@ -27,6 +31,8 @@ export interface FSNode {
   quality?: number;
   description?: string;
   color?: string;
+  /** Managed desktop export, separate from a DuckDB dataset. */
+  localPath?: string;
 }
 
 /** A node positioned in the flattened, depth-aware visible tree. */

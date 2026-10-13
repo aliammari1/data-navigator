@@ -34,18 +34,15 @@ export function PerformancePanel() {
 
   return (
     <>
-      <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200/90">
-        <Info className="w-4 h-4 flex-none mt-0.5 text-amber-400" />
-        <span>
-          Worker-pool and memory limits are read when the DuckDB engine starts. Changes here apply
-          on the next reload.
-        </span>
+      <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+        <Info className="mt-0.5 size-4 flex-none text-amber-700 dark:text-amber-400" />
+        <span>Changes to worker threads and memory take effect when you reopen the app.</span>
       </div>
 
       <Section title="DuckDB Engine" icon={Zap}>
         <SettingRow
           label="Worker threads"
-          description="More threads = faster queries (applies on reload)"
+          description="More threads can speed up larger queries. Takes effect when you reopen the app."
         >
           <SliderSetting
             field="duckdbWorkers"
@@ -74,21 +71,21 @@ export function PerformancePanel() {
         <Toggle
           checked={enableWASMStreaming}
           onChange={(v) => setPerformance({ enableWASMStreaming: v })}
-          label="WASM streaming instantiation"
-          description="Faster DuckDB startup when enabled (web build)"
+          label="Faster startup in the browser"
+          description="Load the query engine while its files download. Applies to the web app."
         />
         <Toggle
           checked={cacheQueries}
           onChange={(v) => setPerformance({ cacheQueries: v })}
           label="Cache query results"
-          description="Avoid re-running identical queries"
+          description="Reuse results when you run the same query again."
         />
       </Section>
 
       <Section title="Rendering" icon={Sliders}>
         <SettingRow
-          label="Virtualize tables at"
-          description="Tables larger than this switch to virtual scrolling"
+          label="Optimize large tables after"
+          description="Use virtual scrolling when a table exceeds this number of rows."
         >
           <NumberSetting
             field="virtualizeThreshold"
@@ -101,7 +98,7 @@ export function PerformancePanel() {
         </SettingRow>
         <SettingRow
           label="Cache profile"
-          description="Low memory trims caches more aggressively on constrained machines"
+          description="Low memory clears cached results more often to reduce memory use."
         >
           <SettingSelect<"balanced" | "low-memory">
             value={cacheMode}

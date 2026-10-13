@@ -1,33 +1,18 @@
 "use client";
 
-import { Loader2, Terminal } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export interface InspectorDataPanelProps {
   previewLoading: boolean;
   previewRows: Record<string, unknown>[] | undefined;
-  onOpenSqlRunner: () => void;
 }
 
-export function InspectorDataPanel({
-  previewLoading,
-  previewRows,
-  onOpenSqlRunner,
-}: InspectorDataPanelProps) {
+export function InspectorDataPanel({ previewLoading, previewRows }: InspectorDataPanelProps) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-xs font-semibold text-foreground">Aperçu direct (10 lignes)</h3>
-          <p className="text-[10px] text-muted-foreground">Moteur DuckDB connecté en temps réel</p>
-        </div>
-        <button
-          type="button"
-          onClick={onOpenSqlRunner}
-          className="flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20"
-        >
-          <Terminal className="size-3" />
-          <span>Terminal SQL</span>
-        </button>
+      <div>
+        <h3 className="text-xs font-semibold text-foreground">Aperçu direct (10 lignes)</h3>
+        <p className="text-[10px] text-muted-foreground">Moteur DuckDB connecté en temps réel</p>
       </div>
 
       {previewLoading ? (

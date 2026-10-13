@@ -8,7 +8,7 @@ import { cn } from "@/shared/utils";
 import { Section, SettingRow, SettingSelect, Toggle } from "../controls";
 
 const ACCENTS: { value: AccentColor; label: string; bg: string }[] = [
-  { value: "blue", label: "Bleu", bg: "bg-blue-600" },
+  { value: "blue", label: "Blue", bg: "bg-blue-600" },
   { value: "indigo", label: "Indigo", bg: "bg-indigo-500" },
   { value: "violet", label: "Violet", bg: "bg-violet-500" },
   { value: "cyan", label: "Cyan", bg: "bg-cyan-500" },
@@ -79,7 +79,11 @@ export function AppearancePanel() {
       </Section>
 
       <Section title="Accent Color" icon={Palette}>
-        <div className="flex gap-3 flex-wrap" role="radiogroup" aria-label="Accent color">
+        <div
+          className="flex flex-wrap gap-x-4 gap-y-3 py-1"
+          role="radiogroup"
+          aria-label="Accent color"
+        >
           {ACCENTS.map((a) => {
             const active = accentColor === a.value;
             return (
@@ -90,7 +94,7 @@ export function AppearancePanel() {
                 aria-checked={active}
                 aria-label={a.label}
                 onClick={() => setAccentColor(a.value)}
-                className="flex flex-col items-center gap-1.5 group"
+                className="group flex min-w-12 flex-col items-center gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <div
                   className={cn(

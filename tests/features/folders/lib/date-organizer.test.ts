@@ -152,6 +152,9 @@ describe("date-organizer", () => {
           columns: [],
           updatedAt: "2024-03-01",
           tags: [],
+          description: "sales dataset",
+          createdAt: "2024-03-01",
+          qualityScore: 80,
         },
         {
           id: "ds-2",
@@ -166,6 +169,9 @@ describe("date-organizer", () => {
           columns: [],
           updatedAt: "2024-03-15",
           tags: [],
+          description: "sales dataset",
+          createdAt: "2024-03-15",
+          qualityScore: 80,
         },
       ];
 
@@ -338,7 +344,10 @@ describe("date-organizer edge-case coverage", () => {
       columns: [],
       updatedAt: "2024-01-01",
       tags: [],
-    } as Dataset;
+      description: "notes dataset",
+      createdAt: "2024-01-01",
+      qualityScore: 80,
+    } as unknown as Dataset;
 
     const skipped = applyTemporalOrganization({
       extractions: analyzeTemporalDatasets([undated], "year-month"),
