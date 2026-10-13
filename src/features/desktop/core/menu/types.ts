@@ -53,7 +53,7 @@ export interface MenuRadioGroupItem {
 }
 
 /** A nested submenu. */
-export interface MenuSubmenuItem {
+interface MenuSubmenuItem {
   kind: "submenu";
   id: string;
   label: string;

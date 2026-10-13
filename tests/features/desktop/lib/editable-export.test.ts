@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
+import {
+  captureMoudirExport,
+  captureTelecomExport,
+  type MoudirExportSnapshot,
+} from "@/features/desktop/lib/editable-export";
 
 describe("editable export snapshot", () => {
   it("stores selected sections and removes functions from the telecom source", () => {
@@ -30,5 +34,14 @@ describe("editable export snapshot", () => {
     expect(source.data.overviewSections).toEqual(["revenueGroups", "dailyTrend"]);
     expect(JSON.stringify(source)).not.toContain("hasOverviewSection");
     expect(source.data.kpiRows).toEqual([["Transactions", 12]]);
+  });
+
+  it("stores moudir export snapshot properly", () => {
+    const source = captureMoudirExport([], {
+      title: "Executive Report",
+    });
+
+    expect(source.type).toBe("moudir");
+    expect((source.data as MoudirExportSnapshot).options.title).toBe("Executive Report");
   });
 });

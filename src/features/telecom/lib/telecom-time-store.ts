@@ -4,7 +4,7 @@ import { create } from "zustand";
 import type * as Types from "@/features/telecom/types";
 import { broadcast, onBroadcast } from "./broadcast-sync";
 
-export type DisplayMode = "scorecard" | "flow" | "modular";
+type DisplayMode = "scorecard" | "flow" | "modular";
 
 export interface TelecomTimeState {
   // Session identity

@@ -64,7 +64,7 @@ export function exportRowsToCsv(rows: Record<string, unknown>[], filename = "exp
 /**
  * Exports row objects directly to a downloadable JSON file.
  */
-export function exportRowsToJson(rows: Record<string, unknown>[], filename = "export.json"): void {
+function exportRowsToJson(rows: Record<string, unknown>[], filename = "export.json"): void {
   const json = JSON.stringify(rows, null, 2);
   const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
   triggerFileDownload(blob, filename.endsWith(".json") ? filename : `${filename}.json`);

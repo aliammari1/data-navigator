@@ -65,8 +65,8 @@ import {
 
 // ─── Operational Lenses & Orientations ────────────────────────────────────────
 
-export type FlowLens = "sla" | "volume" | "revenue";
-export type FlowOrientation = "horizontal" | "vertical";
+type FlowLens = "sla" | "volume" | "revenue";
+type FlowOrientation = "horizontal" | "vertical";
 
 function getDepthSemanticLabel(depth: number): string {
   switch (depth) {
@@ -101,7 +101,7 @@ const COMPACT_V_SPACING = 14;
 
 // ─── Custom Edge Component with Dynamic Sankey Flow & Particles ───────────────
 
-export interface ScorecardEdgeData extends Record<string, unknown> {
+interface ScorecardEdgeData extends Record<string, unknown> {
   color?: string;
   isWarning?: boolean;
   isSelectedPath?: boolean;
@@ -239,7 +239,7 @@ const edgeTypes = {
 
 // ─── Custom React Flow Scorecard Node Component ───────────────────────────────
 
-export interface ScorecardNodeData extends Record<string, unknown> {
+interface ScorecardNodeData extends Record<string, unknown> {
   item: CanalHierarchyItem;
   density: "detailed" | "compact";
   lens: FlowLens;
