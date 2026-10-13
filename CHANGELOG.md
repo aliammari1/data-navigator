@@ -1,5 +1,11 @@
 # data-navigator
 
+## 1.1.0
+
+### Minor Changes
+
+- bd3f063: Refactor: prune unused web workers to reduce bundle overhead, harden process security, and enhance telecom canal drilldown hierarchy, offline analytics, desktop office suites, and collaboration tools.
+
 ## 1.0.11
 
 ### Patch Changes
