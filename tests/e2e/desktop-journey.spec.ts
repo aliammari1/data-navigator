@@ -72,7 +72,7 @@ function visibleWindow(page: Page, text: RegExp) {
 
 /** The Launchpad's centered search field — the "launcher is open" signal. */
 function launcherSearch(page: Page) {
-  return page.getByPlaceholder(/rechercher/i);
+  return page.getByPlaceholder(/^rechercher une application$/i);
 }
 
 /**
@@ -172,7 +172,7 @@ test.describe("Desktop workspace journey", () => {
 
     // Searching narrows the grid; an unknown term shows the empty state.
     await launcherSearch(page).fill("zzz-no-such-app");
-    await expect(page.getByText(/aucune application ne correspond/i)).toBeVisible();
+    await expect(page.getByText(/aucune application trouvée/i)).toBeVisible();
   });
 
   test("launching Paramètres from the Launchpad floats a window", async ({ page }) => {

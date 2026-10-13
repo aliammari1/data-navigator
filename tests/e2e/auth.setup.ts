@@ -22,19 +22,19 @@ setup("authenticate browser journeys", async ({ page }) => {
 
   let authEndpoint: RegExp;
 
-  if (/complete administrator setup/i.test(label)) {
+  if (/create workspace/i.test(label)) {
     authEndpoint = /\/api\/auth\/sign-up\/email(?:\?|$)/;
-    await page.getByPlaceholder(/administrator \(optional\)/i).fill(E2E_OWNER.name);
+    await page.getByPlaceholder(/name \(optional\)/i).fill(E2E_OWNER.name);
     await page.getByPlaceholder(/^admin@example\.com$/i).fill(E2E_OWNER.email);
     await page.getByPlaceholder(/at least 8 characters/i).fill(E2E_OWNER.password);
-    await page.getByPlaceholder(/re-enter your master password/i).fill(E2E_OWNER.password);
+    await page.getByPlaceholder(/enter the password again/i).fill(E2E_OWNER.password);
   } else if (/unlock workspace/i.test(label)) {
     authEndpoint = /\/api\/auth\/sign-in\/email(?:\?|$)/;
-    const email = page.getByPlaceholder(/administrator email address/i);
+    const email = page.getByPlaceholder(/name@example\.com/i);
     if (await email.isVisible().catch(() => false)) {
       await email.fill(E2E_OWNER.email);
     }
-    await page.getByPlaceholder(/enter master password/i).fill(E2E_OWNER.password);
+    await page.getByPlaceholder(/enter your password/i).fill(E2E_OWNER.password);
   } else {
     throw new Error(`Unexpected authentication mode: "${label}"`);
   }
