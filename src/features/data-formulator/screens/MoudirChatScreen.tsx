@@ -493,6 +493,11 @@ export default function MoudirChatScreen({
             new CustomEvent("moudir-chat:prefill-composer", {
               detail: {
                 text: `Analyse le jeu de données « ${dsName} » : présente les dimensions clés, indicateurs globaux et anomalies éventuelles.`,
+                file: {
+                  id: payload.id,
+                  name: dsName,
+                  format: "dataset",
+                },
                 datasetId: payload.id,
                 autoSend: false,
               },

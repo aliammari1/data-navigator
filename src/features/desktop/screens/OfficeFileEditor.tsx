@@ -1429,7 +1429,7 @@ function getStatusBadge(
 }
 
 /** Unit signal of a value cell, used to detect metric (KPI) sheets. */
-export function valueUnitSignal(value: string): string {
+function valueUnitSignal(value: string): string {
   const text = value.trim();
   if (/%$/.test(text)) return "pct";
   if (/tnd|\bdt\b|€|\$|£/i.test(text)) return "money";
@@ -1437,7 +1437,7 @@ export function valueUnitSignal(value: string): string {
   return "plain";
 }
 
-export function isNumericish(value: string): boolean {
+function isNumericish(value: string): boolean {
   const text = value.trim();
   return text !== "" && /^[\d\s.,+-]+$/.test(text) && /\d/.test(text);
 }
@@ -1465,7 +1465,7 @@ export type KpiToneId =
   | "time"
   | "neutral";
 
-export const KPI_TONES: Record<KpiToneId, { color: string; icon: typeof Zap }> = {
+const KPI_TONES: Record<KpiToneId, { color: string; icon: typeof Zap }> = {
   volume: { color: "#6366f1", icon: Zap },
   success: { color: "#10b981", icon: CheckCircle2 },
   danger: { color: "#ef4444", icon: XCircle },
@@ -1478,7 +1478,7 @@ export const KPI_TONES: Record<KpiToneId, { color: string; icon: typeof Zap }> =
 };
 
 /** Accent-insensitive lowercase for French metric labels. */
-export function normalizeFrLabel(label: string): string {
+function normalizeFrLabel(label: string): string {
   return label
     .toLowerCase()
     .normalize("NFD")
@@ -1515,7 +1515,7 @@ export function kpiDisplayValue(label: string, value: string): string {
   return `${clean} ${unit}`;
 }
 
-export interface SheetKpi {
+interface SheetKpi {
   label: string;
   value: string;
   tone: KpiToneId;
@@ -2380,6 +2380,13 @@ export default function OfficeFileEditor({
                   dirty ? "Enregistrez vos modifications avant de revenir à la lecture" : undefined
                 }
                 onClick={() => setEditing((value) => !value)}
+                aria-label={
+                  editing
+                    ? file.kind === "pptx"
+                      ? "Voir les diapositives"
+                      : "Voir le document"
+                    : "Modifier le texte"
+                }
               >
                 {editing ? <Eye className="size-3.5" /> : <FilePenLine className="size-3.5" />}
                 {editing
@@ -2422,7 +2429,7 @@ export default function OfficeFileEditor({
               size="icon"
               variant="ghost"
               className="size-8 text-muted-foreground hover:text-foreground"
-              title="Imprimer ou enregistrer en PDF (Ctrl+P)"
+              title="Imprimer / Exporter PDF (Ctrl+P)"
               aria-label="Imprimer ou enregistrer en PDF"
               onClick={() => window.print()}
             >
@@ -2515,11 +2522,11 @@ export default function OfficeFileEditor({
                       variant={freezeHeader ? "secondary" : "ghost"}
                       className="h-7 gap-1.5 px-2 text-xs"
                       aria-pressed={freezeHeader}
-                      title="Garder la première ligne visible lorsque vous parcourez les lignes"
+                      title="Garder la première ligne d'en-tête figée"
                       onClick={() => setFreezeHeader((value) => !value)}
                     >
                       <Snowflake className="size-3.5" />
-                      {freezeHeader ? "Première ligne figée" : "Figer la première ligne"}
+                      {freezeHeader ? "En-tête figé" : "Figer l'en-tête"}
                     </Button>
                     <Button
                       type="button"

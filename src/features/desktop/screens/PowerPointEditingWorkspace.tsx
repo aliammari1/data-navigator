@@ -65,12 +65,11 @@ export default function PowerPointEditingWorkspace({
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-stone-200 bg-background dark:border-stone-800 lg:flex-row">
       <aside
         aria-label="Diapositives"
-        className="flex min-h-0 shrink-0 flex-col border-b border-stone-200 bg-[#faf8f5] dark:border-stone-800 dark:bg-stone-950/40 lg:w-56 lg:border-r lg:border-b-0"
+        className="flex min-h-0 shrink-0 flex-col border-b border-stone-200 bg-[#faf8f5] dark:border-stone-800 dark:bg-stone-950/40 lg:w-56 lg:border-r lg:border-b-0 lg:overflow-y-auto"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-stone-200/80 px-3 py-2.5 dark:border-stone-800">
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">
-            Diapositives{" "}
-            <span className="ml-1 font-normal tabular-nums">{effectivePages.length}</span>
+            Diapositives ({effectivePages.length})
           </span>
           {!readOnly && onAddSlide && (
             <Button
@@ -193,9 +192,10 @@ export default function PowerPointEditingWorkspace({
                   variant="outline"
                   size="sm"
                   className="h-8 gap-1.5 border-stone-300 px-3 text-xs dark:border-stone-700"
+                  aria-label="Zone de texte"
                   onClick={() => onAddTextBlock(selectedPage, false)}
                 >
-                  <Type className="size-3.5" /> Ajouter du texte
+                  <Type className="size-3.5" /> Zone de texte
                 </Button>
               </div>
             )}

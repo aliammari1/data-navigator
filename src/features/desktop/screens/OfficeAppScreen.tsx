@@ -361,6 +361,7 @@ export default function OfficeAppScreen({ kind }: { kind: OfficeKind }) {
               size="sm"
               className={`h-9 gap-1.5 ${action}`}
               disabled={creating}
+              aria-label="Créer un fichier"
               onClick={() => void handleCreateBlankFile()}
             >
               {creating ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
@@ -460,6 +461,7 @@ export default function OfficeAppScreen({ kind }: { kind: OfficeKind }) {
                   size="sm"
                   className={`gap-1.5 ${action}`}
                   disabled={creating}
+                  aria-label="Créer un fichier"
                   onClick={() => void handleCreateBlankFile()}
                 >
                   {creating ? (

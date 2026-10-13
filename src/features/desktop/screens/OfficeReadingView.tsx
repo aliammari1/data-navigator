@@ -35,7 +35,7 @@ export interface ReadingTableData {
   rows: string[][];
 }
 
-export interface ReadingChartSeries {
+interface ReadingChartSeries {
   name: string;
   values: number[];
   color?: string;
@@ -75,15 +75,7 @@ export interface ReadingImage {
   box?: { left: number; top: number; width: number; height: number };
 }
 
-export const CHART_PALETTE = [
-  "#4F46E5",
-  "#10B981",
-  "#F59E0B",
-  "#EF4444",
-  "#8B5CF6",
-  "#06B6D4",
-  "#EC4899",
-];
+const CHART_PALETTE = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#06B6D4", "#EC4899"];
 
 export function SvgSlideChart({
   chart,
@@ -885,6 +877,7 @@ export default function OfficeReadingView({
               variant="ghost"
               className="h-7 px-2 text-xs text-foreground hover:bg-muted hover:text-foreground"
               onClick={onSwitchToEdit}
+              aria-label="Modifier le texte"
               title={kind === "pptx" ? "Modifier les diapositives" : "Modifier le document"}
             >
               <FilePenLine className="size-3.5 mr-1" />
