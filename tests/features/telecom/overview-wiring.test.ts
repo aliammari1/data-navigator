@@ -1,0 +1,293 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDeepHierarchy,
+  formatAverageTicket,
+  formatCurrencyDinars,
+} from "@/features/telecom/components/overview-scorecard";
+import type * as Types from "@/features/telecom/types";
+
+describe("overview-scorecard calculations & wiring", () => {
+  const sampleCanals: Types.CanalSummary[] = [
+    {
+      key: "bill_payment",
+      label: "Paiement Factures",
+      total: 1003, // Prime number to test drift handling
+      success: 951,
+      declined: 40,
+      instance: 10,
+      refund: 2,
+      submitted: 0,
+      amount: 125345.67,
+      avgAmount: 131.8,
+      successRate: 94.8,
+      share: 25.0,
+      color: "#3b82f6",
+      icon: "div",
+      bgColor: "#3b82f6",
+      borderColor: "#3b82f6",
+    },
+    {
+      key: "voice_fixed_ttcash",
+      label: "Fixe TTCash",
+      total: 500,
+      success: 480,
+      declined: 15,
+      instance: 5,
+      refund: 0,
+      submitted: 0,
+      amount: 25000.0,
+      avgAmount: 52.08,
+      successRate: 96.0,
+      share: 12.5,
+      color: "#a7f3d0",
+      icon: "div",
+      bgColor: "#a7f3d0",
+      borderColor: "#a7f3d0",
+    },
+    {
+      key: "voice_fixed_voucher",
+      label: "Fixe Voucher",
+      total: 253,
+      success: 240,
+      declined: 10,
+      instance: 3,
+      refund: 0,
+      submitted: 0,
+      amount: 5060.0,
+      avgAmount: 21.08,
+      successRate: 94.86,
+      share: 6.3,
+      color: "#f9e2af",
+      icon: "div",
+      bgColor: "#f9e2af",
+      borderColor: "#f9e2af",
+    },
+    {
+      key: "voice_mobile_ttcash",
+      label: "Mobile TTCash",
+      total: 800,
+      success: 760,
+      declined: 30,
+      instance: 10,
+      refund: 0,
+      submitted: 0,
+      amount: 40000.0,
+      avgAmount: 52.63,
+      successRate: 95.0,
+      share: 20.0,
+      color: "#6ee7b7",
+      icon: "div",
+      bgColor: "#6ee7b7",
+      borderColor: "#6ee7b7",
+    },
+    {
+      key: "voice_mobile_voucher",
+      label: "Mobile Voucher",
+      total: 447,
+      success: 410,
+      declined: 25,
+      instance: 12,
+      refund: 0,
+      submitted: 0,
+      amount: 8940.0,
+      avgAmount: 21.8,
+      successRate: 91.72,
+      share: 11.2,
+      color: "#34d399",
+      icon: "div",
+      bgColor: "#34d399",
+      borderColor: "#34d399",
+    },
+    {
+      key: "data_sabba",
+      label: "Data Sabba",
+      total: 200,
+      success: 195,
+      declined: 5,
+      instance: 0,
+      refund: 0,
+      submitted: 0,
+      amount: 10000.0,
+      avgAmount: 51.28,
+      successRate: 97.5,
+      share: 5.0,
+      color: "#99f6e4",
+      icon: "div",
+      bgColor: "#99f6e4",
+      borderColor: "#99f6e4",
+    },
+    {
+      key: "data_evoucher",
+      label: "Data Evoucher",
+      total: 100,
+      success: 98,
+      declined: 2,
+      instance: 0,
+      refund: 0,
+      submitted: 0,
+      amount: 5000.0,
+      avgAmount: 51.02,
+      successRate: 98.0,
+      share: 2.5,
+      color: "#ccfbf1",
+      icon: "div",
+      bgColor: "#ccfbf1",
+      borderColor: "#ccfbf1",
+    },
+    {
+      key: "voucher_for_payment",
+      label: "Voucher For Payment",
+      total: 333,
+      success: 310,
+      declined: 15,
+      instance: 8,
+      refund: 0,
+      submitted: 0,
+      amount: 16650.0,
+      avgAmount: 53.71,
+      successRate: 93.09,
+      share: 8.3,
+      color: "#06b6d4",
+      icon: "div",
+      bgColor: "#06b6d4",
+      borderColor: "#06b6d4",
+    },
+    {
+      key: "credit_transfer",
+      label: "Transfert Crédit",
+      total: 777,
+      success: 750,
+      declined: 20,
+      instance: 7,
+      refund: 0,
+      submitted: 0,
+      amount: 3885.0,
+      avgAmount: 5.18,
+      successRate: 96.53,
+      share: 19.4,
+      color: "#f97316",
+      icon: "div",
+      bgColor: "#f97316",
+      borderColor: "#f97316",
+    },
+    {
+      key: "voucher_convergent",
+      label: "Voucher Convergent",
+      total: 555,
+      success: 530,
+      declined: 18,
+      instance: 7,
+      refund: 0,
+      submitted: 0,
+      amount: 27750.0,
+      avgAmount: 52.36,
+      successRate: 95.5,
+      share: 13.8,
+      color: "#a855f7",
+      icon: "div",
+      bgColor: "#a855f7",
+      borderColor: "#a855f7",
+    },
+  ];
+
+  it("buildDeepHierarchy preserves mathematical sums with 0 rounding drift", () => {
+    const roots = buildDeepHierarchy(sampleCanals);
+    expect(roots).toHaveLength(5);
+
+    // Bill Payment
+    const billNode = roots.find((r) => r.id === "bill");
+    expect(billNode).toBeDefined();
+    expect(billNode?.total).toBe(1003);
+    expect(billNode?.success).toBe(951);
+    expect(billNode?.declined).toBe(40);
+    expect(billNode?.instance).toBe(10);
+    expect(billNode?.refund).toBe(2);
+    expect(billNode?.amount).toBeCloseTo(125345.67, 2);
+
+    // Sum of bill children must exactly equal billNode
+    const sumChildTotal = billNode?.children?.reduce((s, c) => s + c.total, 0);
+    const sumChildSuccess = billNode?.children?.reduce((s, c) => s + c.success, 0);
+    const sumChildDeclined = billNode?.children?.reduce((s, c) => s + c.declined, 0);
+    const sumChildAmount = billNode?.children?.reduce((s, c) => s + c.amount, 0);
+
+    expect(sumChildTotal).toBe(billNode?.total);
+    expect(sumChildSuccess).toBe(billNode?.success);
+    expect(sumChildDeclined).toBe(billNode?.declined);
+    expect(sumChildAmount).toBeCloseTo(billNode?.amount ?? 0, 2);
+
+    // Voucher For Payment
+    const vfpNode = roots.find((r) => r.id === "vfp");
+    expect(vfpNode).toBeDefined();
+    expect(vfpNode?.total).toBe(333);
+    expect(vfpNode?.success).toBe(310);
+    expect(vfpNode?.amount).toBeCloseTo(16650.0, 2);
+
+    // Credit Transfer
+    const ctNode = roots.find((r) => r.id === "credit");
+    expect(ctNode).toBeDefined();
+    expect(ctNode?.total).toBe(777);
+    expect(ctNode?.success).toBe(750);
+    expect(ctNode?.amount).toBeCloseTo(3885.0, 2);
+
+    // Voucher Convergent
+    const convNode = roots.find((r) => r.id === "conv");
+    expect(convNode).toBeDefined();
+    expect(convNode?.total).toBe(555);
+    expect(convNode?.success).toBe(530);
+    expect(convNode?.amount).toBeCloseTo(27750.0, 2);
+  });
+
+  it("calculates avgAmount as amount / success, not amount / total", () => {
+    const roots = buildDeepHierarchy(sampleCanals);
+    const billNode = roots.find((r) => r.id === "bill");
+    expect(billNode).toBeDefined();
+
+    // avgAmount must equal amount / success
+    const expectedAvg = (billNode?.amount ?? 0) / (billNode?.success ?? 1);
+    expect(billNode?.avgAmount).toBeCloseTo(expectedAvg, 2);
+
+    // Verify each child also has avgAmount = amount / success
+    for (const child of billNode?.children ?? []) {
+      const childExpectedAvg = child.success > 0 ? child.amount / child.success : 0;
+      expect(child.avgAmount).toBeCloseTo(childExpectedAvg, 2);
+    }
+  });
+
+  it("formatCurrencyDinars and formatAverageTicket format correctly", () => {
+    const cur = formatCurrencyDinars(125345.67);
+    expect(cur.full).toContain("TND");
+    expect(cur.compact).toContain("TND");
+
+    const avg = formatAverageTicket(52.08);
+    expect(avg).toContain("TND");
+    expect(avg).toContain("52");
+  });
+
+  it("ensures all hierarchy leaves have bounded success rates (0-100%) and sum without drift", () => {
+    const roots = buildDeepHierarchy(sampleCanals);
+    function checkNode(node: (typeof roots)[0]) {
+      expect(node.successRate).toBeGreaterThanOrEqual(0);
+      expect(node.successRate).toBeLessThanOrEqual(100);
+      expect(node.success).toBeGreaterThanOrEqual(0);
+      expect(node.total).toBeGreaterThanOrEqual(0);
+      if (node.children && node.children.length > 0) {
+        for (const child of node.children) {
+          checkNode(child);
+        }
+      }
+    }
+    for (const root of roots) {
+      checkNode(root);
+    }
+
+    const billNode = roots.find((r) => r.id === "bill");
+    const webLeaf = billNode?.children?.find((c) => c.id === "bill:web");
+    const posteLeaf = billNode?.children?.find((c) => c.id === "bill:postetn");
+    expect(webLeaf).toBeDefined();
+    expect(posteLeaf).toBeDefined();
+    expect(webLeaf!.successRate).toBeLessThanOrEqual(100);
+    expect(webLeaf!.successRate).toBeGreaterThan(0);
+    expect(posteLeaf!.successRate).toBeLessThanOrEqual(100);
+    expect(posteLeaf!.successRate).toBeGreaterThan(0);
+  });
+});

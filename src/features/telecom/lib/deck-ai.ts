@@ -210,15 +210,18 @@ export async function generateTelecomDeckBrief(
 
   if (generateStructured) {
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
       const brief = await generateStructured(
         {
           system: DECK_BRIEF_SYSTEM_PROMPT,
           prompt: `${DECK_BRIEF_PROMPT_PREFIX}${JSON.stringify(payload)}`,
           maxTokens: 1600,
           temperature: 0.15,
+          signal: controller.signal,
         },
         TelecomDeckBriefSchema,
-      );
+      ).finally(() => clearTimeout(timeoutId));
       return { brief, source: "ai" };
     } catch (err) {
       console.warn("[telecom deck] offline AI brief failed, using local brief", err);

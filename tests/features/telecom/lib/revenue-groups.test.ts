@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CanalKey } from "@/features/telecom/types";
 
 // revenue-groups.ts is a pure constant export with no IO dependencies.
 // No mocks are needed — the module resolves without touching any hardware,
@@ -172,7 +173,7 @@ describe("REVENUE_GROUPS — CanalKey union coverage", () => {
     const allKeys = Object.values(REVENUE_GROUPS).flatMap((g) => g.keys);
     const keySet = new Set(allKeys);
 
-    const expectedKeys = [
+    const expectedKeys: CanalKey[] = [
       "bill_payment",
       "voice_fixed_ttcash",
       "voice_fixed_voucher",

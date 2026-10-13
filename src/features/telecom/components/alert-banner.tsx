@@ -1,6 +1,7 @@
 "use client";
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { motion } from "motion/react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
@@ -25,7 +26,7 @@ export function AlertBanner({
       msg: `Taux de réussite inférieur à l'objectif de 90% : ${fmtPct(kpi.successRate)}`,
     });
 
-  if (kpi.declinedCount > kpi.totalTransactions * 0.15)
+  if (kpi.totalTransactions > 0 && kpi.declinedCount > kpi.totalTransactions * 0.15)
     alerts.push({
       level: "critical",
       msg: `Volume d'échecs élevé : ${fmtN(kpi.declinedCount)} transactions refusées (${fmtPct((kpi.declinedCount / kpi.totalTransactions) * 100)})`,
@@ -53,7 +54,7 @@ export function AlertBanner({
   if (alerts.length === 0) return null;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {alerts.slice(0, 5).map((a, idx) => (
         <motion.div
           key={a.msg}
@@ -65,23 +66,28 @@ export function AlertBanner({
             stiffness: 350,
             damping: 28,
           }}
-          className={cn(
-            "flex items-center gap-3 px-4 py-2.5 rounded-xl border text-xs font-medium",
-            a.level === "critical"
-              ? "bg-red-50 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/25 dark:text-red-300"
-              : a.level === "warning"
-                ? "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/25 dark:text-amber-300"
-                : "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-500/10 dark:border-blue-500/25 dark:text-blue-300",
-          )}
         >
-          {a.level === "critical" ? (
-            <AlertTriangle className="w-4 h-4 flex-none" />
-          ) : a.level === "warning" ? (
-            <AlertCircle className="w-4 h-4 flex-none" />
-          ) : (
-            <Info className="w-4 h-4 flex-none" />
-          )}
-          {a.msg}
+          <Alert
+            variant={a.level === "critical" ? "destructive" : "default"}
+            className={cn(
+              "rounded-xl py-2.5 text-xs shadow-xs",
+              a.level === "warning" &&
+                "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400",
+              a.level === "info" &&
+                "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300 [&>svg]:text-blue-600 dark:[&>svg]:text-blue-400",
+            )}
+          >
+            {a.level === "critical" ? (
+              <AlertTriangle className="size-4" />
+            ) : a.level === "warning" ? (
+              <AlertCircle className="size-4" />
+            ) : (
+              <Info className="size-4" />
+            )}
+            <AlertDescription className="text-xs font-medium leading-relaxed">
+              {a.msg}
+            </AlertDescription>
+          </Alert>
         </motion.div>
       ))}
     </div>

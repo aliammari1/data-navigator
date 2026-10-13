@@ -1,7 +1,16 @@
 "use client";
+
 import { Settings2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type * as Types from "@/features/telecom/types";
 
 export function ColumnMapper({
@@ -67,14 +76,16 @@ export function ColumnMapper({
               {columns.length} colonnes détectées
             </span>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             aria-label="Fermer le mappage des colonnes"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            className="h-7 w-7 text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
         <div className="overflow-y-auto p-5 grid grid-cols-2 gap-3">
           {fields.map(({ key, label, required }) => (
@@ -84,42 +95,48 @@ export function ColumnMapper({
                 className="text-[10px] text-muted-foreground uppercase tracking-wide font-semibold mb-1 block"
               >
                 {label}
-                {required && <span className="text-red-600 dark:text-red-400 ml-0.5">*</span>}
+                {required && <span className="text-destructive ml-0.5">*</span>}
               </label>
-              <select
-                id={`col-${key}`}
-                value={local[key]}
-                onChange={(e) => set(key, e.target.value)}
-                className="w-full bg-muted border border-border text-xs text-muted-foreground rounded-lg px-2.5 py-2 outline-none font-mono hover:border-border transition-colors"
+              <Select
+                value={local[key] || "unmapped"}
+                onValueChange={(val) => set(key, val === "unmapped" ? "" : val)}
               >
-                <option value="">— non mappé —</option>
-                {[...new Set(columns)].map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  id={`col-${key}`}
+                  size="sm"
+                  className="w-full bg-background text-xs font-mono shadow-2xs"
+                >
+                  <SelectValue placeholder="— non mappé —" />
+                </SelectTrigger>
+                <SelectContent className="max-h-60">
+                  <SelectItem value="unmapped">— non mappé —</SelectItem>
+                  {[...new Set(columns)].map((c) => (
+                    <SelectItem key={c} value={c} className="font-mono text-xs">
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-border">
-          <button
+        <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-border bg-muted/20">
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setLocal({ ...defaultMapping })}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground"
           >
             Reset to defaults
-          </button>
+          </Button>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs text-muted-foreground bg-muted rounded-xl hover:bg-accent transition-colors"
-            >
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Annuler
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
               disabled={missingRequired.length > 0}
               title={
                 missingRequired.length > 0
@@ -133,10 +150,9 @@ export function ColumnMapper({
                 onChange(local);
                 onClose();
               }}
-              className="px-4 py-2 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Appliquer le Mapping
-            </button>
+            </Button>
           </div>
         </div>
       </motion.div>

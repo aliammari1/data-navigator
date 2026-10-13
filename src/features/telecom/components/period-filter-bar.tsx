@@ -1,6 +1,9 @@
 "use client";
 
 import { Calendar, Clock, Database, RefreshCw, Zap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export interface PeriodValue {
   from: string; // YYYY-MM-DD
@@ -83,38 +86,38 @@ export function PeriodFilterBar({
         </div>
 
         {hasAvailableDays && (
-          <div className="text-[10px] text-muted-foreground tabular-nums">
+          <Badge variant="outline" className="text-[10px] font-mono text-muted-foreground">
             Données disponibles: {minD} → {maxD}
-          </div>
+          </Badge>
         )}
 
         {invalidRange && (
-          <div className="text-[10px] font-semibold text-red-600 dark:text-red-400">
+          <Badge variant="destructive" className="text-[10px]">
             La date de début doit précéder la date de fin.
-          </div>
+          </Badge>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1.5">
-          <input
+          <Input
             type="date"
             aria-label="Date de début"
             value={value.from}
             min={minD || undefined}
             max={value.to || maxD || undefined}
             onChange={(e) => onChange({ ...value, from: e.target.value })}
-            className="h-8 px-2 rounded-md border border-border bg-background text-xs"
+            className="h-8 px-2 text-xs w-[130px]"
           />
           <span className="text-xs text-muted-foreground">→</span>
-          <input
+          <Input
             type="date"
             aria-label="Date de fin"
             value={value.to}
             min={value.from || minD || undefined}
             max={maxD || undefined}
             onChange={(e) => onChange({ ...value, to: e.target.value })}
-            className="h-8 px-2 rounded-md border border-border bg-background text-xs"
+            className="h-8 px-2 text-xs w-[130px]"
           />
         </div>
 
@@ -123,19 +126,19 @@ export function PeriodFilterBar({
             const Icon = p.icon;
             const active = value.from === p.value.from && value.to === p.value.to;
             return (
-              <button
+              <Button
                 key={p.key}
                 type="button"
+                variant={active ? "secondary" : "outline"}
+                size="sm"
                 onClick={() => onChange(p.value)}
-                className={`h-8 px-2 rounded-md text-[11px] font-medium border transition-colors inline-flex items-center gap-1 ${
-                  active
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : "border-border text-muted-foreground hover:bg-muted"
+                className={`h-8 px-2 text-[11px] gap-1 ${
+                  active ? "border-primary/40 bg-primary/10 text-primary font-semibold" : ""
                 }`}
               >
                 <Icon className="w-3 h-3" />
                 {p.label}
-              </button>
+              </Button>
             );
           })}
           {!hasAvailableDays &&
@@ -144,32 +147,33 @@ export function PeriodFilterBar({
               const to = dateNDaysAgo(0);
               const active = value.from === from && value.to === to;
               return (
-                <button
+                <Button
                   key={p.key}
                   type="button"
+                  variant={active ? "secondary" : "outline"}
+                  size="sm"
                   onClick={() => onChange({ from, to })}
-                  className={`h-8 px-2 rounded-md text-[11px] font-medium border transition-colors ${
-                    active
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:bg-muted"
+                  className={`h-8 px-2 text-[11px] ${
+                    active ? "border-primary/40 bg-primary/10 text-primary font-semibold" : ""
                   }`}
                 >
                   {p.label}
-                </button>
+                </Button>
               );
             })}
         </div>
 
         {onApply && (
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={onApply}
             disabled={busy || invalidRange}
-            className="ml-auto h-8 px-3 rounded-md text-[11px] font-semibold bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-1 disabled:opacity-50"
+            className="ml-auto h-8 px-3 text-[11px] font-semibold gap-1"
           >
             {busy ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
             Appliquer
-          </button>
+          </Button>
         )}
       </div>
     </div>

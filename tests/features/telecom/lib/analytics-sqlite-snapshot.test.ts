@@ -23,27 +23,69 @@ import {
   getAnalyticsSnapshot,
   listAnalyticsSnapshotMeta,
   loadAnalyticsSnapshotFromSQLite,
+  type PersistedAnalyticsSnapshot,
   restoreLegacyDexieSnapshot,
   type SQLiteAnalyticsSnapshot,
   saveAnalyticsSnapshot,
   saveAnalyticsSnapshotToSQLite,
 } from "@/features/telecom/lib/analytics-sqlite-snapshot";
 
-function basePersistedSnapshot() {
+function basePersistedSnapshot(): PersistedAnalyticsSnapshot {
   return {
     label: "daily.csv",
     fileName: "daily.csv",
     tableName: "telecom_2026_07_03",
-    kpi: { totalTransactions: 100, successRate: 90 },
-    canals: [{ canal: "GAB", amount: 1 }],
-    hourly: [{ hour: 0, count: 1 }],
-    statusData: [{ status: "OK", count: 1 }],
-    operators: [{ operator: "Orange", count: 1 }],
-    regions: [{ region: "Tunis", count: 1 }],
-    rawStatuses: [{ code: "00", label: "OK" }],
+    kpi: {
+      totalTransactions: 100,
+      successCount: 90,
+      declinedCount: 10,
+      refundCount: 0,
+      instanceCount: 0,
+      submittedCount: 0,
+      successRate: 90,
+      totalAmount: 5000,
+      avgAmount: 50,
+      avgProcessingMs: 10,
+      uniqueCustomers: 40,
+      peakHour: 12,
+      topErrorCode: "00",
+    },
+    canals: [
+      {
+        key: "bill_payment",
+        label: "Bill payment",
+        color: "#3b82f6",
+        bgColor: "#3b82f6",
+        borderColor: "#3b82f6",
+        total: 100,
+        success: 90,
+        declined: 10,
+        refund: 0,
+        instance: 0,
+        submitted: 0,
+        amount: 5000,
+        avgAmount: 50,
+        successRate: 90,
+        share: 100,
+      },
+    ],
+    hourly: [{ hour: 0, total: 1, success: 1, declined: 0, amount: 10 }],
+    statusData: [{ status: "OK", count: 1, amount: 10 }],
+    operators: [
+      {
+        operator: "Orange",
+        total: 1,
+        success: 1,
+        amount: 10,
+        successRate: 100,
+        accountType: "source",
+      },
+    ],
+    regions: [{ region: "Tunis", total: 1, success: 1, amount: 10 }],
+    rawStatuses: [{ rawCode: "00", count: 1, amount: 10 }],
     totalTransactions: 100,
     successRate: 90,
-  } as const;
+  };
 }
 
 function baseSQLiteSnapshot(): SQLiteAnalyticsSnapshot {
@@ -126,13 +168,13 @@ describe("saveAnalyticsSnapshot", () => {
       totalTransactions: 100,
       successRate: 90,
       payload: {
-        kpi: { totalTransactions: 100, successRate: 90 },
-        canals: [{ canal: "GAB", amount: 1 }],
-        hourly: [{ hour: 0, count: 1 }],
-        statusData: [{ status: "OK", count: 1 }],
-        operators: [{ operator: "Orange", count: 1 }],
-        regions: [{ region: "Tunis", count: 1 }],
-        rawStatuses: [{ code: "00", label: "OK" }],
+        kpi: basePersistedSnapshot().kpi,
+        canals: basePersistedSnapshot().canals,
+        hourly: basePersistedSnapshot().hourly,
+        statusData: basePersistedSnapshot().statusData,
+        operators: basePersistedSnapshot().operators,
+        regions: basePersistedSnapshot().regions,
+        rawStatuses: basePersistedSnapshot().rawStatuses,
       },
     });
   });

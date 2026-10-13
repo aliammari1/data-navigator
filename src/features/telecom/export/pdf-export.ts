@@ -3,30 +3,18 @@
  *
  * Uses jsPDF and jspdf-autotable to construct a multi-page A4 PDF report with
  * executive summaries, KPI metrics, canal breakdowns, operators, regions,
- * and hourly activity. Staged to the virtual desktop and saved via platform bridge.
+ * and hourly activity. Saved through the shared document export bridge.
  */
 
-import { toast } from "sonner";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import type { TelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import { fmtN } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
 import type { AIInsight, OverviewExportSectionKey } from "@/features/telecom/types";
 import { saveBytes } from "@/platform/viz";
 
-function arrayBufferToDataUrl(buffer: ArrayBuffer, mimeType = "application/pdf"): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const len = bytes.byteLength;
-  const chunkSize = 8192;
-  for (let i = 0; i < len; i += chunkSize) {
-    const chunk = bytes.subarray(i, Math.min(i + chunkSize, len));
-    binary += String.fromCharCode.apply(null, chunk as unknown as number[]);
-  }
-  return `data:${mimeType};base64,${btoa(binary)}`;
-}
-
 export interface TelecomPdfExportOptions {
+  download?: boolean;
   kpi: Types.KPISummary | null;
   kpiRows: [string, string | number][];
   reportDate: string;
@@ -55,7 +43,9 @@ export interface TelecomPdfExportOptions {
   dailyTrend: Types.DailyTrendRow[];
 }
 
-export async function exportTelecomPdf(options: TelecomPdfExportOptions): Promise<void> {
+export async function exportTelecomPdf(
+  options: TelecomPdfExportOptions,
+): Promise<ArrayBuffer | undefined> {
   const {
     kpi,
     kpiRows,
@@ -96,341 +86,447 @@ export async function exportTelecomPdf(options: TelecomPdfExportOptions): Promis
   const autotableEndY = (fallback: number): number =>
     (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? fallback;
 
-  // ── Header ──────────────────────────────────────────────────────────────
-  doc.setFillColor(79, 70, 229); // indigo-600
-  doc.rect(0, 0, pageW, 22, "F");
+  // ── Unified Corporate Design Palette ─────────────────────────────────
+  const C_NAVY = [30, 41, 59] as [number, number, number]; // Slate-800
+  const C_DARK = [15, 23, 42] as [number, number, number]; // Slate-900
+  const C_BLUE = [37, 99, 235] as [number, number, number]; // Blue-600
+  const C_ZEBRA = [248, 250, 252] as [number, number, number]; // Slate-50
+  const C_BORDER = [226, 232, 240] as [number, number, number]; // Slate-200
+  const C_MUTED = [100, 116, 139] as [number, number, number]; // Slate-500
+
+  // ── Executive Header Banner ──────────────────────────────────────────────
+  doc.setFillColor(...C_BLUE);
+  doc.rect(0, 0, pageW, 2.5, "F");
+
+  doc.setFillColor(...C_DARK);
+  doc.rect(0, 2.5, pageW, 24.5, "F");
+
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
+  doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
-  doc.text("Rapport Télécom Journalier", margin, 14);
-  doc.setFontSize(9);
+  doc.text("RAPPORT DE PERFORMANCE TÉLÉCOM", margin, 12);
+
+  doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
+  doc.setTextColor(147, 197, 253); // Light Blue-300
+  doc.text("SYNTHÈSE EXÉCUTIVE DES TRANSACTIONS, CANAUX & REVENUS", margin, 17.5);
+
   const dateLabel = reportDate ? `Date : ${reportDate}` : "";
   const fileLabel = fileName ? `  |  Fichier : ${fileName}` : "";
+  doc.setFontSize(7.5);
+  doc.setTextColor(203, 213, 225); // Slate-300
   doc.text(
     `${dateLabel}${fileLabel}  |  Généré le ${new Date().toLocaleString("fr-TN")}`,
     margin,
-    19.5,
+    22.5,
   );
   doc.setTextColor(0, 0, 0);
 
-  let y = 30;
+  let y = 33;
 
-  // ── KPIs table ──────────────────────────────────────────────────────────
-  if (kpiRows.length > 0) {
+  const renderSectionHeader = (title: string, threshold = 235) => {
+    if (y > threshold) {
+      doc.addPage();
+      y = 20;
+    }
+    // Blue accent vertical badge
+    doc.setFillColor(...C_BLUE);
+    doc.roundedRect(margin, y - 3.8, 2.5, 4.6, 0.5, 0.5, "F");
+
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
-    doc.text("Indicateurs Clés (KPIs)", margin, y);
-    y += 2;
+    doc.setTextColor(...C_NAVY);
+    doc.text(title, margin + 5, y);
+
+    // Subtle line divider extending to right margin
+    const titleWidth = doc.getTextWidth(title);
+    doc.setDrawColor(...C_BORDER);
+    doc.setLineWidth(0.2);
+    if (margin + 8 + titleWidth < pageW - margin) {
+      doc.line(margin + 7 + titleWidth, y - 1, pageW - margin, y - 1);
+    }
+    y += 3;
+  };
+
+  const tableBaseStyles = {
+    font: "helvetica" as const,
+    fontSize: 7.5,
+    textColor: C_DARK,
+    cellPadding: { top: 2.2, bottom: 2.2, left: 2.5, right: 2.5 },
+    lineColor: C_BORDER,
+    lineWidth: 0.15,
+  };
+
+  const tableHeadStyles = {
+    fillColor: C_NAVY,
+    textColor: 255,
+    fontStyle: "bold" as const,
+    fontSize: 7.5,
+    cellPadding: { top: 2.5, bottom: 2.5, left: 2.5, right: 2.5 },
+  };
+
+  // ── Executive KPI Scorecard Grid (Page 1) ──
+  const kpiTotal = kpi.totalTransactions.toLocaleString("fr-TN");
+  const kpiSuccess = `${kpi.successRate.toFixed(2)} %`;
+  const kpiAmount = `${new Intl.NumberFormat("fr-TN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(kpi.totalAmount)} TND`;
+  const kpiAvg = `${new Intl.NumberFormat("fr-TN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(kpi.avgAmount)} TND`;
+
+  renderSectionHeader("Indicateurs Clés (KPIs)");
+  autoTable(doc, {
+    startY: y,
+    head: [["VOLUME TOTAL", "TAUX DE RÉUSSITE", "VOLUME ENCAISSÉ", "PANIER MOYEN"]],
+    body: [
+      [kpiTotal, kpiSuccess, kpiAmount, kpiAvg],
+      [
+        "Transactions analysées",
+        `${kpi.declinedCount.toLocaleString("fr-TN")} échecs`,
+        "Chiffre d'affaires brut",
+        `${kpi.uniqueCustomers?.toLocaleString("fr-TN") ?? 0} clients uniques`,
+      ],
+    ],
+    headStyles: {
+      fillColor: C_NAVY,
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: 7.5,
+      halign: "center",
+      cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 },
+    },
+    bodyStyles: {
+      fontSize: 8,
+      cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 },
+      halign: "center",
+      lineColor: C_BORDER,
+      lineWidth: 0.15,
+    },
+    didParseCell: (data) => {
+      if (data.section === "body" && data.row.index === 0) {
+        data.cell.styles.fontStyle = "bold";
+        data.cell.styles.fontSize = 10;
+        if (data.column.index === 1) data.cell.styles.textColor = [22, 101, 52];
+        else if (data.column.index === 2) data.cell.styles.textColor = [37, 99, 235];
+        else data.cell.styles.textColor = C_DARK;
+      }
+      if (data.section === "body" && data.row.index === 1) {
+        data.cell.styles.textColor = C_MUTED;
+        data.cell.styles.fontSize = 6.8;
+      }
+    },
+    margin: { left: margin, right: margin },
+    tableWidth: pageW - margin * 2,
+  });
+  y = autotableEndY(y) + 4;
+
+  // Detailed KPI Breakdown Table
+  if (kpiRows.length > 0) {
     autoTable(doc, {
       startY: y,
       head: [["Métrique", "Valeur"]],
       body: kpiRows.map(([k, v]) => [k, String(v)]),
-      headStyles: {
-        fillColor: [79, 70, 229],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 8,
-      },
-      bodyStyles: { fontSize: 8 },
-      alternateRowStyles: { fillColor: [245, 243, 255] },
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
-      tableWidth: "auto",
+      tableWidth: pageW - margin * 2,
       columnStyles: {
-        0: { cellWidth: 90 },
-        1: { cellWidth: 60, halign: "right" },
+        0: { cellWidth: 105, fontStyle: "bold" },
+        1: { cellWidth: pageW - margin * 2 - 105, halign: "right" },
       },
     });
-    y = autotableEndY(y) + 8;
+    y = autotableEndY(y) + 7;
   }
 
+  // ── Executive Brief / Narrative ──
   if (deckBrief) {
-    if (y > 225) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text(
-      deckBrief.source === "ai" ? "Synthèse exécutive IA" : "Synthèse exécutive locale",
-      margin,
-      y,
+    renderSectionHeader(
+      deckBrief.source === "ai" ? "Synthèse Exécutive IA" : "Synthèse Exécutive Métier",
+      220,
     );
-    y += 2;
     autoTable(doc, {
       startY: y,
-      head: [["Section", "Analyse"]],
+      head: [["Section", "Analyse & Constats Clés"]],
       body: [
-        ["Résumé", deckBrief.brief.executiveSummary],
+        ["Résumé Exécutif", deckBrief.brief.executiveSummary],
         ...deckBrief.brief.keyFindings
           .slice(0, 5)
           .map((finding) => [
             `${finding.risk.toUpperCase()} · ${finding.title}`,
-            `${finding.summary}\n${finding.bullets.join("\n")}`,
+            `${finding.summary}\n${finding.bullets.map((b) => `• ${b}`).join("\n")}`,
           ]),
-        ["Actions", deckBrief.brief.recommendedActions.join("\n")],
+        [
+          "Actions Recommandées",
+          deckBrief.brief.recommendedActions.map((a) => `• ${a}`).join("\n"),
+        ],
       ],
-      headStyles: {
-        fillColor: deckBrief.source === "ai" ? [255, 122, 26] : [15, 118, 110],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7, cellPadding: 2 },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
+      headStyles: tableHeadStyles,
+      styles: { ...tableBaseStyles, overflow: "linebreak" },
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
-      columnStyles: { 0: { cellWidth: 34 }, 1: { cellWidth: 138 } },
-    });
-    y = autotableEndY(y) + 8;
-  }
-
-  if (includeAssistantDataset && insights.length) {
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Assistant métier", margin, y);
-    y += 2;
-    autoTable(doc, {
-      startY: y,
-      head: [["Sévérité", "Titre", "Contrôle"]],
-      body: insights.map((insight) => [insight.severity, insight.title, insight.body]),
-      headStyles: {
-        fillColor: [79, 70, 229],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 42, fontStyle: "bold", textColor: C_DARK },
+        1: { cellWidth: pageW - margin * 2 - 42 },
       },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [245, 243, 255] },
-      margin: { left: margin, right: margin },
-      columnStyles: { 2: { cellWidth: 86 } },
-    });
-    y = autotableEndY(y) + 8;
-  }
-
-  if (hasOverviewSection("revenueGroups") && revenueGroupRows.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Groupes Métier", margin, y);
-    y += 2;
-    autoTable(doc, {
-      startY: y,
-      head: [["Groupe", "Total", "Réussies", "Montant TND", "Taux %"]],
-      body: revenueGroupRows.map((group) => [
-        group.group,
-        fmtN(group.total),
-        fmtN(group.success),
-        group.amount.toFixed(3),
-        group.successRate.toFixed(1),
-      ]),
-      headStyles: {
-        fillColor: [15, 118, 110],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [240, 253, 250] },
-      margin: { left: margin, right: margin },
-    });
-    y = autotableEndY(y) + 8;
-  }
-
-  // ── Canaux table ────────────────────────────────────────────────────────
-  if (includeCanalDataset && canals.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Performance par Canal", margin, y);
-    y += 2;
-    autoTable(doc, {
-      startY: y,
-      head: [["Canal", "Total", "Réussies", "Échecs", "Taux %", "Montant TND", "Part %"]],
-      body: canals.map((c) => [
-        c.label,
-        fmtN(c.total),
-        fmtN(c.success),
-        fmtN(c.declined),
-        c.successRate.toFixed(1),
-        c.amount.toFixed(3),
-        c.share.toFixed(1),
-      ]),
-      headStyles: {
-        fillColor: [5, 150, 105],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [236, 253, 245] },
-      margin: { left: margin, right: margin },
       didParseCell: (data) => {
-        if (data.section === "body" && data.column.index === 4) {
-          const rate = parseFloat(String(data.cell.raw));
-          if (rate < 80) {
-            data.cell.styles.fillColor = [254, 202, 202];
+        if (data.section === "body" && data.column.index === 0) {
+          const raw = String(data.cell.raw);
+          if (raw.startsWith("HIGH") || raw.startsWith("ÉLEVÉ")) {
             data.cell.styles.textColor = [185, 28, 28];
-          } else if (rate >= 95) {
-            data.cell.styles.fillColor = [187, 247, 208];
+          } else if (raw.startsWith("MEDIUM") || raw.startsWith("MOYEN")) {
+            data.cell.styles.textColor = [180, 83, 9];
+          } else if (raw.startsWith("LOW") || raw.startsWith("FAIBLE")) {
             data.cell.styles.textColor = [21, 128, 61];
           }
         }
       },
     });
-    y = autotableEndY(y) + 8;
+    y = autotableEndY(y) + 7;
   }
 
-  // ── Statuts table ───────────────────────────────────────────────────────
+  // ── Assistant Insights ──
+  if (includeAssistantDataset && insights.length) {
+    renderSectionHeader("Assistant Métier & Contrôles", 220);
+    autoTable(doc, {
+      startY: y,
+      head: [["Sévérité", "Titre", "Contrôle"]],
+      body: insights.map((insight) => [insight.severity, insight.title, insight.body]),
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
+      margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 26, halign: "center", fontStyle: "bold" },
+        1: { cellWidth: 50, fontStyle: "bold" },
+        2: { cellWidth: pageW - margin * 2 - 76 },
+      },
+      didParseCell: (data) => {
+        if (data.section === "body" && data.column.index === 0) {
+          const sev = String(data.cell.raw).toLowerCase();
+          if (sev === "critical" || sev === "error" || sev === "high") {
+            data.cell.styles.textColor = [185, 28, 28];
+          } else if (sev === "warning" || sev === "medium") {
+            data.cell.styles.textColor = [180, 83, 9];
+          } else {
+            data.cell.styles.textColor = [21, 128, 61];
+          }
+        }
+      },
+    });
+    y = autotableEndY(y) + 7;
+  }
+
+  // ── Groupes Métier ──
+  if (hasOverviewSection("revenueGroups") && revenueGroupRows.length) {
+    renderSectionHeader("Groupes Métier & Performance", 220);
+    autoTable(doc, {
+      startY: y,
+      head: [["Groupe", "Total", "Réussies", "Montant (TND)", "Taux %"]],
+      body: revenueGroupRows.map((group) => [
+        group.group,
+        fmtN(group.total),
+        fmtN(group.success),
+        group.amount.toFixed(3),
+        `${group.successRate.toFixed(1)} %`,
+      ]),
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
+      margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 50, fontStyle: "bold" },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right" },
+        4: { halign: "right", fontStyle: "bold" },
+      },
+    });
+    y = autotableEndY(y) + 7;
+  }
+
+  // ── Canaux Performance ──
+  if (includeCanalDataset && canals.length) {
+    renderSectionHeader("Performance par Canal", 220);
+    autoTable(doc, {
+      startY: y,
+      head: [["Canal", "Total", "Réussies", "Échecs", "Taux %", "Montant (TND)", "Part %"]],
+      body: canals.map((c) => [
+        c.label,
+        fmtN(c.total),
+        fmtN(c.success),
+        fmtN(c.declined),
+        `${c.successRate.toFixed(1)} %`,
+        c.amount.toFixed(3),
+        `${c.share.toFixed(1)} %`,
+      ]),
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
+      margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 44, fontStyle: "bold" },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right" },
+        4: { halign: "right", fontStyle: "bold" },
+        5: { halign: "right" },
+        6: { halign: "right" },
+      },
+      didParseCell: (data) => {
+        if (data.section === "body" && data.column.index === 4) {
+          const rate = parseFloat(String(data.cell.raw));
+          if (rate < 80) {
+            data.cell.styles.fillColor = [254, 226, 226];
+            data.cell.styles.textColor = [185, 28, 28];
+          } else if (rate >= 95) {
+            data.cell.styles.fillColor = [220, 252, 231];
+            data.cell.styles.textColor = [21, 128, 61];
+          }
+        }
+      },
+    });
+    y = autotableEndY(y) + 7;
+  }
+
+  // ── Statuts Répartition ──
   if (includeStatusDataset && statusData.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Répartition par Statut", margin, y);
-    y += 2;
+    renderSectionHeader("Répartition par Statut", 220);
     const totalTx = statusData.reduce((s, r) => s + r.count, 0);
     autoTable(doc, {
       startY: y,
-      head: [["Statut", "Occurrences", "Montant TND", "Part %"]],
+      head: [["Statut", "Occurrences", "Montant (TND)", "Part %"]],
       body: statusData.map((s) => [
         s.status,
         fmtN(s.count),
         s.amount.toFixed(3),
-        ((s.count / totalTx) * 100).toFixed(1),
+        `${((s.count / totalTx) * 100).toFixed(1)} %`,
       ]),
-      headStyles: {
-        fillColor: [124, 58, 237],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 8,
-      },
-      bodyStyles: { fontSize: 8 },
-      alternateRowStyles: { fillColor: [245, 243, 255] },
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 50, fontStyle: "bold" },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right" },
+      },
+      didParseCell: (data) => {
+        if (data.section === "body" && data.column.index === 0) {
+          const st = String(data.cell.raw).toUpperCase();
+          if (st.includes("SUCC") || st.includes("SUCCESS")) {
+            data.cell.styles.textColor = [21, 128, 61];
+          } else if (st.includes("ECH") || st.includes("DECLINED") || st.includes("FAIL")) {
+            data.cell.styles.textColor = [185, 28, 28];
+          } else if (st.includes("INST") || st.includes("PENDING")) {
+            data.cell.styles.textColor = [180, 83, 9];
+          }
+        }
+      },
     });
-    y = autotableEndY(y) + 8;
+    y = autotableEndY(y) + 7;
   }
 
-  // ── Opérateurs table ────────────────────────────────────────────────────
+  // ── Opérateurs ──
   if (inclOperators && operators.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Comptes / Opérateurs", margin, y);
-    y += 2;
+    renderSectionHeader("Comptes / Opérateurs", 220);
     autoTable(doc, {
       startY: y,
-      head: [["Compte", "Type", "Total", "Réussie", "Taux %", "Montant TND"]],
+      head: [["Compte", "Type", "Total", "Réussies", "Taux %", "Montant (TND)"]],
       body: operators.map((o) => [
         o.operator,
         o.accountType,
         fmtN(o.total),
         fmtN(o.success),
-        o.successRate.toFixed(1),
+        `${o.successRate.toFixed(1)} %`,
         o.amount.toFixed(3),
       ]),
-      headStyles: {
-        fillColor: [2, 132, 199],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [240, 249, 255] },
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 42, fontStyle: "bold" },
+        1: { cellWidth: 26 },
+        2: { halign: "right" },
+        3: { halign: "right" },
+        4: { halign: "right", fontStyle: "bold" },
+        5: { halign: "right" },
+      },
     });
-    y = autotableEndY(y) + 8;
+    y = autotableEndY(y) + 7;
   }
 
-  // ── Régions table ────────────────────────────────────────────────────────
+  // ── Régions ──
   if (inclRegions && regions.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Répartition Régionale", margin, y);
-    y += 2;
+    renderSectionHeader("Répartition Régionale", 220);
     autoTable(doc, {
       startY: y,
-      head: [["Région", "Total", "Réussies", "Taux %", "Montant TND"]],
+      head: [["Région", "Total", "Réussies", "Taux %", "Montant (TND)"]],
       body: regions.map((r) => [
         r.region,
         fmtN(r.total),
         fmtN(r.success),
-        r.total > 0 ? ((r.success / r.total) * 100).toFixed(1) : "0.0",
+        `${r.total > 0 ? ((r.success / r.total) * 100).toFixed(1) : "0.0"} %`,
         r.amount.toFixed(3),
       ]),
-      headStyles: {
-        fillColor: [8, 145, 178],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [236, 254, 255] },
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 45, fontStyle: "bold" },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right" },
+        4: { halign: "right" },
+      },
     });
-    y = autotableEndY(y) + 8;
+    y = autotableEndY(y) + 7;
   }
 
-  // ── Horaire table ────────────────────────────────────────────────────────
+  // ── Horaire ──
   if (includeHourlyDataset && hourly.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Activité Horaire", margin, y);
-    y += 2;
+    renderSectionHeader("Activité Horaire", 220);
     autoTable(doc, {
       startY: y,
-      head: [["Heure", "Total", "Réussies", "Échecs", "Taux %", "Montant TND"]],
+      head: [["Heure", "Total", "Réussies", "Échecs", "Taux %", "Montant (TND)"]],
       body: hourly.map((h) => [
         `${String(h.hour).padStart(2, "0")}:00`,
         fmtN(h.total),
         fmtN(h.success),
         fmtN(h.declined),
-        h.total > 0 ? ((h.success / h.total) * 100).toFixed(1) : "0.0",
+        `${h.total > 0 ? ((h.success / h.total) * 100).toFixed(1) : "0.0"} %`,
         h.amount.toFixed(3),
       ]),
-      headStyles: {
-        fillColor: [15, 118, 110],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [240, 253, 250] },
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 24, fontStyle: "bold" },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right" },
+        4: { halign: "right" },
+        5: { halign: "right" },
+      },
     });
+    y = autotableEndY(y) + 7;
   }
 
+  // ── Daily Trend ──
   if (dailyTrend.length) {
-    if (y > 240) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("Daily Trend", margin, y);
-    y += 2;
+    renderSectionHeader("Tendance Journalière", 220);
     autoTable(doc, {
       startY: y,
-      head: [["Jour", "Total", "Réussies", "Échecs", "Montant TND"]],
+      head: [["Jour", "Total", "Réussies", "Échecs", "Montant (TND)"]],
       body: dailyTrend.map((row) => [
         row.day,
         fmtN(row.total),
@@ -438,68 +534,54 @@ export async function exportTelecomPdf(options: TelecomPdfExportOptions): Promis
         fmtN(row.declined),
         row.amount.toFixed(3),
       ]),
-      headStyles: {
-        fillColor: [124, 58, 237],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 7,
-      },
-      bodyStyles: { fontSize: 7 },
-      alternateRowStyles: { fillColor: [245, 243, 255] },
+      headStyles: tableHeadStyles,
+      styles: tableBaseStyles,
+      alternateRowStyles: { fillColor: C_ZEBRA },
       margin: { left: margin, right: margin },
+      tableWidth: pageW - margin * 2,
+      columnStyles: {
+        0: { cellWidth: 32, fontStyle: "bold" },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right" },
+        4: { halign: "right" },
+      },
     });
+    y = autotableEndY(y) + 7;
   }
 
-  // ── Footer ───────────────────────────────────────────────────────────────
-  const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) {
+  // ── Executive Running Header & Footer ─────────────────────────────────────
+  const totalPages = doc.getNumberOfPages();
+  const pageH = doc.internal.pageSize.getHeight();
+  for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
+
+    // Running header on pages 2+
+    if (i > 1) {
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...C_MUTED);
+      doc.text("Rapport de Performance Télécom — Synthèse Exécutive", margin, 10);
+      doc.text(reportDate || "", pageW - margin, 10, { align: "right" });
+      doc.setDrawColor(...C_BORDER);
+      doc.setLineWidth(0.15);
+      doc.line(margin, 12, pageW - margin, 12);
+    }
+
+    // Running footer on all pages
+    doc.setDrawColor(...C_BORDER);
+    doc.setLineWidth(0.15);
+    doc.line(margin, pageH - 12, pageW - margin, pageH - 12);
+
     doc.setFontSize(7);
-    doc.setTextColor(150);
-    doc.text(
-      `Page ${i} / ${pages}  —  Tableau de Bord Télécom`,
-      margin,
-      doc.internal.pageSize.getHeight() - 6,
-    );
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...C_MUTED);
+    doc.text("Document Confidentiel — Direction des Opérations Télécom", margin, pageH - 7);
+    doc.text(`Page ${i} sur ${totalPages}`, pageW - margin, pageH - 7, { align: "right" });
   }
 
   const pdfBytes = doc.output("arraybuffer") as ArrayBuffer;
+  if (options.download === false) return pdfBytes;
   const reportFileName = `telecom_report_${reportDate || "journalier"}.pdf`;
-  await saveBytes(pdfBytes, reportFileName, "pdf");
-
-  // Stage the exported PDF directly onto the Virtual Desktop
-  try {
-    const dataUrl = arrayBufferToDataUrl(pdfBytes);
-    const fileId = useDesktopStore.getState().addDesktopFile({
-      name: reportFileName,
-      kind: "pdf",
-      size: pdfBytes.byteLength,
-      dataUrl,
-      metadata: {
-        reportDate,
-        totalAmount: kpi.totalAmount,
-        totalTransactions: kpi.totalTransactions,
-        successRate: kpi.successRate,
-        summary: deckBrief?.brief?.executiveSummary,
-        kpis: kpiRows.map(([label, value]) => ({ label, value })),
-        findings: deckBrief?.brief?.keyFindings,
-        actions: deckBrief?.brief?.recommendedActions,
-      },
-    });
-
-    toast.success("Rapport placé sur le Bureau", {
-      description: `« ${reportFileName} » est maintenant disponible sur le Bureau`,
-      action: {
-        label: "Ouvrir",
-        onClick: () => {
-          useDesktopStore.getState().openApp("pdf-viewer", {
-            title: reportFileName,
-            props: { fileId },
-          });
-        },
-      },
-    });
-  } catch (fileErr) {
-    console.warn("Could not stage PDF to desktop store:", fileErr);
-  }
+  await saveBytes(pdfBytes, reportFileName, "pdf", captureTelecomExport(options));
 }

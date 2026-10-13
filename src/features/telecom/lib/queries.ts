@@ -870,6 +870,13 @@ export async function fetchDistinctStatuses(
   }
 }
 
+function safeCondition(cond: string): string {
+  return cond.replace(
+    /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
+    "NULL",
+  );
+}
+
 export async function fetchSpecChannelStats(
   tableName: string,
   channels: ChannelDef[],
@@ -892,8 +899,8 @@ export async function fetchSpecChannelStats(
   const cols = channels
     .map(
       (ch, i) =>
-        `COUNT(*) FILTER (WHERE (${ch.condition})) AS n_${i},
-         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${ch.condition})), 0) AS m_${i}`,
+        `COUNT(*) FILTER (WHERE (${safeCondition(ch.condition)})) AS n_${i},
+         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${safeCondition(ch.condition)})), 0) AS m_${i}`,
     )
     .join(",\n");
   try {
@@ -953,7 +960,9 @@ export async function fetchSpecStatusStats(
   // AND so it can be reused both as a per-status FILTER suffix and as the
   // grand-total FILTER predicate.
   const channelScope =
-    channels.length > 0 ? `(${channels.map((ch) => `(${ch.condition})`).join(" OR ")})` : "";
+    channels.length > 0
+      ? `(${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      : "";
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
   const statusCases = [
     ["Réussie", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success)],
@@ -1027,7 +1036,7 @@ export async function fetchSpecCanalStatusMatrix(
 
   // Expand each transaction into its matching channels once, then aggregate
   // statuses by channel index. The index preserves channels with equal names.
-  const matches = channels.map((ch, i) => `(${i}, (${ch.condition}))`).join(",\n");
+  const matches = channels.map((ch, i) => `(${i}, (${safeCondition(ch.condition)}))`).join(",\n");
 
   const res = await runReadOnlyQuery(`
     SELECT channel_index,
@@ -1073,7 +1082,9 @@ export async function fetchSpecUnitAmountStats(
   }
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
   const scope =
-    channels.length > 0 ? `AND (${channels.map((ch) => `(${ch.condition})`).join(" OR ")})` : "";
+    channels.length > 0
+      ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      : "";
   const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
   const successFilter = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);

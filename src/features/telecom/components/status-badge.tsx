@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Clock, Info, RefreshCw, XCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { normalizeStatusCode } from "@/features/telecom/lib/sql";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
@@ -36,14 +37,15 @@ export function StatusBadge({
     OTHER: <Info className="w-3 h-3" />,
   };
   return (
-    <span
+    <Badge
+      variant="outline"
       title={raw && raw !== s ? `Code brut: ${raw}` : undefined}
       className={cn(
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold",
+        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold",
         map[s] ?? "bg-muted text-muted-foreground border-border",
       )}
     >
       {icons[s]} {s || "—"}
-    </span>
+    </Badge>
   );
 }

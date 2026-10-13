@@ -1,6 +1,17 @@
 "use client";
 
 import { AlertTriangle, Check, Copy, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
 import type {
   CanalKey,
@@ -104,24 +115,27 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={refresh}
             disabled={loading}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-muted disabled:cursor-wait disabled:opacity-60"
+            className="h-9 gap-1.5 rounded-lg text-xs"
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
             Actualiser
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={createRule}
-            className="flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="h-9 gap-1.5 rounded-lg text-xs font-semibold"
           >
             <Plus className="size-3.5" />
             Nouvelle règle
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -267,91 +281,100 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Nom du canal
                 </span>
-                <input
+                <Input
                   value={draft.name}
                   aria-invalid={Boolean(errors.name)}
                   onChange={(event) => updateDraft({ name: event.target.value })}
                   placeholder="Ex. IZIPAY, SMT, NEWPAY"
                   className={cn(
-                    "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                    errors.name ? "border-red-400" : "border-border focus:border-primary",
+                    "mt-1 h-9",
+                    errors.name && "border-destructive focus-visible:ring-destructive/20",
                   )}
                 />
                 <FieldError message={errors.name} />
               </label>
 
-              <label className="block">
+              <div className="space-y-1">
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Catégorie de rapport
                 </span>
-                <select
-                  value={draft.canalKey}
-                  aria-invalid={Boolean(errors.canalKey)}
-                  onChange={(event) => updateDraft({ canalKey: event.target.value as CanalKey })}
-                  className={cn(
-                    "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                    errors.canalKey ? "border-red-400" : "border-border focus:border-primary",
-                  )}
+                <Select
+                  value={draft.canalKey || undefined}
+                  onValueChange={(val) => updateDraft({ canalKey: val as CanalKey })}
                 >
-                  <option value="" disabled>
-                    Choisir une catégorie
-                  </option>
-                  {CANAL_OPTIONS.map((key) => (
-                    <option key={key} value={key}>
-                      {CANAL_CONFIG[key].label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    className={cn(
+                      "h-9 w-full rounded-lg text-xs",
+                      errors.canalKey ? "border-red-400 focus:ring-red-400/20" : "",
+                    )}
+                  >
+                    <SelectValue placeholder="Choisir une catégorie" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CANAL_OPTIONS.map((key) => (
+                      <SelectItem key={key} value={key} className="text-xs">
+                        {CANAL_CONFIG[key].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <FieldError message={errors.canalKey} />
-              </label>
+              </div>
 
               {draft.canalKey === "voucher_for_payment" && (
-                <label className="block">
+                <div className="space-y-1">
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Type Voucher For Payment
                   </span>
-                  <select
-                    value={draft.reportGroup ?? ""}
-                    aria-invalid={Boolean(errors.reportGroup)}
-                    onChange={(event) =>
+                  <Select
+                    value={draft.reportGroup ?? "none"}
+                    onValueChange={(val) =>
                       updateDraft({
                         reportGroup:
-                          event.target.value === ""
+                          val === "none"
                             ? null
-                            : (event.target.value as
+                            : (val as
                                 | "voucher_for_payment_generation"
                                 | "voucher_for_payment_redemption"),
                       })
                     }
-                    className={cn(
-                      "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                      errors.reportGroup ? "border-red-400" : "border-border focus:border-primary",
-                    )}
                   >
-                    <option value="">Choisir un type</option>
-                    <option value="voucher_for_payment_generation">Génération</option>
-                    <option value="voucher_for_payment_redemption">
-                      Rédemption &amp; Remboursement
-                    </option>
-                  </select>
+                    <SelectTrigger
+                      className={cn(
+                        "h-9 w-full rounded-lg text-xs",
+                        errors.reportGroup ? "border-red-400 focus:ring-red-400/20" : "",
+                      )}
+                    >
+                      <SelectValue placeholder="Choisir un type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" className="text-xs">
+                        Choisir un type
+                      </SelectItem>
+                      <SelectItem value="voucher_for_payment_generation" className="text-xs">
+                        Génération
+                      </SelectItem>
+                      <SelectItem value="voucher_for_payment_redemption" className="text-xs">
+                        Rédemption &amp; Remboursement
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FieldError message={errors.reportGroup} />
-                </label>
+                </div>
               )}
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+              <div className="flex cursor-pointer items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2.5">
                 <div>
                   <p className="text-xs font-medium text-foreground">Règle active</p>
                   <p className="mt-0.5 text-[10px] text-muted-foreground">
                     Une règle désactivée reste enregistrée mais ne classe rien.
                   </p>
                 </div>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={draft.enabled}
-                  onChange={(event) => updateDraft({ enabled: event.target.checked })}
-                  className="size-4 accent-primary"
+                  onCheckedChange={(checked) => updateDraft({ enabled: Boolean(checked) })}
                 />
-              </label>
+              </div>
 
               <fieldset>
                 <legend className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -385,14 +408,14 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   BRAND_D (séparés par des virgules)
                 </span>
-                <input
+                <Input
                   value={draft.brandDValuesText}
                   aria-invalid={Boolean(errors.brandDValues)}
                   onChange={(event) => updateDraft({ brandDValuesText: event.target.value })}
                   placeholder="Ex. 56, 57, 58, 59"
                   className={cn(
-                    "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                    errors.brandDValues ? "border-red-400" : "border-border focus:border-primary",
+                    "mt-1 h-9",
+                    errors.brandDValues && "border-destructive focus-visible:ring-destructive/20",
                   )}
                 />
                 <FieldError message={errors.brandDValues} />
@@ -403,15 +426,14 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     ACCOUNT_LAYER_ID
                   </span>
-                  <input
+                  <Input
                     value={draft.accountLayerId}
                     aria-invalid={Boolean(errors.accountLayerId)}
                     onChange={(event) => updateDraft({ accountLayerId: event.target.value })}
                     className={cn(
-                      "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                      errors.accountLayerId
-                        ? "border-red-400"
-                        : "border-border focus:border-primary",
+                      "mt-1 h-9",
+                      errors.accountLayerId &&
+                        "border-destructive focus-visible:ring-destructive/20",
                     )}
                   />
                   <FieldError message={errors.accountLayerId} />
@@ -423,15 +445,14 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     ACCOUNT_GROUP_ID
                   </span>
-                  <input
+                  <Input
                     value={draft.accountGroupId}
                     aria-invalid={Boolean(errors.accountGroupId)}
                     onChange={(event) => updateDraft({ accountGroupId: event.target.value })}
                     className={cn(
-                      "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                      errors.accountGroupId
-                        ? "border-red-400"
-                        : "border-border focus:border-primary",
+                      "mt-1 h-9",
+                      errors.accountGroupId &&
+                        "border-destructive focus-visible:ring-destructive/20",
                     )}
                   />
                   <FieldError message={errors.accountGroupId} />
@@ -443,15 +464,14 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     ACCOUNT_MSISDN
                   </span>
-                  <input
+                  <Input
                     value={draft.accountMsisdn}
                     aria-invalid={Boolean(errors.accountMsisdn)}
                     onChange={(event) => updateDraft({ accountMsisdn: event.target.value })}
                     className={cn(
-                      "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/15",
-                      errors.accountMsisdn
-                        ? "border-red-400"
-                        : "border-border focus:border-primary",
+                      "mt-1 h-9",
+                      errors.accountMsisdn &&
+                        "border-destructive focus-visible:ring-destructive/20",
                     )}
                   />
                   <FieldError message={errors.accountMsisdn} />
@@ -472,35 +492,39 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
               </div>
 
               <div className="flex gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={saveRule}
-                  className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  className="h-9 flex-1 gap-1.5 rounded-lg text-xs font-semibold"
                 >
                   <Check className="size-3.5" />
                   Enregistrer
-                </button>
+                </Button>
 
                 {draft.id && (
                   <>
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       onClick={duplicateRule}
-                      className="grid size-9 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-muted"
+                      className="size-9 rounded-lg"
                       title="Dupliquer"
                       aria-label="Dupliquer la règle"
                     >
                       <Copy className="size-3.5" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon"
                       onClick={deleteRule}
-                      className="grid size-9 place-items-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
+                      className="size-9 rounded-lg"
                       title="Supprimer"
                       aria-label="Supprimer la règle"
                     >
                       <Trash2 className="size-3.5" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>

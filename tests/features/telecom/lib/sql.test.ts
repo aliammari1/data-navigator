@@ -561,6 +561,12 @@ describe("canalCaseExpr — canal classification CASE", () => {
     const bpIdx = sql.indexOf("'Bill Payment'");
     expect(ctIdx).toBeLessThan(bpIdx);
   });
+
+  it("casts BRAND_D / transactionType column to VARCHAR to prevent INT64 conversion errors", () => {
+    const sql = canalCaseExpr(mapping());
+    expect(sql).toContain("CAST(\"BRAND_D\" AS VARCHAR) = 'Transfert de Solde'");
+    expect(sql).toContain("CAST(\"BRAND_D\" AS VARCHAR) = 'Facture Mobile Postpayé'");
+  });
 });
 
 describe("voucherSubtypeCaseExpr (PFE V4.0 p. 14 length identification)", () => {

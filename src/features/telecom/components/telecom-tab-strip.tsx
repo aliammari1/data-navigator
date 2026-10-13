@@ -12,10 +12,10 @@ const TELECOM_TABS: ReadonlyArray<{ seg: string; label: string }> = [
   { seg: "overview", label: "Vue d'ensemble" },
   { seg: "canals", label: "Canaux" },
   { seg: "analysis", label: "Analyse" },
-  { seg: "grid", label: "Données" },
-  { seg: "period", label: "Période" },
+  { seg: "grid", label: "Transactions" },
+  { seg: "period", label: "Analyse par période" },
   { seg: "history", label: "Historique" },
-  { seg: "config", label: "Config" },
+  { seg: "config", label: "Paramètres" },
 ];
 
 /**
@@ -36,7 +36,7 @@ export function TelecomTabStrip({
 
   const tabClass = (active: boolean) =>
     cn(
-      "flex-none whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+      "flex-none whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-medium transition-colors",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       active
         ? "border-primary text-foreground"

@@ -1,16 +1,22 @@
 "use client";
 
-import { ChevronDown, Download, FileSpreadsheet, FileText, XCircle } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { KPI_FIELDS } from "@/features/telecom/constants";
 import {
-  buildHierarchicalCanalCsv,
-  buildKpiCsv,
-  CANAL_KEY_HIERARCHY_LEVELS,
-} from "@/features/telecom/export/csv";
-import { downloadTextFile } from "@/features/telecom/export/download";
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Presentation,
+  XCircle,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { KPI_FIELDS } from "@/features/telecom/constants";
+import { exportTelecomDocx } from "@/features/telecom/export/docx-export";
 import { exportTelecomExcel } from "@/features/telecom/export/excel-export";
 import { exportTelecomPdf } from "@/features/telecom/export/pdf-export";
+import { exportTelecomPptx } from "@/features/telecom/export/pptx-export";
 import { generateTelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import { computeAIInsights } from "@/features/telecom/lib/insights";
 import type * as Types from "@/features/telecom/types";
@@ -45,7 +51,8 @@ export function ExportPanel({
   const [open, setOpen] = useState(false);
   const [exportingXlsx, setExportingXlsx] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
-  const [_exportingPpt, _setExportingPpt] = useState(false);
+  const [exportingDocx, setExportingDocx] = useState(false);
+  const [exportingPptx, setExportingPptx] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Offline AI provider (llamacpp grammar-constrained JSON by default). Bound
@@ -132,9 +139,17 @@ export function ExportPanel({
     });
   }, [kpi, selectedKpis]);
 
+  const briefCacheRef = useRef<Promise<{ brief: any; source: "ai" | "local" } | null> | null>(null);
+  const prevBriefKeyRef = useRef<string>("");
+
   const getDeckBrief = useCallback(async () => {
     if (!kpi) return null;
-    return generateTelecomDeckBrief(
+    const currentKey = `${reportDate}:${fileName}:${kpi.totalTransactions}`;
+    if (briefCacheRef.current && prevBriefKeyRef.current === currentKey) {
+      return briefCacheRef.current;
+    }
+    prevBriefKeyRef.current = currentKey;
+    const promise = generateTelecomDeckBrief(
       {
         reportDate,
         fileName,
@@ -149,6 +164,8 @@ export function ExportPanel({
       // provider is ready the generator falls back to the deterministic brief.
       ai.generateStructured,
     );
+    briefCacheRef.current = promise;
+    return promise;
   }, [
     kpi,
     reportDate,
@@ -172,94 +189,6 @@ export function ExportPanel({
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
-
-  const selectedKpiPayload = useMemo(() => {
-    if (!(selectedKpis.size > 0 && kpi)) return null;
-    const filtered: Partial<Types.KPISummary> = {};
-    for (const f of KPI_FIELDS) {
-      if (selectedKpis.has(f.key)) (filtered as Record<string, unknown>)[f.key] = kpi[f.key];
-    }
-    return filtered;
-  }, [kpi, selectedKpis]);
-
-  const exportKPICSV = useCallback(() => {
-    if (!kpi) return;
-    downloadTextFile(buildKpiCsv(kpiRows()), `kpi_${reportDate}.csv`);
-    setOpen(false);
-  }, [kpi, reportDate, kpiRows]);
-
-  const exportCanalCSV = useCallback(() => {
-    if (!(includeCanalDataset && canals.length)) return;
-    downloadTextFile(buildHierarchicalCanalCsv(canals), `canal_summary_${reportDate}.csv`);
-    setOpen(false);
-  }, [canals, reportDate, includeCanalDataset]);
-
-  const exportJSON = useCallback(async () => {
-    const payload: Record<string, unknown> = {
-      reportDate,
-      fileName,
-      generatedAt: new Date().toISOString(),
-    };
-    if (selectedKpiPayload) payload.kpi = selectedKpiPayload;
-    const deckBrief = await getDeckBrief();
-    if (deckBrief) payload.narrative = deckBrief;
-    if (includeAssistantDataset && insights.length) payload.assistant = insights;
-    if (hasOverviewSection("revenueGroups") && revenueGroupRows.length)
-      payload.revenueGroups = revenueGroupRows;
-    if (includeCanalDataset)
-      payload.canals = canals.map((c) => {
-        const h = CANAL_KEY_HIERARCHY_LEVELS[c.key];
-        return {
-          categorieProduits: h?.categorie ?? "",
-          typeProduits: h?.typeProduit ?? "",
-          lignesBeneficiaires: h?.ligneBeneficiaire ?? "",
-          produits: h?.produit ?? "",
-          canal: c.label,
-          total: c.total,
-          success: c.success,
-          declined: c.declined,
-          instance: c.instance,
-          refund: c.refund,
-          submitted: c.submitted,
-          successRate: c.successRate,
-          amount: c.amount,
-          avgAmount: c.avgAmount,
-          share: c.share,
-        };
-      });
-    if (includeHourlyDataset && hourly.length) payload.hourly = hourly;
-    if (inclOperators && operators.length) payload.operators = operators;
-    if (inclRegions && regions.length) payload.regions = regions;
-    if (includeStatusDataset && statusData.length) payload.statuses = statusData;
-    const dailyTrend = await getDailyTrendRows();
-    if (dailyTrend.length) payload.dailyTrend = dailyTrend;
-    downloadTextFile(
-      JSON.stringify(payload, null, 2),
-      `telecom_report_${reportDate}.json`,
-      "application/json",
-    );
-    setOpen(false);
-  }, [
-    canals,
-    hourly,
-    operators,
-    regions,
-    statusData,
-    reportDate,
-    fileName,
-    selectedKpiPayload,
-    getDeckBrief,
-    includeAssistantDataset,
-    includeCanalDataset,
-    includeHourlyDataset,
-    includeStatusDataset,
-    insights,
-    revenueGroupRows,
-    hasOverviewSection,
-    getDailyTrendRows,
-    inclOperators,
-    inclRegions,
-  ]);
 
   const exportExcel = useCallback(async () => {
     if (!kpi || exportingXlsx) return;
@@ -290,6 +219,7 @@ export function ExportPanel({
       });
     } catch (err) {
       console.error("Excel export failed:", err);
+      toast.error("Échec de l’export Excel");
     } finally {
       setExportingXlsx(false);
     }
@@ -346,6 +276,7 @@ export function ExportPanel({
       });
     } catch (err) {
       console.error("PDF export failed:", err);
+      toast.error("Échec de l’export PDF");
     } finally {
       setExportingPdf(false);
     }
@@ -373,34 +304,105 @@ export function ExportPanel({
     includeHourlyDataset,
   ]);
 
+  const exportOffice = useCallback(
+    async (format: "docx" | "pptx") => {
+      if (!kpi) return;
+      if (format === "docx" && exportingDocx) return;
+      if (format === "pptx" && exportingPptx) return;
+      const setExporting = format === "docx" ? setExportingDocx : setExportingPptx;
+      setExporting(true);
+      setOpen(false);
+      try {
+        const [deckBrief, dailyTrend] = await Promise.all([getDeckBrief(), getDailyTrendRows()]);
+        const options = {
+          kpi,
+          kpiRows: kpiRows(),
+          reportDate,
+          fileName,
+          deckBrief,
+          insights,
+          includeAssistantDataset,
+          revenueGroupRows,
+          hasOverviewSection,
+          canals,
+          includeCanalDataset,
+          statusData,
+          includeStatusDataset,
+          operators,
+          inclOperators,
+          regions,
+          inclRegions,
+          hourly,
+          includeHourlyDataset,
+          dailyTrend,
+        };
+        if (format === "docx") await exportTelecomDocx(options);
+        else await exportTelecomPptx(options);
+      } catch (err) {
+        console.error(`${format.toUpperCase()} export failed:`, err);
+        toast.error(`Échec de l’export ${format.toUpperCase()}`);
+      } finally {
+        setExporting(false);
+      }
+    },
+    [
+      kpi,
+      exportingDocx,
+      exportingPptx,
+      getDeckBrief,
+      getDailyTrendRows,
+      kpiRows,
+      reportDate,
+      fileName,
+      insights,
+      includeAssistantDataset,
+      revenueGroupRows,
+      hasOverviewSection,
+      canals,
+      includeCanalDataset,
+      statusData,
+      includeStatusDataset,
+      operators,
+      inclOperators,
+      regions,
+      inclRegions,
+      hourly,
+      includeHourlyDataset,
+    ],
+  );
+
   const selectedKpiCount = KPI_FIELDS.filter((f) => selectedKpis.has(f.key)).length;
   const selectedOverviewCount = selectedOverviewSections.size;
 
   return (
     <div className="relative" ref={panelRef}>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 px-3 py-2 bg-primary/10 hover:bg-primary/15 border border-primary/30 text-primary rounded-xl text-xs font-medium transition-colors"
+        className="h-8 gap-1.5 border-primary/30 text-primary hover:bg-primary/10 rounded-xl text-xs font-medium"
       >
         <Download className="w-3.5 h-3.5" />
         Exporter
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
-      </button>
+      </Button>
 
       {open && (
         <div className="absolute right-0 top-full mt-1.5 z-50 w-80 rounded-2xl border border-border bg-card shadow-xl">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <span className="text-sm font-semibold text-foreground">Exporter le rapport</span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label="Fermer le menu d'exportation"
               onClick={() => setOpen(false)}
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="h-6 w-6 text-muted-foreground hover:text-foreground"
             >
               <XCircle className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
 
           <div className="p-4 space-y-4">
@@ -408,9 +410,9 @@ export function ExportPanel({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold text-foreground">KPIs sélectionnés</span>
-                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
                   {selectedKpiCount} / {KPI_FIELDS.length}
-                </span>
+                </Badge>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
                 Cochez / décochez les cartes KPI dans la vue <strong>Vue d&apos;ensemble</strong>{" "}
@@ -423,13 +425,13 @@ export function ExportPanel({
                 <span className="text-xs font-semibold text-foreground">
                   Widgets Vue d&apos;ensemble
                 </span>
-                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
                   {selectedOverviewCount} / 9
-                </span>
+                </Badge>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Les checkboxes sur les widgets de la vue d&apos;ensemble contrôlent les sections
-                incluses dans JSON, Excel, PDF et CSV Canaux.
+                Les cases des widgets déterminent les sections incluses dans PDF, Excel, DOCX et
+                PPTX.
               </p>
             </div>
 
@@ -518,48 +520,46 @@ export function ExportPanel({
             <div>
               <span className="text-xs font-semibold text-foreground block mb-2">Format</span>
               <div className="grid grid-cols-2 gap-2">
-                <button
+                <Button
                   type="button"
-                  onClick={exportCanalCSV}
-                  disabled={!(includeCanalDataset && canals.length)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 dark:bg-emerald-600/15 dark:hover:bg-emerald-600/25 dark:border-emerald-500/25 dark:text-emerald-300 rounded-xl text-xs font-medium transition-colors disabled:opacity-40"
-                >
-                  <Download className="w-3.5 h-3.5" /> CSV Canaux
-                </button>
-                <button
-                  type="button"
-                  onClick={exportKPICSV}
-                  disabled={!kpi || selectedKpiCount === 0}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-700 dark:bg-blue-600/15 dark:hover:bg-blue-600/25 dark:border-blue-500/25 dark:text-blue-300 rounded-xl text-xs font-medium transition-colors disabled:opacity-40"
-                >
-                  <Download className="w-3.5 h-3.5" /> CSV KPIs
-                </button>
-                <button
-                  type="button"
-                  onClick={exportJSON}
-                  disabled={!kpi}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-violet-50 hover:bg-violet-100 border border-violet-300 text-violet-700 dark:bg-violet-600/15 dark:hover:bg-violet-600/25 dark:border-violet-500/25 dark:text-violet-300 rounded-xl text-xs font-medium transition-colors disabled:opacity-40"
-                >
-                  <Download className="w-3.5 h-3.5" /> JSON
-                </button>
-                <button
-                  type="button"
+                  variant="outline"
                   onClick={exportExcel}
                   disabled={!kpi || exportingXlsx}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-green-700/15 hover:bg-green-700/25 border border-green-600/25 text-green-700 dark:text-green-300 rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
+                  className="h-10 justify-start gap-2 px-3 text-xs font-medium"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
-                  {exportingXlsx ? "…" : "Excel"}
-                </button>
-                <button
+                  {exportingXlsx ? "Excel…" : "Excel"}
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={exportPDF}
                   disabled={!kpi || exportingPdf}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 dark:bg-rose-600/15 dark:hover:bg-rose-600/25 dark:border-rose-500/25 dark:text-rose-300 rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
+                  className="h-10 justify-start gap-2 px-3 text-xs font-medium"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   {exportingPdf ? "PDF…" : "PDF"}
-                </button>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => exportOffice("docx")}
+                  disabled={!kpi || exportingDocx}
+                  className="h-10 justify-start gap-2 px-3 text-xs font-medium"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  {exportingDocx ? "DOCX…" : "DOCX"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => exportOffice("pptx")}
+                  disabled={!kpi || exportingPptx}
+                  className="h-10 justify-start gap-2 px-3 text-xs font-medium"
+                >
+                  <Presentation className="w-3.5 h-3.5" />
+                  {exportingPptx ? "PPTX…" : "PPTX"}
+                </Button>
               </div>
             </div>
           </div>

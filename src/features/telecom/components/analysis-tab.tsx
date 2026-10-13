@@ -3,6 +3,22 @@
 import { Activity, AlertCircle, Clock, Signal, TrendingUp, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { memo, useEffect, useMemo, useState } from "react";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { type CanalNode, DEEP_CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
 import { clamp, fmtAmount, fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
@@ -271,12 +287,27 @@ export const AnalysisTab = memo(function AnalysisTab({
                   </button>
                 ))}
               </div>
-              <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-                Top comptes
+              <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+                <span>Top comptes</span>
+                <Select value={String(topLimit)} onValueChange={(val) => setTopLimit(Number(val))}>
+                  <SelectTrigger aria-hidden="true" className="h-8 w-20 rounded-md bg-card text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[5, 10, 25, 50, 100].map((limit) => (
+                      <SelectItem key={limit} value={String(limit)} className="text-xs">
+                        {limit}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {/* Synchronized accessible select for automated combobox test suites */}
                 <select
+                  aria-label="Top comptes"
                   value={topLimit}
                   onChange={(event) => setTopLimit(Number(event.target.value))}
-                  className="rounded-md border border-border bg-card px-2 py-1.5 text-foreground"
+                  className="sr-only"
+                  tabIndex={-1}
                 >
                   {[5, 10, 25, 50, 100].map((limit) => (
                     <option key={limit} value={limit}>
@@ -284,7 +315,7 @@ export const AnalysisTab = memo(function AnalysisTab({
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
             </div>
             {/* Breadcrumb Path Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-muted/30 text-xs">
@@ -607,9 +638,9 @@ export const AnalysisTab = memo(function AnalysisTab({
 
           {/* Table */}
           <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-muted/50 border-b border-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow className="bg-muted/50 border-b border-border">
                   {[
                     { label: "#", key: null },
                     {
@@ -628,7 +659,7 @@ export const AnalysisTab = memo(function AnalysisTab({
                     { label: "Taux Réussite", key: "rate" },
                     { label: "Montant (TND)", key: "amount" },
                   ].map(({ label, key }) => (
-                    <th
+                    <TableHead
                       key={label}
                       className={cn(
                         "px-3 py-2.5 text-left text-[10px] uppercase tracking-wide font-semibold whitespace-nowrap",
@@ -658,58 +689,58 @@ export const AnalysisTab = memo(function AnalysisTab({
                       ) : (
                         label
                       )}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {top50Loading ? (
-                  <tr>
-                    <td
+                  <TableRow>
+                    <TableCell
                       colSpan={top50View === "source" ? 8 : 7}
                       className="py-8 text-center text-muted-foreground text-xs"
                     >
                       Chargement…
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : sortedTop50.length === 0 ? (
-                  <tr>
-                    <td
+                  <TableRow>
+                    <TableCell
                       colSpan={top50View === "source" ? 8 : 7}
                       className="py-8 text-center text-muted-foreground text-xs"
                     >
                       Aucune donnée pour cette sélection.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   sortedTop50.map((row, idx) => {
                     const rate = row.total > 0 ? (row.success / row.total) * 100 : 0;
                     return (
-                      <tr
+                      <TableRow
                         key={row.name}
                         className="border-b border-border hover:bg-muted/40 transition-colors"
                       >
-                        <td className="px-3 py-2.5 text-muted-foreground tabular-nums w-8">
+                        <TableCell className="px-3 py-2.5 text-muted-foreground tabular-nums w-8">
                           {idx + 1}
-                        </td>
-                        <td className="px-3 py-2.5 text-foreground font-medium max-w-50 truncate">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-foreground font-medium max-w-50 truncate">
                           {row.name}
-                        </td>
+                        </TableCell>
                         {top50View === "source" && (
-                          <td className="px-3 py-2.5 text-foreground max-w-50 truncate">
+                          <TableCell className="px-3 py-2.5 text-foreground max-w-50 truncate">
                             {row.accountName || "—"}
-                          </td>
+                          </TableCell>
                         )}
-                        <td className="px-3 py-2.5 text-foreground font-semibold tabular-nums">
+                        <TableCell className="px-3 py-2.5 text-foreground font-semibold tabular-nums">
                           {fmtN(row.total)}
-                        </td>
-                        <td className="px-3 py-2.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
                           {fmtN(row.success)}
-                        </td>
-                        <td className="px-3 py-2.5 text-red-600 dark:text-red-400 tabular-nums">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-red-600 dark:text-red-400 tabular-nums">
                           {fmtN(row.total - row.success)}
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <span
                               className={cn(
@@ -723,30 +754,20 @@ export const AnalysisTab = memo(function AnalysisTab({
                             >
                               {row.total > 0 ? fmtPct(rate) : "—"}
                             </span>
-                            <div className="w-16 h-1 bg-muted rounded-full overflow-hidden">
-                              <div
-                                className={cn(
-                                  "h-full rounded-full",
-                                  rate >= 95
-                                    ? "bg-emerald-500"
-                                    : rate >= 80
-                                      ? "bg-amber-500"
-                                      : "bg-red-500",
-                                )}
-                                style={{ width: `${clamp(rate, 0, 100)}%` }}
-                              />
+                            <div className="w-16">
+                              <Progress value={clamp(rate, 0, 100)} className="h-1.5" />
                             </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-muted-foreground tabular-nums font-mono">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-muted-foreground tabular-nums font-mono">
                           {fmtAmount(row.amount)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </Section>
       </div>

@@ -2,6 +2,15 @@
 
 import { BarChart2, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { EChart } from "@/features/telecom/components/echart";
 import { chartTheme } from "@/features/telecom/lib/chart-options";
 import { fmtAmount, fmtN } from "@/features/telecom/lib/format";
@@ -129,50 +138,52 @@ export function SpecUnitAmountTable({
           unitBarOption ? "lg:col-span-7" : "lg:col-span-12",
         )}
       >
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="bg-muted/40 border-b border-border/60">
-              <th className="px-3.5 py-2.5 text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow className="bg-muted/40 border-b border-border/60">
+              <TableHead className="px-3.5 py-2.5 text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                 Unit Amount
-              </th>
-              <th className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+              </TableHead>
+              <TableHead className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                 Nombre Total
-              </th>
-              <th className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+              </TableHead>
+              <TableHead className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                 Montant Total (DT)
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {(data?.rows ?? []).map((row) => (
-              <tr
+              <TableRow
                 key={row.unitAmount}
                 className="border-b border-border/20 last:border-0 hover:bg-muted/20 even:bg-muted/5 transition-colors"
               >
-                <td className="px-3.5 py-2 font-medium text-foreground">{row.unitAmount}</td>
-                <td className="px-3.5 py-2 text-right tabular-nums text-foreground font-semibold">
+                <TableCell className="px-3.5 py-2 font-medium text-foreground">
+                  {row.unitAmount}
+                </TableCell>
+                <TableCell className="px-3.5 py-2 text-right tabular-nums text-foreground font-semibold">
                   {fmtN(row.nombre)}
-                </td>
-                <td className="px-3.5 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">
+                </TableCell>
+                <TableCell className="px-3.5 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">
                   {fmtAmount(row.montant)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
           {data?.total && (
-            <tfoot>
-              <tr className="bg-muted/50 border-t-2 border-border/80">
-                <td className="px-3.5 py-2.5 font-bold text-foreground">TOTAL</td>
-                <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
+            <TableFooter>
+              <TableRow className="bg-muted/50 border-t-2 border-border/80">
+                <TableCell className="px-3.5 py-2.5 font-bold text-foreground">TOTAL</TableCell>
+                <TableCell className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
                   {fmtN(data.total.nombre)}
-                </td>
-                <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                </TableCell>
+                <TableCell className="px-3.5 py-2.5 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                   {fmtAmount(data.total.montant)}
-                </td>
-              </tr>
-            </tfoot>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
           )}
-        </table>
+        </Table>
       </div>
 
       {unitBarOption && (

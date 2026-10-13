@@ -2,6 +2,15 @@
 
 import { Loader2, PieChart } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { EChart } from "@/features/telecom/components/echart";
 import { chartTheme } from "@/features/telecom/lib/chart-options";
 import { fmtN } from "@/features/telecom/lib/format";
@@ -162,50 +171,54 @@ export function SpecStatusTable({
           statusDonutOption ? "lg:col-span-7" : "lg:col-span-12",
         )}
       >
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="bg-muted/40 border-b border-border/60">
-              <th className="px-3.5 py-2.5 text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow className="bg-muted/40 border-b border-border/60">
+              <TableHead className="px-3.5 py-2.5 text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                 Status
-              </th>
-              <th className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+              </TableHead>
+              <TableHead className="px-3.5 py-2.5 text-right text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                 Total Number
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((row) => {
               const textColor = STATUS_COLOR[row.status] ?? "text-foreground";
               const dotColor = STATUS_DOT[row.status] ?? "bg-muted-foreground";
               return (
-                <tr
+                <TableRow
                   key={row.status}
                   className="border-b border-border/20 last:border-0 hover:bg-muted/20 even:bg-muted/5 transition-colors"
                 >
-                  <td className={cn("px-3.5 py-2 font-medium flex items-center gap-2", textColor)}>
+                  <TableCell
+                    className={cn("px-3.5 py-2 font-medium flex items-center gap-2", textColor)}
+                  >
                     <span className={cn("inline-block w-2 h-2 rounded-full flex-none", dotColor)} />
                     {row.status}
-                  </td>
-                  <td
+                  </TableCell>
+                  <TableCell
                     className={cn("px-3.5 py-2 text-right tabular-nums font-semibold", textColor)}
                   >
                     {fmtN(row.nombre)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
+          </TableBody>
           {total && (
-            <tfoot>
-              <tr className="bg-muted/50 border-t-2 border-border/80">
-                <td className="px-3.5 py-2.5 font-bold text-foreground">{total.status}</td>
-                <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
+            <TableFooter>
+              <TableRow className="bg-muted/50 border-t-2 border-border/80">
+                <TableCell className="px-3.5 py-2.5 font-bold text-foreground">
+                  {total.status}
+                </TableCell>
+                <TableCell className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
                   {fmtN(total.nombre)}
-                </td>
-              </tr>
-            </tfoot>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
           )}
-        </table>
+        </Table>
       </div>
 
       {statusDonutOption && (

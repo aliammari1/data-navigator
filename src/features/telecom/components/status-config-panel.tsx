@@ -1,6 +1,16 @@
 "use client";
 import { Brain, Tag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PeerPresenceOnSection } from "@/features/collaboration/components/PeerPresenceOnSection";
 import { RemoteCursor } from "@/features/collaboration/components/RemoteCursor";
 import { useCurrentPage } from "@/features/collaboration/hooks/use-current-page";
@@ -160,13 +170,15 @@ export function StatusConfigPanel({
           Raw status codes found in{" "}
           <span className="font-mono text-muted-foreground">{tableName}</span>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={handleAutoMap}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 hover:bg-primary/15 border border-primary/30 text-primary rounded-lg text-xs font-medium transition-colors"
+          className="h-8 gap-1.5 border-primary/30 text-primary hover:bg-primary/10 text-xs"
         >
           <Brain className="w-3.5 h-3.5" /> Auto-Map All
-        </button>
+        </Button>
       </div>
 
       <div ref={tableRef} className="relative space-y-1.5">
@@ -185,14 +197,16 @@ export function StatusConfigPanel({
                     ({fmtN(rs.count)} transactions)
                   </span>
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   aria-label="Fermer la modification du statut"
                   onClick={() => setEditCode(null)}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="h-6 w-6 text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
-                </button>
+                </Button>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -202,12 +216,12 @@ export function StatusConfigPanel({
                   >
                     Display Label
                   </label>
-                  <input
+                  <Input
                     id="edit-label"
                     type="text"
                     value={editLabel}
                     onChange={(e) => setEditLabel(e.target.value)}
-                    className="w-full bg-muted border border-border text-xs text-foreground rounded-lg px-2.5 py-2 outline-none focus:border-ring"
+                    className="h-8 text-xs bg-muted"
                   />
                 </div>
                 <div>
@@ -217,47 +231,57 @@ export function StatusConfigPanel({
                   >
                     Semantic Category
                   </label>
-                  <select
-                    id="edit-semantic"
+                  <Select
                     value={editSemantic}
-                    onChange={(e) => setEditSemantic(e.target.value as Types.StatusSemantic)}
-                    className="w-full bg-muted border border-border text-xs text-muted-foreground rounded-lg px-2.5 py-2 outline-none"
+                    onValueChange={(val) => setEditSemantic(val as Types.StatusSemantic)}
                   >
-                    {SEMANTIC_STATUS_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      id="edit-semantic"
+                      className="h-9 w-full bg-muted text-xs text-foreground"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SEMANTIC_STATUS_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value} className="text-xs">
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span>Aperçu :</span>
-                  <span
+                  <Badge
+                    variant="outline"
                     className={cn(
-                      "px-2 py-0.5 rounded-full border text-[10px] font-semibold",
+                      "text-[10px] font-semibold",
                       SEMANTIC_STATUS_OPTIONS.find((o) => o.value === editSemantic)?.badgeClass,
                     )}
                   >
                     {editLabel || rs.rawCode}
-                  </span>
+                  </Badge>
                 </div>
                 <div className="flex gap-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setEditCode(null)}
-                    className="px-3 py-1.5 text-xs text-muted-foreground bg-muted rounded-lg hover:bg-accent transition-colors"
+                    className="h-8 text-xs"
                   >
                     Annuler
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="sm"
                     onClick={saveEdit}
-                    className="px-3 py-1.5 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg transition-colors"
+                    className="h-8 text-xs font-semibold"
                   >
                     Enregistrer
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -279,14 +303,12 @@ export function StatusConfigPanel({
               <div className="flex-1 min-w-0 space-y-1">
                 {m ? (
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className={cn(
-                        "text-[11px] px-2 py-0.5 rounded-full border font-semibold",
-                        m.badgeClass,
-                      )}
+                    <Badge
+                      variant="outline"
+                      className={cn("text-[10px] font-semibold", m.badgeClass)}
                     >
                       {m.label}
-                    </span>
+                    </Badge>
                     <span className="text-[10px] text-muted-foreground capitalize">
                       {m.semantic}
                     </span>
@@ -314,22 +336,26 @@ export function StatusConfigPanel({
                   <div className="text-[10px] text-muted-foreground">{fmtPct(shareOfTotal)}</div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => startEdit(rs.rawCode)}
-                    className="px-2 py-1 bg-muted hover:bg-accent border border-border rounded-lg text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+                    className="h-6 px-2 text-[10px]"
                   >
                     Edit
-                  </button>
+                  </Button>
                   {m && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       aria-label={`Supprimer le statut ${rs.rawCode}`}
                       onClick={() => removeMapping(rs.rawCode)}
-                      className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                      className="h-6 w-6 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100"
                     >
                       <X className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -355,41 +381,48 @@ export function StatusConfigPanel({
           <Tag className="w-3.5 h-3.5" /> Ajouter un Code de Statut
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <input
+          <Input
             type="text"
             placeholder="Code brut ex. TMP"
             value={newCode}
             onChange={(e) => setNewCode(e.target.value.toUpperCase())}
-            className="bg-muted border border-border text-xs text-foreground rounded-lg px-2.5 py-2 outline-none font-mono placeholder-muted-foreground"
+            className="h-9 bg-muted text-xs font-mono placeholder:text-muted-foreground"
           />
-          <input
+          <Input
             type="text"
             placeholder="Libellé ex. Temporaire"
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            className="bg-muted border border-border text-xs text-foreground rounded-lg px-2.5 py-2 outline-none placeholder-muted-foreground"
+            className="h-9 bg-muted text-xs placeholder:text-muted-foreground"
           />
-          <select
-            aria-label="Catégorie du nouveau statut"
+          <Select
             value={newSemantic}
-            onChange={(e) => setNewSemantic(e.target.value as Types.StatusSemantic)}
-            className="bg-muted border border-border text-xs text-muted-foreground rounded-lg px-2.5 py-2 outline-none"
+            onValueChange={(val) => setNewSemantic(val as Types.StatusSemantic)}
           >
-            {SEMANTIC_STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label="Catégorie du nouveau statut"
+              className="h-9 bg-muted text-xs text-foreground"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SEMANTIC_STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value} className="text-xs">
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <button
+        <Button
           type="button"
           onClick={addNew}
           disabled={!newCode.trim()}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed text-primary-foreground rounded-lg text-xs font-semibold transition-colors"
+          size="sm"
+          className="h-9 gap-1.5 text-xs font-semibold"
         >
           Ajouter un Code Statut
-        </button>
+        </Button>
       </div>
 
       <div className="rounded-xl border border-border bg-muted/30 p-4">
@@ -401,14 +434,12 @@ export function StatusConfigPanel({
             <div key={m.rawCode} className="flex items-center gap-1.5">
               <code className="text-[10px] font-mono text-muted-foreground">{m.rawCode}</code>
               <span className="text-muted-foreground text-[10px]">→</span>
-              <span
-                className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded-full border font-semibold",
-                  m.badgeClass,
-                )}
+              <Badge
+                variant="outline"
+                className={cn("text-[10px] px-1.5 py-0.5 font-semibold", m.badgeClass)}
               >
                 {m.label}
-              </span>
+              </Badge>
             </div>
           ))}
           {mapping.length === 0 && (

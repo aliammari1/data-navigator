@@ -6,6 +6,7 @@
  * Saves via platform bridge (`saveBytes`).
  */
 
+import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import { CANAL_KEY_HIERARCHY_LEVELS } from "@/features/telecom/export/csv";
 import type { TelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import type * as Types from "@/features/telecom/types";
@@ -13,6 +14,7 @@ import type { AIInsight, OverviewExportSectionKey } from "@/features/telecom/typ
 import { saveBytes } from "@/platform/viz";
 
 export interface TelecomExcelExportOptions {
+  download?: boolean;
   kpi: Types.KPISummary | null;
   kpiRows: [string, string | number][];
   reportDate: string;
@@ -40,7 +42,9 @@ export interface TelecomExcelExportOptions {
   dailyTrend: Types.DailyTrendRow[];
 }
 
-export async function exportTelecomExcel(options: TelecomExcelExportOptions): Promise<void> {
+export async function exportTelecomExcel(
+  options: TelecomExcelExportOptions,
+): Promise<ArrayBuffer | undefined> {
   const {
     kpi,
     kpiRows,
@@ -371,6 +375,113 @@ export async function exportTelecomExcel(options: TelecomExcelExportOptions): Pr
       });
   }
 
+  // ── Apply Professional Styling across All Worksheets ──
+  const HEADER_FILL = "FF1E293B"; // Corporate Slate-800
+  const ZEBRA_FILL = "FFF8FAFC"; // Slate-50
+  const BORDER_COLOR = "FFE2E8F0"; // Slate-200
+
+  for (const sheet of wb.worksheets) {
+    sheet.views = [{ state: "frozen", ySplit: 1, showGridLines: true }];
+
+    // Header formatting
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 25;
+    headerRow.font = { name: "Segoe UI", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+    headerRow.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: HEADER_FILL },
+    };
+    headerRow.alignment = { vertical: "middle", horizontal: "center" };
+
+    // Row-by-row styling
+    sheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      row.height = 20;
+      const isZebra = rowNumber % 2 === 1;
+
+      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+        // Shading: preserve custom alert fills, otherwise apply subtle zebra
+        const hasCustomFill =
+          cell.fill &&
+          cell.fill.type === "pattern" &&
+          "fgColor" in cell.fill &&
+          cell.fill.fgColor?.argb !== "FF059669" &&
+          cell.fill.fgColor?.argb !== "FF4F46E5";
+
+        if (!hasCustomFill && isZebra) {
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: ZEBRA_FILL },
+          };
+        }
+
+        if (!cell.font) {
+          cell.font = { name: "Segoe UI", size: 9.5, color: { argb: "FF0F172A" } };
+        }
+
+        // Professional thin dividers
+        cell.border = {
+          top: { style: "thin", color: { argb: BORDER_COLOR } },
+          bottom: { style: "thin", color: { argb: BORDER_COLOR } },
+          left: { style: "thin", color: { argb: BORDER_COLOR } },
+          right: { style: "thin", color: { argb: BORDER_COLOR } },
+        };
+
+        // Number formatting & alignments
+        const col = sheet.getColumn(colNumber);
+        const colKey = col.key?.toLowerCase() ?? "";
+        const val = cell.value;
+
+        if (typeof val === "number") {
+          cell.alignment = { vertical: "middle", horizontal: "right" };
+          if (
+            colKey.includes("rate") ||
+            colKey.includes("share") ||
+            colKey.includes("taux") ||
+            colKey.includes("part")
+          ) {
+            cell.numFmt = '0.0" %"';
+          } else if (
+            colKey.includes("amount") ||
+            colKey.includes("montant") ||
+            colKey.includes("avg") ||
+            colKey.includes("moy")
+          ) {
+            cell.numFmt = '#,##0.000 "TND"';
+          } else {
+            cell.numFmt = "#,##0";
+          }
+        } else {
+          cell.alignment = {
+            vertical: "middle",
+            horizontal: colNumber === 1 ? "left" : "left",
+          };
+        }
+      });
+    });
+
+    // Auto-fit column widths with padding
+    sheet.columns.forEach((col) => {
+      let maxLen = col.header ? String(col.header).length : 10;
+      col.eachCell?.({ includeEmpty: false }, (cell) => {
+        const len = cell.value ? String(cell.value).length : 0;
+        if (len > maxLen) maxLen = len;
+      });
+      col.width = Math.min(65, Math.max(col.width || 12, maxLen + 4));
+    });
+  }
+
   const buffer = (await wb.xlsx.writeBuffer()) as ArrayBuffer;
-  await saveBytes(buffer, `telecom_report_${reportDate}.xlsx`, "xlsx");
+  if (options.download === false) return buffer;
+  await saveBytes(
+    buffer,
+    `telecom_report_${reportDate}.xlsx`,
+    "xlsx",
+    captureTelecomExport({
+      ...options,
+      fileName: `telecom_report_${reportDate}.xlsx`,
+    }),
+  );
 }

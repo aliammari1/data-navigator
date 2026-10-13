@@ -10,6 +10,15 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { EChart } from "@/features/telecom/components/echart";
 import { chartTheme } from "@/features/telecom/lib/chart-options";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
@@ -375,69 +384,73 @@ export function SpecChannelTable({
           )}
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border/50 bg-muted/40">
-                  <th className="text-left px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border/50 bg-muted/40">
+                  <TableHead className="text-left px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider">
                     CANAL
-                  </th>
-                  <th className="text-right px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="text-right px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider whitespace-nowrap">
                     Nombre Total
-                  </th>
-                  <th className="w-24 px-2 py-2.5 hidden sm:table-cell" />
-                  <th className="text-right px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-24 px-2 py-2.5 hidden sm:table-cell" />
+                  <TableHead className="text-right px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider whitespace-nowrap">
                     Montant Total (DT)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sorted.map((row) => {
                   const pct = (row.nombre / maxNombre) * 100;
                   return (
-                    <tr
+                    <TableRow
                       key={row.canal}
                       className="border-b border-border/20 last:border-0 transition-colors hover:bg-muted/20 even:bg-muted/5"
                     >
-                      <td className="px-3.5 py-2 font-medium text-foreground">{row.canal}</td>
-                      <td className="px-3.5 py-2 text-right tabular-nums font-semibold text-foreground">
+                      <TableCell className="px-3.5 py-2 font-medium text-foreground">
+                        {row.canal}
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-foreground">
                         {row.nombre > 0 ? (
                           fmtN(row.nombre)
                         ) : (
                           <span className="text-muted-foreground/35 font-normal">—</span>
                         )}
-                      </td>
-                      <td className="px-2 py-2 hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-2 hidden sm:table-cell">
                         <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden">
                           <div
                             className="h-full rounded-full bg-linear-to-r from-indigo-500/80 to-blue-400/80 transition-all duration-500"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                      </td>
-                      <td className="px-3.5 py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
                         {row.montant > 0 ? (
                           fmtAmount(row.montant)
                         ) : (
                           <span className="text-muted-foreground/35 font-normal">—</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-              <tfoot>
-                <tr className="bg-muted/50 border-t-2 border-border/80">
-                  <td className="px-3.5 py-2.5 font-bold text-foreground">{data.total.canal}</td>
-                  <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
+              </TableBody>
+              <TableFooter>
+                <TableRow className="bg-muted/50 border-t-2 border-border/80">
+                  <TableCell className="px-3.5 py-2.5 font-bold text-foreground">
+                    {data.total.canal}
+                  </TableCell>
+                  <TableCell className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
                     {fmtN(data.total.nombre)}
-                  </td>
-                  <td className="px-2 py-2.5 hidden sm:table-cell" />
-                  <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                  </TableCell>
+                  <TableCell className="px-2 py-2.5 hidden sm:table-cell" />
+                  <TableCell className="px-3.5 py-2.5 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                     {fmtAmount(data.total.montant)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
           </div>
         </div>
 
@@ -496,14 +509,14 @@ export function SpecChannelTable({
                 )}
               >
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-border/50 bg-muted/40">
-                        <th className="text-left px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="border-b border-border/50 bg-muted/40">
+                        <TableHead className="text-left px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider">
                           CANAL
-                        </th>
+                        </TableHead>
                         {STATUS_COLS.map((s) => (
-                          <th
+                          <TableHead
                             key={s.key}
                             className={cn(
                               "text-right px-2.5 py-2.5 font-semibold whitespace-nowrap text-[11px]",
@@ -511,22 +524,24 @@ export function SpecChannelTable({
                             )}
                           >
                             {s.icon} {s.label}
-                          </th>
+                          </TableHead>
                         ))}
-                        <th className="text-right px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider whitespace-nowrap">
+                        <TableHead className="text-right px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider whitespace-nowrap">
                           Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {statusData.map((row) => (
-                        <tr
+                        <TableRow
                           key={row.canal}
                           className="border-b border-border/20 last:border-0 hover:bg-muted/20 even:bg-muted/5 transition-colors"
                         >
-                          <td className="px-3.5 py-2 font-medium text-foreground">{row.canal}</td>
+                          <TableCell className="px-3.5 py-2 font-medium text-foreground">
+                            {row.canal}
+                          </TableCell>
                           {STATUS_COLS.map((s) => (
-                            <td
+                            <TableCell
                               key={s.key}
                               className={cn(
                                 "px-2.5 py-2 text-right tabular-nums font-semibold",
@@ -538,25 +553,25 @@ export function SpecChannelTable({
                               ) : (
                                 <span className="text-muted-foreground/35 font-normal">—</span>
                               )}
-                            </td>
+                            </TableCell>
                           ))}
-                          <td className="px-3.5 py-2 text-right tabular-nums font-semibold text-foreground">
+                          <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-foreground">
                             {row.total > 0 ? (
                               fmtN(row.total)
                             ) : (
                               <span className="text-muted-foreground/35 font-normal">0</span>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-muted/50 border-t-2 border-border/80">
-                        <td className="px-3.5 py-2.5 font-bold text-foreground">
+                    </TableBody>
+                    <TableFooter>
+                      <TableRow className="bg-muted/50 border-t-2 border-border/80">
+                        <TableCell className="px-3.5 py-2.5 font-bold text-foreground">
                           TOTAL (tous canaux)
-                        </td>
+                        </TableCell>
                         {STATUS_COLS.map((s) => (
-                          <td
+                          <TableCell
                             key={s.key}
                             className={cn(
                               "px-2.5 py-2.5 text-right tabular-nums font-bold",
@@ -564,14 +579,14 @@ export function SpecChannelTable({
                             )}
                           >
                             {fmtN(statusTotals[s.key])}
-                          </td>
+                          </TableCell>
                         ))}
-                        <td className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
+                        <TableCell className="px-3.5 py-2.5 text-right tabular-nums font-bold text-foreground">
                           {fmtN(statusTotals.total)}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
+                        </TableCell>
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
                 </div>
               </div>
 

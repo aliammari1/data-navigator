@@ -2,6 +2,8 @@
 
 import { BarChart2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EChart } from "@/features/telecom/components/echart";
 import { type ChannelGroup, COMPARE_GROUPS } from "@/features/telecom/lib/canal-groups";
 import { DEEP_CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
@@ -14,7 +16,7 @@ import { cn } from "@/shared/utils";
 const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }> = [
   {
     id: "default",
-    label: "Tous les groupes (13)",
+    label: "Groupes de la page (13)",
     groups: COMPARE_GROUPS,
   },
   {
@@ -194,6 +196,9 @@ export function CanalComparePanel({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    // Drop previous results immediately: they belong to another
+    // selection / preset / period and must never linger on screen.
+    setResults(null);
     const groups = [...selected].map((i) => activeGroups[i]).filter(Boolean);
     Promise.all(
       groups.map(async (g) => {
@@ -248,27 +253,27 @@ export function CanalComparePanel({
           Échelon à comparer :
         </span>
         {LEVEL_PRESETS.map((p) => (
-          <button
+          <Button
             key={p.id}
             type="button"
+            variant={activePresetId === p.id ? "secondary" : "outline"}
+            size="sm"
             onClick={() => {
               setActivePresetId(p.id);
               setSelected(new Set([0, 1]));
             }}
             className={cn(
-              "px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors border",
-              activePresetId === p.id
-                ? "border-primary bg-primary/10 text-primary font-semibold shadow-xs"
-                : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40",
+              "h-7 px-2.5 text-[11px]",
+              activePresetId === p.id && "font-semibold shadow-xs",
             )}
           >
             {p.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Canal selector */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {activeGroups.map((g, i) => {
           const sel = selected.has(i);
           return (
@@ -292,9 +297,9 @@ export function CanalComparePanel({
             </button>
           );
         })}
-        <div className="ml-auto text-[10px] text-muted-foreground self-center">
+        <Badge variant="outline" className="ml-auto text-[10px] font-medium">
           {selected.size} / 4 sélectionnés
-        </div>
+        </Badge>
       </div>
 
       {loading && (

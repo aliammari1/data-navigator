@@ -48,8 +48,8 @@ export const DailyTrendChart = memo(function DailyTrendChart({
     const maSeries: (number | null)[] = [...Array(maWindow - 1).fill(null), ...maValues];
 
     const totalTx = data.reduce((a, r) => a + r.total, 0);
-    const avgRate =
-      (data.reduce((a, r) => a + (r.total > 0 ? r.success / r.total : 0), 0) / data.length) * 100;
+    const totalSuccess = data.reduce((a, r) => a + r.success, 0);
+    const avgRate = totalTx > 0 ? (totalSuccess / totalTx) * 100 : 0;
 
     const option = buildDailyTrendOption(data, labels, rates, maSeries, maValues);
 

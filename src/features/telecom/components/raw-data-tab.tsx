@@ -71,6 +71,12 @@ export const RawDataTab = memo(function RawDataTab({
 
   return (
     <div className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">Transactions</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Filtrez les lignes du rapport, puis sélectionnez un numéro pour consulter son profil.
+        </p>
+      </div>
       <FilterBar
         filters={filters}
         onChange={setFilters}

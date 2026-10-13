@@ -2,6 +2,9 @@
 import { ArrowDownRight, ArrowUpRight, Pin } from "lucide-react";
 import { motion } from "motion/react";
 import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
@@ -71,30 +74,12 @@ export const KPICard = memo(function KPICard({
       )}
     >
       {kpiKey && (
-        <button
-          type="button"
+        <Checkbox
+          checked={selected}
+          onCheckedChange={onToggle}
           aria-label={selected ? "Désélectionner pour l'export" : "Sélectionner pour l'export"}
-          onClick={onToggle}
-          className={cn(
-            "absolute top-2 left-2 w-4 h-4 rounded flex items-center justify-center border transition-all z-10",
-            selected
-              ? "bg-primary border-primary text-primary-foreground"
-              : "bg-background/70 border-border/60 text-transparent hover:border-primary",
-          )}
-        >
-          {selected && (
-            <svg
-              viewBox="0 0 10 10"
-              className="w-2.5 h-2.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <polyline points="1.5,5 4,7.5 8.5,2.5" />
-            </svg>
-          )}
-        </button>
+          className="absolute top-2 left-2 z-10"
+        />
       )}
       <div className="flex items-center justify-between">
         <span
@@ -104,21 +89,23 @@ export const KPICard = memo(function KPICard({
         </span>
         <div className="flex items-center gap-1.5 flex-none">
           {onPin && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label={pinned ? "Retirer du bureau" : "Épingler au bureau"}
               title={pinned ? "Retirer du bureau" : "Épingler au bureau"}
               onClick={onPin}
               className={cn(
-                "grid place-items-center rounded-lg border transition-all",
-                isHero ? "w-7 h-7" : "w-6 h-6",
+                "rounded-lg border transition-all",
+                isHero ? "h-7 w-7" : "h-6 w-6",
                 pinned
                   ? "border-primary/40 bg-primary/10 text-primary opacity-100"
                   : "border-border/60 bg-background/70 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:border-primary hover:text-primary",
               )}
             >
               <Pin className={cn("size-3.5", pinned && "fill-current")} />
-            </button>
+            </Button>
           )}
           <div
             className={cn(
@@ -136,9 +123,10 @@ export const KPICard = memo(function KPICard({
         <div className="flex items-center justify-between gap-2 flex-wrap mt-auto">
           {sub && <span className={cn("text-muted-foreground leading-tight", ls)}>{sub}</span>}
           {trendValue && (
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                "flex items-center gap-0.5 font-semibold rounded-full flex-none",
+                "flex items-center gap-0.5 font-semibold rounded-full flex-none border-0",
                 isHero ? "text-[11px] px-2 py-0.5" : "text-[10px] px-1.5 py-0.5",
                 trend === "up"
                   ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
@@ -153,7 +141,7 @@ export const KPICard = memo(function KPICard({
                 <ArrowDownRight className="w-3 h-3" />
               ) : null}
               {trendValue}
-            </span>
+            </Badge>
           )}
         </div>
       )}

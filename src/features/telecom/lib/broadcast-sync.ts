@@ -16,6 +16,42 @@ export type BroadcastMsg =
       fileName: string;
       successRate: number;
       totalTx: number;
+    }
+  | {
+      type: "TIME_TRAVEL_SYNC";
+      selectedHour: number | null;
+      isPlayingScrubber: boolean;
+      playbackSpeed: number;
+      senderId: string;
+    }
+  | {
+      type: "CANAL_SELECTION_SYNC";
+      selectedCanalId: string | null;
+      isolatedBranchId: string | null;
+      senderId: string;
+    }
+  | {
+      type: "SIMULATION_SYNC";
+      simulatedSlaMap: Record<string, number>;
+      senderId: string;
+    }
+  | {
+      type: "VIEW_MODE_SYNC";
+      displayMode: "scorecard" | "flow" | "modular";
+      senderId: string;
+    }
+  | {
+      type: "REPLAY_DATE_SYNC";
+      replayDate: string | null;
+      senderId: string;
+    }
+  | {
+      type: "PEER_PING";
+      senderId: string;
+    }
+  | {
+      type: "PEER_PONG";
+      senderId: string;
     };
 
 let _bc: BroadcastChannel | null = null;
