@@ -44,7 +44,9 @@ vi.mock("@/platform/electron/electron-fs", () => ({
     }
     return new TextEncoder().encode(
       "TRANSACTION_ID,TRANSACTION_DATE,ORIGINAL_AMOUNT,TRANSACTION_STATUS,CHANNEL,ACCOUNT_ID\n" +
-        "TX_1,2026-03-01 09:00:00,10.0,SUCCESS,USSD,ACC_1\n",
+        "TX_1,2026-03-01 09:00:00,10.0,SUCCESS,USSD,ACC_1\n" +
+        "TX_2,2026-03-01 09:30:00,15.0,REFUND,USSD,ACC_2\n" +
+        "TX_3,2026-03-01 10:00:00,20.0,PENDING,USSD,ACC_3\n",
     ).buffer;
   }),
 }));
@@ -76,6 +78,14 @@ describe("date-report-generator", () => {
       expect(variants).toContain("20260301");
       expect(variants).toContain("01-03-2026");
       expect(variants).toContain("01032026");
+    });
+
+    it("generates variants for DD-MM-YYYY", () => {
+      const variants = getDateVariants("01-03-2026");
+      expect(variants).toContain("01-03-2026");
+      expect(variants).toContain("01032026");
+      expect(variants).toContain("2026-03-01");
+      expect(variants).toContain("20260301");
     });
   });
 
@@ -133,6 +143,27 @@ describe("date-report-generator", () => {
       expect(match.viewName).toBe("dailytransactions_test");
     });
 
+    it("finds file from folders store catalog exports", async () => {
+      useFoldersStore.setState({
+        catalogExports: [
+          {
+            id: "c1",
+            name: "Catalog_Export_20260215.csv",
+            path: "/path/Catalog_Export_20260215.csv",
+            sizeBytes: 500,
+            rowCount: 10,
+            colCount: 4,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      });
+
+      const match = await verifyFileForDate("2026-02-15");
+      expect(match.found).toBe(true);
+      expect(match.source).toBe("catalog");
+      expect(match.fileName).toBe("Catalog_Export_20260215.csv");
+    });
+
     it("returns found=false if no matching date file exists", async () => {
       const match = await verifyFileForDate("1999-01-01");
       expect(match.found).toBe(false);
@@ -162,6 +193,46 @@ describe("date-report-generator", () => {
           "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,",
         ),
       ).toBe(true);
+    });
+
+    it("generates report falling back to CSV text from local file", async () => {
+      const matched = {
+        found: true,
+        fileName: "DailyTransactions_20260301.csv",
+        filePath: "/trusted/DailyTransactions_20260301.csv",
+        source: "root" as const,
+      };
+
+      const result = await createDateReport({
+        dateStr: "2026-03-01",
+        kind: "xlsx",
+        matchedFile: matched,
+      });
+
+      expect(result.fileName).toBe("Rapport_Telecom_2026-03-01.xlsx");
+      expect(result.bytes.byteLength).toBe(3);
+    });
+
+    it("generates report with dataUrl content directly", async () => {
+      const csv =
+        "TRANSACTION_ID,TRANSACTION_DATE,ORIGINAL_AMOUNT,TRANSACTION_STATUS,CHANNEL\n" +
+        "TX_1,2026-03-01 10:00:00,10.0,SUCCESS,USSD\n";
+      const dataUrl = `data:text/csv;base64,${btoa(csv)}`;
+
+      const matched = {
+        found: true,
+        fileName: "embedded.csv",
+        dataUrl,
+        source: "desktop" as const,
+      };
+
+      const result = await createDateReport({
+        dateStr: "2026-03-01",
+        kind: "xlsx",
+        matchedFile: matched,
+      });
+
+      expect(result.fileName).toBe("Rapport_Telecom_2026-03-01.xlsx");
     });
 
     it("generates Word, PowerPoint, and PDF reports accurately", async () => {

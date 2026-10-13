@@ -1,5 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyToClipboard, escapeCsvCell, rowsToCsv } from "@/features/desktop/lib/data-exporter";
+import {
+  copyToClipboard,
+  escapeCsvCell,
+  exportDatasetToCsv,
+  exportDatasetToJson,
+  exportRowsToCsv,
+  rowsToCsv,
+} from "@/features/desktop/lib/data-exporter";
+
+vi.mock("@/platform/duckdb/duckdb", () => ({
+  runReadOnlyQuery: vi.fn(async (sql: string) => {
+    if (sql.includes("mock_table")) {
+      return [
+        { id: 1, name: "Item A" },
+        { id: 2, name: "Item B" },
+      ];
+    }
+    return [];
+  }),
+}));
 
 describe("data-exporter utility", () => {
   describe("escapeCsvCell", () => {
@@ -42,6 +61,40 @@ describe("data-exporter utility", () => {
     });
   });
 
+  describe("file download triggers", () => {
+    it("triggers CSV and JSON downloads with DOM click", async () => {
+      const createObjectURL = vi.fn(() => "blob:mock-url");
+      const revokeObjectURL = vi.fn();
+      global.URL.createObjectURL = createObjectURL;
+      global.URL.revokeObjectURL = revokeObjectURL;
+
+      const clickSpy = vi.fn();
+      const appendSpy = vi.spyOn(document.body, "appendChild");
+      const removeSpy = vi.spyOn(document.body, "removeChild");
+
+      vi.spyOn(document, "createElement").mockImplementation((tag) => {
+        const el = document.createElementNS("http://www.w3.org/1999/xhtml", tag);
+        if (tag === "a") {
+          el.click = clickSpy;
+        }
+        return el;
+      });
+
+      exportRowsToCsv([{ a: 1 }], "test");
+      expect(clickSpy).toHaveBeenCalled();
+      expect(createObjectURL).toHaveBeenCalled();
+
+      await exportDatasetToCsv("mock_table");
+      expect(clickSpy).toHaveBeenCalledTimes(2);
+
+      await exportDatasetToJson("mock_table");
+      expect(clickSpy).toHaveBeenCalledTimes(3);
+
+      appendSpy.mockRestore();
+      removeSpy.mockRestore();
+    });
+  });
+
   describe("copyToClipboard", () => {
     it("uses navigator.clipboard when available", async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
@@ -52,6 +105,21 @@ describe("data-exporter utility", () => {
       const success = await copyToClipboard("SELECT * FROM test");
       expect(success).toBe(true);
       expect(writeText).toHaveBeenCalledWith("SELECT * FROM test");
+    });
+
+    it("falls back to textarea execCommand if navigator.clipboard fails", async () => {
+      Object.assign(navigator, {
+        clipboard: {
+          writeText: vi.fn().mockRejectedValue(new Error("Permission denied")),
+        },
+      });
+
+      const execCommand = vi.fn(() => true);
+      document.execCommand = execCommand;
+
+      const success = await copyToClipboard("fallback text");
+      expect(success).toBe(true);
+      expect(execCommand).toHaveBeenCalledWith("copy");
     });
   });
 });

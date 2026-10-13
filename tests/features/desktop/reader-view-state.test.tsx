@@ -28,6 +28,19 @@ describe("reader view state", () => {
     other.unmount();
   });
 
+  it("updates view when key prop dynamically changes", () => {
+    const { result, rerender } = renderHook(({ key }) => useStoredReaderView(key, { page: 0 }), {
+      initialProps: { key: "doc-1" },
+    });
+    expect(result.current[0]).toEqual({ page: 0 });
+
+    act(() => result.current[1]({ page: 4 }));
+    expect(result.current[0]).toEqual({ page: 4 });
+
+    rerender({ key: "doc-2" });
+    expect(result.current[0]).toEqual({ page: 0 });
+  });
+
   it("fills new preference fields when reading an older saved view", () => {
     window.localStorage.setItem("office-view:pptx:older", JSON.stringify({ page: 3 }));
     const { result } = renderHook(() =>
@@ -51,5 +64,19 @@ describe("reader view state", () => {
     expect(result.current.canForward).toBe(true);
     act(() => result.current.forward());
     expect(onNavigate).toHaveBeenLastCalledWith(5);
+  });
+
+  it("handles key switches and duplicate location updates in useReaderHistory", () => {
+    const onNavigate = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ key, location }) => useReaderHistory(key, location, onNavigate),
+      { initialProps: { key: "file-A", location: 1 } },
+    );
+
+    rerender({ key: "file-A", location: 1 });
+    expect(result.current.canBack).toBe(false);
+
+    rerender({ key: "file-B", location: 10 });
+    expect(result.current.canBack).toBe(false);
   });
 });

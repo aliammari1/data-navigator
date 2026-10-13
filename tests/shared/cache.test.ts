@@ -81,4 +81,17 @@ describe("LRUCache", () => {
     expect(cache.size).toBe(0);
     expect(cache.get("y")).toBeUndefined();
   });
+
+  it("iterates over keys, values, and entries", () => {
+    const cache = new LRUCache<string, number>(3);
+    cache.set("k1", 100);
+    cache.set("k2", 200);
+
+    expect(Array.from(cache.keys())).toEqual(["k1", "k2"]);
+    expect(Array.from(cache.values())).toEqual([100, 200]);
+    expect(Array.from(cache.entries())).toEqual([
+      ["k1", 100],
+      ["k2", 200],
+    ]);
+  });
 });

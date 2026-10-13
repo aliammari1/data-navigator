@@ -244,4 +244,15 @@ describe("askMoudirAboutDatasets", () => {
     expect(prefillEvent?.detail.text).toContain("Janvier");
     expect(prefillEvent?.detail.text).toContain("Fevrier");
   });
+
+  it("handles edge cases in askMoudirAboutDatasets (empty array and single item)", async () => {
+    const { askMoudirAboutDatasets } = await import("@/features/folders/lib/open-app");
+    (window.dispatchEvent as ReturnType<typeof vi.spyOn>).mockClear();
+
+    askMoudirAboutDatasets([]);
+    expect(window.dispatchEvent).not.toHaveBeenCalled();
+
+    askMoudirAboutDatasets([{ id: "ds-single", name: "UniqueDataset" }]);
+    expect(window.dispatchEvent).toHaveBeenCalled();
+  });
 });

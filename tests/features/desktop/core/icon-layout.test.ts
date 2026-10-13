@@ -46,4 +46,14 @@ describe("desktop icon layout", () => {
     expect(layout.b).toEqual({ x: 16, y: 120 });
     expect(layout.c).toEqual({ x: 112, y: 16 });
   });
+
+  it("allocates overflow columns when the desktop bounds are completely saturated", () => {
+    // A small bounds that can only fit 1 icon (1 column x 1 row)
+    const smallBounds = { width: 100, height: 120 };
+    const layout = layoutDesktopIcons(["item-1", "item-2", "item-3"], {}, smallBounds);
+
+    expect(layout["item-1"]).toEqual({ x: 16, y: 16 });
+    expect(layout["item-2"].x).toBeGreaterThan(16);
+    expect(layout["item-3"].x).toBeGreaterThan(layout["item-2"].x);
+  });
 });

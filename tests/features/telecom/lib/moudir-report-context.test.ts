@@ -128,4 +128,42 @@ describe("Moudir telecom report context", () => {
     expect(text).toContain('"successRate":0');
     expect(text).toContain('"sharePercent":0');
   });
+
+  it("formats operators and regions in compact summary", () => {
+    const s = snapshot("telecom_rich", 100);
+    s.operators = [
+      {
+        operator: "Ooredoo",
+        accountType: "Postpaid",
+        total: 50,
+        success: 40,
+        declined: 10,
+        instance: 0,
+        refund: 0,
+        submitted: 50,
+        amount: 2500,
+        successRate: 80,
+        avgAmount: 50,
+        share: 50,
+      },
+    ];
+    s.regions = [
+      {
+        region: "Tunis",
+        total: 60,
+        success: 50,
+        declined: 10,
+        instance: 0,
+        refund: 0,
+        submitted: 60,
+        amount: 3000,
+        successRate: 83.3,
+        avgAmount: 50,
+        share: 60,
+      },
+    ];
+    const text = formatTelecomReportContext(s);
+    expect(text).toContain('"operator":"Ooredoo"');
+    expect(text).toContain('"region":"Tunis"');
+  });
 });

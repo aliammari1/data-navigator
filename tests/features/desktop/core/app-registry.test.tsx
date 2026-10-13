@@ -336,8 +336,14 @@ describe("getApp", () => {
     }
   });
 
-  it("keeps collaboration closed in Offline mode", () => {
+  it("keeps collaboration closed in Offline mode and open in Online mode", async () => {
+    const { useRuntimeMode } = await import("@/platform/runtime-mode");
+    useRuntimeMode.setState({ mode: "offline" });
     expect(getApp("collaboration")).toBeUndefined();
+
+    useRuntimeMode.setState({ mode: "online" });
+    expect(getApp("collaboration")?.id).toBe("collaboration");
+    useRuntimeMode.setState({ mode: "offline" });
   });
 
   it("returns the telecom app with its native Component", () => {
