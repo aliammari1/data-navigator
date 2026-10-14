@@ -1244,9 +1244,7 @@ function HierarchicalScorecardTable({
 }) {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set(["recharge"]));
   const [searchQuery, setSearchQuery] = useState("");
-  const [operationalFilter, setOperationalFilter] = useState<
-    "all" | "sla_warning" | "high_revenue"
-  >("all");
+  const [operationalFilter, setOperationalFilter] = useState<"all" | "high_revenue">("all");
   const [sortBy, setSortBy] = useState<"volume" | "rate" | "amount" | "name">("volume");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -1307,9 +1305,7 @@ function HierarchicalScorecardTable({
     }
 
     // Operational Triage filter
-    if (operationalFilter === "sla_warning") {
-      list = list.filter((root) => root.successRate < 95.0);
-    } else if (operationalFilter === "high_revenue") {
+    if (operationalFilter === "high_revenue") {
       const avgRev = list.reduce((s, r) => s + r.amount, 0) / (list.length || 1);
       list = list.filter((root) => root.amount >= avgRev);
     }
@@ -1362,19 +1358,6 @@ function HierarchicalScorecardTable({
               )}
             >
               Tous les flux
-            </button>
-            <button
-              type="button"
-              onClick={() => setOperationalFilter("sla_warning")}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all",
-                operationalFilter === "sla_warning"
-                  ? "bg-rose-500 text-white shadow-2xs"
-                  : "text-muted-foreground hover:text-rose-500",
-              )}
-              title="Filtrer les canaux sous la cible SLA (95%)"
-            >
-              ⚠ Sous SLA (&lt; 95%)
             </button>
             <button
               type="button"
