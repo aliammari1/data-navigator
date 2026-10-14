@@ -234,7 +234,7 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
  * - Evoucher de Paiement:             LENGTH(VOUCHER_CODE) = 16 AND LENGTH(SERIAL_NUMBER) = 14
  * - Evoucher For Recharge on demand:  LENGTH(VOUCHER_CODE) = 12 AND LENGTH(SERIAL_NUMBER) = 15
  * - Legacy Voucher Mobile or Fixed:   LENGTH(VOUCHER_CODE) = 14 AND LENGTH(SERIAL_NUMBER) = 11
- * - TBT Voucher Convergent Par Batch: LENGTH(VOUCHER_CODE) = 13 AND LENGTH(SERIAL_NUMBER) IN (8, 9, 10, 11, 12)
+ * - TBT Voucher Convergent Management Par Batch: LENGTH(VOUCHER_CODE) = 13 AND LENGTH(SERIAL_NUMBER) IN (8, 9, 10, 11, 12)
  * - TBT Voucher Carte (Ligne 5):      LENGTH(VOUCHER_CODE) = 15 AND LENGTH(SERIAL_NUMBER) = 13
  */
 export const VOUCHER_LEN_CONDITIONS = {
@@ -622,17 +622,17 @@ export const REPORT_SECTIONS: ReportSection[] = [
   },
   {
     id: "evoucher-on-demand",
-    title: "VI. Voucher Convergent — Evoucher on Demand — Génération",
+    title: "VI. Voucher Convergent Management — Evoucher on Demand — Génération",
     channels: EVOUCHER_ON_DEMAND_GENERATION,
   },
   {
     id: "voucher-convergent-carte-generation",
-    title: "VI. Voucher Convergent — Génération",
+    title: "VI. Voucher Convergent Management — Génération",
     channels: VOUCHER_CONVERGENT_CARTE_GENERATION,
   },
   {
     id: "voucher-convergent-carte-activation",
-    title: "VI. Voucher Convergent — Activation",
+    title: "VI. Voucher Convergent Management — Activation",
     channels: VOUCHER_CONVERGENT_CARTE_ACTIVATION,
   },
 ];

@@ -63,7 +63,7 @@ export const CANAL_KEY_HIERARCHY_LEVELS: Record<Types.CanalKey, CanalHierarchyLe
     produit: "Transfert direct",
   },
   voucher_convergent: {
-    categorie: "Voucher Convergent",
+    categorie: "Voucher Convergent Management",
     typeProduit: "Voucher Par Batch & Evoucher",
     ligneBeneficiaire: "Cartes & Evouchers",
     produit: "Génération / Activation / Annulation",

@@ -24,7 +24,7 @@ export const REVENUE_GROUPS: Record<string, { keys: CanalKey[]; color: string }>
     keys: ["credit_transfer"],
     color: "#fab387",
   },
-  "Voucher Convergent": {
+  "Voucher Convergent Management": {
     keys: ["voucher_convergent"],
     color: "#cba6f7",
   },

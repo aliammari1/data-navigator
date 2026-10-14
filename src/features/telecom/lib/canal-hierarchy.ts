@@ -109,7 +109,7 @@ export const CANAL_HIERARCHY: CanalNode[] = [
   flatSection("credit", "Credit Transfer", "#f97316", "#fdba74", CREDIT_TRANSFER),
   {
     id: "conv",
-    label: "Voucher Convergent",
+    label: "Voucher Convergent Management",
     color: "#a855f7",
     channels: [
       ...EVOUCHER_ON_DEMAND_GENERATION,
@@ -307,7 +307,7 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
   flatSection("credit", "Credit Transfer", "#f97316", "#fdba74", CREDIT_TRANSFER),
   {
     id: "conv",
-    label: "Voucher Convergent",
+    label: "Voucher Convergent Management",
     color: "#a855f7",
     channels: [
       ...EVOUCHER_ON_DEMAND_GENERATION,

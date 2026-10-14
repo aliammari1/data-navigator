@@ -102,7 +102,7 @@ export function ExportPanel({
       ],
       "Voucher For Payment": ["voucher_for_payment"],
       "Credit Transfer": ["credit_transfer"],
-      "Voucher Convergent": ["voucher_convergent"],
+      "Voucher Convergent Management": ["voucher_convergent"],
     };
 
     return Object.entries(groups).map(([group, keys]) => {

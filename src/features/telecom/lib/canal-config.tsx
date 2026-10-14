@@ -99,7 +99,7 @@ export const CANAL_CONFIG: Record<
     color: "text-lime-600 dark:text-lime-400",
     bg: "bg-lime-50 dark:bg-lime-500/10",
     border: "border-lime-200 dark:border-lime-500/25",
-    shortLabel: "Voucher Convergent",
+    shortLabel: "Voucher Convergent Management",
   },
 };
 

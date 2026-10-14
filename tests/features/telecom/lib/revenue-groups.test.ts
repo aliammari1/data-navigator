@@ -27,7 +27,7 @@ describe("REVENUE_GROUPS — top-level shape", () => {
     expect(keys).toContain("Recharge");
     expect(keys).toContain("Voucher For Payment");
     expect(keys).toContain("Credit Transfer");
-    expect(keys).toContain("Voucher Convergent");
+    expect(keys).toContain("Voucher Convergent Management");
   });
 
   it("every group has a non-empty keys array", () => {
@@ -150,19 +150,19 @@ describe("REVENUE_GROUPS — Credit Transfer", () => {
   });
 });
 
-// ─── Voucher Convergent ───────────────────────────────────────────────────────
+// ─── Voucher Convergent Management ────────────────────────────────────────────
 
-describe("REVENUE_GROUPS — Voucher Convergent", () => {
+describe("REVENUE_GROUPS — Voucher Convergent Management", () => {
   it("exists", () => {
-    expect(REVENUE_GROUPS["Voucher Convergent"]).toBeDefined();
+    expect(REVENUE_GROUPS["Voucher Convergent Management"]).toBeDefined();
   });
 
   it("has exactly one key: voucher_convergent", () => {
-    expect(REVENUE_GROUPS["Voucher Convergent"].keys).toEqual(["voucher_convergent"]);
+    expect(REVENUE_GROUPS["Voucher Convergent Management"].keys).toEqual(["voucher_convergent"]);
   });
 
   it("has color #cba6f7", () => {
-    expect(REVENUE_GROUPS["Voucher Convergent"].color).toBe("#cba6f7");
+    expect(REVENUE_GROUPS["Voucher Convergent Management"].color).toBe("#cba6f7");
   });
 });
 

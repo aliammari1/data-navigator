@@ -613,7 +613,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     "#f97316",
   );
 
-  // 5. Voucher Convergent
+  // 5. Voucher Convergent Management
   const convSum = cMap.get("voucher_convergent");
   const [convEvoucherVoix, convEvoucherData, convBatchGen, convBatchActOnly, convBatchAnn] =
     splitSummary(
@@ -692,7 +692,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
 
   const convNode = makeBranch(
     "conv",
-    "Voucher Convergent",
+    "Voucher Convergent Management",
     0,
     [convEvoucherNode, convBatchNode],
     grandTotal,

@@ -97,7 +97,7 @@ export function FilterBar({
             <SelectItem value="recharge">Recharge</SelectItem>
             <SelectItem value="vfp">Voucher For Payment</SelectItem>
             <SelectItem value="credit">Credit Transfer</SelectItem>
-            <SelectItem value="conv">Voucher Convergent</SelectItem>
+            <SelectItem value="conv">Voucher Convergent Management</SelectItem>
           </SelectGroup>
           <SelectGroup>
             <SelectLabel>Types de produits</SelectLabel>
@@ -124,8 +124,12 @@ export function FilterBar({
             <SelectItem value="vfp:gen">VFP · Génération</SelectItem>
             <SelectItem value="vfp:red">VFP · Rédemption</SelectItem>
             <SelectItem value="vfp:remb">VFP · Remboursement</SelectItem>
-            <SelectItem value="conv:batch:act">Voucher Convergent · Activation</SelectItem>
-            <SelectItem value="conv:batch:ann">Voucher Convergent · Annulation</SelectItem>
+            <SelectItem value="conv:batch:act">
+              Voucher Convergent Management · Activation
+            </SelectItem>
+            <SelectItem value="conv:batch:ann">
+              Voucher Convergent Management · Annulation
+            </SelectItem>
           </SelectGroup>
         </SelectContent>
       </Select>

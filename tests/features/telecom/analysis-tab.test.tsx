@@ -175,7 +175,7 @@ describe("AnalysisTab account ranking", () => {
       "Recharge",
       "Voucher For Payment",
       "Credit Transfer",
-      "Voucher Convergent",
+      "Voucher Convergent Management",
     ]) {
       fireEvent.click(within(level2).getByRole("button", { name: groupName }));
       expect(within(level3).getAllByRole("button").length).toBeGreaterThan(1);

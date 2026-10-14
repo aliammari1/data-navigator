@@ -91,7 +91,7 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
           types: ["Transfert de crédit"],
         },
         {
-          name: "Voucher Convergent",
+          name: "Voucher Convergent Management",
           types: [
             {
               type: "Evoucher on Demand",

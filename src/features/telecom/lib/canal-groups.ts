@@ -216,12 +216,12 @@ export const COMPARE_GROUPS: ChannelGroup[] = [
     color: "#a6e3a1",
   },
   {
-    label: "Voucher Convergent — Generation",
+    label: "Voucher Convergent Management — Generation",
     channels: VOUCHER_CONVERGENT_CARTE_GENERATION,
     color: "#cba6f7",
   },
   {
-    label: "Voucher Convergent — Activation",
+    label: "Voucher Convergent Management — Activation",
     channels: VOUCHER_CONVERGENT_CARTE_ACTIVATION,
     color: "#f9e2af",
   },
