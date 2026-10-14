@@ -1009,12 +1009,14 @@ function OverviewFlowCanvas({
   hourly,
   selectedCanalId,
   onSelectCanal,
+  leafStats,
 }: {
   canals: Types.CanalSummary[];
   kpi: Types.KPISummary | null;
   hourly: Types.HourlyRow[];
   selectedCanalId: string | null;
   onSelectCanal: (id: string | null) => void;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
   const { fitView } = useReactFlow();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(["root", "bill"]));
@@ -1056,7 +1058,7 @@ function OverviewFlowCanvas({
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   // Deep Hierarchy Construction
-  const deepTree = useMemo(() => buildDeepHierarchy(canals), [canals]);
+  const deepTree = useMemo(() => buildDeepHierarchy(canals, leafStats), [canals, leafStats]);
 
   // Global Virtual Root Node (Dynamic with Time Scrubber if active)
   const rootNode = useMemo<CanalHierarchyItem>(() => {
@@ -2246,6 +2248,7 @@ export const OverviewFlow = memo(function OverviewFlow({
   canals,
   kpi,
   hourly,
+  leafStats,
 }: {
   canals: Types.CanalSummary[];
   kpi: Types.KPISummary | null;
@@ -2255,6 +2258,7 @@ export const OverviewFlow = memo(function OverviewFlow({
   selectedOverviewSections: Set<Types.OverviewExportSectionKey>;
   toggleOverviewSection: (key: Types.OverviewExportSectionKey) => void;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
   const selectedCanalId = useTelecomTimeStore((s) => s.selectedCanalId);
   const setSelectedCanalId = useTelecomTimeStore((s) => s.setSelectedCanalId);
@@ -2268,6 +2272,7 @@ export const OverviewFlow = memo(function OverviewFlow({
           hourly={hourly}
           selectedCanalId={selectedCanalId}
           onSelectCanal={setSelectedCanalId}
+          leafStats={leafStats}
         />
       </ReactFlowProvider>
     </div>

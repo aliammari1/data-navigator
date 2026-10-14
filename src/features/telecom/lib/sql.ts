@@ -124,46 +124,66 @@ export function hourExpr(m: ColumnMapping): string {
 
 // ─── Canal classification ─────────────────────────────────────────────────────
 
-function anyChannel(channels: ChannelDef[]): string {
+function anyChannel(channels: ChannelDef[], availableCols?: Set<string>): string {
   return `(${channels
-    .map(
-      (ch) =>
-        `(${ch.condition.replace(/\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g, "NULL")})`,
-    )
+    .map((ch) => {
+      let cond = ch.condition;
+      if (availableCols) {
+        cond = cond.replace(
+          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g,
+          (col) => (availableCols.has(col.toUpperCase()) ? col : "NULL"),
+        );
+      } else {
+        cond = cond.replace(
+          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g,
+          "NULL",
+        );
+      }
+      return `(${cond})`;
+    })
     .join(" OR ")})`;
 }
 
-export function canalWhere(m: ColumnMapping): Record<CanalKey, string> {
+export function canalWhere(
+  m: ColumnMapping,
+  availableCols?: Set<string>,
+): Record<CanalKey, string> {
   void m;
   return {
-    bill_payment: anyChannel(BILL_PAYMENT_CHANNELS),
-    voice_fixed_ttcash: anyChannel(RECHARGE_VOICE_FIXED_TTCASH),
-    voice_fixed_voucher: anyChannel(RECHARGE_VOICE_FIXED_VOUCHER),
-    voice_mobile_ttcash: anyChannel(RECHARGE_VOICE_MOBILE_TTCASH),
-    voice_mobile_voucher: anyChannel(RECHARGE_VOICE_MOBILE_VOUCHER),
-    data_sabba: anyChannel(RECHARGE_DATA_SABBA),
-    data_evoucher: anyChannel(RECHARGE_DATA_EVOUCHER),
-    voucher_for_payment: anyChannel(VOUCHER_FOR_PAYMENT),
-    credit_transfer: anyChannel(CREDIT_TRANSFER),
-    voucher_convergent: anyChannel(VOUCHER_CONVERGENT),
+    bill_payment: anyChannel(BILL_PAYMENT_CHANNELS, availableCols),
+    voice_fixed_ttcash: anyChannel(RECHARGE_VOICE_FIXED_TTCASH, availableCols),
+    voice_fixed_voucher: anyChannel(RECHARGE_VOICE_FIXED_VOUCHER, availableCols),
+    voice_mobile_ttcash: anyChannel(RECHARGE_VOICE_MOBILE_TTCASH, availableCols),
+    voice_mobile_voucher: anyChannel(RECHARGE_VOICE_MOBILE_VOUCHER, availableCols),
+    data_sabba: anyChannel(RECHARGE_DATA_SABBA, availableCols),
+    data_evoucher: anyChannel(RECHARGE_DATA_EVOUCHER, availableCols),
+    voucher_for_payment: anyChannel(VOUCHER_FOR_PAYMENT, availableCols),
+    credit_transfer: anyChannel(CREDIT_TRANSFER, availableCols),
+    voucher_convergent: anyChannel(VOUCHER_CONVERGENT, availableCols),
   };
 }
 
-export function canalCaseExpr(m: ColumnMapping): string {
+export function canalCaseExpr(m: ColumnMapping, availableCols?: Set<string>): string {
   const b = `CAST(${colExpr(m.transactionType || "BRAND_D")} AS VARCHAR)`;
   const ch = colExpr(m.canal || "CHANNEL");
-  const w = canalWhere(m);
+  const w = canalWhere(m, availableCols);
   return `CASE
     WHEN ${w.voucher_for_payment}  THEN 'Voucher For Payment'
-    WHEN ${b} = 'Transfert de Solde' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%USSD%' OR ${w.credit_transfer} THEN 'Credit Transfer'
+    WHEN ${w.credit_transfer} OR ${b} = 'Transfert de Solde' THEN 'Credit Transfer'
     WHEN ${w.voucher_convergent}   THEN 'Voucher Convergent Management'
-    WHEN ${b} = 'Facture Mobile Postpayé' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%BORNE%' OR ${w.bill_payment} THEN 'Bill Payment'
-    WHEN ${b} = 'Recharge Express TT' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%ESPACE%' OR ${w.voice_fixed_ttcash} THEN 'Fixed by TTCASH'
-    WHEN ${b} = 'Carte Recharge 5DT' OR ${w.voice_fixed_voucher} THEN 'Fixed by Voucher'
-    WHEN ${b} = 'Recharge Light' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%APP%' OR ${w.voice_mobile_ttcash} THEN 'Mobile by TTCASH'
-    WHEN ${b} = 'Forfait 5G Illimité' OR ${w.data_evoucher} THEN 'Data by Voucher'
-    WHEN ${b} = 'Pass Internet 25Go' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%WEB%' OR ${w.data_sabba} THEN 'Internet Sabba'
-    WHEN ${b} = 'Carte Recharge 10DT' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%POS%' OR ${w.voice_mobile_voucher} THEN 'Mobile by Voucher'
+    WHEN ${w.bill_payment} OR ${b} = 'Facture Mobile Postpayé' THEN 'Bill Payment'
+    WHEN ${w.voice_fixed_ttcash} OR ${b} = 'Recharge Express TT' THEN 'Fixed by TTCASH'
+    WHEN ${w.voice_fixed_voucher} OR ${b} = 'Carte Recharge 5DT' THEN 'Fixed by Voucher'
+    WHEN ${w.voice_mobile_ttcash} OR ${b} = 'Recharge Light' THEN 'Mobile by TTCASH'
+    WHEN ${w.data_evoucher} OR ${b} = 'Forfait 5G Illimité' THEN 'Data by Voucher'
+    WHEN ${w.data_sabba} OR ${b} = 'Pass Internet 25Go' THEN 'Internet Sabba'
+    WHEN ${w.voice_mobile_voucher} OR ${b} = 'Carte Recharge 10DT' THEN 'Mobile by Voucher'
+    WHEN UPPER(CAST(${ch} AS VARCHAR)) LIKE '%BORNE%' THEN 'Bill Payment'
+    WHEN UPPER(CAST(${ch} AS VARCHAR)) LIKE '%ESPACE%' THEN 'Fixed by TTCASH'
+    WHEN UPPER(CAST(${ch} AS VARCHAR)) LIKE '%APP%' THEN 'Mobile by TTCASH'
+    WHEN UPPER(CAST(${ch} AS VARCHAR)) LIKE '%WEB%' THEN 'Internet Sabba'
+    WHEN UPPER(CAST(${ch} AS VARCHAR)) LIKE '%POS%' THEN 'Mobile by Voucher'
+    WHEN UPPER(CAST(${ch} AS VARCHAR)) LIKE '%USSD%' THEN 'Credit Transfer'
     ELSE 'Other'
   END`;
 }

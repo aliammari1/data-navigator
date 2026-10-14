@@ -254,3 +254,16 @@ export interface UnclassifiedCanalCombo {
 }
 
 type StatusMappingOrigin = "default" | "custom";
+
+export interface DeepHierarchyLeafStats {
+  id: string;
+  total: number;
+  success: number;
+  declined: number;
+  instance: number;
+  refund: number;
+  submitted: number;
+  amount: number;
+  avgAmount: number;
+  successRate: number;
+}

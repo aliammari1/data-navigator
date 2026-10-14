@@ -1,6 +1,26 @@
 import { CANAL_NODE_BY_ID, DEEP_CANAL_NODE_BY_ID } from "@/features/telecom/lib/canal-hierarchy";
 import { safeNum } from "@/features/telecom/lib/format";
-import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+import {
+  BILL_PAYMENT_CHANNELS,
+  type ChannelDef,
+  CREDIT_TRANSFER,
+  EVOUCHER_ON_DEMAND_DATA,
+  EVOUCHER_ON_DEMAND_VOIX,
+  RECHARGE_DATA_EVOUCHER,
+  RECHARGE_DATA_SABBA,
+  RECHARGE_VOICE_FIXED_TTCASH,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+  RECHARGE_VOICE_MOBILE_TTCASH,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
+  VOUCHER_FOR_PAYMENT,
+} from "@/features/telecom/lib/report-engine";
 import {
   canalCaseExpr,
   canalWhere,
@@ -25,6 +45,7 @@ import type {
   ColumnMapping,
   CustomerProfileData,
   DailyTrendRow,
+  DeepHierarchyLeafStats,
   FilterState,
   HourlyRow,
   KPISummary,
@@ -216,10 +237,11 @@ export async function fetchRawCanalSummaries(
   m: ColumnMapping,
   totalTx: number,
   sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  availableCols?: Set<string>,
 ): Promise<RawCanalRow[]> {
   const sn = statusNorm(m, sm);
   const amt = qc(m.amount);
-  const canal = canalCaseExpr(m);
+  const canal = canalCaseExpr(m, availableCols);
   const keyMap: Record<string, CanalKey> = {
     "Bill Payment": "bill_payment",
     "Fixed by TTCASH": "voice_fixed_ttcash",
@@ -870,11 +892,126 @@ export async function fetchDistinctStatuses(
   }
 }
 
-function safeCondition(cond: string): string {
+function safeCondition(cond: string, availableCols?: Set<string>): string {
+  if (availableCols) {
+    return cond.replace(
+      /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
+      (col) => (availableCols.has(col.toUpperCase()) ? col : "NULL"),
+    );
+  }
   return cond.replace(
     /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
     "NULL",
   );
+}
+
+export const OVERVIEW_LEAF_DEFINITIONS: Record<string, ChannelDef[]> = {
+  "bill:izipay": [BILL_PAYMENT_CHANNELS[0]],
+  "bill:smt": [BILL_PAYMENT_CHANNELS[1]],
+  "bill:endatao": [BILL_PAYMENT_CHANNELS[2]],
+  "bill:atb": [BILL_PAYMENT_CHANNELS[3]],
+  "bill:postetn": BILL_PAYMENT_CHANNELS[4] ? [BILL_PAYMENT_CHANNELS[4]] : [],
+  "bill:web": [
+    {
+      name: "Portail Web Direct",
+      condition:
+        "TRY_CAST(BRAND_D AS INT) = 39 AND (UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%WEB%' OR UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%PORTAIL%')",
+    },
+  ],
+  "recharge:voix:fixe:ttcash": RECHARGE_VOICE_FIXED_TTCASH,
+  "recharge:voix:fixe:voucher:evoucher": RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  "recharge:voix:fixe:voucher:legacy": RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  "recharge:voix:fixe:voucher:tbt": RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+  "recharge:voix:mobile:ttcash": RECHARGE_VOICE_MOBILE_TTCASH,
+  "recharge:voix:mobile:voucher:legacy": RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  "recharge:voix:mobile:voucher:tbt": RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  "recharge:voix:mobile:voucher:evoucher": RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  "recharge:data:sabba": RECHARGE_DATA_SABBA,
+  "recharge:data:evoucher": RECHARGE_DATA_EVOUCHER,
+  "vfp:gen": [VOUCHER_FOR_PAYMENT[0]],
+  "vfp:red": [VOUCHER_FOR_PAYMENT[1]],
+  "vfp:remb": [VOUCHER_FOR_PAYMENT[2]],
+  "credit:ussd": [CREDIT_TRANSFER[0]],
+  "credit:sms": CREDIT_TRANSFER[1] ? [CREDIT_TRANSFER[1]] : [],
+  "credit:web": CREDIT_TRANSFER[2] ? [CREDIT_TRANSFER[2]] : [],
+  "credit:guichet": CREDIT_TRANSFER[3] ? [CREDIT_TRANSFER[3]] : [],
+  "conv:evoucher:voix": EVOUCHER_ON_DEMAND_VOIX,
+  "conv:evoucher:data": EVOUCHER_ON_DEMAND_DATA,
+  "conv:batch:gen": VOUCHER_CONVERGENT_CARTE_GENERATION,
+  "conv:batch:act": VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  "conv:batch:ann": VOUCHER_CONVERGENT_CARTE_REFUND,
+};
+
+export async function fetchDeepHierarchyMetrics(
+  tableName: string,
+  m: ColumnMapping,
+  sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  availableCols?: Set<string>,
+  dateFrom?: string,
+  dateTo?: string,
+): Promise<Record<string, DeepHierarchyLeafStats>> {
+  if (!tableName) return {};
+  const sn = statusNorm(m, sm);
+  const amt = colExpr(m.amount);
+  const df = dateFrom && dateTo ? buildSpecDateFilter(dateFrom, dateTo, m.transactionDate) : "";
+
+  const entries = Object.entries(OVERVIEW_LEAF_DEFINITIONS);
+  if (entries.length === 0) return {};
+
+  const cols = entries
+    .map(([_, channels], i) => {
+      const cond =
+        channels.length > 0
+          ? channels.map((c) => `(${safeCondition(c.condition, availableCols)})`).join(" OR ")
+          : "FALSE";
+      return `
+        COUNT(*) FILTER (WHERE (${cond})) AS n_${i},
+        COUNT(*) FILTER (WHERE (${cond}) AND ${sn} = 'SUCCESS') AS ok_${i},
+        COUNT(*) FILTER (WHERE (${cond}) AND ${sn} = 'DECLINED') AS dc_${i},
+        COUNT(*) FILTER (WHERE (${cond}) AND ${sn} = 'INSTANCE') AS in_${i},
+        COUNT(*) FILTER (WHERE (${cond}) AND ${sn} = 'REFUND') AS rf_${i},
+        COUNT(*) FILTER (WHERE (${cond}) AND ${sn} = 'SUBMITTED') AS sb_${i},
+        ROUND(COALESCE(SUM(TRY_CAST(${amt} AS DOUBLE)) FILTER (WHERE (${cond}) AND ${sn} = 'SUCCESS'), 0), 3) AS amt_${i}
+      `;
+    })
+    .join(",\n");
+
+  try {
+    const res = await runReadOnlyQuery(`
+      SELECT ${cols}
+      FROM ${qc(tableName)}
+      WHERE 1=1 ${df}
+    `);
+    const row = res[0] ?? {};
+    const result: Record<string, DeepHierarchyLeafStats> = {};
+    for (let i = 0; i < entries.length; i++) {
+      const [id] = entries[i];
+      const total = safeNum(row[`n_${i}`]);
+      const success = safeNum(row[`ok_${i}`]);
+      const declined = safeNum(row[`dc_${i}`]);
+      const instance = safeNum(row[`in_${i}`]);
+      const refund = safeNum(row[`rf_${i}`]);
+      const submitted = safeNum(row[`sb_${i}`]);
+      const amount = safeNum(row[`amt_${i}`]);
+      const avgAmount = success > 0 ? amount / success : 0;
+      const successRate = total > 0 ? (success / total) * 100 : 0;
+      result[id] = {
+        id,
+        total,
+        success,
+        declined,
+        instance,
+        refund,
+        submitted,
+        amount,
+        avgAmount,
+        successRate,
+      };
+    }
+    return result;
+  } catch {
+    return {};
+  }
 }
 
 export async function fetchSpecChannelStats(
@@ -883,6 +1020,7 @@ export async function fetchSpecChannelStats(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
 ): Promise<{ rows: SpecChRow[]; total: SpecChRow }> {
   if (!tableName || channels.length === 0) {
     return {
@@ -899,8 +1037,8 @@ export async function fetchSpecChannelStats(
   const cols = channels
     .map(
       (ch, i) =>
-        `COUNT(*) FILTER (WHERE (${safeCondition(ch.condition)})) AS n_${i},
-         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${safeCondition(ch.condition)})), 0) AS m_${i}`,
+        `COUNT(*) FILTER (WHERE (${safeCondition(ch.condition, availableCols)})) AS n_${i},
+         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${safeCondition(ch.condition, availableCols)})), 0) AS m_${i}`,
     )
     .join(",\n");
   try {
@@ -940,6 +1078,7 @@ export async function fetchSpecStatusStats(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
 ): Promise<{
   rows: Array<{ status: string; nombre: number }>;
   total: { status: string; nombre: number };
@@ -961,7 +1100,7 @@ export async function fetchSpecStatusStats(
   // grand-total FILTER predicate.
   const channelScope =
     channels.length > 0
-      ? `(${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      ? `(${channels.map((ch) => `(${safeCondition(ch.condition, availableCols)})`).join(" OR ")})`
       : "";
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
   const statusCases = [
@@ -1016,6 +1155,7 @@ export async function fetchSpecCanalStatusMatrix(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
 ): Promise<SpecChStatusRow[]> {
   if (!tableName || channels.length === 0) {
     return channels.map((ch) => ({
@@ -1036,7 +1176,9 @@ export async function fetchSpecCanalStatusMatrix(
 
   // Expand each transaction into its matching channels once, then aggregate
   // statuses by channel index. The index preserves channels with equal names.
-  const matches = channels.map((ch, i) => `(${i}, (${safeCondition(ch.condition)}))`).join(",\n");
+  const matches = channels
+    .map((ch, i) => `(${i}, (${safeCondition(ch.condition, availableCols)}))`)
+    .join(",\n");
 
   const res = await runReadOnlyQuery(`
     SELECT channel_index,
@@ -1070,6 +1212,7 @@ export async function fetchSpecUnitAmountStats(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
 ): Promise<{
   rows: Array<{ unitAmount: string; nombre: number; montant: number }>;
   total: { unitAmount: string; nombre: number; montant: number };
@@ -1083,7 +1226,7 @@ export async function fetchSpecUnitAmountStats(
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
   const scope =
     channels.length > 0
-      ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition, availableCols)})`).join(" OR ")})`
       : "";
   const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");

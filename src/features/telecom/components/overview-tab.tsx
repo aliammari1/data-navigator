@@ -315,6 +315,7 @@ export const OverviewTab = memo(function OverviewTab({
   selectedOverviewSections,
   toggleOverviewSection,
   fetchDailyTrend,
+  leafStats,
 }: {
   kpi: Types.KPISummary | null;
   canals: Types.CanalSummary[];
@@ -326,6 +327,7 @@ export const OverviewTab = memo(function OverviewTab({
   selectedOverviewSections: Set<Types.OverviewExportSectionKey>;
   toggleOverviewSection: (key: Types.OverviewExportSectionKey) => void;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
   const displayMode = useTelecomTimeStore((s) => s.displayMode);
   const setDisplayMode = useTelecomTimeStore((s) => s.setDisplayMode);
@@ -740,6 +742,7 @@ export const OverviewTab = memo(function OverviewTab({
           selectedOverviewSections={selectedOverviewSections}
           toggleOverviewSection={toggleOverviewSection}
           fetchDailyTrend={fetchDailyTrend}
+          leafStats={leafStats}
         />
       ) : displayMode === "flow" ? (
         <OverviewFlow
@@ -751,6 +754,7 @@ export const OverviewTab = memo(function OverviewTab({
           selectedOverviewSections={selectedOverviewSections}
           toggleOverviewSection={toggleOverviewSection}
           fetchDailyTrend={fetchDailyTrend}
+          leafStats={leafStats}
         />
       ) : (
         <>

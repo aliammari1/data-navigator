@@ -121,6 +121,7 @@ interface TelecomReportRuntimeValue {
   overviewCanals: Types.CanalSummary[];
   overviewHourly: Types.HourlyRow[];
   overviewStatusData: Types.StatusRow[];
+  overviewLeafStats?: Record<string, Types.DeepHierarchyLeafStats>;
   replayDate: string | null;
   replayDates: string[];
   replayLoading: boolean;
@@ -874,6 +875,7 @@ export function TelecomReportRuntimeProvider({
   const overviewCanals = replayPending ? [] : effectiveCanals;
   const overviewHourly = replayPending ? [] : effectiveHourly;
   const overviewStatusData = replayPending ? [] : effectiveStatusData;
+  const overviewLeafStats = replayPending ? undefined : analytics.leafStats;
 
   async function loadAnalyticsFromHistory(id: number) {
     const cached = await getAnalyticsSnapshot(id);
@@ -947,6 +949,7 @@ export function TelecomReportRuntimeProvider({
     overviewCanals,
     overviewHourly,
     overviewStatusData,
+    overviewLeafStats,
     replayDate: sharedOverviewMode ? null : replayDate,
     replayDates: sharedOverviewMode ? [] : replayDates,
     replayLoading,

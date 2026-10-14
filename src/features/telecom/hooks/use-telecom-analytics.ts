@@ -12,7 +12,9 @@ import {
   fetchOperators as _fetchOperators,
   fetchRegions as _fetchRegions,
   fetchStatusBreakdown as _fetchStatusBreakdown,
+  detectAvailableColumns,
   ensureTelecomEnrichedView,
+  fetchDeepHierarchyMetrics,
   fetchRawCanalSummaries,
 } from "@/features/telecom/lib/queries";
 import {
@@ -57,6 +59,7 @@ export interface UseTelecomAnalyticsReturn {
   setRegions: (v: Types.RegionRow[]) => void;
   rawStatuses: Types.RawStatusRow[];
   setRawStatuses: (v: Types.RawStatusRow[]) => void;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
   isFetching: boolean;
   refresh: () => Promise<void>;
   runAnalytics: (m: Types.ColumnMapping, sm: Types.StatusMapping[]) => Promise<void>;
@@ -65,6 +68,7 @@ export interface UseTelecomAnalyticsReturn {
 interface TelecomAnalyticsPayload {
   kpi: Types.KPISummary | null;
   canals: Types.CanalSummary[];
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
   hourly: Types.HourlyRow[];
   statusData: Types.StatusRow[];
   operators: Types.OperatorRow[];
@@ -75,6 +79,7 @@ interface TelecomAnalyticsPayload {
 const EMPTY_ANALYTICS: TelecomAnalyticsPayload = {
   kpi: null,
   canals: [],
+  leafStats: undefined,
   hourly: [],
   statusData: [],
   operators: [],
@@ -140,11 +145,23 @@ export function useTelecomAnalytics({
         ]);
 
         const total = kpiResult?.totalTransactions ?? 0;
-        const [rawCanalsResult, operatorsResult, regionsResult] = await Promise.all([
-          fetchRawCanalSummaries(table, m, total, sm),
-          _fetchOperators(table, m, sm),
-          _fetchRegions(table, m, sm),
-        ]);
+        const availableCols = await detectAvailableColumns(table);
+        const colSet = new Set(
+          Array.isArray(availableCols)
+            ? availableCols.map((c) => String(c).toUpperCase())
+            : (availableCols as unknown) instanceof Set
+              ? Array.from(availableCols as unknown as Set<string>).map((c) =>
+                  String(c).toUpperCase(),
+                )
+              : [],
+        );
+        const [rawCanalsResult, leafStatsResult, operatorsResult, regionsResult] =
+          await Promise.all([
+            fetchRawCanalSummaries(table, m, total, sm, colSet),
+            fetchDeepHierarchyMetrics(table, m, sm, colSet),
+            _fetchOperators(table, m, sm),
+            _fetchRegions(table, m, sm),
+          ]);
         const canalsResult = enrichCanalSummaries(rawCanalsResult);
 
         let rawStatuses: Types.RawStatusRow[] =
@@ -177,6 +194,7 @@ export function useTelecomAnalytics({
           hourly: hourlyResult,
           statusData: statusResult,
           canals: canalsResult,
+          leafStats: leafStatsResult,
           operators: operatorsResult,
           regions: regionsResult,
           rawStatuses,
@@ -270,6 +288,7 @@ export function useTelecomAnalytics({
     setRegions: (regions) => patchAnalytics({ regions }),
     rawStatuses: data.rawStatuses,
     setRawStatuses: (rawStatuses) => patchAnalytics({ rawStatuses }),
+    leafStats: data.leafStats,
     isFetching: query.isFetching,
     refresh,
     runAnalytics,

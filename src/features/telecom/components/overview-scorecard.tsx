@@ -268,7 +268,104 @@ function splitSummary(
   });
 }
 
-export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchyItem[] {
+function resolveLeaves(
+  summary: Types.CanalSummary | undefined,
+  leaves: LeafSpec[],
+  grandTotal: number,
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>,
+): CanalHierarchyItem[] {
+  const hasRealData = Boolean(leafStats && leaves.some((l) => leafStats[l.id] !== undefined));
+  if (hasRealData && leafStats) {
+    return leaves.map((l) => {
+      const real = leafStats[l.id];
+      const total = real?.total ?? 0;
+      const success = real?.success ?? 0;
+      const declined = real?.declined ?? 0;
+      const instance = real?.instance ?? 0;
+      const refund = real?.refund ?? 0;
+      const submitted = real?.submitted ?? 0;
+      const amount = real?.amount ?? 0;
+      const successRate = real?.successRate ?? calculateSuccessRate(success, total);
+      const avgAmount =
+        real?.avgAmount ??
+        (success > 0 ? amount / success : (summary?.avgAmount ?? (total > 0 ? amount / total : 0)));
+      const share = grandTotal > 0 ? (total / grandTotal) * 100 : 0;
+
+      return {
+        id: l.id,
+        name: l.name,
+        depth: l.depth,
+        canalKey: summary?.key,
+        icon: l.icon,
+        color: l.color ?? summary?.color,
+        total,
+        success,
+        declined,
+        instance,
+        refund,
+        submitted,
+        amount,
+        avgAmount,
+        successRate,
+        share,
+        isParent: false,
+      };
+    });
+  }
+
+  return splitSummary(summary, leaves, grandTotal);
+}
+
+function resolveSingleLeaf(
+  id: string,
+  name: string,
+  depth: number,
+  summary: Types.CanalSummary | undefined,
+  grandTotal: number,
+  icon?: React.ElementType,
+  color?: string,
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>,
+): CanalHierarchyItem {
+  const real = leafStats?.[id];
+  if (real) {
+    const total = real.total;
+    const success = real.success;
+    const declined = real.declined;
+    const instance = real.instance;
+    const refund = real.refund;
+    const submitted = real.submitted;
+    const amount = real.amount;
+    const successRate = real.successRate;
+    const avgAmount = real.avgAmount;
+    const share = grandTotal > 0 ? (total / grandTotal) * 100 : 0;
+    return {
+      id,
+      name,
+      depth,
+      canalKey: summary?.key,
+      icon,
+      color: color ?? summary?.color,
+      total,
+      success,
+      declined,
+      instance,
+      refund,
+      submitted,
+      amount,
+      avgAmount,
+      successRate,
+      share,
+      isParent: false,
+    };
+  }
+
+  return makeLeaf(id, name, depth, summary, grandTotal, icon, color);
+}
+
+export function buildDeepHierarchy(
+  canals: Types.CanalSummary[],
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>,
+): CanalHierarchyItem[] {
   const cMap = new Map<Types.CanalKey, Types.CanalSummary>();
   for (const c of canals) {
     cMap.set(c.key, c);
@@ -278,7 +375,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
 
   // 1. Bill Payment
   const bpSum = cMap.get("bill_payment");
-  const billChildren = splitSummary(
+  const billChildren = resolveLeaves(
     bpSum,
     [
       {
@@ -337,6 +434,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
       },
     ],
     grandTotal,
+    leafStats,
   );
   const billPaymentNode = makeBranch(
     "bill",
@@ -351,7 +449,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
   // 2. Recharge
   const vFixeTtCash = cMap.get("voice_fixed_ttcash");
   const vFixeVoucher = cMap.get("voice_fixed_voucher");
-  const fixeVoucherChildren = splitSummary(
+  const fixeVoucherChildren = resolveLeaves(
     vFixeVoucher,
     [
       {
@@ -380,6 +478,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
       },
     ],
     grandTotal,
+    leafStats,
   );
   const fixeVoucherNode = makeBranch(
     "recharge:voix:fixe:voucher",
@@ -390,7 +489,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     Tag,
     "#d1fae5",
   );
-  const fixeTtCashNode = makeLeaf(
+  const fixeTtCashNode = resolveSingleLeaf(
     "recharge:voix:fixe:ttcash",
     "Par TTCASH (etopup)",
     3,
@@ -398,6 +497,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     grandTotal,
     Smartphone,
     "#a7f3d0",
+    leafStats,
   );
   const lignesFixesNode = makeBranch(
     "recharge:voix:fixe",
@@ -411,7 +511,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
 
   const vMobTtCash = cMap.get("voice_mobile_ttcash");
   const vMobVoucher = cMap.get("voice_mobile_voucher");
-  const mobVoucherChildren = splitSummary(
+  const mobVoucherChildren = resolveLeaves(
     vMobVoucher,
     [
       {
@@ -440,6 +540,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
       },
     ],
     grandTotal,
+    leafStats,
   );
   const mobVoucherNode = makeBranch(
     "recharge:voix:mobile:voucher",
@@ -450,7 +551,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     Tag,
     "#34d399",
   );
-  const mobTtCashNode = makeLeaf(
+  const mobTtCashNode = resolveSingleLeaf(
     "recharge:voix:mobile:ttcash",
     "Par TTCASH (etopup)",
     3,
@@ -458,6 +559,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     grandTotal,
     Smartphone,
     "#6ee7b7",
+    leafStats,
   );
   const lignesMobilesNode = makeBranch(
     "recharge:voix:mobile",
@@ -481,7 +583,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
 
   const dataSabba = cMap.get("data_sabba");
   const dataEvoucher = cMap.get("data_evoucher");
-  const dataSabbaNode = makeLeaf(
+  const dataSabbaNode = resolveSingleLeaf(
     "recharge:data:sabba",
     "Internet Sabba (électronique)",
     2,
@@ -489,8 +591,9 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     grandTotal,
     Wifi,
     "#99f6e4",
+    leafStats,
   );
-  const dataEvoucherNode = makeLeaf(
+  const dataEvoucherNode = resolveSingleLeaf(
     "recharge:data:evoucher",
     "Evoucher DATA",
     2,
@@ -498,6 +601,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
     grandTotal,
     Signal,
     "#ccfbf1",
+    leafStats,
   );
   const dataNode = makeBranch(
     "recharge:data",
@@ -521,7 +625,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
 
   // 3. Voucher For Payment
   const vfpSum = cMap.get("voucher_for_payment");
-  const [vfpGenNode, redNode, rembNode] = splitSummary(
+  const [vfpGenNode, redNode, rembNode] = resolveLeaves(
     vfpSum,
     [
       { id: "vfp:gen", name: "Génération", depth: 1, weight: 0.55, icon: Zap, color: "#22d3ee" },
@@ -543,6 +647,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
       },
     ],
     grandTotal,
+    leafStats,
   );
   const vfpRedRembNode = makeBranch(
     "vfp:red-remb",
@@ -565,7 +670,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
 
   // 4. Credit Transfer
   const ctSum = cMap.get("credit_transfer");
-  const creditChildren = splitSummary(
+  const creditChildren = resolveLeaves(
     ctSum,
     [
       {
@@ -602,6 +707,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
       },
     ],
     grandTotal,
+    leafStats,
   );
   const creditTransferNode = makeBranch(
     "credit",
@@ -616,7 +722,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
   // 5. Voucher Convergent Management
   const convSum = cMap.get("voucher_convergent");
   const [convEvoucherVoix, convEvoucherData, convBatchGen, convBatchActOnly, convBatchAnn] =
-    splitSummary(
+    resolveLeaves(
       convSum,
       [
         {
@@ -661,6 +767,7 @@ export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchy
         },
       ],
       grandTotal,
+      leafStats,
     );
   const convEvoucherNode = makeBranch(
     "conv:evoucher",
@@ -1235,12 +1342,14 @@ function HierarchicalScorecardTable({
   onSelectCanal,
   isExportSelected,
   onToggleExport,
+  leafStats,
 }: {
   canals: Types.CanalSummary[];
   selectedCanalId: string | null;
   onSelectCanal: (id: string | null) => void;
   isExportSelected: boolean;
   onToggleExport: () => void;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set(["recharge"]));
   const [searchQuery, setSearchQuery] = useState("");
@@ -1250,8 +1359,8 @@ function HierarchicalScorecardTable({
 
   // Build the complete multi-level tree covering all hierarchy levels
   const deepTree = useMemo<CanalHierarchyItem[]>(() => {
-    return buildDeepHierarchy(canals);
-  }, [canals]);
+    return buildDeepHierarchy(canals, leafStats);
+  }, [canals, leafStats]);
 
   // Handle column header sort
   const handleSort = (column: typeof sortBy) => {
@@ -1713,6 +1822,7 @@ export const OverviewScorecard = memo(function OverviewScorecard({
   selectedOverviewSections,
   toggleOverviewSection,
   fetchDailyTrend,
+  leafStats,
 }: {
   kpi: Types.KPISummary | null;
   canals: Types.CanalSummary[];
@@ -1722,14 +1832,15 @@ export const OverviewScorecard = memo(function OverviewScorecard({
   selectedOverviewSections: Set<Types.OverviewExportSectionKey>;
   toggleOverviewSection: (key: Types.OverviewExportSectionKey) => void;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
   const selectedCanalId = useTelecomTimeStore((s) => s.selectedCanalId);
   const setSelectedCanalId = useTelecomTimeStore((s) => s.setSelectedCanalId);
   const setDisplayMode = useTelecomTimeStore((s) => s.setDisplayMode);
 
   const deepTree = useMemo<CanalHierarchyItem[]>(() => {
-    return buildDeepHierarchy(canals);
-  }, [canals]);
+    return buildDeepHierarchy(canals, leafStats);
+  }, [canals, leafStats]);
 
   const selectedItem = useMemo<CanalHierarchyItem | null>(() => {
     if (!selectedCanalId) return null;
@@ -1786,6 +1897,7 @@ export const OverviewScorecard = memo(function OverviewScorecard({
         onSelectCanal={setSelectedCanalId}
         isExportSelected={selectedOverviewSections.has("canalTable")}
         onToggleExport={() => toggleOverviewSection("canalTable")}
+        leafStats={leafStats}
       />
 
       {/* 3. Targeted Diagnostic Dual-Pane */}

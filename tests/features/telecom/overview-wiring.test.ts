@@ -290,4 +290,60 @@ describe("overview-scorecard calculations & wiring", () => {
     expect(posteLeaf!.successRate).toBeLessThanOrEqual(100);
     expect(posteLeaf!.successRate).toBeGreaterThan(0);
   });
+
+  it("buildDeepHierarchy uses real leafStats when provided", () => {
+    const mockLeafStats: Record<string, Types.DeepHierarchyLeafStats> = {
+      "bill:izipay": {
+        total: 500,
+        success: 480,
+        declined: 15,
+        instance: 3,
+        refund: 2,
+        submitted: 0,
+        amount: 60000,
+        successRate: 96,
+        avgAmount: 125,
+      },
+      "bill:smt": {
+        total: 300,
+        success: 290,
+        declined: 8,
+        instance: 2,
+        refund: 0,
+        submitted: 0,
+        amount: 35000,
+        successRate: 96.67,
+        avgAmount: 120.69,
+      },
+    };
+
+    const roots = buildDeepHierarchy(sampleCanals, mockLeafStats);
+    const billNode = roots.find((r) => r.id === "bill");
+    expect(billNode).toBeDefined();
+
+    const izipayLeaf = billNode?.children?.find((c) => c.id === "bill:izipay");
+    expect(izipayLeaf).toBeDefined();
+    expect(izipayLeaf?.total).toBe(500);
+    expect(izipayLeaf?.success).toBe(480);
+    expect(izipayLeaf?.amount).toBe(60000);
+
+    const smtLeaf = billNode?.children?.find((c) => c.id === "bill:smt");
+    expect(smtLeaf).toBeDefined();
+    expect(smtLeaf?.total).toBe(300);
+    expect(smtLeaf?.success).toBe(290);
+    expect(smtLeaf?.amount).toBe(35000);
+  });
+
+  it("OVERVIEW_LEAF_DEFINITIONS defines all canonical leaf keys", async () => {
+    const { OVERVIEW_LEAF_DEFINITIONS } = await import("@/features/telecom/lib/queries");
+    expect(OVERVIEW_LEAF_DEFINITIONS["bill:izipay"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["recharge:voix:fixe:ttcash"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["recharge:data:sabba"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:gen"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:red"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:remb"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["credit:ussd"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["conv:evoucher:voix"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["conv:batch:gen"]).toBeDefined();
+  });
 });

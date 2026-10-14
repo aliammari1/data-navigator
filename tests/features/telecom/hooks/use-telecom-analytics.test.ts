@@ -29,6 +29,8 @@ const fetchOperatorsMock = vi.fn();
 const fetchRegionsMock = vi.fn();
 const fetchDistinctStatusesMock = vi.fn();
 const fetchRawCanalSummariesMock = vi.fn();
+const detectAvailableColumnsMock = vi.fn().mockResolvedValue([]);
+const fetchDeepHierarchyMetricsMock = vi.fn().mockResolvedValue({});
 
 vi.mock("@/features/telecom/lib/queries", () => ({
   ensureTelecomEnrichedView: (...args: unknown[]) => ensureTelecomEnrichedViewMock(...args),
@@ -39,6 +41,8 @@ vi.mock("@/features/telecom/lib/queries", () => ({
   fetchRegions: (...args: unknown[]) => fetchRegionsMock(...args),
   fetchDistinctStatuses: (...args: unknown[]) => fetchDistinctStatusesMock(...args),
   fetchRawCanalSummaries: (...args: unknown[]) => fetchRawCanalSummariesMock(...args),
+  detectAvailableColumns: (...args: unknown[]) => detectAvailableColumnsMock(...args),
+  fetchDeepHierarchyMetrics: (...args: unknown[]) => fetchDeepHierarchyMetricsMock(...args),
 }));
 
 const enrichCanalSummariesMock = vi.fn((raw: unknown[]) => raw);
@@ -226,6 +230,8 @@ function setupHappyPathMocks() {
   fetchRegionsMock.mockResolvedValue(SAMPLE_REGIONS);
   fetchRawCanalSummariesMock.mockResolvedValue(SAMPLE_RAW_CANALS);
   fetchDistinctStatusesMock.mockResolvedValue(SAMPLE_RAW_STATUSES);
+  detectAvailableColumnsMock.mockResolvedValue([]);
+  fetchDeepHierarchyMetricsMock.mockResolvedValue({});
   enrichCanalSummariesMock.mockImplementation((raw: unknown[]) => raw);
 }
 
@@ -240,6 +246,8 @@ beforeEach(() => {
   fetchRegionsMock.mockResolvedValue([]);
   fetchRawCanalSummariesMock.mockResolvedValue([]);
   fetchDistinctStatusesMock.mockResolvedValue([]);
+  detectAvailableColumnsMock.mockResolvedValue([]);
+  fetchDeepHierarchyMetricsMock.mockResolvedValue({});
   enrichCanalSummariesMock.mockImplementation((raw: unknown[]) => raw);
 });
 

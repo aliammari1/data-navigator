@@ -20,6 +20,7 @@ export default function OverviewPage() {
       fetchDailyTrend={
         report.sharedOverviewMode ? async () => [] : () => report.fetchDailyTrend(report.mapping)
       }
+      leafStats={report.overviewLeafStats}
     />
   );
 }
