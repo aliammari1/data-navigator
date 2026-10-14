@@ -51,19 +51,19 @@ export const VOIX_SUMMARY_GROUPS: ChannelGroup[] = [
 
 /** (1.1.1) Lignes Fixes — Répartition par produit (TTCASH vs Vouchers) */
 export const VOIX_FIXED_SUMMARY_GROUPS: ChannelGroup[] = [
-  { label: "TTCASH (1.1.1.1)", channels: RECHARGE_VOICE_FIXED_TTCASH, color: "#89b4fa" },
+  { label: "TTCASH", channels: RECHARGE_VOICE_FIXED_TTCASH, color: "#89b4fa" },
   {
-    label: "Evoucher On Demand (1.1.1.2.1)",
+    label: "Evoucher On Demand",
     channels: RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
     color: "#a6e3a1",
   },
   {
-    label: "Legacy Voucher (1.1.1.2.2)",
+    label: "Legacy Voucher",
     channels: RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
     color: "#f9e2af",
   },
   {
-    label: "TBT Voucher (1.1.1.2.3)",
+    label: "TBT Voucher",
     channels: RECHARGE_VOICE_FIXED_VOUCHER_TBT,
     color: "#cba6f7",
   },
@@ -90,13 +90,13 @@ export const VOIX_FIXED_VOUCHER_SUMMARY_GROUPS: ChannelGroup[] = [
 
 /** (1.1.2) Lignes Mobiles — Répartition par produit (TTCASH vs Vouchers) */
 export const VOIX_MOBILE_SUMMARY_GROUPS: ChannelGroup[] = [
-  { label: "TTCASH (1.1.2.1)", channels: RECHARGE_VOICE_MOBILE_TTCASH, color: "#89b4fa" },
+  { label: "TTCASH", channels: RECHARGE_VOICE_MOBILE_TTCASH, color: "#89b4fa" },
   {
-    label: "Legacy Voucher (1.1.2.2)",
+    label: "Legacy Voucher",
     channels: RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
     color: "#f9e2af",
   },
-  { label: "TBT Voucher (1.1.2.3)", channels: RECHARGE_VOICE_MOBILE_VOUCHER_TBT, color: "#cba6f7" },
+  { label: "TBT Voucher", channels: RECHARGE_VOICE_MOBILE_VOUCHER_TBT, color: "#cba6f7" },
   {
     label: "Evoucher On Demand",
     channels: RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,

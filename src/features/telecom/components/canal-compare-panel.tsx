@@ -115,31 +115,31 @@ const LEVEL_PRESETS: Array<{ id: string; label: string; groups: ChannelGroup[] }
     label: "Sous-types Vouchers",
     groups: [
       {
-        label: "Fixe — Evoucher On Demand (1.1.1.2.1)",
+        label: "Fixe — Evoucher On Demand",
         channels:
           DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[0]?.children?.[2]?.channels ?? [],
         color: "#a6e3a1",
       },
       {
-        label: "Fixe — Legacy Voucher (1.1.1.2.2)",
+        label: "Fixe — Legacy Voucher",
         channels:
           DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[0]?.children?.[3]?.channels ?? [],
         color: "#f9e2af",
       },
       {
-        label: "Fixe — TBT Voucher (1.1.1.2.3)",
+        label: "Fixe — TBT Voucher",
         channels:
           DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[0]?.children?.[4]?.channels ?? [],
         color: "#cba6f7",
       },
       {
-        label: "Mobile — Legacy Voucher (1.1.2.2)",
+        label: "Mobile — Legacy Voucher",
         channels:
           DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[1]?.children?.[2]?.channels ?? [],
         color: "#fab387",
       },
       {
-        label: "Mobile — TBT Voucher (1.1.2.3)",
+        label: "Mobile — TBT Voucher",
         channels:
           DEEP_CANAL_HIERARCHY[1]?.children?.[0]?.children?.[1]?.children?.[3]?.channels ?? [],
         color: "#eba0ac",

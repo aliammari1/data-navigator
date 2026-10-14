@@ -210,19 +210,19 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
               ),
               leafNode(
                 "recharge:voix:fixe:voucher:evoucher",
-                "Evoucher On Demand (1.1.1.2.1)",
+                "Evoucher On Demand",
                 "#a6e3a1",
                 RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
               ),
               leafNode(
                 "recharge:voix:fixe:voucher:legacy",
-                "Legacy Voucher (1.1.1.2.2)",
+                "Legacy Voucher",
                 "#f9e2af",
                 RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
               ),
               leafNode(
                 "recharge:voix:fixe:voucher:tbt",
-                "TBT Voucher (1.1.1.2.3)",
+                "TBT Voucher",
                 "#cba6f7",
                 RECHARGE_VOICE_FIXED_VOUCHER_TBT,
               ),
@@ -248,13 +248,13 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
               ),
               leafNode(
                 "recharge:voix:mobile:voucher:legacy",
-                "Legacy Voucher (1.1.2.2)",
+                "Legacy Voucher",
                 "#f9e2af",
                 RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
               ),
               leafNode(
                 "recharge:voix:mobile:voucher:tbt",
-                "TBT Voucher (1.1.2.3)",
+                "TBT Voucher",
                 "#cba6f7",
                 RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
               ),

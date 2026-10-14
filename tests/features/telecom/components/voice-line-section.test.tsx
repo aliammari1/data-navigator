@@ -77,10 +77,10 @@ describe("VoiceLineSection", () => {
     expect(screen.getByRole("button", { name: /TBT Voucher/i })).toBeDefined();
 
     const groups = screen.getAllByTestId("summary-group-label").map((el) => el.textContent);
-    expect(groups).toContain("TTCASH (1.1.1.1)");
-    expect(groups).toContain("Evoucher On Demand (1.1.1.2.1)");
-    expect(groups).toContain("Legacy Voucher (1.1.1.2.2)");
-    expect(groups).toContain("TBT Voucher (1.1.1.2.3)");
+    expect(groups).toContain("TTCASH");
+    expect(groups).toContain("Evoucher On Demand");
+    expect(groups).toContain("Legacy Voucher");
+    expect(groups).toContain("TBT Voucher");
   });
 
   it("switches to Evoucher On Demand view when clicked", () => {
@@ -91,10 +91,7 @@ describe("VoiceLineSection", () => {
     const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
     expect(
       titles.some(
-        (t) =>
-          t?.includes("1.1.1.2.1") &&
-          t?.includes("Evoucher On Demand") &&
-          t?.includes("Longueur code: 12, série: 15"),
+        (t) => t?.includes("Evoucher On Demand") && t?.includes("Longueur code: 12, série: 15"),
       ),
     ).toBe(true);
   });
@@ -107,10 +104,7 @@ describe("VoiceLineSection", () => {
     const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
     expect(
       titles.some(
-        (t) =>
-          t?.includes("1.1.1.2.2") &&
-          t?.includes("Legacy Voucher") &&
-          t?.includes("Longueur code: 14, série: 11"),
+        (t) => t?.includes("Legacy Voucher") && t?.includes("Longueur code: 14, série: 11"),
       ),
     ).toBe(true);
   });
@@ -123,24 +117,21 @@ describe("VoiceLineSection", () => {
     const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
     expect(
       titles.some(
-        (t) =>
-          t?.includes("1.1.1.2.3") &&
-          t?.includes("TBT Voucher") &&
-          t?.includes("Longueur code: 13/15, série: 8-12/13"),
+        (t) => t?.includes("TBT Voucher") && t?.includes("Longueur code: 13/15, série: 8-12/13"),
       ),
     ).toBe(true);
   });
 
-  it("renders mobile line labels and numbering when lineType='mobile'", () => {
+  it("renders mobile line labels when lineType='mobile'", () => {
     render(<VoiceLineSection {...defaultProps} lineType="mobile" />);
 
     const groups = screen.getAllByTestId("summary-group-label").map((el) => el.textContent);
-    expect(groups).toContain("TTCASH (1.1.2.1)");
-    expect(groups).toContain("Legacy Voucher (1.1.2.2)");
-    expect(groups).toContain("TBT Voucher (1.1.2.3)");
+    expect(groups).toContain("TTCASH");
+    expect(groups).toContain("Legacy Voucher");
+    expect(groups).toContain("TBT Voucher");
 
     fireEvent.click(screen.getByRole("button", { name: /Legacy Voucher/i }));
     const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
-    expect(titles.some((t) => t?.includes("1.1.2.2") && t?.includes("Legacy Voucher"))).toBe(true);
+    expect(titles.some((t) => t?.includes("Legacy Voucher"))).toBe(true);
   });
 });
