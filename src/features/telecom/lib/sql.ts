@@ -130,12 +130,12 @@ function anyChannel(channels: ChannelDef[], availableCols?: Set<string>): string
       let cond = ch.condition;
       if (availableCols) {
         cond = cond.replace(
-          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g,
+          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN|ACCOUNT_MSISDN|SALES_PERSON)\b/g,
           (col) => (availableCols.has(col.toUpperCase()) ? col : "NULL"),
         );
       } else {
         cond = cond.replace(
-          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g,
+          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN|ACCOUNT_MSISDN|SALES_PERSON)\b/g,
           "NULL",
         );
       }

@@ -895,12 +895,12 @@ export async function fetchDistinctStatuses(
 function safeCondition(cond: string, availableCols?: Set<string>): string {
   if (availableCols) {
     return cond.replace(
-      /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
+      /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN|ACCOUNT_MSISDN)\b/g,
       (col) => (availableCols.has(col.toUpperCase()) ? col : "NULL"),
     );
   }
   return cond.replace(
-    /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
+    /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN|ACCOUNT_MSISDN)\b/g,
     "NULL",
   );
 }
