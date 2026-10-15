@@ -141,8 +141,8 @@ export async function fetchPeriodKPI(
           COUNT(*) FILTER (WHERE ${SPEC_REFUND_FILTER}) AS refund,
           COUNT(*) FILTER (WHERE ${SPEC_INSTANCE_FILTER}) AS instance,
           COUNT(*) FILTER (WHERE ${SPEC_SUBMITTED_FILTER}) AS submitted,
-          ROUND(SUM(TRY_CAST(ORIGINAL_AMOUNT AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS amount,
-          ROUND(AVG(TRY_CAST(ORIGINAL_AMOUNT AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS avg_amount,
+          ROUND(SUM(TRY_CAST(${colExpr(m.amount)} AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS amount,
+          ROUND(AVG(TRY_CAST(${colExpr(m.amount)} AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS avg_amount,
           APPROX_COUNT_DISTINCT(${colExpr(m.msisdn || "ACCOUNT_MSISDN")}) AS unique_customers,
           APPROX_COUNT_DISTINCT(${colExpr(m.transactionId || "ACCOUNT_ID")}) AS unique_accounts,
           APPROX_COUNT_DISTINCT(${colExpr(m.transactionType || "BRAND_D")}) AS unique_brands
@@ -187,7 +187,7 @@ export async function fetchSubStatusBreakdown(
       SELECT
         ${RAW_TRANSACTION_STATUS_EXPR} AS code,
         COUNT(*) AS n,
-        ROUND(SUM(TRY_CAST(ORIGINAL_AMOUNT AS DOUBLE)), 3) AS amount
+        ROUND(SUM(TRY_CAST(${colExpr(m.amount)} AS DOUBLE)), 3) AS amount
       FROM ${qc(table)}
       WHERE ${RAW_TRANSACTION_STATUS_EXPR} IN (${inList})
       ${df}
@@ -245,7 +245,7 @@ export async function fetchTopAccounts(
         FIRST(CAST(${nm} AS VARCHAR)) AS name,
         COUNT(*) AS total,
         COUNT(*) FILTER (WHERE ${SPEC_SUCCESS_FILTER}) AS success,
-        ROUND(SUM(TRY_CAST(ORIGINAL_AMOUNT AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS amount,
+        ROUND(SUM(TRY_CAST(${colExpr(m.amount)} AS DOUBLE)) FILTER (WHERE ${SPEC_SUCCESS_FILTER}), 3) AS amount,
         MODE(${canal}) AS fav_canal
       FROM ${qc(table)}
       WHERE ${ms} IS NOT NULL AND CAST(${ms} AS VARCHAR) <> ''

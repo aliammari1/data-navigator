@@ -674,7 +674,7 @@ export async function fetchCustomerProfile(
       runReadOnlyQuery(`
         SELECT
           CAST(${ms} AS VARCHAR)                                           AS msisdn,
-          COALESCE(CAST(${cname} AS VARCHAR), CAST(${ms} AS VARCHAR))     AS name,
+          COALESCE(MAX(CAST(${cname} AS VARCHAR)), CAST(${ms} AS VARCHAR)) AS name,
           COUNT(*)                                                         AS total,
           COUNT(*) FILTER (WHERE ${sn}='SUCCESS') AS success,
           COUNT(*) FILTER (WHERE ${sn}='DECLINED') AS declined,
@@ -685,8 +685,7 @@ export async function fetchCustomerProfile(
           COALESCE(MODE(CAST(${ec} AS VARCHAR)), '')                      AS top_error
         FROM ${qc(tableName)}
         WHERE CAST(${ms} AS VARCHAR) = ${msLiteral}
-        GROUP BY 1, 2
-        LIMIT 1
+        GROUP BY 1
       `),
       runReadOnlyQuery(`
         SELECT ${hr} AS hour, COUNT(*) AS total

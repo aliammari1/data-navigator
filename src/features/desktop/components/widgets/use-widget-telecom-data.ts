@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDataStore } from "@/core/stores/data-store";
 import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { useTelecomAnalytics } from "@/features/telecom/hooks/use-telecom-analytics";
+import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
 import { isTelecomDataset } from "@/features/telecom/lib/dataset-detection";
 import { fetchDailyTrend, transactionDateExpr } from "@/features/telecom/lib/queries";
-import { hourExpr, statusNorm } from "@/features/telecom/lib/sql";
+import { canalCaseExpr, hourExpr, statusNorm } from "@/features/telecom/lib/sql";
 import { DEFAULT_MAPPING } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
@@ -81,21 +82,27 @@ export function useWidgetTelecomData(): WidgetTelecomData {
 
   const dateQuery = useQuery({
     queryKey: ["widget-date-kpi", tableNameRef.current, widgetDate],
-    queryFn: async (): Promise<{ kpi: Types.KPISummary; hourly: Types.HourlyRow[] } | null> => {
+    queryFn: async (): Promise<{
+      kpi: Types.KPISummary;
+      hourly: Types.HourlyRow[];
+      canals: Types.CanalSummary[];
+    } | null> => {
       const table = tableNameRef.current;
       if (!widgetDate || !table) return null;
       const m = DEFAULT_MAPPING;
       const dateExpr = transactionDateExpr(m.transactionDate);
       const sn = statusNorm(m, statusMapping);
       const hr = hourExpr(m);
+      const canal = canalCaseExpr(m);
       try {
-        const [kpiRows, hourlyRows] = await Promise.all([
+        const [kpiRows, hourlyRows, canalRows] = await Promise.all([
           runReadOnlyQuery(`
           WITH base AS (
             SELECT
               ${sn} AS _status,
               TRY_CAST("${m.amount}" AS DOUBLE) AS _amt,
-              CAST("${m.msisdn}" AS VARCHAR) AS _id
+              CAST("${m.msisdn}" AS VARCHAR) AS _id,
+              TRY_CAST("${m.processingTimeMs || "TRANSACTION_PROCESSING_TIME"}" AS DOUBLE) AS _proc
             FROM "${table}"
             WHERE CAST(${dateExpr} AS DATE) = CAST('${widgetDate}' AS DATE)
           )
@@ -108,7 +115,8 @@ export function useWidgetTelecomData(): WidgetTelecomData {
             COUNT(*) FILTER (WHERE _status='SUBMITTED') AS submitted_count,
             ROUND(COUNT(*) FILTER (WHERE _status='SUCCESS')*100.0/NULLIF(COUNT(*),0),2) AS success_rate,
             ROUND(SUM(_amt) FILTER (WHERE _status='SUCCESS'),3) AS total_amount,
-            APPROX_COUNT_DISTINCT(_id) AS unique_customers
+            APPROX_COUNT_DISTINCT(_id) AS unique_customers,
+            ROUND(AVG(_proc), 0) AS avg_proc_ms
           FROM base
         `),
           runReadOnlyQuery(`
@@ -131,6 +139,28 @@ export function useWidgetTelecomData(): WidgetTelecomData {
           GROUP BY 1
           ORDER BY 1
         `),
+          runReadOnlyQuery(`
+          WITH base AS (
+            SELECT
+              ${canal} AS _canal,
+              ${sn} AS _status,
+              TRY_CAST("${m.amount}" AS DOUBLE) AS _amt
+            FROM "${table}"
+            WHERE CAST(${dateExpr} AS DATE) = CAST('${widgetDate}' AS DATE)
+          )
+          SELECT
+            _canal AS canal,
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE _status='SUCCESS') AS success,
+            COUNT(*) FILTER (WHERE _status='DECLINED') AS declined,
+            COUNT(*) FILTER (WHERE _status='INSTANCE') AS instance,
+            COUNT(*) FILTER (WHERE _status='REFUND') AS refund,
+            COUNT(*) FILTER (WHERE _status='SUBMITTED') AS submitted,
+            COALESCE(ROUND(SUM(_amt) FILTER (WHERE _status='SUCCESS'),3),0) AS amount
+          FROM base
+          GROUP BY 1
+          ORDER BY 2 DESC
+        `),
         ]);
         const r = kpiRows[0];
         if (!r || Number(r.total) === 0) return null;
@@ -146,7 +176,7 @@ export function useWidgetTelecomData(): WidgetTelecomData {
           successRate: Number(r.success_rate),
           totalAmount,
           avgAmount: successCount > 0 ? Math.round((totalAmount / successCount) * 100) / 100 : 0,
-          avgProcessingMs: 0,
+          avgProcessingMs: Number(r.avg_proc_ms) || 0,
           uniqueCustomers: Number(r.unique_customers),
           peakHour: hourlyRows.reduce<{ hour: number; total: number }>(
             (max, h) =>
@@ -167,7 +197,43 @@ export function useWidgetTelecomData(): WidgetTelecomData {
         if (hourly.length > 0) {
           kpi.peakHour = hourly.reduce((max, h) => (h.total > max.total ? h : max), hourly[0]).hour;
         }
-        return { kpi, hourly };
+
+        const grandTotal = Number(r.total) || 1;
+        const canals: Types.CanalSummary[] = canalRows.map((cr) => {
+          const cTotal = Number(cr.total) || 0;
+          const cSuccess = Number(cr.success) || 0;
+          const cDeclined = Number(cr.declined) || 0;
+          const cInstance = Number(cr.instance) || 0;
+          const cRefund = Number(cr.refund) || 0;
+          const cSubmitted = Number(cr.submitted) || 0;
+          const cAmount = Number(cr.amount) || 0;
+          const key = (Object.keys(CANAL_CONFIG).find(
+            (k) => CANAL_CONFIG[k as Types.CanalKey].label === cr.canal || k === cr.canal,
+          ) ?? "bill_payment") as Types.CanalKey;
+          const cfg = CANAL_CONFIG[key];
+          return {
+            key,
+            canal: String(cr.canal || cfg.label),
+            label: cfg.label,
+            shortLabel: cfg.shortLabel,
+            total: cTotal,
+            success: cSuccess,
+            declined: cDeclined,
+            instance: cInstance,
+            refund: cRefund,
+            submitted: cSubmitted,
+            amount: cAmount,
+            successRate: cTotal > 0 ? (cSuccess / cTotal) * 100 : 0,
+            avgAmount: cSuccess > 0 ? cAmount / cSuccess : 0,
+            share: (cTotal / grandTotal) * 100,
+            icon: cfg.icon,
+            color: cfg.color,
+            bgColor: cfg.bg,
+            borderColor: cfg.border,
+          };
+        });
+
+        return { kpi, hourly, canals };
       } catch {
         return null;
       }
@@ -212,7 +278,7 @@ export function useWidgetTelecomData(): WidgetTelecomData {
   const dateData = dateQuery.data ?? null;
   const effectiveKpi = widgetDate ? (dateData?.kpi ?? null) : analytics.kpi;
   const effectiveHourly = widgetDate ? (dateData?.hourly ?? []) : analytics.hourly;
-  const effectiveCanals = widgetDate ? [] : analytics.canals;
+  const effectiveCanals = widgetDate ? (dateData?.canals ?? []) : analytics.canals;
 
   return {
     ready: tableReady && Boolean(widgetDate ? dateData?.kpi : analytics.kpi),

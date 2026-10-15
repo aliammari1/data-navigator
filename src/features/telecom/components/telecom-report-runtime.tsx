@@ -888,9 +888,7 @@ export function TelecomReportRuntimeProvider({
     ? undefined
     : sharedOverviewMode
       ? remoteOverview?.leafStats
-      : selectedHour !== null
-        ? undefined
-        : analytics.leafStats;
+      : analytics.leafStats;
 
   async function loadAnalyticsFromHistory(id: number) {
     const cached = await getAnalyticsSnapshot(id);

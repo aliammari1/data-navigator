@@ -1489,15 +1489,14 @@ function OverviewFlowCanvas({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [comparingNodeId, multiSelectedIds, onSelectCanal]);
 
-  // Hourly breakdown calculation
+  // Hourly breakdown calculation: display real system hourly telemetry on root node
   const hourlyBars = useMemo(() => {
-    if (!selectedItem || hourly.length === 0) return [];
-    const ratio = selectedItem.share / 100;
-    const maxVal = Math.max(...hourly.map((h) => h.total * ratio), 1);
+    if (!selectedItem || hourly.length === 0 || selectedItem.id !== "root") return [];
+    const maxVal = Math.max(...hourly.map((h) => h.total), 1);
     return hourly.map((h) => ({
       hour: h.hour,
-      total: Math.round(h.total * ratio),
-      pct: Math.min(100, Math.round(((h.total * ratio) / maxVal) * 100)),
+      total: h.total,
+      pct: Math.min(100, Math.round((h.total / maxVal) * 100)),
     }));
   }, [selectedItem, hourly]);
 
@@ -2186,7 +2185,7 @@ function OverviewFlowCanvas({
             {hourlyBars.length > 0 && (
               <div className="space-y-1 pt-1 border-t border-border/50">
                 <div className="flex items-center justify-between text-[10px] text-muted-foreground font-semibold">
-                  <span>Profil Horaire Estimé (0h – 23h)</span>
+                  <span>Profil Horaire Système (0h – 23h)</span>
                   <span className="tabular-nums">24h</span>
                 </div>
                 <div className="h-8 flex items-end gap-0.5 pt-1">
@@ -2198,7 +2197,7 @@ function OverviewFlowCanvas({
                         selectedHour === b.hour ? "bg-primary" : "bg-primary/40 hover:bg-primary",
                       )}
                       style={{ height: `${Math.max(b.pct, 8)}%` }}
-                      title={`${b.hour}h : ~${fmtN(b.total)} txns`}
+                      title={`${b.hour}h : ${fmtN(b.total)} txns`}
                     />
                   ))}
                 </div>
