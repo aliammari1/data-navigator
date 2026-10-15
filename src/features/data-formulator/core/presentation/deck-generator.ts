@@ -17,7 +17,7 @@
  */
 
 import { Marp } from "@marp-team/marp-core";
-import type { ChartPart, ChatMessage } from "../../store/moudir-chat-store";
+import type { ChartPart, ChatMessage, ToolPart } from "../../store/moudir-chat-store";
 
 export interface DeckExportOptions {
   title: string;
@@ -245,7 +245,7 @@ style: |
   });
 
   const sqlTools = messages.flatMap((m) =>
-    m.parts.filter((p) => p.kind === "tool" && p.name === "run_sql"),
+    m.parts.filter((p): p is ToolPart => p.kind === "tool" && p.name === "run_sql"),
   );
   stats.push({
     label: "REQUÊTES DUCKDB",
@@ -253,11 +253,21 @@ style: |
     subtext: "Analyses exécutées",
   });
 
-  stats.push({
-    label: "STATUT QUALITÉ",
-    value: "100%",
-    subtext: "Données intègres",
-  });
+  if (sqlTools.length > 0) {
+    const successCount = sqlTools.filter((t) => !t.failed).length;
+    const rate = Math.round((successCount / sqlTools.length) * 100);
+    stats.push({
+      label: "SUCCÈS REQUÊTES",
+      value: `${rate}%`,
+      subtext: `${successCount}/${sqlTools.length} réussies`,
+    });
+  } else {
+    stats.push({
+      label: "ÉCHANGES",
+      value: `${messages.length}`,
+      subtext: "Messages analysés",
+    });
+  }
 
   // Extract key takeaways from assistant responses
   const takeaways: string[] = [];

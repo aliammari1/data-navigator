@@ -60,6 +60,7 @@ export interface UseTelecomAnalyticsReturn {
   rawStatuses: Types.RawStatusRow[];
   setRawStatuses: (v: Types.RawStatusRow[]) => void;
   leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
+  setLeafStats: (v: Record<string, Types.DeepHierarchyLeafStats> | undefined) => void;
   isFetching: boolean;
   refresh: () => Promise<void>;
   runAnalytics: (m: Types.ColumnMapping, sm: Types.StatusMapping[]) => Promise<void>;
@@ -289,6 +290,7 @@ export function useTelecomAnalytics({
     rawStatuses: data.rawStatuses,
     setRawStatuses: (rawStatuses) => patchAnalytics({ rawStatuses }),
     leafStats: data.leafStats,
+    setLeafStats: (leafStats) => patchAnalytics({ leafStats }),
     isFetching: query.isFetching,
     refresh,
     runAnalytics,

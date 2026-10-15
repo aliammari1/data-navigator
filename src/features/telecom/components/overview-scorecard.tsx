@@ -208,17 +208,10 @@ function splitSummary(
   const weights = leaves.map((l) => l.weight);
   const totals = splitTotalByWeights(summary.total, weights);
 
-  const hasCustomErrorWeights = leaves.some(
-    (l) => l.errorWeight !== undefined && l.errorWeight !== 1,
-  );
-  const rawErrWeights = leaves.map((l) => l.weight * (l.errorWeight ?? 1));
-  const sumRawErr = rawErrWeights.reduce((s, w) => s + w, 0) || 1;
-  const errWeights = hasCustomErrorWeights ? rawErrWeights.map((w) => w / sumRawErr) : weights;
-
-  const declineds = splitTotalByWeights(summary.declined, errWeights);
-  const instances = splitTotalByWeights(summary.instance, errWeights);
-  const refunds = splitTotalByWeights(summary.refund, errWeights);
-  const submitteds = splitTotalByWeights(summary.submitted, errWeights);
+  const declineds = splitTotalByWeights(summary.declined, weights);
+  const instances = splitTotalByWeights(summary.instance, weights);
+  const refunds = splitTotalByWeights(summary.refund, weights);
+  const submitteds = splitTotalByWeights(summary.submitted, weights);
 
   const amounts = splitTotalByWeights(Math.round(summary.amount * 100), weights).map(
     (a) => a / 100,
@@ -412,7 +405,6 @@ export function buildDeepHierarchy(
         weight: 0.12,
         icon: Activity,
         color: "#93c5fd",
-        errorWeight: 1.25,
       },
       {
         id: "bill:postetn",
@@ -421,7 +413,6 @@ export function buildDeepHierarchy(
         weight: 0.08,
         icon: Activity,
         color: "#93c5fd",
-        errorWeight: 1.45,
       },
       {
         id: "bill:web",

@@ -698,7 +698,7 @@ export async function fetchCustomerProfile(
       runReadOnlyQuery(`
         SELECT * FROM ${qc(tableName)}
         WHERE CAST(${ms} AS VARCHAR) = ${msLiteral}
-        ORDER BY CAST(${qc(m.transactionDate)} AS VARCHAR) DESC
+        ORDER BY ${transactionDateExpr(m.transactionDate)} DESC NULLS LAST
         LIMIT 50
       `),
     ]);
@@ -910,7 +910,8 @@ export const OVERVIEW_LEAF_DEFINITIONS: Record<string, ChannelDef[]> = {
   "bill:smt": [BILL_PAYMENT_CHANNELS[1]],
   "bill:endatao": [BILL_PAYMENT_CHANNELS[2]],
   "bill:atb": [BILL_PAYMENT_CHANNELS[3]],
-  "bill:postetn": BILL_PAYMENT_CHANNELS[4] ? [BILL_PAYMENT_CHANNELS[4]] : [],
+  "bill:kashy": BILL_PAYMENT_CHANNELS[4] ? [BILL_PAYMENT_CHANNELS[4]] : [],
+  "bill:postetn": BILL_PAYMENT_CHANNELS[5] ? [BILL_PAYMENT_CHANNELS[5]] : [],
   "bill:web": [
     {
       name: "Portail Web Direct",

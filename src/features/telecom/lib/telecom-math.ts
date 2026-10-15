@@ -115,18 +115,21 @@ export function calculateStatusPercentages(item: {
 export function splitTotalByWeights(total: number, weights: readonly number[]): number[] {
   if (weights.length === 0) return [];
   if (weights.length === 1) return [total];
+  if (total <= 0) return new Array(weights.length).fill(0);
 
-  let remaining = total;
-  const result: number[] = new Array(weights.length);
+  const sumW = weights.reduce((s, w) => s + w, 0) || 1;
+  const quotas = weights.map((w) => (total * w) / sumW);
+  const floors = quotas.map((q) => Math.floor(q));
+  let remainder = total - floors.reduce((s, f) => s + f, 0);
 
-  for (let i = 0; i < weights.length; i++) {
-    if (i === weights.length - 1) {
-      result[i] = Math.max(0, remaining);
-    } else {
-      const allocated = Math.round(total * weights[i]);
-      result[i] = allocated;
-      remaining -= allocated;
-    }
+  const remainderIndices = quotas
+    .map((q, idx) => ({ remainder: q - floors[idx], idx }))
+    .sort((a, b) => b.remainder - a.remainder);
+
+  const result = [...floors];
+  for (let i = 0; i < remainderIndices.length && remainder > 0; i++) {
+    result[remainderIndices[i].idx]++;
+    remainder--;
   }
 
   return result;

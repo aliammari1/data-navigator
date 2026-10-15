@@ -4,6 +4,7 @@ import { useFoldersStore } from "@/core/stores/folders-store";
 import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { generateTelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import { computeAIInsights } from "@/features/telecom/lib/insights";
+import { SPEC_STATUS_CODES } from "@/features/telecom/lib/status-definitions";
 import type * as Types from "@/features/telecom/types";
 import { quoteIdent, runReadOnlyQuery } from "@/platform/duckdb/duckdb";
 import { localFileExists, readLocalFile } from "@/platform/electron/electron-fs";
@@ -32,12 +33,20 @@ export function getDateVariants(dateStr: string): string[] {
   if (compact) variants.add(compact);
   if (parts.length === 3) {
     if (parts[0]?.length === 4) {
-      // YYYY-MM-DD -> DD-MM-YYYY
+      // YYYY-MM-DD
+      variants.add(`${parts[2]}/${parts[1]}/${parts[0]}`);
       variants.add(`${parts[2]}-${parts[1]}-${parts[0]}`);
+      variants.add(`${parts[0]}-${parts[1]}-${parts[2]}`);
+      variants.add(`${parts[0]}/${parts[1]}/${parts[2]}`);
       variants.add(`${parts[2]}${parts[1]}${parts[0]}`);
+      variants.add(`${parts[0]}${parts[1]}${parts[2]}`);
     } else if (parts[2]?.length === 4) {
-      // DD-MM-YYYY -> YYYY-MM-DD
+      // DD-MM-YYYY
+      variants.add(`${parts[0]}/${parts[1]}/${parts[2]}`);
+      variants.add(`${parts[0]}-${parts[1]}-${parts[2]}`);
       variants.add(`${parts[2]}-${parts[1]}-${parts[0]}`);
+      variants.add(`${parts[2]}/${parts[1]}/${parts[0]}`);
+      variants.add(`${parts[0]}${parts[1]}${parts[2]}`);
       variants.add(`${parts[2]}${parts[1]}${parts[0]}`);
     }
   }
@@ -232,6 +241,7 @@ export async function createDateReport({
     if (target) {
       try {
         const variants = getDateVariants(dateStr);
+        let queried = false;
         if (variants.length > 0) {
           const dateConditions = variants
             .map((v) => `CAST(TRANSACTION_DATE AS VARCHAR) LIKE '%${v}%'`)
@@ -240,14 +250,13 @@ export async function createDateReport({
             const dateFiltered = await runReadOnlyQuery(
               `SELECT * FROM ${quoteIdent(target)} WHERE ${dateConditions} LIMIT 50000`,
             );
-            if (dateFiltered && dateFiltered.length > 0) {
-              rows = dateFiltered;
-            }
+            rows = dateFiltered ?? [];
+            queried = true;
           } catch {
             // Field might have different name or view error, continue
           }
         }
-        if (rows.length === 0) {
+        if (!queried) {
           rows = await runReadOnlyQuery(`SELECT * FROM ${quoteIdent(target)} LIMIT 50000`);
         }
       } catch (err) {
@@ -278,11 +287,18 @@ export async function createDateReport({
 
   // Filter for matching date if multi-day dataset
   const variants = getDateVariants(dateStr);
-  const matchingDateRows = rows.filter((r) => {
-    const dt = String(getVal(r, "TRANSACTION_DATE", "date", "date_time", "TRANSACTIONDATE") || "");
-    return variants.some((v) => dt.includes(v));
-  });
-  const targetRows = matchingDateRows.length > 0 ? matchingDateRows : rows;
+  const hasDateColumns = rows.some((r) =>
+    Boolean(getVal(r, "TRANSACTION_DATE", "date", "date_time", "TRANSACTIONDATE")),
+  );
+  let targetRows = rows;
+  if (variants.length > 0 && hasDateColumns) {
+    targetRows = rows.filter((r) => {
+      const dt = String(
+        getVal(r, "TRANSACTION_DATE", "date", "date_time", "TRANSACTIONDATE") || "",
+      );
+      return variants.some((v) => dt.includes(v));
+    });
+  }
 
   // Compute analytics
   let totalAmount = 0;
@@ -290,6 +306,9 @@ export async function createDateReport({
   let declinedCount = 0;
   let instanceCount = 0;
   let refundCount = 0;
+  let totalDurationMs = 0;
+  let durationCount = 0;
+  const errorMap = new Map<string, number>();
   const channelMap = new Map<string, { count: number; amount: number; success: number }>();
   const hourlyMap = new Map<number, { count: number; amount: number; success: number }>();
   const statusMap = new Map<string, { count: number; amount: number }>();
@@ -320,24 +339,64 @@ export async function createDateReport({
     );
     if (acct) accounts.add(acct);
 
+    const rawDuration = getVal(
+      r,
+      "PROCESSING_TIME_MS",
+      "DURATION_MS",
+      "PROC_MS",
+      "PROCESSING_TIME",
+      "DURATION",
+    );
+    const duration =
+      typeof rawDuration === "number"
+        ? rawDuration
+        : parseFloat(String(rawDuration || "0").replace(/,/g, ".")) || 0;
+    if (duration > 0) {
+      totalDurationMs += duration;
+      durationCount++;
+    }
+
     totalAmount += amt;
     const isSuccess =
+      SPEC_STATUS_CODES.success.includes(rawStatus) ||
       rawStatus.includes("SUCCESS") ||
       rawStatus.includes("SUCC") ||
       rawStatus === "REUSSI" ||
+      rawStatus.startsWith("PST") ||
       rawStatus === "OK";
     const isDeclined =
+      SPEC_STATUS_CODES.declined.includes(rawStatus) ||
       rawStatus.includes("DECLIN") ||
       rawStatus.includes("FAIL") ||
       rawStatus.includes("ECHEC") ||
-      rawStatus.includes("REFUS");
+      rawStatus.includes("REFUS") ||
+      rawStatus.startsWith("DCL") ||
+      rawStatus.startsWith("DCT") ||
+      rawStatus.startsWith("DCA") ||
+      rawStatus.startsWith("SDL") ||
+      rawStatus.startsWith("PDL");
     const isRefund =
-      rawStatus.includes("REFUND") || rawStatus.includes("REMBOUR") || rawStatus.includes("ANNUL");
+      SPEC_STATUS_CODES.refund.includes(rawStatus) ||
+      rawStatus.includes("REFUND") ||
+      rawStatus.includes("REMBOUR") ||
+      rawStatus.includes("ANNUL") ||
+      rawStatus.startsWith("RFD");
 
-    if (isSuccess) successCount++;
-    else if (isDeclined) declinedCount++;
-    else if (isRefund) refundCount++;
-    else instanceCount++;
+    if (isSuccess) {
+      successCount++;
+    } else if (isDeclined) {
+      declinedCount++;
+      const errCode = String(
+        getVal(r, "REMARK", "ERROR_CODE", "ERR_CODE", "CODE_ERREUR", "REMARK_NAME", "ERROR") || "",
+      ).trim();
+      if (errCode) {
+        errorMap.set(errCode, (errorMap.get(errCode) || 0) + 1);
+      }
+    } else if (isRefund) {
+      refundCount++;
+    } else {
+      instanceCount++;
+    }
 
     // Channel
     const chData = channelMap.get(ch) || { count: 0, amount: 0, success: 0 };
@@ -372,6 +431,7 @@ export async function createDateReport({
   const totalTx = targetRows.length;
   const successRate = totalTx > 0 ? (successCount / totalTx) * 100 : 0;
   const avgAmount = totalTx > 0 ? totalAmount / totalTx : 0;
+  const avgProcessingMs = durationCount > 0 ? Math.round(totalDurationMs / durationCount) : 0;
 
   let peakHour = 0;
   let peakCount = 0;
@@ -379,6 +439,15 @@ export async function createDateReport({
     if (val.count > peakCount) {
       peakCount = val.count;
       peakHour = h;
+    }
+  }
+
+  let topErrorCode = "-";
+  let maxErrCount = 0;
+  for (const [err, cnt] of errorMap.entries()) {
+    if (cnt > maxErrCount) {
+      maxErrCount = cnt;
+      topErrorCode = err;
     }
   }
 
@@ -392,10 +461,10 @@ export async function createDateReport({
     submittedCount: totalTx,
     successRate,
     avgAmount,
-    avgProcessingMs: 145,
-    uniqueCustomers: accounts.size || Math.round(totalTx * 0.8),
+    avgProcessingMs,
+    uniqueCustomers: accounts.size || totalTx,
     peakHour,
-    topErrorCode: "TIMEOUT",
+    topErrorCode,
   };
 
   const kpiRows: [string, string | number][] = [

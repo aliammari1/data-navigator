@@ -7,6 +7,7 @@ import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { useTelecomAnalytics } from "@/features/telecom/hooks/use-telecom-analytics";
 import { isTelecomDataset } from "@/features/telecom/lib/dataset-detection";
 import { fetchDailyTrend, transactionDateExpr } from "@/features/telecom/lib/queries";
+import { hourExpr, statusNorm } from "@/features/telecom/lib/sql";
 import { DEFAULT_MAPPING } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
@@ -85,13 +86,8 @@ export function useWidgetTelecomData(): WidgetTelecomData {
       if (!widgetDate || !table) return null;
       const m = DEFAULT_MAPPING;
       const dateExpr = transactionDateExpr(m.transactionDate);
-      const sn = `CASE
-      WHEN UPPER(CAST("${m.status}" AS VARCHAR)) IN ('00','000','0000','SUCCESS','OK','1') THEN 'SUCCESS'
-      WHEN UPPER(CAST("${m.status}" AS VARCHAR)) IN ('REFUND','REMBOURS') THEN 'REFUND'
-      WHEN UPPER(CAST("${m.status}" AS VARCHAR)) IN ('INSTANCE','PENDING','EN ATTENTE') THEN 'INSTANCE'
-      WHEN UPPER(CAST("${m.status}" AS VARCHAR)) IN ('SUBMITTED') THEN 'SUBMITTED'
-      ELSE 'DECLINED'
-    END`;
+      const sn = statusNorm(m, statusMapping);
+      const hr = hourExpr(m);
       try {
         const [kpiRows, hourlyRows] = await Promise.all([
           runReadOnlyQuery(`
@@ -120,7 +116,7 @@ export function useWidgetTelecomData(): WidgetTelecomData {
             SELECT
               ${sn} AS _status,
               TRY_CAST("${m.amount}" AS DOUBLE) AS _amt,
-              TRY_CAST(SPLIT_PART(SPLIT_PART(CAST("${m.transactionDate}" AS VARCHAR),' ',2),':',1) AS INTEGER) AS _hour
+              ${hr} AS _hour
             FROM "${table}"
             WHERE CAST(${dateExpr} AS DATE) = CAST('${widgetDate}' AS DATE)
           )
@@ -138,19 +134,25 @@ export function useWidgetTelecomData(): WidgetTelecomData {
         ]);
         const r = kpiRows[0];
         if (!r || Number(r.total) === 0) return null;
+        const totalAmount = Number(r.total_amount) || 0;
+        const successCount = Number(r.success_count) || 0;
         const kpi: Types.KPISummary = {
           totalTransactions: Number(r.total),
-          successCount: Number(r.success_count),
+          successCount,
           declinedCount: Number(r.declined_count),
           refundCount: Number(r.refund_count),
           instanceCount: Number(r.instance_count),
           submittedCount: Number(r.submitted_count),
           successRate: Number(r.success_rate),
-          totalAmount: Number(r.total_amount),
-          avgAmount: 0,
+          totalAmount,
+          avgAmount: successCount > 0 ? Math.round((totalAmount / successCount) * 100) / 100 : 0,
           avgProcessingMs: 0,
           uniqueCustomers: Number(r.unique_customers),
-          peakHour: 0,
+          peakHour: hourlyRows.reduce<{ hour: number; total: number }>(
+            (max, h) =>
+              Number(h.total) > max.total ? { hour: Number(h.hour), total: Number(h.total) } : max,
+            { hour: 0, total: 0 },
+          ).hour,
           topErrorCode: "",
         };
         const hourly: Types.HourlyRow[] = hourlyRows

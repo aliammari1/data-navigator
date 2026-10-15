@@ -465,8 +465,6 @@ export function TelecomReportRuntimeProvider({
     [],
   );
 
-  const dashboardCsvCols = activeTelecomDataset?.columns.map((column) => column.name) ?? [];
-
   const analytics = useTelecomAnalytics({
     getTableName,
     mapping,
@@ -610,6 +608,7 @@ export function TelecomReportRuntimeProvider({
         operators,
         regions,
         rawStatuses: analytics.rawStatuses ?? [],
+        leafStats: analytics.leafStats,
         totalTransactions: kpi.totalTransactions,
         successRate: kpi.successRate,
       });
@@ -646,6 +645,7 @@ export function TelecomReportRuntimeProvider({
     operators,
     regions,
     analytics.rawStatuses,
+    analytics.leafStats,
     refreshAnalyticsHistory,
     addActivity,
   ]);
@@ -722,6 +722,7 @@ export function TelecomReportRuntimeProvider({
     operators,
     regions,
     rawStatuses,
+    leafStats: analytics.leafStats,
   });
   remoteOverviewRef.current = remoteOverview;
 
@@ -750,6 +751,9 @@ export function TelecomReportRuntimeProvider({
       analytics.setOperators(snapshot.operators as Types.OperatorRow[]);
       analytics.setRegions(snapshot.regions as Types.RegionRow[]);
       analytics.setRawStatuses((snapshot.rawStatuses ?? []) as Types.RawStatusRow[]);
+      if (snapshot.leafStats) {
+        analytics.setLeafStats(snapshot.leafStats);
+      }
       setSnapshotedAt(snapshot.computedAt);
     });
     return () => {
@@ -771,6 +775,7 @@ export function TelecomReportRuntimeProvider({
       operators,
       regions,
       rawStatuses: rawStatuses ?? [],
+      leafStats: analytics.leafStats,
       computedAt: Date.now(),
     };
     const saveKey = JSON.stringify({ ...payload, computedAt: 0 });
@@ -792,6 +797,7 @@ export function TelecomReportRuntimeProvider({
     operators,
     regions,
     rawStatuses,
+    analytics.leafStats,
   ]);
 
   const sharedOverviewMode = !dashboardLoaded && Boolean(remoteOverview);
@@ -870,12 +876,21 @@ export function TelecomReportRuntimeProvider({
     ? (remoteOverview?.rawStatuses ?? [])
     : rawStatuses;
 
-  const replayPending = Boolean(replayDate && !replaySlice && !sharedOverviewMode);
+  const replayPending = Boolean(
+    (replayDate && !replaySlice && !sharedOverviewMode) ||
+      (selectedHour !== null && !replaySlice && !sharedOverviewMode),
+  );
   const overviewKpi = replayPending ? null : effectiveKpi;
   const overviewCanals = replayPending ? [] : effectiveCanals;
   const overviewHourly = replayPending ? [] : effectiveHourly;
   const overviewStatusData = replayPending ? [] : effectiveStatusData;
-  const overviewLeafStats = replayPending ? undefined : analytics.leafStats;
+  const overviewLeafStats = replayPending
+    ? undefined
+    : sharedOverviewMode
+      ? remoteOverview?.leafStats
+      : selectedHour !== null
+        ? undefined
+        : analytics.leafStats;
 
   async function loadAnalyticsFromHistory(id: number) {
     const cached = await getAnalyticsSnapshot(id);
@@ -889,6 +904,9 @@ export function TelecomReportRuntimeProvider({
     analytics.setOperators(cached.operators);
     analytics.setRegions(cached.regions);
     analytics.setRawStatuses(cached.rawStatuses);
+    if (cached.leafStats) {
+      analytics.setLeafStats(cached.leafStats);
+    }
 
     addActivity({
       type: "dataset_selected",
