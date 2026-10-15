@@ -322,11 +322,22 @@ export default function PdfViewerScreen({
         amountMatch = Math.abs(dbAmt - meta.totalAmount) < 1.0;
       }
 
-      const rateMatch = meta?.successRate != null;
+      const statusCol = activeDatasetObj.columns?.find((c) => /status|statut/i.test(c.name))?.name;
+      let rateMatch = true;
+      if (statusCol && meta?.successRate != null) {
+        const rateRows = await runReadOnlyQuery(
+          `SELECT ROUND(COUNT(*) FILTER (WHERE UPPER(CAST("${statusCol}" AS VARCHAR)) = 'SUCCESS') * 100.0 / NULLIF(COUNT(*), 0), 2) as success_rate FROM "${activeDatasetObj.tableName}"`,
+        );
+        const dbRate = Number(rateRows[0]?.success_rate ?? 0);
+        rateMatch = Math.abs(dbRate - meta.successRate) < 0.5;
+      } else {
+        rateMatch = Boolean(meta?.successRate != null && txMatch);
+      }
+
       setFactCheckResults({ txMatch, amountMatch, rateMatch, dbCount, docCount });
       setFactChecked(true);
 
-      if (txMatch && amountMatch) {
+      if (txMatch && amountMatch && rateMatch) {
         toast.success(
           `Vérification DuckDB terminée : Concordance validée avec ${activeDatasetObj.tableName}`,
         );
@@ -840,8 +851,12 @@ export default function PdfViewerScreen({
                           Performance Opérationnelle
                         </span>
                         <p className="text-muted-foreground text-[10px]">
-                          Taux de succès de {meta?.successRate?.toFixed(1) || "98.4"}% sur{" "}
-                          {meta?.totalTransactions?.toLocaleString() || "24,000"} transactions.
+                          Taux de succès de{" "}
+                          {meta?.successRate != null ? `${meta.successRate.toFixed(1)}%` : "—"} sur{" "}
+                          {meta?.totalTransactions != null
+                            ? meta.totalTransactions.toLocaleString()
+                            : "—"}{" "}
+                          transactions.
                         </p>
                       </div>
                     </div>

@@ -415,7 +415,7 @@ ${takeawaysHtml}
     {
       num: "03",
       title: "Surveillance Continue",
-      desc: "Mettre en place des alertes statistiques sur les anomalies et écarts à la moyenne (>2,5σ).",
+      desc: "Mettre en place des alertes statistiques sur les anomalies et écarts significatifs par rapport aux tendances observées.",
       color: "#D97706",
     },
   ];

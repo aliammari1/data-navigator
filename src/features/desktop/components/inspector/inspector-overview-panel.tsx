@@ -117,7 +117,9 @@ export function InspectorOverviewPanel({
                   </span>
                 )}
               </div>
-              <span className="text-sm font-bold">{datasetEntity.qualityScore ?? 100}%</span>
+              <span className="text-sm font-bold">
+                {datasetEntity.qualityScore != null ? `${datasetEntity.qualityScore}%` : "—"}
+              </span>
             </div>
           </div>
 
