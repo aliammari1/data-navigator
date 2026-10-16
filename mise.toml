@@ -1,2 +1,14 @@
+# Import package.json scripts as mise tasks through the pnpm workspace.
+monorepo_root = true
+
+[monorepo]
+# This repository has a single root package; no nested mise config roots.
+config_roots = []
+
 [tools]
 node = "24"
+pnpm = "11.28.2"
+
+[settings]
+experimental = true
+task.auto_infer = ["node"]
