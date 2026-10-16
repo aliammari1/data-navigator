@@ -22,7 +22,11 @@ if (!/--max-old-space-size(?:=|\s)/.test(env.NODE_OPTIONS ?? "")) {
 }
 
 function run(args) {
-  const result = spawnSync(process.execPath, [packageManager, ...args], {
+  // npm_execpath can be a JavaScript entrypoint or a native pnpm executable.
+  const isNodeScript = /\.(?:[cm]?js)$/i.test(packageManager);
+  const command = isNodeScript ? process.execPath : packageManager;
+  const commandArgs = isNodeScript ? [packageManager, ...args] : args;
+  const result = spawnSync(command, commandArgs, {
     stdio: "inherit",
     env,
     windowsHide: true,
