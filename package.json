@@ -229,7 +229,7 @@
     "concurrently": "10.0.3",
     "cross-env": "10.1.0",
     "dependency-cruiser": "18.0.0",
-    "drizzle-kit": "0.31.10",
+    "drizzle-kit": "0.31.11",
     "electron": "43.5.0",
     "electron-builder": "^26.15.3",
     "electron-playwright-helpers": "^3.1.2",
