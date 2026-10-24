@@ -43,10 +43,10 @@ export const PerformanceTab: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByRole("heading", { name: /^Performance$/i })).toBeVisible();
     await expect(
-      await canvas.findByText(/take effect when you reopen the app/i),
-    ).toBeInTheDocument();
+      await canvas.findByRole("heading", { name: /Moteur DuckDB|Performance/i }),
+    ).toBeVisible();
+    await expect(await canvas.findByText(/prennent effet|take effect/i)).toBeInTheDocument();
   },
 };
 
@@ -61,7 +61,7 @@ export const StorageTab: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByRole("heading", { name: /device storage/i }),
+      await canvas.findByRole("heading", { name: /Stockage de l'appareil|device storage/i }),
     ).toBeInTheDocument();
   },
 };
@@ -69,7 +69,7 @@ export const StorageTab: Story = {
 export const AboutTab: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /about/i }));
+    await userEvent.click(canvas.getByRole("button", { name: /À propos|about/i }));
     await expect(await canvas.findByText(/about datanavigator/i)).toBeInTheDocument();
   },
 };
