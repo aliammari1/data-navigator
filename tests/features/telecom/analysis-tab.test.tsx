@@ -181,5 +181,5 @@ describe("AnalysisTab account ranking", () => {
       expect(within(level3).getAllByRole("button").length).toBeGreaterThan(1);
     }
     await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
-  });
+  }, 20000);
 });

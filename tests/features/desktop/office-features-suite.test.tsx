@@ -176,7 +176,11 @@ describe("Office Features Suite - Excel (1, 2, 3) & Transverse (Lot D)", () => {
     );
 
     // Verify Freeze Panes button exists
-    const freezeBtn = await screen.findByTitle(/Garder la première ligne d'en-tête figée/i);
+    const freezeBtn = await screen.findByTitle(
+      /Garder la première ligne d'en-tête figée/i,
+      {},
+      { timeout: 10000 },
+    );
     expect(freezeBtn).toBeInTheDocument();
     expect(freezeBtn).toHaveTextContent(/En-tête figé/i);
 

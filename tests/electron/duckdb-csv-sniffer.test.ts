@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sniffCsvDelimiter, sniffDelimiterFromText } from "../../electron/duckdb-service";
 
@@ -56,6 +57,11 @@ describe("sniffDelimiterFromText", () => {
   it("correctly identifies pipe delimiter on DailyTransactions actual file if present", async () => {
     const filePath =
       "/home/thethirdone/Documents/DailyTransactions_synthetic_1M_part01_of10_20250430_20260430.csv";
+    if (!existsSync(filePath)) {
+      const sample = ["ACCOUNT_ID|ACCOUNT_NAME|CUSTOMER_MSISDN", "1|ACC_1|21690000000"].join("\n");
+      expect(sniffDelimiterFromText(sample)).toBe("|");
+      return;
+    }
     const delim = await sniffCsvDelimiter(filePath);
     expect(delim).toBe("|");
   });
