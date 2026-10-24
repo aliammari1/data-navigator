@@ -15,8 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import type { DateRange } from "react-day-picker";
+import { memo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -24,32 +23,19 @@ import { Card } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCanalDate, isoDaysAgo } from "@/features/telecom/lib/canal-dates";
+import { useCanalTab } from "@/features/telecom/hooks/use-canal-tab";
 import {
-  DATA_SUMMARY_GROUPS,
-  RECHARGE_SUMMARY_GROUPS,
-  VOIX_SUMMARY_GROUPS,
-  VOUCHER_CONVERGENT_SUMMARY_GROUPS,
-  VOUCHER_FOR_PAYMENT_GENERATION,
-  VOUCHER_FOR_PAYMENT_REDEMPTION,
-  VOUCHER_PAYMENT_SUMMARY_GROUPS,
-} from "@/features/telecom/lib/canal-groups";
-import { fetchAvailableDays } from "@/features/telecom/lib/period-queries";
-import {
-  fetchSpecCanalStatusMatrix as _fetchSpecCanalStatusMatrix,
-  fetchSpecChannelStats as _fetchSpecChannelStats,
-  fetchSpecStatusStats as _fetchSpecStatusStats,
-  fetchSpecUnitAmountStats as _fetchSpecUnitAmountStats,
-  type SpecChRow,
-  type SpecChStatusRow,
-} from "@/features/telecom/lib/queries";
-import {
+  attachCanalPresetIcons,
   BILL_PAYMENT_CHANNELS,
-  type ChannelDef,
+  buildCanalRangePickerModel,
   CREDIT_TRANSFER,
+  DATA_SUMMARY_GROUPS,
   EVOUCHER_ON_DEMAND_GENERATION,
+  formatCanalDate,
+  parseISODate,
   RECHARGE_DATA_EVOUCHER,
   RECHARGE_DATA_SABBA,
+  RECHARGE_SUMMARY_GROUPS,
   RECHARGE_VOICE_FIXED_TTCASH,
   RECHARGE_VOICE_FIXED_VOUCHER,
   RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
@@ -60,11 +46,18 @@ import {
   RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
   RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
   RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  toISODate,
+  VOIX_SUMMARY_GROUPS,
   VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
   VOUCHER_CONVERGENT_CARTE_REFUND,
+  VOUCHER_CONVERGENT_SUMMARY_GROUPS,
   VOUCHER_FOR_PAYMENT,
-} from "@/features/telecom/lib/report-engine";
+  VOUCHER_FOR_PAYMENT_GENERATION,
+  VOUCHER_FOR_PAYMENT_REDEMPTION,
+  VOUCHER_FOR_PAYMENT_TYPE_ROWS,
+  VOUCHER_PAYMENT_SUMMARY_GROUPS,
+} from "@/features/telecom/lib/telecom-presentation";
 import type { ColumnMapping } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 import { CanalComparePanel } from "./canal-compare-panel";
@@ -76,47 +69,6 @@ import { SpecChannelTable } from "./spec-channel-table";
 import { SpecStatusTable } from "./spec-status-table";
 import { SpecUnitAmountTable } from "./spec-unit-amount-table";
 import { VoiceLineSection } from "./voice-line-section";
-
-// ─── ISO date helpers (local calendar days, lexicographically comparable) ────
-
-function parseISODate(iso: string): Date | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  return Number.isNaN(dt.getTime()) ? undefined : dt;
-}
-
-function toISODate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function addDaysISO(iso: string, delta: number): string {
-  const dt = parseISODate(iso);
-  if (!dt) return iso;
-  dt.setDate(dt.getDate() + delta);
-  return toISODate(dt);
-}
-
-/** First day of the month containing `d`. */
-function startOfMonth(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-
-/** Shift a date by whole months (day clamped by the Date constructor). */
-function addMonths(d: Date, delta: number): Date {
-  return new Date(d.getFullYear(), d.getMonth() + delta, 1);
-}
-
-/** Inclusive day count, or null when the range is incomplete / invalid. */
-function diffDaysInclusive(from: string, to: string): number | null {
-  const a = parseISODate(from);
-  const b = parseISODate(to);
-  if (!a || !b || a > b) return null;
-  return Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1;
-}
 
 // ─── Shadcn range picker: one gesture for the whole period ────────────────────
 // A single button opens a French two-month calendar in range mode. The range is
@@ -140,29 +92,8 @@ function CanalRangePicker({
   onRange: (from: string, to: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const fromDate = parseISODate(from);
-  const toDate = parseISODate(to);
-  const minDate = parseISODate(min);
-  const maxDate = parseISODate(max);
-  // Only days present in the document are selectable — gaps inside [min, max]
-  // with no data stay disabled instead of silently returning empty blocks.
-  const availableSet = useMemo(() => new Set(availableDays), [availableDays]);
-  const selected: DateRange | undefined = fromDate ? { from: fromDate, to: toDate } : undefined;
-  // Open on the selection (or the newest data). When the anchor sits in the
-  // last live month, back up one pane so both months hold selectable days
-  // instead of showing a fully dead trailing month.
-  const anchor = toDate ?? maxDate ?? fromDate ?? minDate;
-  const anchorIsLastMonth =
-    anchor !== undefined &&
-    maxDate !== undefined &&
-    anchor.getFullYear() === maxDate.getFullYear() &&
-    anchor.getMonth() === maxDate.getMonth();
-  const defaultMonth =
-    anchor === undefined
-      ? undefined
-      : anchorIsLastMonth
-        ? addMonths(startOfMonth(anchor), -1)
-        : startOfMonth(anchor);
+  const { availableSet, selected, defaultMonth, fromDate, toDate, minDate, maxDate } =
+    buildCanalRangePickerModel(from, to, min, max, availableDays);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -260,97 +191,46 @@ export const CanalTab = memo(function CanalTab({
   getTableName: () => string;
   mapping: ColumnMapping;
 }) {
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [availableDays, setAvailableDays] = useState<string[]>([]);
-  const [compareOpen, setCompareOpen] = useState(false);
+  const {
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    compareOpen,
+    setCompareOpen,
+    dateFilter,
+    fetchSpecChannelStats,
+    fetchSpecStatusStats,
+    fetchSpecUnitAmountStats,
+    fetchSpecCanalStatusMatrix,
+    availableDays,
+    daysLoading,
+    daysError,
+    retryDays,
+  } = useCanalTab(getTableName, mapping);
 
-  useEffect(() => {
-    const table = getTableName();
-    if (!table) return;
-    fetchAvailableDays(table, mapping)
-      .then((days) => {
-        if (days && days.length > 0) {
-          setAvailableDays(days);
-        }
-      })
-      .catch(() => {});
-  }, [getTableName, mapping]);
+  const {
+    minD,
+    maxD,
+    hasAvailableDays,
+    presets,
+    isFiltered,
+    selectedDays,
+    fullRangeDays,
+    isPartial,
+    isCustomRange,
+  } = dateFilter;
 
-  const minD = availableDays[availableDays.length - 1] ?? "";
-  const maxD = availableDays[0] ?? "";
-  const hasAvailableDays = availableDays.length > 0;
-
-  // ── User journey: orient → act fast (presets) → go precise (calendars) ──
-  // Anchor on real data coverage when known, otherwise fall back to today.
-  const anchorMax = maxD || isoDaysAgo(0);
-  const anchorMin = minD || isoDaysAgo(29);
-  const clampFrom = (iso: string) => (hasAvailableDays && iso < anchorMin ? anchorMin : iso);
-  const presets = [
-    {
-      id: "all",
-      label: "Toute la donnée",
-      icon: CalendarDays,
-      from: minD,
-      to: maxD,
-    },
-    {
-      id: "last",
-      label: "Dernier jour",
-      icon: Clock,
-      from: anchorMax,
-      to: anchorMax,
-    },
-    {
-      id: "7d",
-      label: "7 jours",
-      icon: undefined,
-      from: hasAvailableDays ? clampFrom(addDaysISO(anchorMax, -6)) : isoDaysAgo(6),
-      to: hasAvailableDays ? anchorMax : isoDaysAgo(0),
-    },
-    {
-      id: "30d",
-      label: "30 jours",
-      icon: undefined,
-      from: hasAvailableDays ? clampFrom(addDaysISO(anchorMax, -29)) : isoDaysAgo(29),
-      to: hasAvailableDays ? anchorMax : isoDaysAgo(0),
-    },
-  ];
-  const isFiltered = Boolean(dateFrom || dateTo);
-  const selectedDays = dateFrom && dateTo ? diffDaysInclusive(dateFrom, dateTo) : null;
-  const fullRangeDays = minD && maxD ? diffDaysInclusive(minD, maxD) : null;
-  const isPartial = isFiltered && selectedDays === null;
+  const presetIconByKey = { calendar: CalendarDays, clock: Clock };
+  const presetsWithIcons = attachCanalPresetIcons(presets).map((p) => ({
+    ...p,
+    icon: p.iconKey ? presetIconByKey[p.iconKey] : undefined,
+  }));
 
   const pickRange = (nextFrom: string, nextTo: string) => {
     setDateFrom(nextFrom);
     setDateTo(nextTo);
   };
-  const isCustomRange = isFiltered && !presets.some((p) => dateFrom === p.from && dateTo === p.to);
-
-  const fetchSpecChannelStats = useCallback(
-    (
-      channels: ChannelDef[],
-      df: string,
-      dt: string,
-    ): Promise<{ rows: SpecChRow[]; total: SpecChRow }> =>
-      _fetchSpecChannelStats(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
-  );
-  const fetchSpecStatusStats = useCallback(
-    (channels: ChannelDef[], df: string, dt: string) =>
-      _fetchSpecStatusStats(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
-  );
-  const fetchSpecUnitAmountStats = useCallback(
-    (channels: ChannelDef[], df: string, dt: string) =>
-      _fetchSpecUnitAmountStats(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
-  );
-  const fetchSpecCanalStatusMatrix = useCallback(
-    (channels: ChannelDef[], df: string, dt: string): Promise<SpecChStatusRow[]> =>
-      _fetchSpecCanalStatusMatrix(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
-  );
 
   return (
     <div className="space-y-3 pb-10">
@@ -367,9 +247,7 @@ export const CanalTab = memo(function CanalTab({
                 <Filter className="h-4 w-4" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-foreground">
-                  Analyse canal par période
-                </div>
+                <h2 className="text-xs font-semibold text-foreground">Analyse canal par période</h2>
                 <p className="text-[11px] text-muted-foreground">
                   S&apos;applique à Bill Payment, Recharge, Voucher et Credit Transfer.
                 </p>
@@ -396,8 +274,12 @@ export const CanalTab = memo(function CanalTab({
                   variant="outline"
                   className="gap-1.5 text-[10px] font-normal text-muted-foreground"
                 >
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground/50" />
-                  Chargement des dates…
+                  <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
+                  {daysLoading
+                    ? "Chargement des dates…"
+                    : daysError
+                      ? "Dates indisponibles"
+                      : "Aucune date disponible"}
                 </Badge>
               )}
               <AnimatePresence mode="wait" initial={false}>
@@ -430,10 +312,22 @@ export const CanalTab = memo(function CanalTab({
             </div>
           </div>
 
+          {daysError && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 border-t border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive"
+            >
+              <span>{daysError}</span>
+              <Button type="button" variant="outline" size="sm" onClick={retryDays}>
+                Réessayer
+              </Button>
+            </div>
+          )}
+
           <Separator />
 
           <div className="flex flex-wrap items-center gap-2 p-4 pt-3">
-            {presets.map((preset) => {
+            {presetsWithIcons.map((preset) => {
               const Icon = preset.icon;
               const active = dateFrom === preset.from && dateTo === preset.to;
               return (
@@ -698,6 +592,16 @@ export const CanalTab = memo(function CanalTab({
             dateFrom={dateFrom}
             dateTo={dateTo}
             fetchSpecStatusStats={fetchSpecStatusStats}
+          />
+        </CL2>
+        <CL2 title="Montants par type (PFE §4.b)">
+          <SpecChannelTable
+            channels={VOUCHER_FOR_PAYMENT_TYPE_ROWS}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            title="Génération / Rédemption / Remboursement"
+            channelStatsOptions={{ amountSuccessOnly: false }}
+            fetchSpecChannelStats={fetchSpecChannelStats}
           />
         </CL2>
         <CL2

@@ -1,7 +1,6 @@
 "use client";
 
 import { BarChart2, Loader2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
 import {
   Table,
   TableBody,
@@ -12,9 +11,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EChart } from "@/features/telecom/components/echart";
-import { chartTheme } from "@/features/telecom/lib/chart-options";
+import { useSpecUnitAmountTable } from "@/features/telecom/hooks/use-spec-unit-amount-table";
 import { fmtAmount, fmtN } from "@/features/telecom/lib/format";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+import { chartHeightForRows } from "@/features/telecom/lib/telecom-presentation";
 import type { SpecUnitAmountResult } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
@@ -33,93 +33,12 @@ export function SpecUnitAmountTable({
     dateTo: string,
   ) => Promise<SpecUnitAmountResult>;
 }) {
-  const [data, setData] = useState<SpecUnitAmountResult | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetchSpecUnitAmountStats(channels, dateFrom, dateTo)
-      .then((res) => {
-        if (!cancelled) setData(res);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [channels, dateFrom, dateTo, fetchSpecUnitAmountStats]);
-
-  const unitBarOption = useMemo(() => {
-    if (!data?.rows?.length) return null;
-    const t = chartTheme();
-    const rows = data.rows.filter((r) => r.nombre > 0);
-    if (!rows.length) return null;
-
-    return {
-      backgroundColor: "transparent",
-      tooltip: {
-        trigger: "axis",
-        backgroundColor: t.tooltipBg,
-        borderColor: t.tooltipBorder,
-        textStyle: { color: t.tooltipText, fontSize: 11 },
-        axisPointer: { type: "shadow" },
-        formatter: (params: Array<{ name: string; value: number }>) => {
-          const p = params[0];
-          if (!p) return "";
-          const row = rows.find((r) => r.unitAmount === p.name);
-          return `<b>${p.name}</b><br/>Transactions : <b>${fmtN(p.value)}</b><br/>Montant : <b>${fmtAmount(row?.montant ?? 0)} DT</b>`;
-        },
-      },
-      grid: { left: 8, right: 48, top: 10, bottom: 8, containLabel: true },
-      xAxis: {
-        type: "value",
-        axisLabel: { color: t.axisDim, fontSize: 9 },
-        splitLine: { lineStyle: { color: t.splitLine } },
-        axisLine: { show: false },
-        axisTick: { show: false },
-      },
-      yAxis: {
-        type: "category",
-        data: rows.map((r) => r.unitAmount),
-        axisLabel: { color: t.axisFg, fontSize: 10 },
-        axisTick: { show: false },
-        axisLine: { show: false },
-      },
-      series: [
-        {
-          name: "Transactions",
-          type: "bar",
-          data: rows.map((r) => ({
-            value: r.nombre,
-            itemStyle: {
-              color: {
-                type: "linear",
-                x: 0,
-                y: 0,
-                x2: 1,
-                y2: 0,
-                colorStops: [
-                  { offset: 0, color: t.primary },
-                  { offset: 1, color: t.ai },
-                ],
-              },
-              borderRadius: [0, 4, 4, 0],
-            },
-          })),
-          barMaxWidth: 16,
-          label: {
-            show: true,
-            position: "right",
-            color: t.legendText,
-            fontSize: 9,
-            formatter: (p: { value: number }) => fmtN(p.value),
-          },
-        },
-      ],
-    };
-  }, [data]);
+  const { loading, data, unitBarOption } = useSpecUnitAmountTable(
+    channels,
+    dateFrom,
+    dateTo,
+    fetchSpecUnitAmountStats,
+  );
 
   if (loading && !data) {
     return (
@@ -196,7 +115,7 @@ export function SpecUnitAmountTable({
           <div className="w-full flex-1 flex flex-col justify-center min-h-[160px]">
             <EChart
               option={unitBarOption}
-              height={Math.max((data?.rows?.length ?? 1) * 28 + 24, 160)}
+              height={chartHeightForRows(data?.rows?.length ?? 1)}
               className="w-full"
             />
           </div>

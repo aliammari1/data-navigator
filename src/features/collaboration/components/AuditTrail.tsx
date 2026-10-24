@@ -326,7 +326,7 @@ export function AuditTrail() {
           <FileText className="size-10 text-muted-foreground/40" />
           <p className="text-sm text-muted-foreground">
             {auditEvents.length === 0
-              ? "No audit events yet. Actions will appear here."
+              ? "Aucun événement pour l’instant. Les actions partagées apparaîtront ici."
               : "No events match your filter."}
           </p>
         </div>

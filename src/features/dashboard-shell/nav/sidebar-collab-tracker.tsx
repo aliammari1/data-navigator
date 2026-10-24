@@ -39,10 +39,8 @@ export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
   const myId = settings?.peer?.id;
 
   const isConnected = status === "connected";
-  const hasPeers = peers.length > 0;
 
-  // Don't show the tracker if offline and completely disconnected
-  if (!online && !isConnected && !hasPeers) {
+  if (!online) {
     return null;
   }
 

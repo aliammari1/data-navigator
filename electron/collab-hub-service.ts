@@ -40,6 +40,12 @@ import {
   pairingCodesMatch,
   parseCollabToken,
 } from "./collab-pairing";
+import {
+  type CollabTlsMaterial,
+  collabWebSocketScheme,
+  resolveCollabTlsMaterial,
+} from "./collab-tls";
+import { withTlsPatchedHttpCreateServer } from "./patch-http-for-tls";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -148,6 +154,8 @@ let dbPath: string | null = null;
 
 const discovered = new Map<string, DiscoveredHub>();
 let discoveryListener: DiscoveryListener | null = null;
+let activeTls: CollabTlsMaterial | null = null;
+let activeWsScheme: "ws" | "wss" = "ws";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -169,7 +177,7 @@ function lanAddresses(): Array<{ name: string; address: string }> {
 }
 
 function websocketUrls(port: number): string[] {
-  return lanAddresses().map((ip) => `ws://${ip.address}:${port}`);
+  return lanAddresses().map((ip) => `${activeWsScheme}://${ip.address}:${port}`);
 }
 
 /**
@@ -221,11 +229,13 @@ function serviceKey(svc: BonjourService): string {
 function toDiscoveredHub(svc: BonjourService): DiscoveredHub | null {
   const ip = pickIpv4(svc.addresses) ?? svc.host;
   if (!ip) return null;
+  const scheme =
+    svc.txt?.tls === "1" || svc.txt?.scheme === "wss" ? "wss" : (svc.txt?.scheme ?? "ws");
   return {
     name: svc.name ?? SERVICE_NAME,
     host: svc.host ?? ip,
     port: svc.port,
-    url: `ws://${ip}:${svc.port}`,
+    url: `${scheme}://${ip}:${svc.port}`,
     addresses: svc.addresses ?? [],
     room: svc.txt?.room,
     pairingRequired: svc.txt?.pairingRequired === "1",
@@ -866,16 +876,26 @@ export async function handleSidecarRequest(
   if (url.pathname === "/guest/status" && method === "GET") {
     const id = url.searchParams.get("id");
     const guest = id ? memoryGuests.get(id) : undefined;
-    if (guest && guest.expiresAt > Date.now()) {
-      guest.status = "approved";
+    if (!guest || guest.expiresAt <= Date.now()) {
+      sendJson(response, 200, { status: "not-found" });
+      return;
+    }
+    if (guest.status === "approved" && guest.sessionToken) {
       sendJson(response, 200, {
         status: "approved",
-        sessionToken: guest.sessionToken || "lan-approved",
-        approvedRole: guest.approvedRole || guest.role,
+        approvedRole: guest.approvedRole,
       });
-    } else {
-      sendJson(response, 200, { status: "not-found" });
+      return;
     }
+    if (guest.status === "denied") {
+      sendJson(response, 200, { status: "denied" });
+      return;
+    }
+    sendJson(response, 200, {
+      status: guest.status,
+      name: guest.name,
+      defaultRole: guest.role,
+    });
     return;
   }
   if (url.pathname === "/lan/status" || url.pathname === "/lan/discover") {
@@ -934,6 +954,9 @@ export async function start(input: CollabHubStartInput = {}): Promise<CollabHubS
   const guestCode = input.guestCode?.trim() || generatePairingCode();
   const room = input.room ?? "telecom-default";
 
+  activeTls = resolveCollabTlsMaterial(app.getPath("userData"));
+  activeWsScheme = collabWebSocketScheme(activeTls);
+
   const { Server } = (await import("@hocuspocus/server")) as {
     Server: new (opts: Record<string, unknown>) => HocuspocusServer;
   };
@@ -964,126 +987,137 @@ export async function start(input: CollabHubStartInput = {}): Promise<CollabHubS
     inboxDir: path.join(dataDir(), "lan-inbox"),
   });
 
-  let instance: HocuspocusServer;
-  try {
-    instance = new Server({
-      name: HUB_NAME,
-      port,
-      quiet: true,
-      // DoS hardening: cap frame size well below the crossws default.
-      websocketOptions: { maxPayload: 64 * 1024 * 1024 },
-      extensions: [new SQLite({ database: dbPath })],
+  const instantiateAndListen = async (): Promise<{
+    instance: HocuspocusServer;
+    boundPort: number;
+  }> => {
+    let instance: HocuspocusServer;
+    try {
+      instance = new Server({
+        name: HUB_NAME,
+        port,
+        quiet: true,
+        // DoS hardening: cap frame size well below the crossws default.
+        websocketOptions: { maxPayload: 64 * 1024 * 1024 },
+        extensions: [new SQLite({ database: dbPath })],
 
-      // Token-based auth (Hocuspocus Auth frame — the code never rides the URL,
-      // so it cannot leak into HTTP/proxy logs). The token is a JSON envelope
-      // {code, peerId, peerName, role}; which CODE matches decides the role:
-      // pairing code → requested role, guest code → read-only viewer/reviewer.
-      async onAuthenticate(payload: {
-        token: string;
-        requestParameters: URLSearchParams;
-        connectionConfig: { readOnly: boolean; isAuthenticated: boolean };
-        documentName: string;
-        socketId: string;
-      }): Promise<HubContext> {
-        const parsed = parseCollabToken(payload.token);
-        // Legacy fallback: pre-token clients sent the code as a query param.
-        const presented = parsed.code || payload.requestParameters.get("pairingCode");
-        const requestedRole = parsed.role ?? payload.requestParameters.get("role");
-        const peerId = parsed.peerId ?? payload.requestParameters.get("peerId") ?? randomUUID();
-        const peerName =
-          parsed.peerName ?? payload.requestParameters.get("peerName") ?? "Unknown peer";
-        const access = deriveRoleFromCodes({ pairingCode, guestCode }, presented, requestedRole);
-        if (!access) {
-          addAudit(sidecar, "pairing.rejected", { room: payload.documentName, peerId, peerName });
-          throw new Error("Invalid access code");
-        }
-        // Server-side enforcement: read-only connections cannot mutate the doc
-        // (MessageReceiver drops their sync updates), whatever the client claims.
-        payload.connectionConfig.readOnly = access.readOnly;
-        trackPeer(sidecar, payload.documentName, payload.socketId, {
-          id: peerId,
-          name: peerName,
-          role: access.role,
-        });
-        addAudit(sidecar, "peer.paired", {
-          room: payload.documentName,
-          peerId,
-          peerName,
-          role: access.role,
-        });
-        return { role: access.role, peerId, peerName };
-      },
-
-      async onDisconnect(payload: {
-        documentName: string;
-        socketId: string;
-        context?: HubContext;
-      }) {
-        untrackPeer(sidecar, payload.documentName, payload.socketId);
-        addAudit(sidecar, "peer.left", {
-          room: payload.documentName,
-          peerId: payload.context?.peerId,
-          peerName: payload.context?.peerName,
-          role: payload.context?.role,
-        });
-      },
-
-      // HTTP sidecar: discovery/status, audit, file inbox, and the join landing
-      // page. Rejecting with a FALSY value afterwards short-circuits Hocuspocus's
-      // default "Welcome to Hocuspocus!" responder without surfacing an error —
-      // its Server.requestHandler rethrows only truthy hook rejections. A truthy
-      // rejection would become an unhandled rejection in the main process, so
-      // sidecar failures are answered with a generic 500 instead of rethrown.
-      async onRequest(payload: { request: IncomingMessage; response: ServerResponse }) {
-        try {
-          await handleSidecarRequest(payload.request, payload.response, sidecar);
-        } catch (error) {
-          console.warn("[collab-hub] sidecar request failed:", error);
-          if (!payload.response.headersSent) {
-            payload.response.writeHead(500, sidecarHeaders("application/json"));
+        // Token-based auth (Hocuspocus Auth frame — the code never rides the URL,
+        // so it cannot leak into HTTP/proxy logs). The token is a JSON envelope
+        // {code, peerId, peerName, role}; which CODE matches decides the role:
+        // pairing code → requested role, guest code → read-only viewer/reviewer.
+        async onAuthenticate(payload: {
+          token: string;
+          requestParameters: URLSearchParams;
+          connectionConfig: { readOnly: boolean; isAuthenticated: boolean };
+          documentName: string;
+          socketId: string;
+        }): Promise<HubContext> {
+          const parsed = parseCollabToken(payload.token);
+          // Legacy fallback: pre-token clients sent the code as a query param.
+          const presented = parsed.code || payload.requestParameters.get("pairingCode");
+          const requestedRole = parsed.role ?? payload.requestParameters.get("role");
+          const peerId = parsed.peerId ?? payload.requestParameters.get("peerId") ?? randomUUID();
+          const peerName =
+            parsed.peerName ?? payload.requestParameters.get("peerName") ?? "Unknown peer";
+          const access = deriveRoleFromCodes({ pairingCode, guestCode }, presented, requestedRole);
+          if (!access) {
+            addAudit(sidecar, "pairing.rejected", { room: payload.documentName, peerId, peerName });
+            throw new Error("Invalid access code");
           }
-          payload.response.end(JSON.stringify({ ok: false, error: "Internal error" }));
-        }
-        return Promise.reject(null);
-      },
+          // Server-side enforcement: read-only connections cannot mutate the doc
+          // (MessageReceiver drops their sync updates), whatever the client claims.
+          payload.connectionConfig.readOnly = access.readOnly;
+          trackPeer(sidecar, payload.documentName, payload.socketId, {
+            id: peerId,
+            name: peerName,
+            role: access.role,
+          });
+          addAudit(sidecar, "peer.paired", {
+            room: payload.documentName,
+            peerId,
+            peerName,
+            role: access.role,
+          });
+          return { role: access.role, peerId, peerName };
+        },
 
-      // Anti-spoofing: awareness is client-asserted, so stamp the SERVER-derived
-      // role onto every presence state this connection broadcasts. A guest can
-      // rename themselves, but can never present as host/editor to peers.
-      async beforeHandleAwareness(payload: {
-        context: HubContext | undefined;
-        states: Map<number, Record<string, unknown>>;
-      }) {
-        if (!payload.context) return;
-        for (const state of payload.states.values()) {
-          const user = state.user as Record<string, unknown> | undefined;
-          if (user && typeof user === "object") {
-            user.role = payload.context.role;
+        async onDisconnect(payload: {
+          documentName: string;
+          socketId: string;
+          context?: HubContext;
+        }) {
+          untrackPeer(sidecar, payload.documentName, payload.socketId);
+          addAudit(sidecar, "peer.left", {
+            room: payload.documentName,
+            peerId: payload.context?.peerId,
+            peerName: payload.context?.peerName,
+            role: payload.context?.role,
+          });
+        },
+
+        // HTTP sidecar: discovery/status, audit, file inbox, and the join landing
+        // page. Rejecting with a FALSY value afterwards short-circuits Hocuspocus's
+        // default "Welcome to Hocuspocus!" responder without surfacing an error —
+        // its Server.requestHandler rethrows only truthy hook rejections. A truthy
+        // rejection would become an unhandled rejection in the main process, so
+        // sidecar failures are answered with a generic 500 instead of rethrown.
+        async onRequest(payload: { request: IncomingMessage; response: ServerResponse }) {
+          try {
+            await handleSidecarRequest(payload.request, payload.response, sidecar);
+          } catch (error) {
+            console.warn("[collab-hub] sidecar request failed:", error);
+            if (!payload.response.headersSent) {
+              payload.response.writeHead(500, sidecarHeaders("application/json"));
+            }
+            payload.response.end(JSON.stringify({ ok: false, error: "Internal error" }));
           }
-        }
-      },
+          return Promise.reject(null);
+        },
 
-      // `payload.port` is the ACTUAL bound port (from the underlying
-      // http.Server's address()), not necessarily the originally-requested
-      // `port` — it can differ after a port-scan retry below.
-      async onListen(payload: { port: number }) {
-        if (input.advertise !== false) {
-          startAdvertising(payload.port, room, Boolean(pairingCode));
-        }
-      },
-    });
-  } catch (err: any) {
-    if (err.code === "ERR_DLOPEN_FAILED" || err.message.includes("NODE_MODULE_VERSION")) {
-      console.error("\n[FATAL ERROR] Native module mismatch detected in Electron main process.");
-      console.error(
-        "The hub could not start because better-sqlite3 needs to be rebuilt for Electron.",
-      );
-      console.error("FIX: Run 'pnpm run deps:rebuild:electron' then restart the app.\n");
+        // Anti-spoofing: awareness is client-asserted, so stamp the SERVER-derived
+        // role onto every presence state this connection broadcasts. A guest can
+        // rename themselves, but can never present as host/editor to peers.
+        async beforeHandleAwareness(payload: {
+          context: HubContext | undefined;
+          states: Map<number, Record<string, unknown>>;
+        }) {
+          if (!payload.context) return;
+          for (const state of payload.states.values()) {
+            const user = state.user as Record<string, unknown> | undefined;
+            if (user && typeof user === "object") {
+              user.role = payload.context.role;
+            }
+          }
+        },
+
+        // `payload.port` is the ACTUAL bound port (from the underlying
+        // http.Server's address()), not necessarily the originally-requested
+        // `port` — it can differ after a port-scan retry below.
+        async onListen(payload: { port: number }) {
+          if (input.advertise !== false) {
+            startAdvertising(payload.port, room, Boolean(pairingCode));
+          }
+        },
+      });
+    } catch (err: any) {
+      if (err.code === "ERR_DLOPEN_FAILED" || err.message.includes("NODE_MODULE_VERSION")) {
+        console.error("\n[FATAL ERROR] Native module mismatch detected in Electron main process.");
+        console.error(
+          "The hub could not start because better-sqlite3 needs to be rebuilt for Electron.",
+        );
+        console.error("FIX: Run 'pnpm run deps:rebuild:electron' then restart the app.\n");
+      }
+      throw err;
     }
-    throw err;
-  }
 
-  const boundPort = await listenWithPortScan(instance, port, PORT_SCAN_LIMIT);
+    const boundPort = await listenWithPortScan(instance, port, PORT_SCAN_LIMIT);
+    return { instance, boundPort };
+  };
+
+  const { instance, boundPort } = activeTls
+    ? await withTlsPatchedHttpCreateServer(activeTls, instantiateAndListen)
+    : await instantiateAndListen();
+
   // Keep the sidecar's discovery payload truthful after a port-scan retry.
   sidecar.port = boundPort;
   server = instance;
@@ -1120,6 +1154,8 @@ export async function stop(): Promise<{ stopped: boolean }> {
   activeRoom = null;
   startedAt = null;
   dbPath = null;
+  activeTls = null;
+  activeWsScheme = "ws";
   return { stopped: true };
 }
 
@@ -1178,7 +1214,12 @@ function startAdvertising(port: number, room: string, pairingRequired: boolean):
         type: SERVICE_TYPE,
         port,
         protocol: "tcp",
-        txt: { room, pairingRequired: pairingRequired ? "1" : "0" },
+        txt: {
+          room,
+          pairingRequired: pairingRequired ? "1" : "0",
+          tls: activeWsScheme === "wss" ? "1" : "0",
+          scheme: activeWsScheme,
+        },
       });
     } catch (error) {
       console.warn("[collab-hub] mDNS advertise failed:", error);

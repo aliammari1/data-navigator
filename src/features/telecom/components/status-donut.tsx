@@ -1,8 +1,8 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { EChart } from "@/features/telecom/components/echart";
-import { buildStatusDonutOption } from "@/features/telecom/lib/chart-options";
+import { statusDonutChartOption } from "@/features/telecom/lib/telecom-presentation";
 import type * as Types from "@/features/telecom/types";
 
 export const StatusDonut = memo(function StatusDonut({
@@ -12,6 +12,5 @@ export const StatusDonut = memo(function StatusDonut({
   data: Types.StatusRow[];
   total: number;
 }) {
-  const option = useMemo(() => buildStatusDonutOption(data), [data]);
-  return <EChart option={option} height={220} />;
+  return <EChart option={statusDonutChartOption(data)} height={220} />;
 });

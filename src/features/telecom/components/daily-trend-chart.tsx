@@ -1,10 +1,10 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo } from "react";
 import { EChart } from "@/features/telecom/components/echart";
-import { buildDailyTrendOption } from "@/features/telecom/lib/chart-options";
-import { fmtN, fmtPct, movingAverage } from "@/features/telecom/lib/format";
+import { useDailyTrendChart } from "@/features/telecom/hooks/use-daily-trend-chart";
+import { fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
@@ -17,44 +17,7 @@ export const DailyTrendChart = memo(function DailyTrendChart({
   m: Types.ColumnMapping;
   fetchDailyTrend: FetchDailyTrend;
 }) {
-  const [data, setData] = useState<Types.DailyTrendRow[] | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: m is stable after load
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetchDailyTrend(m)
-      .then((r) => {
-        if (!cancelled) setData(r);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const chartData = useMemo(() => {
-    if (!data || data.length < 2) return null;
-
-    const labels = data.map((r) => r.day.slice(5));
-    const rates = data.map((r) => (r.total > 0 ? +((r.success / r.total) * 100).toFixed(1) : 0));
-    const totals = data.map((r) => r.total);
-    const maWindow = Math.min(3, totals.length);
-    const maValues = maWindow >= 2 ? movingAverage(totals, maWindow) : [];
-    const maSeries: (number | null)[] = [...Array(maWindow - 1).fill(null), ...maValues];
-
-    const totalTx = data.reduce((a, r) => a + r.total, 0);
-    const totalSuccess = data.reduce((a, r) => a + r.success, 0);
-    const avgRate = totalTx > 0 ? (totalSuccess / totalTx) * 100 : 0;
-
-    const option = buildDailyTrendOption(data, labels, rates, maSeries, maValues);
-
-    return { data, labels, totalTx, avgRate, option };
-  }, [data]);
+  const { loading, chartData } = useDailyTrendChart(m, fetchDailyTrend);
 
   if (loading)
     return (
@@ -64,7 +27,7 @@ export const DailyTrendChart = memo(function DailyTrendChart({
     );
   if (!chartData) return null;
 
-  const { data: d, totalTx, avgRate, option } = chartData;
+  const { data: d, totalTx, avgRate, avgRateClass, option } = chartData;
 
   return (
     <div className="space-y-3">
@@ -83,18 +46,7 @@ export const DailyTrendChart = memo(function DailyTrendChart({
         <div className="w-px h-3 bg-border" />
         <div className="flex items-center gap-1.5">
           <span className="text-muted-foreground">Taux moyen :</span>
-          <span
-            className={cn(
-              "font-bold tabular-nums",
-              avgRate >= 95
-                ? "text-emerald-600 dark:text-emerald-400"
-                : avgRate >= 80
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-red-600 dark:text-red-400",
-            )}
-          >
-            {fmtPct(avgRate)}
-          </span>
+          <span className={cn("font-bold tabular-nums", avgRateClass)}>{fmtPct(avgRate)}</span>
         </div>
       </div>
       <div className="rounded-xl border border-border/50 bg-muted/10 overflow-hidden">

@@ -2,6 +2,8 @@
 
 import { authClient } from "@/platform/auth/auth-client";
 import { getNextLocalMidnight } from "@/platform/auth/session-expiry";
+import { disconnectLAN } from "@/platform/lan/lan-collab";
+import { setRuntimeMode } from "@/platform/runtime-mode";
 
 type AuthUser = {
   id: string;
@@ -203,6 +205,12 @@ export async function signUp(input: {
  * Log out and clear session.
  */
 export async function logout(): Promise<void> {
+  try {
+    await disconnectLAN();
+    await setRuntimeMode("offline");
+  } catch {
+    // Best-effort: session teardown must still run if LAN/mode cleanup fails.
+  }
   if (isElectron()) {
     await window.electronAuth.logout();
   } else {

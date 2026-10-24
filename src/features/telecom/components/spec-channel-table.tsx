@@ -9,7 +9,7 @@ import {
   PieChart,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -20,50 +20,36 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EChart } from "@/features/telecom/components/echart";
-import { chartTheme } from "@/features/telecom/lib/chart-options";
+import { useSpecChannelTable } from "@/features/telecom/hooks/use-spec-channel-table";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import type { SpecChRow, SpecChStatusRow } from "@/features/telecom/lib/queries";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+import type {
+  FetchSpecChannelStatsOptions,
+  SpecChRow,
+  SpecChStatusRow,
+} from "@/features/telecom/lib/telecom-data-types";
+import { chartHeightForRows } from "@/features/telecom/lib/telecom-presentation";
 import { cn } from "@/shared/utils";
 
-const STATUS_COLS = [
-  {
-    key: "réussie" as const,
-    label: "Réussie",
-    icon: "✓",
-    color: "text-emerald-600 dark:text-emerald-400",
-  },
-  {
-    key: "annulation" as const,
-    label: "Annulation",
-    icon: "↩",
-    color: "text-sky-600 dark:text-sky-400",
-  },
-  {
-    key: "instance" as const,
-    label: "Instance",
-    icon: "⏳",
-    color: "text-orange-600 dark:text-orange-400",
-  },
-  { key: "échec" as const, label: "Échec", icon: "✗", color: "text-red-600 dark:text-red-400" },
-] as const;
-
 export function SpecChannelTable({
-  channels,
+  channels = [],
   dateFrom,
   dateTo,
   title,
   fetchSpecChannelStats,
   fetchSpecCanalStatusMatrix,
+  channelStatsOptions,
 }: {
-  channels: ChannelDef[];
+  channels?: ChannelDef[];
   dateFrom: string;
   dateTo: string;
   title?: string;
+  channelStatsOptions?: FetchSpecChannelStatsOptions;
   fetchSpecChannelStats: (
     channels: ChannelDef[],
     dateFrom: string,
     dateTo: string,
+    options?: FetchSpecChannelStatsOptions,
   ) => Promise<{ rows: SpecChRow[]; total: SpecChRow }>;
   fetchSpecCanalStatusMatrix?: (
     channels: ChannelDef[],
@@ -71,236 +57,28 @@ export function SpecChannelTable({
     dateTo: string,
   ) => Promise<SpecChStatusRow[]>;
 }) {
-  const [data, setData] = useState<{ rows: SpecChRow[]; total: SpecChRow } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [statusData, setStatusData] = useState<SpecChStatusRow[] | null>(null);
-  const [statusOpen, setStatusOpen] = useState(true);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: channels is a stable module-level constant
-  useEffect(() => {
-    let cancelled = false;
-    const label = channels.map((c) => c.name).join(", ");
-
-    setLoading(true);
-    setData(null);
-    setStatusData(null);
-
-    const timeoutId = setTimeout(() => {
-      if (!cancelled) setLoading(false);
-    }, 30000);
-
-    fetchSpecChannelStats(channels, dateFrom, dateTo)
-      .then((d) => {
-        clearTimeout(timeoutId);
-        if (!cancelled) setData(d);
-      })
-      .catch((err) => {
-        clearTimeout(timeoutId);
-        console.error("[SpecChannelTable] failed", label, err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    if (fetchSpecCanalStatusMatrix) {
-      fetchSpecCanalStatusMatrix(channels, dateFrom, dateTo)
-        .then((d) => {
-          if (!cancelled) setStatusData(d);
-        })
-        .catch(() => {});
-    }
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
-    };
-  }, [dateFrom, dateTo, fetchSpecChannelStats, fetchSpecCanalStatusMatrix]);
-
-  const sorted = useMemo(() => {
-    if (!data) return [];
-    return [...data.rows].sort((a, b) => b.nombre - a.nombre);
-  }, [data]);
-
-  const maxNombre = useMemo(() => {
-    if (!sorted.length) return 1;
-    return Math.max(...sorted.map((r) => r.nombre), 1);
-  }, [sorted]);
-
-  const activeChannels = useMemo(() => {
-    if (!data) return 0;
-    return data.rows.filter((r) => r.nombre > 0).length;
-  }, [data]);
-
-  const topChannel = sorted[0];
-  const top3Share = useMemo(() => {
-    if (!data || !sorted.length) return 0;
-    return (
-      (sorted.slice(0, 3).reduce((a, r) => a + r.nombre, 0) / Math.max(data.total.nombre, 1)) * 100
-    );
-  }, [data, sorted]);
-
-  const hasData = Boolean(data && data.total.nombre > 0);
-
-  const channelBarOption = useMemo(() => {
-    if (!data || data.total.nombre === 0 || !sorted.length) return null;
-    const t = chartTheme();
-    const active = sorted.filter((r) => r.nombre > 0);
-    const displayList = active.length > 0 ? active : sorted;
-
-    return {
-      backgroundColor: "transparent",
-      tooltip: {
-        trigger: "axis",
-        backgroundColor: t.tooltipBg,
-        borderColor: t.tooltipBorder,
-        textStyle: { color: t.tooltipText, fontSize: 11 },
-        axisPointer: { type: "shadow" },
-        formatter: (params: Array<{ name: string; value: number }>) => {
-          const p = params[0];
-          if (!p) return "";
-          const row = data.rows.find((r) => r.canal === p.name);
-          const pct =
-            data.total.nombre > 0 ? ((p.value / data.total.nombre) * 100).toFixed(1) : "0.0";
-          return `<b>${p.name}</b><br/>Transactions : <b>${fmtN(p.value)}</b> (${pct}%)<br/>Montant : <b>${fmtAmount(row?.montant ?? 0)} DT</b>`;
-        },
-      },
-      grid: { left: 8, right: 48, top: 10, bottom: 8, containLabel: true },
-      xAxis: {
-        type: "value",
-        axisLabel: { color: t.axisDim, fontSize: 9 },
-        splitLine: { lineStyle: { color: t.splitLine } },
-        axisLine: { show: false },
-        axisTick: { show: false },
-      },
-      yAxis: {
-        type: "category",
-        data: displayList.map((r) => r.canal),
-        axisLabel: { color: t.axisFg, fontSize: 10, width: 85, overflow: "truncate" },
-        axisTick: { show: false },
-        axisLine: { show: false },
-      },
-      series: [
-        {
-          name: "Transactions",
-          type: "bar",
-          data: displayList.map((r) => ({
-            value: r.nombre,
-            itemStyle: {
-              color:
-                r.nombre === 0
-                  ? t.neutralBar
-                  : {
-                      type: "linear",
-                      x: 0,
-                      y: 0,
-                      x2: 1,
-                      y2: 0,
-                      colorStops: [
-                        { offset: 0, color: t.primary },
-                        { offset: 1, color: t.ai },
-                      ],
-                    },
-              borderRadius: [0, 4, 4, 0],
-            },
-          })),
-          barMaxWidth: 16,
-          label: {
-            show: true,
-            position: "right",
-            color: t.legendText,
-            fontSize: 9,
-            formatter: (p: { value: number }) => (p.value > 0 ? fmtN(p.value) : ""),
-          },
-        },
-      ],
-    };
-  }, [data, sorted]);
-
-  // Status totals for the footer row
-  const statusTotals = useMemo(
-    () =>
-      statusData
-        ? {
-            réussie: statusData.reduce((s, r) => s + r.réussie, 0),
-            annulation: statusData.reduce((s, r) => s + r.annulation, 0),
-            instance: statusData.reduce((s, r) => s + r.instance, 0),
-            échec: statusData.reduce((s, r) => s + r.échec, 0),
-            total: statusData.reduce((s, r) => s + r.total, 0),
-          }
-        : null,
-    [statusData],
+  const { loading, data, statusData, model } = useSpecChannelTable(
+    channels,
+    dateFrom,
+    dateTo,
+    fetchSpecChannelStats,
+    fetchSpecCanalStatusMatrix,
+    channelStatsOptions,
   );
-
-  // Status Donut Option
-  const statusDonutOption = useMemo(() => {
-    if (!statusTotals || statusTotals.total === 0) return null;
-    const t = chartTheme();
-    const successRate = ((statusTotals.réussie / statusTotals.total) * 100).toFixed(1);
-
-    const slices = [
-      { name: "Réussie", value: statusTotals.réussie, color: "#10b981" },
-      { name: "Annulation", value: statusTotals.annulation, color: "#0284c7" },
-      { name: "Instance", value: statusTotals.instance, color: "#f97316" },
-      { name: "Échec", value: statusTotals.échec, color: "#ef4444" },
-    ].filter((s) => s.value > 0);
-
-    return {
-      backgroundColor: "transparent",
-      tooltip: {
-        trigger: "item",
-        backgroundColor: t.tooltipBg,
-        borderColor: t.tooltipBorder,
-        textStyle: { color: t.tooltipText, fontSize: 11 },
-        formatter: (p: { name: string; value: number; percent: number }) => {
-          return `<b>${p.name}</b><br/>Volume : <b>${fmtN(p.value)}</b> (${p.percent.toFixed(1)}%)`;
-        },
-      },
-      legend: {
-        orient: "horizontal",
-        bottom: 0,
-        textStyle: { color: t.legendText, fontSize: 10 },
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 10,
-      },
-      series: [
-        {
-          name: "Statut",
-          type: "pie",
-          radius: ["46%", "70%"],
-          center: ["50%", "44%"],
-          avoidLabelOverlap: true,
-          itemStyle: {
-            borderRadius: 4,
-            borderColor: t.pieBorder,
-            borderWidth: 2,
-          },
-          label: {
-            show: true,
-            position: "center",
-            formatter: `{val|${successRate}%}\n{lbl|Réussie}`,
-            rich: {
-              val: {
-                fontSize: 16,
-                fontWeight: "bold",
-                color: t.success,
-                lineHeight: 22,
-              },
-              lbl: {
-                fontSize: 9,
-                color: t.axisDim,
-              },
-            },
-          },
-          data: slices.map((s) => ({
-            name: s.name,
-            value: s.value,
-            itemStyle: { color: s.color },
-          })),
-        },
-      ],
-    };
-  }, [statusTotals]);
+  const {
+    activeChannels,
+    topChannel,
+    top3Share,
+    hasData,
+    statusPresentation,
+    statusTotals,
+    channelBarOption,
+    statusDonutOption,
+    volumeRows,
+    sorted,
+  } = model;
+  const statusColumns = statusPresentation.columns;
+  const [statusOpen, setStatusOpen] = useState(true);
 
   if (loading) {
     return (
@@ -400,41 +178,38 @@ export function SpecChannelTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sorted.map((row) => {
-                  const pct = (row.nombre / maxNombre) * 100;
-                  return (
-                    <TableRow
-                      key={row.canal}
-                      className="border-b border-border/20 last:border-0 transition-colors hover:bg-muted/20 even:bg-muted/5"
-                    >
-                      <TableCell className="px-3.5 py-2 font-medium text-foreground">
-                        {row.canal}
-                      </TableCell>
-                      <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-foreground">
-                        {row.nombre > 0 ? (
-                          fmtN(row.nombre)
-                        ) : (
-                          <span className="text-muted-foreground/35 font-normal">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-2 py-2 hidden sm:table-cell">
-                        <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-linear-to-r from-indigo-500/80 to-blue-400/80 transition-all duration-500"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
-                        {row.montant > 0 ? (
-                          fmtAmount(row.montant)
-                        ) : (
-                          <span className="text-muted-foreground/35 font-normal">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {volumeRows.map((row) => (
+                  <TableRow
+                    key={row.canal}
+                    className="border-b border-border/20 last:border-0 transition-colors hover:bg-muted/20 even:bg-muted/5"
+                  >
+                    <TableCell className="px-3.5 py-2 font-medium text-foreground">
+                      {row.canal}
+                    </TableCell>
+                    <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-foreground">
+                      {row.nombre > 0 ? (
+                        fmtN(row.nombre)
+                      ) : (
+                        <span className="text-muted-foreground/35 font-normal">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-2 py-2 hidden sm:table-cell">
+                      <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-linear-to-r from-indigo-500/80 to-blue-400/80 transition-all duration-500"
+                          style={{ width: `${row.volumeBarPct}%` }}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-3.5 py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                      {row.montant > 0 ? (
+                        fmtAmount(row.montant)
+                      ) : (
+                        <span className="text-muted-foreground/35 font-normal">—</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
               <TableFooter>
                 <TableRow className="bg-muted/50 border-t-2 border-border/80">
@@ -468,7 +243,7 @@ export function SpecChannelTable({
             <div className="w-full flex-1 flex flex-col justify-center min-h-[170px]">
               <EChart
                 option={channelBarOption}
-                height={Math.max(sorted.length * 28 + 24, 180)}
+                height={chartHeightForRows(sorted.length, 28, 24, 180)}
                 className="w-full"
               />
             </div>
@@ -493,7 +268,7 @@ export function SpecChannelTable({
               )}
               KPIs par statut
               <span className="ml-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 normal-case">
-                {fmtPct((statusTotals.réussie / Math.max(statusTotals.total, 1)) * 100)} réussite
+                {fmtPct(statusPresentation.successRate)} réussite
               </span>
             </span>
             <div className="flex-1 h-px bg-border/60" />
@@ -515,7 +290,7 @@ export function SpecChannelTable({
                         <TableHead className="text-left px-3.5 py-2.5 font-semibold text-muted-foreground text-[11px] uppercase tracking-wider">
                           CANAL
                         </TableHead>
-                        {STATUS_COLS.map((s) => (
+                        {statusColumns.map((s) => (
                           <TableHead
                             key={s.key}
                             className={cn(
@@ -540,7 +315,7 @@ export function SpecChannelTable({
                           <TableCell className="px-3.5 py-2 font-medium text-foreground">
                             {row.canal}
                           </TableCell>
-                          {STATUS_COLS.map((s) => (
+                          {statusColumns.map((s) => (
                             <TableCell
                               key={s.key}
                               className={cn(
@@ -548,8 +323,8 @@ export function SpecChannelTable({
                                 s.color,
                               )}
                             >
-                              {row[s.key] > 0 ? (
-                                fmtN(row[s.key])
+                              {(row[s.key] ?? 0) > 0 ? (
+                                fmtN(row[s.key] ?? 0)
                               ) : (
                                 <span className="text-muted-foreground/35 font-normal">—</span>
                               )}
@@ -570,7 +345,7 @@ export function SpecChannelTable({
                         <TableCell className="px-3.5 py-2.5 font-bold text-foreground">
                           TOTAL (tous canaux)
                         </TableCell>
-                        {STATUS_COLS.map((s) => (
+                        {statusColumns.map((s) => (
                           <TableCell
                             key={s.key}
                             className={cn(

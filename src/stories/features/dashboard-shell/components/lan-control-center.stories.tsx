@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { LanControlCenter } from "@/features/dashboard-shell/components/lan-control-center";
+import { useRuntimeMode } from "@/platform/runtime-mode";
 
 /**
  * LanControlCenter is the LAN collaboration panel (host / join a session,
@@ -17,11 +18,14 @@ const meta = {
     layout: "centered",
   },
   decorators: [
-    (Story) => (
-      <div className="bg-background p-4">
-        <Story />
-      </div>
-    ),
+    (Story) => {
+      useRuntimeMode.getState().setMode("online");
+      return (
+        <div className="bg-background p-4">
+          <Story />
+        </div>
+      );
+    },
   ],
 } satisfies Meta<typeof LanControlCenter>;
 

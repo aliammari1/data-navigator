@@ -72,7 +72,7 @@ export const DECK_BRIEF_SYSTEM_PROMPT =
  * instead of a loose "contains a keyword" check.
  */
 export const DECK_BRIEF_PROMPT_PREFIX =
-  "Génère un brief de deck pour un dashboard de recharges télécom à partir de ce JSON de métriques (toutes les valeurs sont exactes) :\n\n";
+  "Génère un brief concis de deck pour un dashboard de recharges télécom à partir de ce JSON de métriques (toutes les valeurs sont exactes). Limite-toi à 3 constats, 3 actions et 2 notes courtes :\n\n";
 
 export interface TelecomDeckBriefInput {
   reportDate: string;
@@ -98,6 +98,7 @@ function buildFallbackBrief(input: TelecomDeckBriefInput): TelecomDeckBrief {
     .sort((a, b) => a.successRate - b.successRate)[0];
   const peakHour = [...input.hourly].sort((a, b) => b.total - a.total)[0];
   const failed = input.statusData.find((row) => row.status.toLowerCase().includes("échec"));
+  const vfp = input.canals.find((canal) => canal.key === "voucher_for_payment");
 
   const keyFindings: TelecomDeckInsight[] = [
     {
@@ -154,6 +155,18 @@ function buildFallbackBrief(input: TelecomDeckBriefInput): TelecomDeckBrief {
     },
   ];
 
+  if (vfp) {
+    keyFindings.push({
+      title: "Annulations Voucher For Payment",
+      summary: `${(vfp.annulationGeneration ?? 0).toLocaleString("fr-TN")} annulations suite génération et ${(vfp.annulationRedemption ?? 0).toLocaleString("fr-TN")} annulations suite Redemption.`,
+      bullets: [
+        `Annulation suite génération: ${(vfp.annulationGeneration ?? 0).toLocaleString("fr-TN")}`,
+        `Annulation suite Redemption: ${(vfp.annulationRedemption ?? 0).toLocaleString("fr-TN")}`,
+      ],
+      risk: "low",
+    });
+  }
+
   return {
     executiveSummary: `Synthèse locale du rapport ${input.reportDate || ""}: le dashboard montre la performance des recharges, paiements, vouchers et transferts selon les statuts métier de la spécification. Les priorités sont la stabilité des canaux à fort volume, la réduction des échecs et le suivi des instances.`,
     keyFindings,
@@ -191,9 +204,9 @@ export async function generateTelecomDeckBrief(
     reportDate: input.reportDate,
     fileName: input.fileName,
     kpi: input.kpi,
-    selectedKpis: input.selectedKpis,
-    statusData: input.statusData,
-    revenueGroups: input.revenueGroups,
+    selectedKpis: input.selectedKpis.slice(0, 8),
+    statusData: [...input.statusData].sort((a, b) => b.count - a.count).slice(0, 8),
+    revenueGroups: [...input.revenueGroups].sort((a, b) => b.total - a.total).slice(0, 6),
     canals: input.canals.slice(0, 12).map((canal) => ({
       label: canal.label,
       total: canal.total,
@@ -201,22 +214,32 @@ export async function generateTelecomDeckBrief(
       declined: canal.declined,
       instance: canal.instance,
       refund: canal.refund,
+      ...(canal.key === "voucher_for_payment" && {
+        annulationGeneration: canal.annulationGeneration ?? 0,
+        annulationRedemption: canal.annulationRedemption ?? 0,
+      }),
       amount: canal.amount,
       successRate: canal.successRate,
       share: canal.share,
     })),
-    hourly: input.hourly,
+    ...(input.canals.some((canal) => canal.key === "voucher_for_payment") && {
+      vfpCancellationLabels: ["Annulation suite génération", "Annulation suite Redemption"],
+    }),
+    hourly: [...input.hourly].sort((a, b) => b.total - a.total).slice(0, 6),
   };
 
-  if (generateStructured) {
+  const prompt = `${DECK_BRIEF_PROMPT_PREFIX}${JSON.stringify(payload)}`;
+  // Leave room in the 4096-token local context for the structured response.
+  // Oversized reports retain the deterministic brief without invoking the model.
+  if (generateStructured && prompt.length <= 3000) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
       const brief = await generateStructured(
         {
           system: DECK_BRIEF_SYSTEM_PROMPT,
-          prompt: `${DECK_BRIEF_PROMPT_PREFIX}${JSON.stringify(payload)}`,
-          maxTokens: 1600,
+          prompt,
+          maxTokens: 1200,
           temperature: 0.15,
           signal: controller.signal,
         },

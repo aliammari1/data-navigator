@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { WidgetTelecomData } from "@/features/desktop/components/widgets/use-widget-telecom-data";
 import { fmtPct } from "@/features/telecom/lib/format";
+import { STATUS_PRESENTATION } from "@/features/telecom/lib/status-definitions";
 
 interface StatusDonutWidgetProps {
   data: WidgetTelecomData;
@@ -10,10 +11,12 @@ interface StatusDonutWidgetProps {
 }
 
 const SEGMENTS = [
-  { key: "success", label: "Réussite", color: "#22c55e" },
-  { key: "declined", label: "Échec", color: "#ef4444" },
-  { key: "refund", label: "Remb.", color: "#f59e0b" },
-  { key: "pending", label: "Attente", color: "#94a3b8" },
+  { key: "success", ...STATUS_PRESENTATION.success },
+  { key: "declined", ...STATUS_PRESENTATION.declined },
+  { key: "refund", ...STATUS_PRESENTATION.refund },
+  { key: "instance", ...STATUS_PRESENTATION.instance },
+  { key: "submitted", ...STATUS_PRESENTATION.submitted },
+  { key: "other", label: "Autres", color: STATUS_PRESENTATION.other.color },
 ] as const;
 
 export function StatusDonutWidget({ data }: StatusDonutWidgetProps) {
@@ -22,12 +25,19 @@ export function StatusDonutWidget({ data }: StatusDonutWidgetProps) {
   const slices = useMemo(() => {
     if (!kpi) return [];
     const total = kpi.totalTransactions || 1;
-    return [
-      { ...SEGMENTS[0], count: kpi.successCount, pct: kpi.successCount / total },
-      { ...SEGMENTS[1], count: kpi.declinedCount, pct: kpi.declinedCount / total },
-      { ...SEGMENTS[2], count: kpi.refundCount, pct: kpi.refundCount / total },
-      { ...SEGMENTS[3], count: kpi.instanceCount, pct: kpi.instanceCount / total },
-    ].filter((s) => s.count > 0);
+    const counts = [
+      kpi.successCount,
+      kpi.declinedCount,
+      kpi.refundCount,
+      kpi.instanceCount,
+      kpi.submittedCount,
+    ];
+    counts.push(Math.max(0, total - counts.reduce((sum, count) => sum + count, 0)));
+    return SEGMENTS.map((segment, index) => ({
+      ...segment,
+      count: counts[index],
+      pct: counts[index] / total,
+    })).filter((segment) => segment.count > 0);
   }, [kpi]);
 
   const paths = useMemo(() => {
@@ -68,6 +78,8 @@ export function StatusDonutWidget({ data }: StatusDonutWidgetProps) {
             stroke="var(--glass-hairline)"
             strokeWidth="8"
           />
+        ) : slices.length === 1 && slices[0].pct >= 1 ? (
+          <circle cx="28" cy="28" r="18" fill="none" stroke={slices[0].color} strokeWidth="8" />
         ) : (
           paths.map((p) => <path key={p.key} d={p.d} fill={p.color} />)
         )}
@@ -80,7 +92,7 @@ export function StatusDonutWidget({ data }: StatusDonutWidgetProps) {
         >
           Statuts
         </span>
-        {slices.slice(0, 3).map((s) => (
+        {slices.map((s) => (
           <div key={s.key} className="flex items-center gap-1">
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: s.color }} />
             <span className="truncate text-[9px]" style={{ color: "var(--glass-text-dim)" }}>

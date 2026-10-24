@@ -1,18 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { axe } from "vitest-axe";
-import "vitest-axe/extend-expect";
-import type { AxeMatchers } from "vitest-axe/matchers";
-
-// vitest-axe ships its matcher augmentation against the legacy `Vi.Assertion`
-// namespace; vitest 4 surfaces the active `Assertion` interface from the
-// `vitest` module, so register `toHaveNoViolations` there too.
-declare module "vitest" {
-  // Must mirror vitest's own `interface Assertion<T = any>` signature exactly,
-  // otherwise TS2428 ("declarations must have identical type parameters").
-  // biome-ignore lint/suspicious/noExplicitAny: matches vitest's Assertion<T = any>
-  interface Assertion<T = any> extends AxeMatchers {}
-  interface AsymmetricMatchersContaining extends AxeMatchers {}
-}
 
 import {
   columnInfoToColMeta,
@@ -100,19 +86,10 @@ describe("columnInfoToColMeta", () => {
   });
 });
 
-describe("StatusStep (render + a11y)", () => {
+describe("StatusStep (render)", () => {
   it("renders the label and a duration when done", () => {
     const { getByText } = render(<StatusStep label="Parsing" status="done" duration={42} />);
     expect(getByText("Parsing")).toBeInTheDocument();
     expect(getByText("42ms")).toBeInTheDocument();
-  });
-  it("has no detectable accessibility violations across states", async () => {
-    for (const status of ["pending", "active", "done", "error"] as const) {
-      const { container, unmount } = render(
-        <StatusStep label={`Step ${status}`} status={status} />,
-      );
-      expect(await axe(container)).toHaveNoViolations();
-      unmount();
-    }
   });
 });

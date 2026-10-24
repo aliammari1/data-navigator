@@ -56,8 +56,8 @@ export function FollowMeDialog({ request, onAccept, onDecline }: FollowMeDialogP
             Demande de suivi
           </DialogTitle>
           <DialogDescription>
-            <span className="font-medium text-foreground">{request.fromPeerName}</span> wants to
-            navigate you to{" "}
+            <span className="font-medium text-foreground">{request.fromPeerName}</span> souhaite
+            vous emmener sur{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-xs">{request.toPage}</code>
             {request.toTab ? (
               <>
@@ -77,10 +77,10 @@ export function FollowMeDialog({ request, onAccept, onDecline }: FollowMeDialogP
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={handleDecline}>
-            Decline
+            Refuser
           </Button>
           <Button type="button" onClick={handleAccept}>
-            Accept
+            Accepter
           </Button>
         </DialogFooter>
       </DialogContent>

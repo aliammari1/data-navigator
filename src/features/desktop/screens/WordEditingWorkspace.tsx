@@ -4,9 +4,15 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  BarChart2,
   Bold,
+  BookOpen,
+  Check,
   ChevronDown,
   ChevronUp,
+  Clock,
+  Copy,
+  Eye,
   FileText,
   Heading,
   Highlighter,
@@ -14,6 +20,7 @@ import {
   List,
   ListOrdered,
   Plus,
+  Printer,
   Replace,
   Rows3,
   Search,
@@ -22,13 +29,17 @@ import {
   Trash2,
   Underline,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useWindowContext } from "@/features/desktop/core/menu/window-context";
 import type { ReadingBlock, ReadingTableData } from "@/features/desktop/screens/OfficeReadingView";
 import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { copyTextToClipboard } from "@/platform/collab/copy-text";
 
 interface WordEditingWorkspaceProps {
   blocks: ReadingBlock[];
@@ -118,6 +129,33 @@ export default function WordEditingWorkspace({
 
   // Active Block State for Toolbar
   const [activeBlockIndex, setActiveBlockIndex] = useState<number | null>(null);
+
+  // Zoom & Print Preview State
+  const [zoom, setZoom] = useState(100);
+  const [printPreview, setPrintPreview] = useState(false);
+
+  // Table of Contents State
+  const [showToc, setShowToc] = useState(false);
+  const [copiedToc, setCopiedToc] = useState(false);
+
+  // Detailed Document Metrics Modal State
+  const [showMetricsModal, setShowMetricsModal] = useState(false);
+
+  const handleCopyToc = async () => {
+    if (headings.length === 0) return;
+    const lines = headings.map(
+      ({ block }, i) => `${i + 1}. ${block.text || block.label} ...... Page ${block.page || 1}`,
+    );
+    const text = `# Table des Matières\n\n${lines.join("\n")}`;
+    try {
+      await copyTextToClipboard(text);
+      setCopiedToc(true);
+      setTimeout(() => setCopiedToc(false), 2000);
+    } catch {
+      setCopiedToc(false);
+      toast.error("Impossible de copier la table des matières");
+    }
+  };
 
   // Search Matches Calculation
   const searchMatches = useMemo(() => {
@@ -325,7 +363,9 @@ export default function WordEditingWorkspace({
 
       <div className="flex min-w-0 gap-5 xl:gap-8">
         {/* ── Document Outline & Insert Tools ── */}
-        <aside className="hidden w-52 shrink-0 self-start lg:sticky lg:top-4 lg:block xl:w-56">
+        <aside
+          className={`${printPreview ? "hidden" : "hidden lg:block"} w-52 shrink-0 self-start lg:sticky lg:top-4 xl:w-56`}
+        >
           <div className="space-y-4 rounded-lg border border-slate-200 bg-[#f8f9f8] p-3.5 dark:border-slate-700 dark:bg-slate-900">
             <div>
               <div className="mb-2 flex items-center justify-between border-b border-slate-200 pb-2 text-xs font-semibold uppercase tracking-[0.08em] dark:border-slate-700">
@@ -337,7 +377,7 @@ export default function WordEditingWorkspace({
                   size="icon"
                   variant="ghost"
                   className="size-6 text-muted-foreground"
-                  title="Rechercher (Ctrl+F)"
+                  title="Rechercher dans le plan"
                   onClick={() => setShowSearch(true)}
                 >
                   <Search className="size-3.5" />
@@ -419,7 +459,10 @@ export default function WordEditingWorkspace({
         <section aria-label="Pages du document" className="min-w-0 flex-1">
           {/* Header Stats Bar */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-[#f8f9f8] px-3 py-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:px-4">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <div
+              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
+              data-testid="word-stats-bar"
+            >
               <span className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
                 <FileText className="size-4 text-blue-700 dark:text-blue-400" />
                 Document
@@ -428,23 +471,310 @@ export default function WordEditingWorkspace({
               <span>
                 {effectivePages.length} {effectivePages.length === 1 ? "page" : "pages"}
               </span>
-              <span className="tabular-nums">{stats.wordCount} mots</span>
-              <span className="hidden tabular-nums sm:inline">{stats.charCount} caractères</span>
-              <span className="hidden md:inline">~{stats.readingMinutes} min de lecture</span>
+              <span className="tabular-nums" data-testid="word-count-badge">
+                {stats.wordCount} mots
+              </span>
+              <span className="hidden tabular-nums sm:inline" data-testid="char-count-badge">
+                {stats.charCount} caractères
+              </span>
+              <span className="hidden md:inline" data-testid="reading-time-badge">
+                ~{stats.readingMinutes} min de lecture
+              </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {/* Detailed Metrics Modal Button */}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-testid="show-stats-modal-btn"
+                className="h-7 gap-1 px-2 text-xs"
+                onClick={() => setShowMetricsModal(true)}
+                title="Statistiques détaillées du document"
+              >
+                <BarChart2 className="size-3 text-blue-600" />
+                <span className="hidden sm:inline">Statistiques</span>
+              </Button>
+
+              {/* Zoom Controls */}
+              <div className="flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-800">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-5 text-slate-500 hover:text-slate-900"
+                  disabled={zoom <= 50}
+                  onClick={() => setZoom((z) => Math.max(50, z - 25))}
+                  title="Zoom arrière (-25%)"
+                  aria-label="Zoom arrière"
+                >
+                  <ZoomOut className="size-3" />
+                </Button>
+                <span className="min-w-8 text-center font-mono text-[10px] tabular-nums text-slate-600 dark:text-slate-300">
+                  {zoom}%
+                </span>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-5 text-slate-500 hover:text-slate-900"
+                  disabled={zoom >= 200}
+                  onClick={() => setZoom((z) => Math.min(200, z + 25))}
+                  title="Zoom avant (+25%)"
+                  aria-label="Zoom avant"
+                >
+                  <ZoomIn className="size-3" />
+                </Button>
+              </div>
+
+              {/* Table of Contents Toggle */}
+              <Button
+                type="button"
+                size="sm"
+                data-testid="toggle-toc-btn"
+                variant={showToc ? "default" : "outline"}
+                className="h-7 gap-1 px-2 text-xs"
+                onClick={() => setShowToc((v) => !v)}
+                title="Afficher la table des matières générée"
+              >
+                <BookOpen className="size-3" />
+                <span>Sommaire</span>
+                {headings.length > 0 && (
+                  <span className="rounded-full bg-blue-500/20 px-1 py-0.2 text-[9px] font-bold text-blue-700 dark:text-blue-300">
+                    {headings.length}
+                  </span>
+                )}
+              </Button>
+
+              {/* Print Preview Mode Toggle */}
+              <Button
+                type="button"
+                size="sm"
+                variant={printPreview ? "default" : "outline"}
+                className="h-7 gap-1 px-2 text-xs"
+                onClick={() => setPrintPreview((v) => !v)}
+                title="Aperçu avant impression (format page A4)"
+              >
+                <Eye className="size-3" />
+                <span>{printPreview ? "Édition" : "Aperçu impression"}</span>
+              </Button>
+
+              {/* Print Button */}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 px-2 text-xs"
+                onClick={() => window.print()}
+                title="Imprimer ou enregistrer en PDF (Ctrl+P)"
+              >
+                <Printer className="size-3" />
+                <span className="hidden sm:inline">Imprimer</span>
+              </Button>
+
               <Button
                 size="sm"
                 variant="ghost"
                 className="h-7 gap-1.5 px-2 text-xs text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300"
                 onClick={() => setShowSearch((v) => !v)}
+                title="Rechercher (Ctrl+F)"
+                aria-label="Rechercher (Ctrl+F)"
               >
                 <Search className="size-3" />
-                {showSearch ? "Fermer recherche" : "Rechercher (Ctrl+F)"}
+                {showSearch ? "Fermer" : "Rechercher"}
               </Button>
               {readOnly && <span className="font-medium text-amber-600">Lecture seule</span>}
             </div>
           </div>
+
+          {/* ── Executive Table of Contents (Sommaire) ── */}
+          {showToc && (
+            <div
+              data-testid="document-toc-card"
+              className="mb-4 rounded-xl border border-blue-200/90 bg-blue-50/60 p-4 shadow-xs dark:border-blue-900/50 dark:bg-slate-900/80"
+            >
+              <div className="flex items-center justify-between border-b border-blue-200/60 pb-2.5 dark:border-blue-900/40">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <BookOpen className="size-4 text-blue-600 dark:text-blue-400" />
+                  <span>Table des Matières</span>
+                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                    {headings.length} section{headings.length > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    data-testid="copy-toc-btn"
+                    disabled={headings.length === 0}
+                    className="h-6 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                    onClick={handleCopyToc}
+                    title="Copier la table des matières au presse-papier"
+                  >
+                    {copiedToc ? (
+                      <>
+                        <Check className="size-3 text-emerald-600" />
+                        <span className="font-medium text-emerald-600">Copié !</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="size-3" />
+                        <span>Copier</span>
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    data-testid="close-toc-btn"
+                    className="size-6 text-muted-foreground hover:text-foreground"
+                    onClick={() => setShowToc(false)}
+                    title="Fermer le sommaire"
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              {headings.length === 0 ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Aucun titre détecté dans ce document. Ajoutez un bloc Titre pour générer la table
+                  des matières.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-1.5">
+                  {headings.map(({ block, index }, i) => (
+                    <button
+                      key={`toc-${block.file}:${block.index}:${index}`}
+                      type="button"
+                      data-testid={`toc-item-${index}`}
+                      onClick={() => moveTo(index)}
+                      className="group flex w-full items-baseline text-left text-xs transition hover:text-blue-600 dark:hover:text-blue-400"
+                    >
+                      <span className="mr-2 font-semibold tabular-nums text-muted-foreground group-hover:text-blue-600">
+                        {i + 1}.
+                      </span>
+                      <span className="max-w-[70%] truncate font-medium text-foreground group-hover:text-blue-600">
+                        {block.text || block.label}
+                      </span>
+                      <span className="mx-2 flex-1 border-b border-dotted border-border/80" />
+                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground group-hover:text-foreground">
+                        Page {block.page || 1}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── Detailed Document Metrics Modal ── */}
+          {showMetricsModal && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Statistiques du document"
+              data-testid="document-metrics-modal"
+              className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            >
+              <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl">
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="grid size-8 place-items-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                      <BarChart2 className="size-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Statistiques du document
+                      </h3>
+                      <p className="text-[11px] text-muted-foreground">
+                        Volumétrie & temps de lecture estimé
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7"
+                    data-testid="close-metrics-modal-btn"
+                    onClick={() => setShowMetricsModal(false)}
+                    aria-label="Fermer les statistiques"
+                  >
+                    <X className="size-4" />
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 py-4 text-xs">
+                  <div className="rounded-lg border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[11px] text-muted-foreground">Mots</span>
+                    <p
+                      className="mt-1 font-mono text-lg font-bold text-foreground tabular-nums"
+                      data-testid="modal-word-count"
+                    >
+                      {stats.wordCount.toLocaleString("fr-FR")}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[11px] text-muted-foreground">Caractères (total)</span>
+                    <p
+                      className="mt-1 font-mono text-lg font-bold text-foreground tabular-nums"
+                      data-testid="modal-char-count"
+                    >
+                      {stats.charCount.toLocaleString("fr-FR")}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      Caractères (sans espaces)
+                    </span>
+                    <p
+                      className="mt-1 font-mono text-lg font-bold text-foreground tabular-nums"
+                      data-testid="modal-char-no-spaces"
+                    >
+                      {stats.charCountNoSpaces.toLocaleString("fr-FR")}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[11px] text-muted-foreground">Pages estimées</span>
+                    <p
+                      className="mt-1 font-mono text-lg font-bold text-foreground tabular-nums"
+                      data-testid="modal-page-count"
+                    >
+                      {effectivePages.length}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[11px] text-muted-foreground">Lecture silencieuse</span>
+                    <p
+                      className="mt-1 font-mono text-xs font-semibold text-foreground flex items-center gap-1.5"
+                      data-testid="modal-reading-time"
+                    >
+                      <Clock className="size-3.5 text-blue-500 shrink-0" />~{stats.readingMinutes}{" "}
+                      min (200 m/min)
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[11px] text-muted-foreground">Élocution / Discours</span>
+                    <p
+                      className="mt-1 font-mono text-xs font-semibold text-foreground flex items-center gap-1.5"
+                      data-testid="modal-speaking-time"
+                    >
+                      <Clock className="size-3.5 text-amber-500 shrink-0" />~
+                      {Math.max(1, Math.ceil(stats.wordCount / 130))} min (130 m/min)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end border-t border-border pt-3">
+                  <Button size="sm" onClick={() => setShowMetricsModal(false)}>
+                    Fermer
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {!readOnly && (onAddBlock || onAddTable) && (
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-[#fffdfa] p-2.5 dark:border-slate-700 dark:bg-slate-900 lg:hidden">
@@ -507,19 +837,30 @@ export default function WordEditingWorkspace({
               )}
             </div>
           ) : (
-            <div className="space-y-5">
+            <div
+              className="space-y-6 transition-transform duration-150"
+              style={{
+                transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
+                transformOrigin: "top center",
+              }}
+            >
               {effectivePages.map((page) => (
                 <article
                   key={page}
                   aria-label={`Page ${page}`}
-                  className="mx-auto min-h-[42rem] w-full max-w-[52rem] border border-slate-300 bg-[#fffdfa] px-5 py-8 text-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.08)] sm:px-12 sm:py-11 xl:px-16"
+                  data-word-page={page}
+                  className="print-page mx-auto min-h-[42rem] w-full max-w-[52rem] border border-slate-300 bg-[#fffdfa] px-5 py-8 text-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.08)] sm:px-12 sm:py-11 xl:px-16"
                 >
                   {/* Page header */}
                   <div className="mb-9 flex items-center justify-between border-b border-slate-200 pb-3 text-[11px] text-slate-500">
                     <span className="flex items-center gap-1.5 font-medium uppercase tracking-wider">
                       <Rows3 className="size-3.5" /> Page {page}
                     </span>
-                    <span className="tracking-wide">Édition</span>
+                    <span className="tracking-wide">
+                      {printPreview
+                        ? `Aperçu · Page ${page} / ${effectivePages.length}`
+                        : "Édition"}
+                    </span>
                   </div>
 
                   {/* Blocks inside this page */}
@@ -540,7 +881,7 @@ export default function WordEditingWorkspace({
                                 <Table className="size-3 text-emerald-600" />
                                 {block.label || "Tableau"}
                               </span>
-                              {!readOnly && onUpdateTable && (
+                              {!readOnly && !printPreview && onUpdateTable && (
                                 <div className="flex items-center gap-1">
                                   <Button
                                     type="button"
@@ -707,7 +1048,7 @@ export default function WordEditingWorkspace({
                           {/* Formatting Toolbar on Active / Hover */}
                           <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-medium text-slate-500">
                             <span className="truncate">{block.label}</span>
-                            {!readOnly && (
+                            {!readOnly && !printPreview && (
                               <div
                                 className={`flex flex-wrap items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1 py-0.5 transition-opacity sm:group-focus-within:opacity-100 ${
                                   isFocused
@@ -967,7 +1308,7 @@ export default function WordEditingWorkspace({
                             )}
                           </div>
 
-                          {/* Editable Area */}
+                          {/* Editable Area or Print Preview Typography */}
                           <div
                             className={`rounded transition-colors ${
                               block.fill ? "p-1 rounded" : ""
@@ -976,26 +1317,48 @@ export default function WordEditingWorkspace({
                               backgroundColor: block.fill || "transparent",
                             }}
                           >
-                            <Textarea
-                              id={`${instanceId}-field-${index}`}
-                              value={block.text}
-                              readOnly={readOnly}
-                              onChange={(event) => onChange(index, event.target.value)}
-                              aria-label={block.label}
-                              className={`w-full resize-y border-transparent bg-transparent px-2 py-1.5 shadow-none hover:border-slate-300 focus-visible:border-blue-500 focus-visible:ring-blue-500/20 dark:bg-transparent dark:text-slate-900 ${
-                                block.heading
-                                  ? "min-h-12 text-xl font-semibold leading-snug sm:text-2xl"
-                                  : "min-h-20 text-[15px] leading-[1.7]"
-                              } ${block.bold ? "font-bold" : ""} ${
-                                block.italic ? "italic" : ""
-                              } ${block.underline ? "underline" : ""} ${
-                                block.strikethrough ? "line-through" : ""
-                              }`}
-                              style={{
-                                textAlign: block.align ?? "left",
-                                color: block.color || undefined,
-                              }}
-                            />
+                            {printPreview ? (
+                              <div
+                                id={`${instanceId}-field-${index}`}
+                                aria-label={block.label}
+                                className={`w-full px-2 py-1.5 ${
+                                  block.heading
+                                    ? "text-xl font-bold leading-snug sm:text-2xl text-slate-900"
+                                    : "text-[15px] leading-[1.7] text-slate-800"
+                                } ${block.bold ? "font-bold" : ""} ${
+                                  block.italic ? "italic" : ""
+                                } ${block.underline ? "underline" : ""} ${
+                                  block.strikethrough ? "line-through" : ""
+                                }`}
+                                style={{
+                                  textAlign: block.align ?? "left",
+                                  color: block.color || undefined,
+                                }}
+                              >
+                                {block.text}
+                              </div>
+                            ) : (
+                              <Textarea
+                                id={`${instanceId}-field-${index}`}
+                                value={block.text}
+                                readOnly={readOnly}
+                                onChange={(event) => onChange(index, event.target.value)}
+                                aria-label={block.label}
+                                className={`w-full resize-y border-transparent bg-transparent px-2 py-1.5 shadow-none hover:border-slate-300 focus-visible:border-blue-500 focus-visible:ring-blue-500/20 dark:bg-transparent dark:text-slate-900 ${
+                                  block.heading
+                                    ? "min-h-12 text-xl font-semibold leading-snug sm:text-2xl"
+                                    : "min-h-20 text-[15px] leading-[1.7]"
+                                } ${block.bold ? "font-bold" : ""} ${
+                                  block.italic ? "italic" : ""
+                                } ${block.underline ? "underline" : ""} ${
+                                  block.strikethrough ? "line-through" : ""
+                                }`}
+                                style={{
+                                  textAlign: block.align ?? "left",
+                                  color: block.color || undefined,
+                                }}
+                              />
+                            )}
                           </div>
                         </div>
                       );
@@ -1004,7 +1367,7 @@ export default function WordEditingWorkspace({
 
                   {/* Page Footer */}
                   <div className="mt-12 flex items-center justify-between border-t border-slate-200 pt-3 text-[11px] text-slate-400">
-                    {!readOnly && onAddBlock ? (
+                    {!readOnly && !printPreview && onAddBlock ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -1017,7 +1380,9 @@ export default function WordEditingWorkspace({
                     ) : (
                       <div />
                     )}
-                    <span>Page {page}</span>
+                    <span>
+                      Page {page} sur {effectivePages.length}
+                    </span>
                   </div>
                 </article>
               ))}

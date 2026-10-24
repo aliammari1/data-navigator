@@ -347,7 +347,7 @@ export function buildCanalShareOption(canals: CanalSummary[]): object {
     },
     yAxis: {
       type: "category",
-      data: sorted.map((c) => CANAL_CONFIG[c.key].shortLabel),
+      data: sorted.map((c) => CANAL_CONFIG[c.key]?.shortLabel ?? c.label ?? c.key),
       axisLabel: { color: t.axisFg, fontSize: 10 },
     },
     series: [
@@ -453,7 +453,7 @@ export function buildSuccessRateTrendOption(canals: CanalSummary[]): object {
     },
     yAxis: {
       type: "category",
-      data: sorted.map((c) => CANAL_CONFIG[c.key].shortLabel),
+      data: sorted.map((c) => CANAL_CONFIG[c.key]?.shortLabel ?? c.label ?? c.key),
       axisLabel: { color: t.axisFg, fontSize: 10 },
     },
     series: [
@@ -596,7 +596,7 @@ export function buildRiskScoreOption(canals: CanalSummary[]): object {
     },
     yAxis: {
       type: "category",
-      data: scored.map((c) => CANAL_CONFIG[c.key].shortLabel),
+      data: scored.map((c) => CANAL_CONFIG[c.key]?.shortLabel ?? c.label ?? c.key),
       axisLabel: { color: t.axisFg, fontSize: 10 },
     },
     series: [

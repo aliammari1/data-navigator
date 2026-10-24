@@ -3,7 +3,6 @@
 import { Wifi, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { disconnectLAN } from "@/platform/lan/lan-collab";
 import { type RuntimeMode, setRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
 import { Section } from "../controls";
 
@@ -15,35 +14,39 @@ export function ConnectionPanel() {
     if (next === mode || busy) return;
     setBusy(true);
     try {
-      if (next === "offline") await disconnectLAN();
       const selected = await setRuntimeMode(next);
-      toast.success(selected === "offline" ? "Offline mode is active" : "Online mode is active");
+      toast.success(
+        selected === "offline"
+          ? "Mode seul : aucun partage réseau"
+          : "Mode invités : vous pouvez ouvrir une session LAN",
+      );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not change connection mode");
+      toast.error(error instanceof Error ? error.message : "Impossible de changer le mode");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Section title="Connection mode" icon={Wifi}>
+    <Section title="Connexion" icon={Wifi}>
       <p className="mb-5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-        Choose whether this workspace can connect to other devices. It starts offline each time you
-        open the app.
+        Par défaut, Data Navigator fonctionne seul sur cet ordinateur (recommandé). Activez le mode
+        invités uniquement lorsque des collègues doivent rejoindre via leur navigateur sur le même
+        réseau.
       </p>
-      <div role="group" aria-label="Connection mode" className="grid gap-3 sm:grid-cols-2">
+      <div role="group" aria-label="Mode de connexion" className="grid gap-3 sm:grid-cols-2">
         {[
           {
             id: "offline" as const,
             icon: WifiOff,
-            title: "Offline",
-            description: "Work on this device only. Any active collaboration session will end.",
+            title: "Seul (défaut)",
+            description: "Travail local. Aucune barre Invités LAN ni session partagée.",
           },
           {
             id: "online" as const,
             icon: Wifi,
-            title: "Online",
-            description: "Make collaboration available and check for updates when you choose.",
+            title: "Invités sur le LAN",
+            description: "Autorise une session hébergée ici et les liens d’invitation navigateur.",
           },
         ].map((option) => {
           const Icon = option.icon;
@@ -70,8 +73,8 @@ export function ConnectionPanel() {
       </div>
       {mode === "online" && (
         <p className="mt-4 text-xs text-muted-foreground">
-          Other devices can join only while you host a session. Guests need your invite link and
-          access code, and you approve each request.
+          Démarrez la session via Invités LAN (en bas à droite), puis partagez le lien depuis
+          Collaboration → Inviter. Les invités n’ont pas besoin d’installer l’application.
         </p>
       )}
     </Section>

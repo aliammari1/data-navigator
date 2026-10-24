@@ -6,6 +6,7 @@
  * and hourly activity. Saved through the shared document export bridge.
  */
 
+import { brandingColor, brandingLogo, getExportBranding } from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import type { TelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import { fmtN } from "@/features/telecom/lib/format";
@@ -71,6 +72,9 @@ export async function exportTelecomPdf(
 
   if (!kpi) return;
 
+  const branding = await getExportBranding();
+  const logo = brandingLogo(branding);
+
   const { default: jsPDF } = await import("jspdf");
   const { default: autoTable } = await import("jspdf-autotable");
   const doc = new jsPDF({
@@ -89,7 +93,12 @@ export async function exportTelecomPdf(
   // ── Unified Corporate Design Palette ─────────────────────────────────
   const C_NAVY = [30, 41, 59] as [number, number, number]; // Slate-800
   const C_DARK = [15, 23, 42] as [number, number, number]; // Slate-900
-  const C_BLUE = [37, 99, 235] as [number, number, number]; // Blue-600
+  const accent = brandingColor(branding, "2563EB");
+  const C_BLUE = [0, 2, 4].map((offset) => parseInt(accent.slice(offset, offset + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
   const C_ZEBRA = [248, 250, 252] as [number, number, number]; // Slate-50
   const C_BORDER = [226, 232, 240] as [number, number, number]; // Slate-200
   const C_MUTED = [100, 116, 139] as [number, number, number]; // Slate-500
@@ -105,6 +114,31 @@ export async function exportTelecomPdf(
   doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
   doc.text("RAPPORT DE PERFORMANCE TÉLÉCOM", margin, 12);
+
+  if (branding?.companyName.trim()) {
+    doc.setFontSize(8);
+    doc.text(branding.companyName.trim(), pageW - margin - (logo ? 17 : 0), 10, {
+      align: "right",
+      maxWidth: 52,
+    });
+  }
+  if (logo) {
+    try {
+      const dimensions = doc.getImageProperties(logo.dataUri);
+      const width = Math.min(14, (14 * dimensions.width) / dimensions.height);
+      const height = Math.min(14, (14 * dimensions.height) / dimensions.width);
+      doc.addImage(
+        logo.dataUri,
+        logo.type === "png" ? "PNG" : "JPEG",
+        pageW - margin - width,
+        6,
+        width,
+        height,
+      );
+    } catch {
+      // A corrupt logo must not prevent the report from being exported.
+    }
+  }
 
   doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
@@ -388,6 +422,24 @@ export async function exportTelecomPdf(
       },
     });
     y = autotableEndY(y) + 7;
+
+    const vfp = canals.find((canal) => canal.key === "voucher_for_payment");
+    if (vfp) {
+      renderSectionHeader("Voucher For Payment — Annulations", 220);
+      autoTable(doc, {
+        startY: y,
+        head: [["Motif", "Occurrences"]],
+        body: [
+          ["Annulation suite génération", fmtN(vfp.annulationGeneration ?? 0)],
+          ["Annulation suite Redemption", fmtN(vfp.annulationRedemption ?? 0)],
+        ],
+        headStyles: tableHeadStyles,
+        styles: tableBaseStyles,
+        alternateRowStyles: { fillColor: C_ZEBRA },
+        margin: { left: margin, right: margin },
+      });
+      y = autotableEndY(y) + 7;
+    }
   }
 
   // ── Statuts Répartition ──
@@ -561,7 +613,12 @@ export async function exportTelecomPdf(
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(...C_MUTED);
-      doc.text("Rapport de Performance Télécom — Synthèse Exécutive", margin, 10);
+      doc.text(
+        `${branding?.companyName?.trim() || "Rapport de Performance Télécom"} — Synthèse Exécutive`,
+        margin,
+        10,
+        { maxWidth: pageW - margin * 2 - 35 },
+      );
       doc.text(reportDate || "", pageW - margin, 10, { align: "right" });
       doc.setDrawColor(...C_BORDER);
       doc.setLineWidth(0.15);
@@ -576,7 +633,12 @@ export async function exportTelecomPdf(
     doc.setFontSize(7);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...C_MUTED);
-    doc.text("Document Confidentiel — Direction des Opérations Télécom", margin, pageH - 7);
+    doc.text(
+      branding?.footerText?.trim() || "Document Confidentiel — Direction des Opérations Télécom",
+      margin,
+      pageH - 7,
+      { maxWidth: pageW - margin * 2 - 35 },
+    );
     doc.text(`Page ${i} sur ${totalPages}`, pageW - margin, pageH - 7, { align: "right" });
   }
 

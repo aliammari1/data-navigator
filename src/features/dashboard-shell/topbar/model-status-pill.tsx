@@ -39,7 +39,7 @@ function formatBytes(bytes?: number): string {
  *   - In-app download buttons with live progress for missing models
  *   - Fallback explanation when running in deterministic rule-based mode
  */
-export function ModelStatusPill() {
+export function ModelStatusPill({ canAccessSettings = true }: { canAccessSettings?: boolean }) {
   const status = useModelStatus();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -324,14 +324,16 @@ export function ModelStatusPill() {
                 Actualiser
               </button>
 
-              <Link
-                href="/dashboard/settings?tab=ai"
-                onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-              >
-                <Settings className="h-3 w-3" />
-                Paramètres IA avancés
-              </Link>
+              {canAccessSettings && (
+                <Link
+                  href="/dashboard/settings?tab=ai"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                >
+                  <Settings className="h-3 w-3" />
+                  Paramètres IA avancés
+                </Link>
+              )}
             </div>
           </motion.div>
         )}

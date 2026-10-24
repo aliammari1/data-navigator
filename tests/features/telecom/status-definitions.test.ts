@@ -60,6 +60,14 @@ describe("SPEC filters", () => {
     // non-spec auto-detection fallback (STATUS_AUTO_SEMANTIC_BY_CODE).
     expect(STATUS_AUTO_SEMANTIC_BY_CODE.CAN).toBe("declined");
   });
+
+  it("maps common export shorthand codes used in synthetic daily files", () => {
+    expect(STATUS_AUTO_SEMANTIC_BY_CODE.PCN).toBe("refund");
+    expect(STATUS_AUTO_SEMANTIC_BY_CODE.PEC).toBe("declined");
+    expect(STATUS_AUTO_SEMANTIC_BY_CODE.PIN).toBe("instance");
+    expect(STATUS_AUTO_SEMANTIC_BY_CODE.PSB).toBe("success");
+    expect(STATUS_AUTO_SEMANTIC_BY_CODE.PSU).toBe("submitted");
+  });
 });
 
 describe("status code set integrity", () => {

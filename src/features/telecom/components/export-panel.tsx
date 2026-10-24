@@ -8,17 +8,11 @@ import {
   Presentation,
   XCircle,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KPI_FIELDS } from "@/features/telecom/constants";
-import { exportTelecomDocx } from "@/features/telecom/export/docx-export";
-import { exportTelecomExcel } from "@/features/telecom/export/excel-export";
-import { exportTelecomPdf } from "@/features/telecom/export/pdf-export";
-import { exportTelecomPptx } from "@/features/telecom/export/pptx-export";
-import { generateTelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
-import { computeAIInsights } from "@/features/telecom/lib/insights";
+import { useExportPanelActions } from "@/features/telecom/hooks/use-export-panel-actions";
+import { useExportPanelUi } from "@/features/telecom/hooks/use-export-panel-ui";
 import type * as Types from "@/features/telecom/types";
 import { useAI } from "@/platform/ai/provider";
 import { cn } from "@/shared/utils";
@@ -48,327 +42,79 @@ export function ExportPanel({
   selectedOverviewSections: Set<Types.OverviewExportSectionKey>;
   fetchDailyTrend?: () => Promise<Types.DailyTrendRow[]>;
 }) {
-  const [open, setOpen] = useState(false);
-  const [exportingXlsx, setExportingXlsx] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
-  const [exportingDocx, setExportingDocx] = useState(false);
-  const [exportingPptx, setExportingPptx] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  // Offline AI provider (llamacpp grammar-constrained JSON by default). Bound
-  // into the deck brief generator so the LLM lane routes through the unified
-  // provider registry — no direct web-llm / agent-canvas dependency.
   const ai = useAI();
 
-  // Section toggles — which datasets to include in the export
-  const [inclCanals, setInclCanals] = useState(true);
-  const [inclHourly, setInclHourly] = useState(true);
-  const [inclOperators, setInclOperators] = useState(true);
-  const [inclRegions, setInclRegions] = useState(true);
-  const [inclStatus, setInclStatus] = useState(true);
-
-  const hasOverviewSection = useCallback(
-    (key: Types.OverviewExportSectionKey) => selectedOverviewSections.has(key),
-    [selectedOverviewSections],
-  );
-
-  const includeCanalDataset =
-    inclCanals &&
-    (hasOverviewSection("revenueGroups") ||
-      hasOverviewSection("canalShare") ||
-      hasOverviewSection("canalAmount") ||
-      hasOverviewSection("successRate") ||
-      hasOverviewSection("canalTable"));
-  const includeHourlyDataset = inclHourly && hasOverviewSection("hourly");
-  const includeStatusDataset = inclStatus && hasOverviewSection("status");
-  const includeAssistantDataset = hasOverviewSection("assistant");
-  const includeDailyTrendDataset = hasOverviewSection("dailyTrend");
-
-  const insights = useMemo(
-    () => (kpi ? computeAIInsights(kpi, canals, hourly, statusData).slice(0, 6) : []),
-    [kpi, canals, hourly, statusData],
-  );
-
-  const revenueGroupRows = useMemo(() => {
-    const groups: Record<string, Types.CanalKey[]> = {
-      "Bill Payment": ["bill_payment"],
-      Recharge: [
-        "voice_fixed_ttcash",
-        "voice_fixed_voucher",
-        "voice_mobile_ttcash",
-        "voice_mobile_voucher",
-        "data_sabba",
-        "data_evoucher",
-      ],
-      "Voucher For Payment": ["voucher_for_payment"],
-      "Credit Transfer": ["credit_transfer"],
-      "Voucher Convergent Management": ["voucher_convergent"],
-    };
-
-    return Object.entries(groups).map(([group, keys]) => {
-      const matching = canals.filter((c) => keys.includes(c.key));
-      const total = matching.reduce((sum, c) => sum + c.total, 0);
-      const success = matching.reduce((sum, c) => sum + c.success, 0);
-      const amount = matching.reduce((sum, c) => sum + c.amount, 0);
-      return {
-        group,
-        total,
-        success,
-        amount,
-        successRate: total > 0 ? (success / total) * 100 : 0,
-      };
-    });
-  }, [canals]);
-
-  const getDailyTrendRows = useCallback(async () => {
-    if (!(includeDailyTrendDataset && fetchDailyTrend)) return [];
-    try {
-      return await fetchDailyTrend();
-    } catch (err) {
-      console.error("Daily trend export failed:", err);
-      return [];
-    }
-  }, [fetchDailyTrend, includeDailyTrendDataset]);
-
-  /** Filtered KPI rows based on user selection */
-  const kpiRows = useCallback((): [string, string | number][] => {
-    if (!kpi) return [];
-    return KPI_FIELDS.filter((f) => selectedKpis.has(f.key)).map((f) => {
-      const raw = kpi[f.key];
-      return [f.label, f.fmt ? f.fmt(raw as number) : String(raw)];
-    });
-  }, [kpi, selectedKpis]);
-
-  const briefCacheRef = useRef<Promise<{ brief: any; source: "ai" | "local" } | null> | null>(null);
-  const prevBriefKeyRef = useRef<string>("");
-
-  const getDeckBrief = useCallback(async () => {
-    if (!kpi) return null;
-    const currentKey = `${reportDate}:${fileName}:${kpi.totalTransactions}`;
-    if (briefCacheRef.current && prevBriefKeyRef.current === currentKey) {
-      return briefCacheRef.current;
-    }
-    prevBriefKeyRef.current = currentKey;
-    const promise = generateTelecomDeckBrief(
-      {
-        reportDate,
-        fileName,
-        kpi,
-        canals,
-        hourly,
-        statusData,
-        revenueGroups: revenueGroupRows,
-        selectedKpis: kpiRows().map(([label, value]) => ({ label, value })),
-      },
-      // Route the deck narrative through the offline provider registry. If no
-      // provider is ready the generator falls back to the deterministic brief.
-      ai.generateStructured,
-    );
-    briefCacheRef.current = promise;
-    return promise;
-  }, [
-    kpi,
-    reportDate,
-    fileName,
-    canals,
-    hourly,
-    statusData,
-    revenueGroupRows,
-    kpiRows,
-    ai.generateStructured,
-  ]);
-
-  // Close on outside click
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
-  const exportExcel = useCallback(async () => {
-    if (!kpi || exportingXlsx) return;
-    setExportingXlsx(true);
-    setOpen(false);
-    try {
-      const [deckBrief, dailyTrend] = await Promise.all([getDeckBrief(), getDailyTrendRows()]);
-      await exportTelecomExcel({
-        kpi,
-        kpiRows: kpiRows(),
-        reportDate,
-        deckBrief,
-        insights,
-        includeAssistantDataset,
-        revenueGroupRows,
-        hasOverviewSection,
-        canals,
-        includeCanalDataset,
-        statusData,
-        includeStatusDataset,
-        operators,
-        inclOperators,
-        regions,
-        inclRegions,
-        hourly,
-        includeHourlyDataset,
-        dailyTrend,
-      });
-    } catch (err) {
-      console.error("Excel export failed:", err);
-      toast.error("Échec de l’export Excel");
-    } finally {
-      setExportingXlsx(false);
-    }
-  }, [
-    kpi,
+  const {
+    open,
+    setOpen,
     exportingXlsx,
-    getDeckBrief,
-    getDailyTrendRows,
-    kpiRows,
-    reportDate,
-    insights,
-    includeAssistantDataset,
-    revenueGroupRows,
-    hasOverviewSection,
-    canals,
-    includeCanalDataset,
-    statusData,
-    includeStatusDataset,
-    operators,
-    inclOperators,
-    regions,
-    inclRegions,
-    hourly,
-    includeHourlyDataset,
-  ]);
-
-  const exportPDF = useCallback(async () => {
-    if (!kpi || exportingPdf) return;
-    setExportingPdf(true);
-    setOpen(false);
-    try {
-      const [deckBrief, dailyTrend] = await Promise.all([getDeckBrief(), getDailyTrendRows()]);
-      await exportTelecomPdf({
-        kpi,
-        kpiRows: kpiRows(),
-        reportDate,
-        fileName,
-        deckBrief,
-        insights,
-        includeAssistantDataset,
-        revenueGroupRows,
-        hasOverviewSection,
-        canals,
-        includeCanalDataset,
-        statusData,
-        includeStatusDataset,
-        operators,
-        inclOperators,
-        regions,
-        inclRegions,
-        hourly,
-        includeHourlyDataset,
-        dailyTrend,
-      });
-    } catch (err) {
-      console.error("PDF export failed:", err);
-      toast.error("Échec de l’export PDF");
-    } finally {
-      setExportingPdf(false);
-    }
-  }, [
-    kpi,
+    setExportingXlsx,
     exportingPdf,
-    getDeckBrief,
-    getDailyTrendRows,
+    setExportingPdf,
+    exportingDocx,
+    setExportingDocx,
+    exportingPptx,
+    setExportingPptx,
+    panelRef,
+    inclCanals,
+    setInclCanals,
+    inclHourly,
+    setInclHourly,
+    inclOperators,
+    setInclOperators,
+    inclRegions,
+    setInclRegions,
+    inclStatus,
+    setInclStatus,
+    hasOverviewSection,
+    insights,
+    revenueGroups,
+    datasetFlags,
     kpiRows,
+    getDailyTrendRows,
+    getDeckBrief,
+  } = useExportPanelUi({
+    kpi,
+    canals,
+    hourly,
+    statusData,
+    selectedKpis,
+    selectedOverviewSections,
     reportDate,
     fileName,
-    insights,
-    includeAssistantDataset,
-    revenueGroupRows,
-    hasOverviewSection,
-    canals,
-    includeCanalDataset,
-    statusData,
-    includeStatusDataset,
-    operators,
-    inclOperators,
-    regions,
-    inclRegions,
-    hourly,
-    includeHourlyDataset,
-  ]);
+    fetchDailyTrend,
+    generateStructured: ai.generateStructured,
+  });
 
-  const exportOffice = useCallback(
-    async (format: "docx" | "pptx") => {
-      if (!kpi) return;
-      if (format === "docx" && exportingDocx) return;
-      if (format === "pptx" && exportingPptx) return;
-      const setExporting = format === "docx" ? setExportingDocx : setExportingPptx;
-      setExporting(true);
-      setOpen(false);
-      try {
-        const [deckBrief, dailyTrend] = await Promise.all([getDeckBrief(), getDailyTrendRows()]);
-        const options = {
-          kpi,
-          kpiRows: kpiRows(),
-          reportDate,
-          fileName,
-          deckBrief,
-          insights,
-          includeAssistantDataset,
-          revenueGroupRows,
-          hasOverviewSection,
-          canals,
-          includeCanalDataset,
-          statusData,
-          includeStatusDataset,
-          operators,
-          inclOperators,
-          regions,
-          inclRegions,
-          hourly,
-          includeHourlyDataset,
-          dailyTrend,
-        };
-        if (format === "docx") await exportTelecomDocx(options);
-        else await exportTelecomPptx(options);
-      } catch (err) {
-        console.error(`${format.toUpperCase()} export failed:`, err);
-        toast.error(`Échec de l’export ${format.toUpperCase()}`);
-      } finally {
-        setExporting(false);
-      }
-    },
-    [
-      kpi,
+  const { exportExcel, exportPDF, exportOffice } = useExportPanelActions(
+    kpi,
+    canals,
+    hourly,
+    operators,
+    regions,
+    statusData,
+    reportDate,
+    fileName,
+    {
+      setOpen,
+      exportingXlsx,
+      setExportingXlsx,
+      exportingPdf,
+      setExportingPdf,
       exportingDocx,
+      setExportingDocx,
       exportingPptx,
-      getDeckBrief,
-      getDailyTrendRows,
-      kpiRows,
-      reportDate,
-      fileName,
-      insights,
-      includeAssistantDataset,
-      revenueGroupRows,
-      hasOverviewSection,
-      canals,
-      includeCanalDataset,
-      statusData,
-      includeStatusDataset,
-      operators,
+      setExportingPptx,
       inclOperators,
-      regions,
       inclRegions,
-      hourly,
-      includeHourlyDataset,
-    ],
+      hasOverviewSection,
+      insights,
+      revenueGroups,
+      datasetFlags,
+      kpiRows,
+      getDailyTrendRows,
+      getDeckBrief,
+    },
   );
 
   const selectedKpiCount = KPI_FIELDS.filter((f) => selectedKpis.has(f.key)).length;

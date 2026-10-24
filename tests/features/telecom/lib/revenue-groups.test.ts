@@ -111,9 +111,9 @@ describe("REVENUE_GROUPS — Recharge", () => {
       "voice_fixed_ttcash",
       "voice_fixed_voucher",
       "voice_mobile_ttcash",
-      "voice_mobile_voucher",
-      "data_sabba",
       "data_evoucher",
+      "data_sabba",
+      "voice_mobile_voucher",
     ]);
   });
 });

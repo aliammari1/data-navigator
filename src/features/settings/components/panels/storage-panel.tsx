@@ -97,24 +97,24 @@ export function StoragePanel() {
 
   return (
     <>
-      <Section title="Device Storage" icon={HardDrive}>
+      <Section title="Stockage de l'appareil" icon={HardDrive}>
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Used</span>
+            <span className="text-muted-foreground">Espace utilisé</span>
             <span className="text-foreground tabular-nums">
               {loading
                 ? "…"
                 : !overall
-                  ? "Unavailable"
+                  ? "Indisponible"
                   : `${formatBytes(overall.usedMB * 1024 * 1024)} / ${formatBytes(
                       overall.quotaMB * 1024 * 1024,
                     )}`}
             </span>
           </div>
-          <QuotaBar pct={overall?.pct ?? 0} ariaLabel="Device storage used" />
+          <QuotaBar pct={overall?.pct ?? 0} ariaLabel="Espace de stockage utilisé" />
           {loadError && (
             <p role="alert" className="text-xs text-destructive">
-              Storage details could not be loaded. Select Refresh usage to try again.
+              Impossible de charger l'état du stockage. Actualisez pour réessayer.
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -123,12 +123,12 @@ export function StoragePanel() {
                 className={overall?.isPersistent ? "w-3.5 h-3.5 text-emerald-400" : "w-3.5 h-3.5"}
               />
               {loadError
-                ? "Protection status is unavailable"
+                ? "État de protection indisponible"
                 : overall?.isPersistent
-                  ? "Your data is protected from automatic cleanup"
+                  ? "Vos données locales sont protégées contre le nettoyage automatique"
                   : overall?.supported === false
-                    ? "Storage details are unavailable here"
-                    : "Your device may clear cached data when space is low"}
+                    ? "Informations de stockage non supportées sur cet environnement"
+                    : "Votre appareil peut purger les caches en cas d'espace insuffisant"}
             </div>
             <Button
               type="button"
@@ -142,23 +142,25 @@ export function StoragePanel() {
               ) : (
                 <RefreshCw className="w-3.5 h-3.5" />
               )}
-              Refresh usage
+              Actualiser l'espace
             </Button>
           </div>
         </div>
       </Section>
 
-      <Section title="Cached Models & Data" icon={Database}>
+      <Section title="Modèles & Données en cache" icon={Database}>
         {loading ? (
-          <p className="py-2 text-sm text-muted-foreground">Checking cached data…</p>
+          <p className="py-2 text-sm text-muted-foreground">Vérification des données en cache…</p>
         ) : loadError ? (
-          <p className="py-2 text-sm text-muted-foreground">Cached data could not be checked.</p>
+          <p className="py-2 text-sm text-muted-foreground">
+            Impossible de vérifier les données en cache.
+          </p>
         ) : stats && !stats.opfsAvailable ? (
           <p className="text-xs text-muted-foreground">
-            Cached data is unavailable in this environment.
+            Les données en cache ne sont pas disponibles dans cet environnement.
           </p>
         ) : stats?.caches.length === 0 ? (
-          <p className="py-2 text-sm text-muted-foreground">There is no cached data to clear.</p>
+          <p className="py-2 text-sm text-muted-foreground">Aucune donnée en cache à vider.</p>
         ) : (
           <div className="space-y-3">
             {(stats?.caches ?? []).map((c) => (
@@ -182,14 +184,14 @@ export function StoragePanel() {
                     variant="outline"
                     disabled={c.bytes === 0 || clearing === c.id}
                     onClick={() => void handleClear(c.id, c.label)}
-                    aria-label={`Clear ${c.label} cache`}
+                    aria-label={`Vider le cache ${c.label}`}
                   >
                     {clearing === c.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <Trash2 className="w-3.5 h-3.5" />
                     )}
-                    Clear cache
+                    Vider le cache
                   </Button>
                 </div>
               </div>
@@ -198,10 +200,10 @@ export function StoragePanel() {
         )}
       </Section>
 
-      <Section title="Backup & Restore" icon={Download}>
+      <Section title="Sauvegarde & Restauration" icon={Download}>
         <SettingRow
-          label="Settings backup"
-          description="Download your preferences as a JSON file, or restore them from a previous backup."
+          label="Sauvegarde des paramètres"
+          description="Téléchargez vos préférences dans un fichier JSON, ou restaurez-les depuis une sauvegarde."
         >
           <div className="flex flex-wrap gap-2">
             <Button
@@ -211,7 +213,7 @@ export function StoragePanel() {
               disabled={busy}
               onClick={() => void handleExport()}
             >
-              <Download className="w-3.5 h-3.5" /> Download backup
+              <Download className="w-3.5 h-3.5" /> Télécharger la sauvegarde
             </Button>
             <Button
               type="button"
@@ -220,7 +222,7 @@ export function StoragePanel() {
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="w-3.5 h-3.5" /> Restore backup
+              <Upload className="w-3.5 h-3.5" /> Restaurer une sauvegarde
             </Button>
             <input
               ref={fileInputRef}

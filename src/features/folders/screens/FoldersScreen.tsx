@@ -65,7 +65,12 @@ import { DetailsPanel } from "../components/DetailsPanel";
 import { EmptyState } from "../components/EmptyState";
 import { ExplorerView } from "../components/ExplorerView";
 import { FilterChips } from "../components/FilterChips";
-import { DeleteConfirmModal, NewFolderModal, RenameModal } from "../components/FolderModals";
+import {
+  BulkRemoveConfirmModal,
+  DeleteConfirmModal,
+  NewFolderModal,
+  RenameModal,
+} from "../components/FolderModals";
 import { FolderTree } from "../components/FolderTree";
 import { useAutoOrganize } from "../hooks/use-auto-organize";
 import { useFolderIndex } from "../hooks/use-folder-index";
@@ -146,6 +151,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<FSNode | null>(null);
+  const [confirmBulkRemove, setConfirmBulkRemove] = useState<FSNode[] | null>(null);
 
   // Catalogue additions: smart filter, bulk selection, dataset preview modal.
   const [activeFilter, setActiveFilter] = useState<CatalogFilter>("all");
@@ -381,6 +387,10 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
     () => folderNodes.map((f) => ({ id: f.id, name: f.name })),
     [folderNodes],
   );
+  const selectedDocumentCount = useMemo(
+    () => Array.from(selectedIds).filter((id) => Boolean(index.byId.get(id)?.localPath)).length,
+    [selectedIds, index],
+  );
 
   // ── Handlers: navigation / selection ───────────────────────────────────────
   const toggleExpand = useCallback((id: string) => {
@@ -513,7 +523,10 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
       const sourcePath = catalogExports.find((item) => item.id === id)?.sourcePath;
       if (sourcePath) {
         try {
-          await deleteLocalFile(sourcePath);
+          const removedSource = await deleteLocalFile(sourcePath);
+          if (!removedSource) {
+            toast.error("La source modifiable du document n’a pas pu être supprimée");
+          }
         } catch {
           toast.error("La source modifiable du document n’a pas pu être supprimée");
         }
@@ -578,21 +591,28 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
   }, [selectedIds, storeStarDataset, clearSelection]);
 
   const bulkRemove = useCallback(() => {
-    for (const id of selectedIds) {
-      const node = index.byId.get(id);
-      if (node?.localPath) {
-        void deleteCatalogDocument(id, node.localPath).catch((error: unknown) => {
+    setConfirmBulkRemove(
+      Array.from(selectedIds)
+        .map((id) => index.byId.get(id))
+        .filter((node): node is FSNode => Boolean(node && node.type !== "folder")),
+    );
+  }, [selectedIds, index]);
+
+  const confirmBulkRemoval = useCallback(() => {
+    for (const node of confirmBulkRemove ?? []) {
+      if (node.localPath) {
+        void deleteCatalogDocument(node.id, node.localPath).catch((error: unknown) => {
           toast.error(error instanceof Error ? error.message : "Impossible de retirer le document");
         });
       } else {
-        removeDataset(id);
-        removeDatasetFromMap(id);
+        removeDataset(node.id);
+        removeDatasetFromMap(node.id);
       }
     }
+    setConfirmBulkRemove(null);
     clearSelection();
   }, [
-    selectedIds,
-    index,
+    confirmBulkRemove,
     deleteCatalogDocument,
     removeDataset,
     removeDatasetFromMap,
@@ -1170,8 +1190,9 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
           >
             {filteredChildren.length === 0 ? (
               <EmptyState
-                hasDatasets={datasets.length > 0}
-                searching={!!searchMatchIds}
+                hasCatalogItems={fileNodes.length > 0 || folderNodes.length > 0}
+                filtered={activeFilter !== "all" || Boolean(searchQuery.trim())}
+                isRoot={currentFolderId === ROOT_ID}
                 onImport={() => openDesktopApp("upload")}
                 onNewFolder={() => setShowNewFolder(true)}
               />
@@ -1259,6 +1280,12 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
         onConfirm={performDelete}
         onClose={() => setConfirmDelete(null)}
       />
+      <BulkRemoveConfirmModal
+        datasetCount={confirmBulkRemove?.filter((node) => !node.localPath).length ?? 0}
+        documentCount={confirmBulkRemove?.filter((node) => Boolean(node.localPath)).length ?? 0}
+        onConfirm={confirmBulkRemoval}
+        onClose={() => setConfirmBulkRemove(null)}
+      />
 
       {/* Context menu */}
       {menu && (
@@ -1280,6 +1307,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
       {/* Bulk action bar (multi-selected datasets) */}
       <BulkActionBar
         count={selectedIds.size}
+        documentCount={selectedDocumentCount}
         folders={bulkFolders}
         onMove={bulkMove}
         onStar={bulkStar}
@@ -1303,7 +1331,7 @@ export default function FoldersScreen({ initialFolderId = null }: FoldersScreenP
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-4 right-4 z-[120] flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-2xl"
+            className="fixed bottom-4 right-4 z-[var(--z-toast)] flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-2xl"
           >
             <Sparkles className="h-4 w-4 animate-pulse text-primary" />
             <div className="text-sm">

@@ -13,6 +13,49 @@ import type {
   StatusRow,
 } from "@/features/telecom/types";
 
+export interface TelecomAlert {
+  level: "critical" | "warning" | "info";
+  msg: string;
+}
+
+/** Shared alert policy for the telecom overview. */
+export function buildTelecomAlerts(kpi: KPISummary, canals: CanalSummary[]): TelecomAlert[] {
+  const alerts: TelecomAlert[] = [];
+  if (kpi.successRate < 80)
+    alerts.push({
+      level: "critical",
+      msg: `Critique : le taux de réussite global est de ${fmtPct(kpi.successRate)} — attention immédiate requise`,
+    });
+  else if (kpi.successRate < 90)
+    alerts.push({
+      level: "warning",
+      msg: `Taux de réussite inférieur à l'objectif de 90% : ${fmtPct(kpi.successRate)}`,
+    });
+
+  if (kpi.totalTransactions > 0 && kpi.declinedCount > kpi.totalTransactions * 0.15)
+    alerts.push({
+      level: "critical",
+      msg: `Volume d'échecs élevé : ${fmtN(kpi.declinedCount)} transactions refusées (${fmtPct((kpi.declinedCount / kpi.totalTransactions) * 100)})`,
+    });
+
+  for (const canal of canals) {
+    if (canal.successRate < 70 && canal.total > 50)
+      alerts.push({
+        level: "critical",
+        msg: `${canal.label} : taux de réussite critique ${fmtPct(canal.successRate)}`,
+      });
+    else if (canal.successRate < 85 && canal.total > 50)
+      alerts.push({
+        level: "warning",
+        msg: `${canal.label} : taux de réussite ${fmtPct(canal.successRate)} est inférieur à 85%`,
+      });
+  }
+
+  if (kpi.topErrorCode && kpi.topErrorCode !== "N/A" && kpi.topErrorCode !== "null")
+    alerts.push({ level: "info", msg: `Code d'erreur le plus fréquent : ${kpi.topErrorCode}` });
+  return alerts.slice(0, 5);
+}
+
 // ─── Hourly anomaly detection ─────────────────────────────────────────────────
 
 /** Z-score anomaly detection on hourly volumes. Returns hours flagged as anomalous. */

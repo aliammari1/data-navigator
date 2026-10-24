@@ -310,6 +310,20 @@ describe("PathAccessController", () => {
       expect(ctrl.assertAllowedWritePath(file)).toBe(path.resolve(file));
     });
 
+    it("allows only the editable source beside a selected document export", () => {
+      const file = path.resolve("/user/docs/report.pdf");
+      const source = path.resolve("/user/docs/report.source.json");
+      ctrl.rememberSavePath(file);
+      expect(ctrl.assertAllowedWritePath(source)).toBe(source);
+      expect(() => ctrl.assertAllowedWritePath("/user/docs/other.source.json")).toThrow();
+      expect(() => ctrl.assertAllowedWritePath("/user/docs/report.notes.json")).toThrow();
+    });
+
+    it("does not grant a sidecar for unrelated save types", () => {
+      ctrl.rememberSavePath("/user/docs/output.csv");
+      expect(() => ctrl.assertAllowedWritePath("/user/docs/output.source.json")).toThrow();
+    });
+
     it("allows write to a path inside data dir", () => {
       const file = path.join(dataDir, "export.csv");
       expect(ctrl.assertAllowedWritePath(file)).toBe(path.resolve(file));

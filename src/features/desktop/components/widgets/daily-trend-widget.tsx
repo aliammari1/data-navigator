@@ -36,6 +36,17 @@ export function DailyTrendWidget({ data }: DailyTrendWidgetProps) {
     return { line, area };
   }, [series, peak]);
 
+  if (data.dailyStatus !== "ready") {
+    return (
+      <div
+        className="flex h-full items-center justify-center p-2 text-center text-[11px]"
+        style={{ color: "var(--glass-text-dim)" }}
+      >
+        {data.dailyMessage}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col justify-between gap-1.5 p-1">
       <div className="flex items-baseline justify-between gap-2">

@@ -5,17 +5,16 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Filter,
   MessageSquare,
   Plus,
   Radio,
   Search,
-  SlidersHorizontal,
   Users,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { useFollowStore } from "@/features/collaboration/hooks/use-follow-mode";
 import { useAnnotations } from "@/features/collaboration/hooks/useAnnotations";
 import { useTabCollabDialogStore } from "@/features/collaboration/stores/tab-collab-dialog-store";
+import { copyTextToClipboard } from "@/platform/collab/copy-text";
 import {
   broadcastFollowMe,
   getLANPeers,
@@ -37,6 +37,7 @@ import {
   readLANSettings,
   subscribeLAN,
 } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
 const EMPTY_PEERS: LANPeer[] = [];
@@ -52,19 +53,18 @@ function initials(name: string): string {
     .join("");
 }
 
-type FilterCategory = "all" | "kpis" | "notes" | "channels" | "anomalies" | "peers";
+type FilterCategory = "all" | "notes" | "peers";
 
 const FILTER_CHIPS: Array<{ id: FilterCategory; label: string }> = [
-  { id: "all", label: "Tous" },
-  { id: "kpis", label: "Métriques & KPIs" },
-  { id: "notes", label: "Notes & Commentaires" },
-  { id: "channels", label: "Canaux & Opérateurs" },
-  { id: "anomalies", label: "Anomalies" },
+  { id: "all", label: "Tout" },
+  { id: "notes", label: "Notes" },
   { id: "peers", label: "Collaborateurs" },
 ];
 
 export function TabCollabSearchDialog() {
+  const collaborationEnabled = useCollaborationEnabled();
   const router = useRouter();
+  const pathname = usePathname();
   const isOpen = useTabCollabDialogStore((s) => s.isOpen);
   const params = useTabCollabDialogStore((s) => s.params);
   const closeDialog = useTabCollabDialogStore((s) => s.closeDialog);
@@ -88,6 +88,8 @@ export function TabCollabSearchDialog() {
 
   const tabHref = params?.href ?? "/dashboard/telecom-report/overview";
   const tabTitle = params?.title ?? "Onglet";
+  const onThisTab =
+    pathname === tabHref || (Boolean(pathname) && Boolean(tabHref) && pathname.startsWith(tabHref));
 
   const peersOnTab = useMemo(
     () =>
@@ -98,11 +100,30 @@ export function TabCollabSearchDialog() {
     [peers, myId, tabHref],
   );
 
-  const handleCopyLink = () => {
+  const q = searchQuery.toLowerCase().trim();
+
+  const visiblePeers = useMemo(() => {
+    if (activeCategory === "notes") return [];
+    return peersOnTab.filter((peer) => !q || peer.name.toLowerCase().includes(q));
+  }, [activeCategory, peersOnTab, q]);
+
+  const visibleNotes = useMemo(() => {
+    if (activeCategory === "peers") return [];
+    return notes.filter(
+      (note) => !q || note.text.toLowerCase().includes(q) || note.author.toLowerCase().includes(q),
+    );
+  }, [activeCategory, notes, q]);
+
+  const handleCopyLink = async () => {
     if (typeof window !== "undefined") {
-      void navigator.clipboard.writeText(`${window.location.origin}${tabHref}`);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
+      try {
+        await copyTextToClipboard(`${window.location.origin}${tabHref}`);
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+      } catch {
+        setCopiedLink(false);
+        toast.error("Impossible de copier le lien");
+      }
     }
   };
 
@@ -118,162 +139,40 @@ export function TabCollabSearchDialog() {
     router.push(tabHref);
   }, [closeDialog, router, tabHref]);
 
-  // Mock domain-relevant metrics/items for the tab to search through
-  const mockDomainItems = useMemo(
-    () => [
-      {
-        id: "kpi-revenue",
-        category: "kpis" as FilterCategory,
-        title: "Chiffre d'affaires global",
-        desc: "Montant cumulé des transactions réussies",
-        tag: "KPI",
-      },
-      {
-        id: "kpi-success-rate",
-        category: "kpis" as FilterCategory,
-        title: "Taux de succès des transactions",
-        desc: "Pourcentage de transactions abouties sans erreur",
-        tag: "KPI",
-      },
-      {
-        id: "kpi-volume",
-        category: "kpis" as FilterCategory,
-        title: "Volume total de transactions",
-        desc: "Nombre brut de transactions enregistrées",
-        tag: "KPI",
-      },
-      {
-        id: "canal-ussd",
-        category: "channels" as FilterCategory,
-        title: "Canal USSD (Djezzy, Mobilis, Ooredoo)",
-        desc: "Transactions initiées par code court",
-        tag: "Canal",
-      },
-      {
-        id: "canal-mobile-money",
-        category: "channels" as FilterCategory,
-        title: "Canal Mobile Money & Portefeuille",
-        desc: "Paiements via applications mobiles",
-        tag: "Canal",
-      },
-      {
-        id: "anomaly-timeout",
-        category: "anomalies" as FilterCategory,
-        title: "Dépassement de délai (Timeout réseau)",
-        desc: "Erreurs 504 et temps de réponse > 4000ms",
-        tag: "Anomalie",
-      },
-      {
-        id: "anomaly-failure",
-        category: "anomalies" as FilterCategory,
-        title: "Rejets de solde insuffisant",
-        desc: "Transactions échouées avec code E_INSUFFICIENT_FUNDS",
-        tag: "Anomalie",
-      },
-    ],
-    [],
-  );
+  if (!collaborationEnabled || !isOpen || !params) return null;
 
-  const filteredResults = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-
-    const items: Array<{
-      id: string;
-      category: FilterCategory;
-      title: string;
-      desc: string;
-      tag: string;
-      action?: () => void;
-    }> = [];
-
-    // Add domain items
-    mockDomainItems.forEach((item) => {
-      if (activeCategory !== "all" && item.category !== activeCategory) return;
-      if (q && !item.title.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) {
-        return;
-      }
-      items.push({ ...item, action: handleNavigate });
-    });
-
-    // Add notes
-    notes.forEach((note) => {
-      if (activeCategory !== "all" && activeCategory !== "notes") return;
-      if (q && !note.text.toLowerCase().includes(q) && !note.author.toLowerCase().includes(q)) {
-        return;
-      }
-      items.push({
-        id: `note-${note.id}`,
-        category: "notes",
-        title: `Note par ${note.author}`,
-        desc: note.text,
-        tag: note.resolved ? "Résolu" : "Note",
-      });
-    });
-
-    // Add peers
-    peersOnTab.forEach((peer) => {
-      if (activeCategory !== "all" && activeCategory !== "peers") return;
-      if (q && !peer.name.toLowerCase().includes(q)) return;
-      items.push({
-        id: `peer-${peer.id}`,
-        category: "peers",
-        title: `${peer.name} (${peer.role})`,
-        desc: "Actuellement sur cet onglet",
-        tag: "En ligne",
-        action: () => {
-          startFollowing({ id: peer.id, name: peer.name });
-          closeDialog();
-          router.push(tabHref);
-        },
-      });
-    });
-
-    return items;
-  }, [
-    searchQuery,
-    activeCategory,
-    mockDomainItems,
-    notes,
-    peersOnTab,
-    tabHref,
-    closeDialog,
-    router,
-    startFollowing,
-    handleNavigate,
-  ]);
-
-  if (!isOpen || !params) return null;
+  const showPeersSection = activeCategory !== "notes";
+  const showNotesSection = activeCategory !== "peers";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeDialog()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden rounded-2xl gap-0">
-        {/* Header */}
-        <DialogHeader className="p-5 border-b border-border/70 bg-muted/20 flex-none">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-none">
-                <SlidersHorizontal className="size-4" />
+      <DialogContent className="flex max-h-[85vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl p-0">
+        <DialogHeader className="flex-none border-b border-border/70 bg-muted/20 px-5 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <div
+                className="flex size-9 flex-none items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15"
+                aria-hidden
+              >
+                <Users className="size-4" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-                  <span>{tabTitle}</span>
-                  <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0">
-                    {tabHref}
-                  </Badge>
+                <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
+                  {tabTitle}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Collaboration d'équipe, notes en direct et recherche filtrée
+                <DialogDescription className="mt-1 text-xs text-muted-foreground">
+                  Présence LAN et notes d&apos;équipe sur cet onglet
                 </DialogDescription>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-none">
+            <div className="flex flex-none items-center gap-1.5">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleCopyLink}
-                className="h-8 gap-1 text-xs"
+                className="h-8 gap-1 rounded-lg text-xs"
               >
                 {copiedLink ? (
                   <>
@@ -283,46 +182,48 @@ export function TabCollabSearchDialog() {
                 ) : (
                   <>
                     <Copy className="size-3" />
-                    <span className="hidden sm:inline">Lien direct</span>
+                    <span className="hidden sm:inline">Copier le lien</span>
                   </>
                 )}
               </Button>
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={handleNavigate}
-                className="h-8 gap-1 text-xs"
-              >
-                <span>Ouvrir l'onglet</span>
-                <ArrowRight className="size-3" />
-              </Button>
+              {!onThisTab && (
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={handleNavigate}
+                  className="h-8 gap-1 rounded-lg text-xs"
+                >
+                  <span>Ouvrir</span>
+                  <ArrowRight className="size-3" />
+                </Button>
+              )}
             </div>
           </div>
         </DialogHeader>
 
-        {/* Search & Category Filter Chips */}
-        <div className="p-4 border-b border-border/70 bg-card space-y-3 flex-none">
+        <div className="flex-none space-y-3 border-b border-border/70 bg-card p-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Rechercher dans ${tabTitle} (KPIs, données, annotations, anomalies)...`}
-              className="pl-9 pr-8 h-9 text-xs rounded-xl"
+              placeholder="Rechercher une note ou un collaborateur…"
+              className="h-9 rounded-xl pl-9 text-xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Effacer la recherche"
               >
                 <X className="size-3.5" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+          <div className="flex items-center gap-1.5">
             {FILTER_CHIPS.map((chip) => (
               <button
                 key={chip.id}
@@ -331,7 +232,7 @@ export function TabCollabSearchDialog() {
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors",
                   activeCategory === chip.id
-                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                    ? "bg-primary font-semibold text-primary-foreground shadow-xs"
                     : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -341,216 +242,180 @@ export function TabCollabSearchDialog() {
           </div>
         </div>
 
-        {/* Dialog Body — Scrollable with Two Sections: Collab & Search Results */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          {/* Section: Live Collaborators on this tab */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Users className="size-3.5 text-primary" />
-                <span>Collaborateurs sur cet onglet</span>
-                <Badge variant="outline" className="text-[10px] py-0 px-1.5">
-                  {peersOnTab.length}
+        <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          {showPeersSection && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <Users className="size-3.5 text-primary" />
+                  Collaborateurs
+                  <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+                    {visiblePeers.length}
+                  </Badge>
+                </h3>
+
+                {isHost && peersOnTab.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => broadcastFollowMe(tabHref)}
+                    className="h-7 gap-1 border-primary/30 text-xs text-primary hover:bg-primary/10"
+                  >
+                    <Radio className="size-3" />
+                    <span>Amener l&apos;équipe ici</span>
+                  </Button>
+                )}
+              </div>
+
+              {visiblePeers.length > 0 ? (
+                <div className="space-y-2">
+                  {visiblePeers.map((peer) => {
+                    const isFollowing = followingPeerId === peer.id;
+                    const color =
+                      peer.color && SAFE_COLOR.test(peer.color) ? peer.color : undefined;
+                    return (
+                      <div
+                        key={peer.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card p-2.5 transition-colors hover:border-primary/35"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Avatar className="size-8 border border-background">
+                            <AvatarFallback
+                              className="text-[10px] font-bold text-white"
+                              style={
+                                color ? { backgroundColor: color } : { backgroundColor: "#3b82f6" }
+                              }
+                            >
+                              {initials(peer.name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-foreground">
+                              {peer.name}
+                            </p>
+                            <p className="truncate text-[10px] text-muted-foreground capitalize">
+                              {peer.role}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isFollowing ? "secondary" : "outline"}
+                          onClick={() => {
+                            startFollowing({ id: peer.id, name: peer.name });
+                            closeDialog();
+                            router.push(tabHref);
+                          }}
+                          className="h-7 shrink-0 text-xs"
+                        >
+                          {isFollowing ? "Suivi" : "Suivre"}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-border/70 bg-muted/10 px-3 py-4 text-center text-xs text-muted-foreground">
+                  {q
+                    ? "Aucun collaborateur ne correspond à la recherche."
+                    : "Personne d'autre sur cet onglet pour le moment."}
+                </p>
+              )}
+            </section>
+          )}
+
+          {showNotesSection && (
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <MessageSquare className="size-3.5 text-primary" />
+                Notes d&apos;équipe
+                <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+                  {visibleNotes.length}
                 </Badge>
               </h3>
 
-              {isHost && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => broadcastFollowMe(tabHref)}
-                  className="h-7 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10"
-                >
-                  <Radio className="size-3 animate-pulse" />
-                  <span>Amener l'équipe ici</span>
-                </Button>
-              )}
-            </div>
-
-            {peersOnTab.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {peersOnTab.map((peer) => {
-                  const isFollowing = followingPeerId === peer.id;
-                  const color = peer.color && SAFE_COLOR.test(peer.color) ? peer.color : undefined;
-                  return (
-                    <div
-                      key={peer.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 bg-card hover:border-primary/40 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Avatar className="size-7 border border-background">
-                          <AvatarFallback
-                            className="text-[10px] font-bold text-white"
-                            style={
-                              color ? { backgroundColor: color } : { backgroundColor: "#3b82f6" }
-                            }
-                          >
-                            {initials(peer.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold truncate text-foreground">
-                            {peer.name}
-                          </p>
-                          <p className="text-[10.5px] text-muted-foreground truncate">
-                            {peer.role} · Sur cet onglet
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={isFollowing ? "secondary" : "outline"}
-                        onClick={() => {
-                          startFollowing({ id: peer.id, name: peer.name });
-                          closeDialog();
-                          router.push(tabHref);
-                        }}
-                        className="h-7 text-xs gap-1"
-                      >
-                        <Radio className="size-3" />
-                        <span>{isFollowing ? "En cours" : "Suivre"}</span>
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-border/60 bg-muted/10 p-3 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Aucun autre collaborateur n'est actuellement sur cet onglet.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Section: Notes & Annotations on this tab */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <MessageSquare className="size-3.5 text-primary" />
-              <span>Notes d'équipe ({notes.length})</span>
-            </h3>
-
-            {/* Add note composer */}
-            <form onSubmit={handleAddNote} className="space-y-2">
-              <div className="flex items-center gap-2">
+              <form
+                onSubmit={handleAddNote}
+                className="flex flex-col gap-2 sm:flex-row sm:items-center"
+              >
                 <Input
                   value={newNoteText}
                   onChange={(e) => setNewNoteText(e.target.value)}
-                  placeholder={`Ajouter une note d'équipe pour ${tabTitle}...`}
-                  className="h-8 text-xs rounded-xl flex-1"
+                  placeholder="Ajouter une note pour l'équipe…"
+                  className="h-9 flex-1 rounded-xl text-xs"
                 />
-                <div className="flex items-center gap-1">
-                  {(["yellow", "blue", "green", "pink"] as const).map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setNewNoteColor(c)}
-                      aria-label={`Couleur ${c}`}
+                <div className="flex items-center justify-between gap-2 sm:justify-end">
+                  <div className="flex items-center gap-1">
+                    {(["yellow", "blue", "green", "pink"] as const).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setNewNoteColor(c)}
+                        aria-label={`Couleur ${c}`}
+                        className={cn(
+                          "size-4 rounded-full border transition-transform",
+                          c === "yellow" && "bg-yellow-400 border-yellow-500",
+                          c === "blue" && "bg-blue-400 border-blue-500",
+                          c === "green" && "bg-emerald-400 border-emerald-500",
+                          c === "pink" && "bg-pink-400 border-pink-500",
+                          newNoteColor === c
+                            ? "scale-110 ring-2 ring-primary ring-offset-1"
+                            : "opacity-70 hover:opacity-100",
+                        )}
+                      />
+                    ))}
+                  </div>
+                  <Button type="submit" size="sm" className="h-9 gap-1 rounded-xl text-xs">
+                    <Plus className="size-3" />
+                    Ajouter
+                  </Button>
+                </div>
+              </form>
+
+              {visibleNotes.length > 0 ? (
+                <div className="max-h-48 space-y-2 overflow-y-auto pr-0.5">
+                  {visibleNotes.map((note) => (
+                    <div
+                      key={note.id}
                       className={cn(
-                        "size-4 rounded-full border transition-transform",
-                        c === "yellow" && "bg-yellow-400 border-yellow-500",
-                        c === "blue" && "bg-blue-400 border-blue-500",
-                        c === "green" && "bg-emerald-400 border-emerald-500",
-                        c === "pink" && "bg-pink-400 border-pink-500",
-                        newNoteColor === c
-                          ? "scale-125 ring-2 ring-primary ring-offset-1"
-                          : "opacity-70",
+                        "flex items-start justify-between gap-2 rounded-xl border p-2.5 text-xs",
+                        note.resolved
+                          ? "border-border/40 bg-muted/30 text-muted-foreground line-through"
+                          : "border-border/70 bg-accent/30 text-foreground",
                       )}
-                    />
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-medium text-muted-foreground">
+                          {note.author}
+                        </p>
+                        <p className="mt-0.5 break-words">{note.text}</p>
+                      </div>
+                      {!note.resolved && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => resolveNote(note.id)}
+                          className="h-7 shrink-0 px-2 text-[10px] text-muted-foreground hover:text-emerald-600"
+                        >
+                          <CheckCircle2 className="mr-0.5 size-3" />
+                          Résolu
+                        </Button>
+                      )}
+                    </div>
                   ))}
                 </div>
-                <Button type="submit" size="sm" className="h-8 text-xs gap-1 rounded-xl">
-                  <Plus className="size-3" />
-                  <span>Ajouter</span>
-                </Button>
-              </div>
-            </form>
-
-            {/* Note items */}
-            {notes.length > 0 && (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                {notes.map((note) => (
-                  <div
-                    key={note.id}
-                    className={cn(
-                      "flex items-start justify-between gap-2 p-2 rounded-xl border text-xs",
-                      note.resolved
-                        ? "bg-muted/30 border-border/40 text-muted-foreground line-through"
-                        : "bg-accent/40 border-border/70 text-foreground",
-                    )}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[11px] text-muted-foreground">
-                        {note.author}
-                      </p>
-                      <p className="text-xs break-words">{note.text}</p>
-                    </div>
-                    {!note.resolved && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => resolveNote(note.id)}
-                        className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-emerald-500"
-                        title="Marquer comme résolu"
-                      >
-                        <CheckCircle2 className="size-3 mr-0.5" />
-                        Résoudre
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Section: Filtered Search Results */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Filter className="size-3.5 text-primary" />
-              <span>Résultats & Filtres ({filteredResults.length})</span>
-            </h3>
-
-            {filteredResults.length > 0 ? (
-              <div className="space-y-1.5">
-                {filteredResults.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => item.action?.()}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") item.action?.();
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-border/70 bg-card hover:border-primary/40 hover:bg-accent/40 transition-colors text-left cursor-pointer group"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px] py-0 px-1.5">
-                          {item.tag}
-                        </Badge>
-                        <p className="text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                          {item.title}
-                        </p>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                        {item.desc}
-                      </p>
-                    </div>
-                    <ArrowRight className="size-3.5 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all flex-none ml-2" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-border/60 bg-muted/10 p-4 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Aucun résultat ne correspond à votre recherche pour cette vue.
+              ) : (
+                <p className="rounded-xl border border-dashed border-border/70 bg-muted/10 px-3 py-4 text-center text-xs text-muted-foreground">
+                  {q
+                    ? "Aucune note ne correspond à la recherche."
+                    : "Aucune note pour cet onglet. Ajoutez un rappel pour l'équipe."}
                 </p>
-              </div>
-            )}
-          </div>
+              )}
+            </section>
+          )}
         </div>
       </DialogContent>
     </Dialog>

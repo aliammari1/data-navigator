@@ -216,7 +216,7 @@ describe("Audit Logging & Query Analytics Integration", () => {
     expect(signupLog?.category).toBe("auth");
   });
 
-  it("records and queries SQL analytics in SQLite", () => {
+  it("does not record SQL query analytics under no-telemetry policy", () => {
     recordQueryAnalytics({
       datasetId: "ds_telecom_01",
       sqlQuery: "SELECT count(*) FROM table",
@@ -226,10 +226,7 @@ describe("Audit Logging & Query Analytics Integration", () => {
     });
 
     const analytics = listQueryAnalytics();
-    expect(analytics.length).toBeGreaterThanOrEqual(1);
-    expect(analytics[0].datasetId).toBe("ds_telecom_01");
-    expect(analytics[0].rowCount).toBe(1000);
-    expect(analytics[0].executionTimeMs).toBe(14.5);
+    expect(analytics).toEqual([]);
   });
 });
 

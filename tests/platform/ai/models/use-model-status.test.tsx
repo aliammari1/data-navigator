@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODEL_MANIFEST, primaryForLane } from "@/platform/ai/models/model-manifest";
 import {
+  __resetSharedModelDownloadsForTests,
   ensureModelsReady,
   isPrimaryLlmReady,
   useModelStatus,
@@ -68,6 +69,7 @@ function presenceRow(key: string, file: string, present: boolean, sizeBytes = 0)
 }
 
 beforeEach(() => {
+  __resetSharedModelDownloadsForTests();
   // Default: not Electron, no bridges installed → every model probes "unknown".
   clearElectronShell();
   win.electronModels = undefined;

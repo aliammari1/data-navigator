@@ -1,17 +1,9 @@
 "use client";
 
-import { Database, HardDrive, Settings2, Signal, Upload } from "lucide-react";
+import { CalendarDays, Database, HardDrive, Settings2, Signal, Upload, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { Button } from "@/components/ui/button";
@@ -24,178 +16,52 @@ import {
 } from "@/components/ui/select";
 import { useActiveDataset, useDatasets, useSetActiveDataset } from "@/core/queries/datasets";
 import { useActivityStore } from "@/core/stores/activity-store";
-import { useAppContextStore } from "@/core/stores/app-context-store";
 import { useTelecomSessionStore } from "@/core/stores/app-session-store";
-import { useDataStore } from "@/core/stores/data-store";
 import { useCurrentPage } from "@/features/collaboration/hooks/use-current-page";
+import { ScreenLoading } from "@/features/dashboard-shell/components/screen-state";
 import { TimeTravelAppbarWidget } from "@/features/telecom/components/time-travel-appbar";
-import { KPI_FIELDS } from "@/features/telecom/constants";
+import {
+  TelecomReportRuntimeContext,
+  type TelecomReportRuntimeValue,
+} from "@/features/telecom/hooks/telecom-report-runtime-context";
 import { useSharedOverview } from "@/features/telecom/hooks/use-shared-overview";
+import { useTelecomActiveDataset } from "@/features/telecom/hooks/use-telecom-active-dataset";
 import { useTelecomAnalytics } from "@/features/telecom/hooks/use-telecom-analytics";
+import { useTelecomAnalyticsHistory } from "@/features/telecom/hooks/use-telecom-analytics-history";
+import { useTelecomEffectiveReportData } from "@/features/telecom/hooks/use-telecom-effective-report-data";
+import { useTelecomPersistAnalytics } from "@/features/telecom/hooks/use-telecom-persist-analytics";
+import { useTelecomReplayDay } from "@/features/telecom/hooks/use-telecom-replay-day";
+import {
+  useTelecomActiveDatasetSession,
+  useTelecomReportLegacyMigration,
+  useTelecomTableNameRef,
+} from "@/features/telecom/hooks/use-telecom-report-bootstrap";
+import { useTelecomReportExportSelection } from "@/features/telecom/hooks/use-telecom-report-export-selection";
+import { useTelecomReportFetchers } from "@/features/telecom/hooks/use-telecom-report-fetchers";
+import { useTelecomReportHistoryActions } from "@/features/telecom/hooks/use-telecom-report-history-actions";
+import { useTelecomReportSnapshots } from "@/features/telecom/hooks/use-telecom-report-snapshots";
+import { useTelecomSelectedHour } from "@/features/telecom/hooks/use-telecom-time-ui";
 import { useTelecomUI } from "@/features/telecom/hooks/use-telecom-ui";
-import { migrateLegacyDexieAnalyticsSnapshots } from "@/features/telecom/lib/analytics-snapshot-legacy-migration";
-import {
-  type AnalyticsSnapshotHistoryMeta,
-  getAnalyticsSnapshot,
-  listAnalyticsSnapshotMeta,
-  loadAnalyticsSnapshotFromSQLite,
-  type SQLiteAnalyticsSnapshot,
-  saveAnalyticsSnapshot,
-  saveAnalyticsSnapshotToSQLite,
-} from "@/features/telecom/lib/analytics-sqlite-snapshot";
-import { reattachCanalIcons, stripCanalIconsForPersist } from "@/features/telecom/lib/canal-config";
 import { fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { publishTelecomReportContext } from "@/features/telecom/lib/moudir-report-context";
+import { getDatasetReportDate } from "@/features/telecom/lib/telecom-dataset";
 import {
-  fetchCanalHourlyMatrix as _fetchCanalHourlyMatrix,
-  fetchCustomerProfile as _fetchCustomerProfile,
-  fetchDailyTrend as _fetchDailyTrend,
-  fetchDestinationsForGroup as _fetchDestinationsForGroup,
-  fetchFiltered as _fetchFiltered,
-  fetchFilteredCount as _fetchFilteredCount,
-  fetchFilteredPage as _fetchFilteredPage,
-  fetchOperators as _fetchOperators,
-  fetchOperatorsForGroup as _fetchOperatorsForGroup,
-  fetchRegions as _fetchRegions,
-  fetchRegionsForGroup as _fetchRegionsForGroup,
-  fetchServiceCodeRows as _fetchServiceCodeRows,
-  runCustomKPIExpr as _runCustomKPIExpr,
-} from "@/features/telecom/lib/queries";
-import {
-  fetchReplayDates,
-  fetchReplayDay,
-  type ReplayDayData,
-  selectReplaySlice,
-} from "@/features/telecom/lib/replay-day";
-import type { ChannelDef } from "@/features/telecom/lib/report-engine";
-import { getDatasetReportDate, isTelecomDataset } from "@/features/telecom/lib/telecom-dataset";
-import {
-  deriveEffectiveTemporalData,
-  useTelecomTimeStore,
-} from "@/features/telecom/lib/telecom-time-store";
-import { DEFAULT_MAPPING, inferColumnMapping, useTelecomStore } from "@/features/telecom/store";
+  kpiHeaderSuccessRateClass,
+  mergeStatusMappings,
+  sumHourlyTransactions,
+} from "@/features/telecom/lib/telecom-presentation";
+import { DEFAULT_MAPPING } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
-import { listRegisteredDatasets } from "@/platform/duckdb/duckdb";
+import { cn } from "@/shared/utils";
 import { ExportPanel } from "./export-panel";
 import { TelecomTabStrip } from "./telecom-tab-strip";
 import { UnknownStatusDialog } from "./unknown-status-dialog";
 
-const DEFAULT_OVERVIEW_EXPORT_SECTIONS: Types.OverviewExportSectionKey[] = [
-  "assistant",
-  "revenueGroups",
-  "status",
-  "hourly",
-  "canalShare",
-  "canalAmount",
-  "successRate",
-  "canalTable",
-  "dailyTrend",
-];
+export { useTelecomReportRuntime } from "@/features/telecom/hooks/telecom-report-runtime-context";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-interface TelecomReportRuntimeValue {
-  dashboardLoaded: boolean;
-  sharedOverviewMode: boolean;
-  dashboardFileName: string;
-  dashboardReportDate: string;
-  dashboardTableName: string;
-  telecomRole: "admin" | "user";
-  access: ReturnType<typeof useDashboardAccess>;
-  mapping: Types.ColumnMapping;
-  setMapping: React.Dispatch<React.SetStateAction<Types.ColumnMapping>>;
-  statusMapping: Types.StatusMapping[];
-  setStatusMapping: React.Dispatch<React.SetStateAction<Types.StatusMapping[]>>;
-  kpi: Types.KPISummary | null;
-  canals: Types.CanalSummary[];
-  hourly: Types.HourlyRow[];
-  statusData: Types.StatusRow[];
-  operators: Types.OperatorRow[];
-  regions: Types.RegionRow[];
-  rawStatuses: Types.RawStatusRow[];
-  overviewKpi: Types.KPISummary | null;
-  overviewCanals: Types.CanalSummary[];
-  overviewHourly: Types.HourlyRow[];
-  overviewStatusData: Types.StatusRow[];
-  overviewLeafStats?: Record<string, Types.DeepHierarchyLeafStats>;
-  replayDate: string | null;
-  replayDates: string[];
-  replayLoading: boolean;
-  replayError: string | null;
-  setReplayDate: (date: string) => void;
-  analyticsHistory: AnalyticsSnapshotHistoryMeta[];
-  snapshotedAt: number | null;
-  selectedKpis: Set<keyof Types.KPISummary>;
-  toggleKpi: (key: keyof Types.KPISummary) => void;
-  selectedOverviewSections: Set<Types.OverviewExportSectionKey>;
-  toggleOverviewSection: (key: Types.OverviewExportSectionKey) => void;
-  getTableName: () => string;
-  fetchOperators: (m: Types.ColumnMapping) => Promise<Types.OperatorRow[]>;
-  fetchRegions: (m: Types.ColumnMapping) => Promise<Types.RegionRow[]>;
-  fetchOperatorsForGroup: (
-    m: Types.ColumnMapping,
-    groupKeys: Types.CanalKey[],
-    subchannels?: ChannelDef[],
-  ) => Promise<Types.OperatorRow[]>;
-  fetchRegionsForGroup: (
-    m: Types.ColumnMapping,
-    groupKeys: Types.CanalKey[],
-  ) => Promise<Types.RegionRow[]>;
-  fetchDestinationsForGroup: (
-    m: Types.ColumnMapping,
-    groupKeys: Types.CanalKey[],
-    subchannels?: ChannelDef[],
-  ) => Promise<Types.OperatorRow[]>;
-  fetchCanalHourlyMatrix: (m: Types.ColumnMapping) => Promise<Types.CanalHourCell[]>;
-  fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
-  fetchFiltered: (
-    m: Types.ColumnMapping,
-    f: Types.FilterState,
-    sm: Types.StatusMapping[],
-    limit: number,
-    offset: number,
-    sortCol: string,
-    sortDir: Types.SortDir,
-  ) => Promise<{ rows: Types.RawRow[]; total: number }>;
-  fetchFilteredCount: (
-    m: Types.ColumnMapping,
-    f: Types.FilterState,
-    sm: Types.StatusMapping[],
-  ) => Promise<number>;
-  fetchFilteredPage: (
-    m: Types.ColumnMapping,
-    f: Types.FilterState,
-    sm: Types.StatusMapping[],
-    limit: number,
-    offset: number,
-    sortCol: string,
-    sortDir: Types.SortDir,
-  ) => Promise<Types.RawRow[]>;
-  fetchCustomerProfile: (
-    m: Types.ColumnMapping,
-    msisdn: string,
-  ) => Promise<Types.CustomerProfileData | null>;
-  fetchServiceCodeRows: (m: Types.ColumnMapping) => Promise<Types.ServiceCodeRow[]>;
-  runCustomKPIExpr: (sqlExpr: string) => Promise<number>;
-  refreshAnalyticsHistory: () => Promise<void>;
-  loadAnalyticsFromHistory: (id: number) => Promise<void>;
-  exportActiveDatabase: () => Promise<void>;
-}
-
-const TelecomReportRuntimeContext = createContext<TelecomReportRuntimeValue | null>(null);
-
-export function useTelecomReportRuntime() {
-  const value = useContext(TelecomReportRuntimeContext);
-
-  if (!value) {
-    throw new Error("useTelecomReportRuntime must be used inside TelecomReportRuntimeProvider");
-  }
-
-  return value;
 }
 
 function msAgo(ts: number): string {
@@ -243,9 +109,7 @@ export function TelecomReportRuntimeProvider({
   const firstLoad = useRef(true);
   const fileNameRef = useRef("");
   const tableNameRef = useRef("");
-  const snapshotLoadedForRef = useRef("");
   const lastLoadedDatasetIdRef = useRef<string | null>(null);
-  const lastAutoSavedRef = useRef<string | null>(null);
 
   const { data: datasets = [] } = useDatasets();
   const { data: activeDataset } = useActiveDataset();
@@ -253,57 +117,16 @@ export function TelecomReportRuntimeProvider({
   const activeDatasetId = windowDatasetId ? selectedWindowDatasetId : (activeDataset?.id ?? null);
   const setActiveDatasetMutation = useSetActiveDataset();
 
-  const replaceDatasetsFromCatalog = useDataStore((state) => state.replaceDatasetsFromCatalog);
-
   const setTelecomSession = useTelecomSessionStore((state) => state.setSession);
-  const setAppContext = useAppContextStore((state) => state.setContext);
   const addActivity = useActivityStore((state) => state.addEvent);
 
-  const [analyticsHistory, setAnalyticsHistory] = useState<AnalyticsSnapshotHistoryMeta[]>([]);
+  const { analyticsHistory, refreshAnalyticsHistory } = useTelecomAnalyticsHistory();
 
   // Codes in the new file that aren't in the known taxonomy — shown in the
   // blocking dialog until the user explicitly assigns each one.
   const [pendingUnknown, setPendingUnknown] = useState<Types.StatusMapping[] | null>(null);
 
-  const refreshAnalyticsHistory = useCallback(async () => {
-    setAnalyticsHistory(await listAnalyticsSnapshotMeta());
-  }, []);
-
-  // One-time, idempotent: lift any snapshots left over in the legacy Dexie
-  // store onto the durable SQLite history table, then refresh the list so
-  // they show up immediately. No-ops instantly on every run after the first.
-  useEffect(() => {
-    let cancelled = false;
-    void migrateLegacyDexieAnalyticsSnapshots().then(({ migrated }) => {
-      if (!cancelled && migrated > 0) void refreshAnalyticsHistory();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshAnalyticsHistory]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function syncDuckDBCatalog() {
-      try {
-        const catalog = await listRegisteredDatasets();
-
-        if (!cancelled) {
-          replaceDatasetsFromCatalog(catalog);
-        }
-      } catch {
-        // DuckDB may not be ready during first render. The UI can still hydrate.
-      }
-    }
-
-    syncDuckDBCatalog();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [replaceDatasetsFromCatalog]);
-
+  useTelecomReportLegacyMigration(refreshAnalyticsHistory);
   const telecomRole = access.role === "owner" ? "admin" : "user";
 
   const { installPrompt, setInstallPrompt, mapping, setMapping, statusMapping, setStatusMapping } =
@@ -312,158 +135,36 @@ export function TelecomReportRuntimeProvider({
       fileNameRef,
     });
 
-  const telecomDatasets = useMemo(
-    () =>
-      datasets
-        .filter(isTelecomDataset)
-        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
-    [datasets],
-  );
-
-  const activeTelecomDataset = useMemo(() => {
-    const active = datasets.find((dataset) => dataset.id === activeDatasetId);
-
-    if (active && isTelecomDataset(active)) return active;
-
-    return telecomDatasets[0] ?? null;
-  }, [datasets, activeDatasetId, telecomDatasets]);
-
-  const dashboardTableName = getDatasetViewName(activeTelecomDataset);
-  const dashboardLoaded = Boolean(activeTelecomDataset && dashboardTableName);
-  // Falls back to the table name so this is never empty when dashboardLoaded is
-  // true — activeTelecomDataset.name can be blank for datasets restored through
-  // the legacy zustand-persist migration (data-store.ts's migrateDataset), which
-  // backfills tableName/viewName independently of name.
-  const dashboardFileName = activeTelecomDataset?.name || dashboardTableName || "";
-  const dashboardReportDate = getDatasetReportDate(activeTelecomDataset);
+  const {
+    telecomDatasets,
+    activeTelecomDataset,
+    dashboardTableName,
+    dashboardLoaded,
+    dashboardFileName,
+    dashboardReportDate,
+  } = useTelecomActiveDataset(datasets, activeDatasetId ?? null);
 
   const remoteOverviewRef = useRef<ReturnType<typeof useSharedOverview>["remoteOverview"]>(null);
 
-  useEffect(() => {
-    tableNameRef.current = dashboardTableName;
-  }, [dashboardTableName]);
+  useTelecomTableNameRef(tableNameRef, dashboardTableName);
 
-  const getTableName = useCallback(() => tableNameRef.current, []);
+  const getTableName = () => tableNameRef.current;
 
-  const fetchOperators = useCallback((m: Types.ColumnMapping, sm = []) => {
-    const remote = remoteOverviewRef.current;
-    if (remote) return Promise.resolve(remote.operators);
-    return tableNameRef.current
-      ? _fetchOperators(tableNameRef.current, m, sm as Types.StatusMapping[])
-      : Promise.resolve([]);
-  }, []);
-
-  const fetchRegions = useCallback((m: Types.ColumnMapping, sm = []) => {
-    const remote = remoteOverviewRef.current;
-    if (remote) return Promise.resolve(remote.regions);
-    return tableNameRef.current
-      ? _fetchRegions(tableNameRef.current, m, sm as Types.StatusMapping[])
-      : Promise.resolve([]);
-  }, []);
-
-  const fetchOperatorsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[], subchannels?: ChannelDef[]) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchOperatorsForGroup(tableNameRef.current, m, groupKeys, undefined, subchannels)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const fetchRegionsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[]) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchRegionsForGroup(tableNameRef.current, m, groupKeys)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const fetchDestinationsForGroup = useCallback(
-    (m: Types.ColumnMapping, groupKeys: Types.CanalKey[], subchannels?: ChannelDef[]) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchDestinationsForGroup(tableNameRef.current, m, groupKeys, undefined, subchannels)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const fetchCanalHourlyMatrix = useCallback(
-    (m: Types.ColumnMapping) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchCanalHourlyMatrix(tableNameRef.current, m)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const fetchDailyTrend = useCallback(
-    (m: Types.ColumnMapping) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchDailyTrend(tableNameRef.current, m)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const fetchCustomerProfile = useCallback(
-    (m: Types.ColumnMapping, msisdn: string) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchCustomerProfile(tableNameRef.current, m, msisdn)
-        : Promise.resolve(null),
-    [],
-  );
-
-  const fetchFiltered = useCallback(
-    (
-      m: Types.ColumnMapping,
-      f: Types.FilterState,
-      sm: Types.StatusMapping[],
-      limit: number,
-      offset: number,
-      sortCol: string,
-      sortDir: Types.SortDir,
-    ) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchFiltered(tableNameRef.current, m, f, sm, limit, offset, sortCol, sortDir)
-        : Promise.resolve({ rows: [], total: 0 }),
-    [],
-  );
-
-  const fetchFilteredCount = useCallback(
-    (m: Types.ColumnMapping, f: Types.FilterState, sm: Types.StatusMapping[]) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchFilteredCount(tableNameRef.current, m, f, sm)
-        : Promise.resolve(0),
-    [],
-  );
-
-  const fetchFilteredPage = useCallback(
-    (
-      m: Types.ColumnMapping,
-      f: Types.FilterState,
-      sm: Types.StatusMapping[],
-      limit: number,
-      offset: number,
-      sortCol: string,
-      sortDir: Types.SortDir,
-    ) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchFilteredPage(tableNameRef.current, m, f, sm, limit, offset, sortCol, sortDir)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const fetchServiceCodeRows = useCallback(
-    (m: Types.ColumnMapping) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _fetchServiceCodeRows(tableNameRef.current, m)
-        : Promise.resolve([]),
-    [],
-  );
-
-  const runCustomKPIExpr = useCallback(
-    (sqlExpr: string) =>
-      tableNameRef.current && !remoteOverviewRef.current
-        ? _runCustomKPIExpr(tableNameRef.current, sqlExpr)
-        : Promise.resolve(0),
-    [],
-  );
+  const {
+    fetchOperators,
+    fetchRegions,
+    fetchOperatorsForGroup,
+    fetchRegionsForGroup,
+    fetchDestinationsForGroup,
+    fetchCanalHourlyMatrix,
+    fetchDailyTrend,
+    fetchCustomerProfile,
+    fetchFiltered,
+    fetchFilteredCount,
+    fetchFilteredPage,
+    fetchServiceCodeRows,
+    runCustomKPIExpr,
+  } = useTelecomReportFetchers(tableNameRef, remoteOverviewRef);
 
   const analytics = useTelecomAnalytics({
     getTableName,
@@ -472,46 +173,26 @@ export function TelecomReportRuntimeProvider({
     statusMapping,
     firstLoad,
     fileNameRef,
-    onStatusMappingAdditions: (additions) => {
-      // Show the blocking dialog — do NOT merge into statusMapping yet.
-      // The user must explicitly assign every code before we proceed.
-      setPendingUnknown(additions);
+    onStatusMappingAutoMerge: (confident) => {
+      setStatusMapping((prev) => mergeStatusMappings(prev, confident));
+    },
+    onStatusMappingAdditions: (ambiguous) => {
+      if (ambiguous.length > 0) setPendingUnknown(ambiguous);
     },
   });
 
-  useEffect(() => {
-    if (!activeTelecomDataset || !dashboardTableName) return;
-
-    if (lastLoadedDatasetIdRef.current === activeTelecomDataset.id) return;
-    lastLoadedDatasetIdRef.current = activeTelecomDataset.id;
-
-    if (!windowDatasetId && activeDatasetId !== activeTelecomDataset.id) {
-      setActiveDatasetMutation.mutate(activeTelecomDataset.id);
-    }
-
-    fileNameRef.current = activeTelecomDataset.name;
-    firstLoad.current = true;
-
-    const datasetCols = activeTelecomDataset.columns?.map((c) => c.name) ?? [];
-    if (datasetCols.length > 0) {
-      const autoMapping = inferColumnMapping(datasetCols);
-      setMapping(autoMapping);
-    }
-
-    setTelecomSession({
-      tableName: dashboardTableName,
-      fileName: activeTelecomDataset.name,
-      reportDate: getDatasetReportDate(activeTelecomDataset),
-    });
-  }, [
-    activeDatasetId,
-    windowDatasetId,
+  useTelecomActiveDatasetSession({
     activeTelecomDataset,
     dashboardTableName,
-    setActiveDatasetMutation,
-    setTelecomSession,
+    dashboardFileName,
+    dashboardReportDate,
+    activeDatasetId: activeDatasetId ?? null,
+    windowDatasetId,
+    fileNameRef,
+    firstLoad,
+    lastLoadedDatasetIdRef,
     setMapping,
-  ]);
+  });
 
   const kpi = analytics.kpi;
   const canals = analytics.canals;
@@ -519,123 +200,10 @@ export function TelecomReportRuntimeProvider({
   const statusData = analytics.statusData;
   const operators = analytics.operators;
   const regions = analytics.regions;
-  const [replayDates, setReplayDates] = useState<string[]>([]);
-  const replayDate = useTelecomTimeStore((state) => state.replayDate);
-  const setReplayDate = useTelecomTimeStore((state) => state.setReplayDate);
-  const [replayDay, setReplayDay] = useState<ReplayDayData | null>(null);
-  const [replayLoading, setReplayLoading] = useState(false);
-  const [replayError, setReplayError] = useState<string | null>(null);
+  const { replayDates, replayDate, setReplayDate, replayDay, replayLoading, replayError } =
+    useTelecomReplayDay(dashboardLoaded, dashboardTableName, mapping, statusMapping);
 
-  useEffect(() => {
-    if (!dashboardLoaded || !dashboardTableName) {
-      setReplayDates([]);
-      setReplayDate(null, false);
-      setReplayDay(null);
-      setReplayError(null);
-      return;
-    }
-    let cancelled = false;
-    void fetchReplayDates(dashboardTableName, mapping)
-      .then((dates) => {
-        if (cancelled) return;
-        setReplayDates(dates);
-        setReplayError(null);
-        const current = useTelecomTimeStore.getState().replayDate;
-        if (current && !dates.includes(current)) {
-          setReplayDate(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setReplayDates([]);
-          setReplayDate(null, false);
-          setReplayError("Dates indisponibles pour ce jeu de données.");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [dashboardLoaded, dashboardTableName, mapping, setReplayDate]);
-
-  useEffect(() => {
-    if (!dashboardLoaded || !dashboardTableName || !replayDate) {
-      setReplayDay(null);
-      setReplayLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setReplayLoading(true);
-    setReplayError(null);
-    setReplayDay(null);
-    void fetchReplayDay(dashboardTableName, mapping, statusMapping, replayDate)
-      .then((day) => {
-        if (!cancelled) setReplayDay(day);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setReplayDay(null);
-          setReplayError("Le rejeu du jour n'a pas pu être calculé.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setReplayLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [dashboardLoaded, dashboardTableName, mapping, statusMapping, replayDate]);
-
-  const [persistingSnapshot, setPersistingSnapshot] = useState(false);
-  const [snapshotedAt, setSnapshotedAt] = useState<number | null>(null);
-
-  const handlePersistAnalytics = useCallback(async () => {
-    if (!kpi || !dashboardFileName || !dashboardTableName) {
-      toast.error("Impossible de sauvegarder : aucun jeu de données actif");
-      return;
-    }
-
-    setPersistingSnapshot(true);
-
-    try {
-      await saveAnalyticsSnapshot({
-        label: dashboardFileName,
-        fileName: dashboardFileName,
-        tableName: dashboardTableName,
-        kpi,
-        canals: stripCanalIconsForPersist(canals),
-        hourly,
-        statusData,
-        operators,
-        regions,
-        rawStatuses: analytics.rawStatuses ?? [],
-        leafStats: analytics.leafStats,
-        totalTransactions: kpi.totalTransactions,
-        successRate: kpi.successRate,
-      });
-
-      await refreshAnalyticsHistory();
-
-      addActivity({
-        type: "telecom_analysis_saved",
-        message: `Saved telecom analytics for ${dashboardFileName}`,
-        tableName: dashboardTableName,
-        metadata: {
-          totalTransactions: kpi.totalTransactions,
-          successRate: kpi.successRate,
-        },
-      });
-
-      toast("Analytics sauvegardés", {
-        description: dashboardFileName,
-      });
-    } catch (err) {
-      console.error("[telecom] handlePersistAnalytics failed:", err);
-      const detail = err instanceof Error ? err.message : String(err);
-      toast.error("Échec de la sauvegarde", { description: detail });
-    } finally {
-      setPersistingSnapshot(false);
-    }
-  }, [
+  const { persistingSnapshot, handlePersistAnalytics } = useTelecomPersistAnalytics({
     kpi,
     dashboardFileName,
     dashboardTableName,
@@ -644,70 +212,13 @@ export function TelecomReportRuntimeProvider({
     statusData,
     operators,
     regions,
-    analytics.rawStatuses,
-    analytics.leafStats,
+    rawStatuses: analytics.rawStatuses,
+    leafStats: analytics.leafStats,
     refreshAnalyticsHistory,
-    addActivity,
-  ]);
+  });
 
-  const [selectedKpis, setSelectedKpis] = useState<Set<keyof Types.KPISummary>>(
-    () => new Set(KPI_FIELDS.map((field) => field.key)),
-  );
-
-  const toggleKpi = useCallback((key: keyof Types.KPISummary) => {
-    setSelectedKpis((prev) => {
-      const next = new Set(prev);
-
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-
-      return next;
-    });
-  }, []);
-
-  const [selectedOverviewSections, setSelectedOverviewSections] = useState<
-    Set<Types.OverviewExportSectionKey>
-  >(() => new Set(DEFAULT_OVERVIEW_EXPORT_SECTIONS));
-
-  const toggleOverviewSection = useCallback((key: Types.OverviewExportSectionKey) => {
-    setSelectedOverviewSections((prev) => {
-      const next = new Set(prev);
-
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    fileNameRef.current = dashboardFileName;
-  }, [dashboardFileName]);
-
-  useEffect(() => {
-    setTelecomSession({
-      tableName: dashboardTableName,
-      fileName: dashboardFileName,
-      reportDate: dashboardReportDate,
-    });
-
-    useTelecomStore.getState().setFileName(dashboardFileName);
-    useTelecomStore.getState().setReportDate(dashboardReportDate);
-
-    setAppContext({
-      activeDomain: "telecom",
-      activeDatasetId: activeTelecomDataset?.id ?? activeDatasetId ?? null,
-      activeTableName: dashboardTableName || null,
-    });
-  }, [
-    dashboardTableName,
-    dashboardFileName,
-    dashboardReportDate,
-    activeDatasetId,
-    activeTelecomDataset?.id,
-    setAppContext,
-    setTelecomSession,
-  ]);
+  const { selectedKpis, toggleKpi, selectedOverviewSections, toggleOverviewSection } =
+    useTelecomReportExportSelection();
 
   const { rawStatuses, isFetching: analyticsIsFetching } = analytics;
 
@@ -726,79 +237,20 @@ export function TelecomReportRuntimeProvider({
   });
   remoteOverviewRef.current = remoteOverview;
 
-  // Reset snapshot tracking whenever the active table changes (dataset switch).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: dashboardTableName is only a re-run trigger, not read in the body
-  useEffect(() => {
-    snapshotLoadedForRef.current = "";
-    setSnapshotedAt(null);
-  }, [dashboardTableName]);
-
-  // Auto-load: when analytics settle with no data (DuckDB table absent), restore
-  // the last SQLite snapshot for this dataset so the UI shows something immediately.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: analytics setters are stable useCallback refs
-  useEffect(() => {
-    if (!dashboardLoaded || analyticsIsFetching || kpi !== null || !dashboardTableName) return;
-    if (snapshotLoadedForRef.current === dashboardTableName) return;
-    snapshotLoadedForRef.current = dashboardTableName;
-
-    let cancelled = false;
-    void loadAnalyticsSnapshotFromSQLite(dashboardTableName).then((snapshot) => {
-      if (cancelled || !snapshot?.kpi) return;
-      analytics.setKpi(snapshot.kpi as Types.KPISummary);
-      analytics.setCanals(reattachCanalIcons(snapshot.canals));
-      analytics.setHourly(snapshot.hourly as Types.HourlyRow[]);
-      analytics.setStatusData(snapshot.statusData as Types.StatusRow[]);
-      analytics.setOperators(snapshot.operators as Types.OperatorRow[]);
-      analytics.setRegions(snapshot.regions as Types.RegionRow[]);
-      analytics.setRawStatuses((snapshot.rawStatuses ?? []) as Types.RawStatusRow[]);
-      if (snapshot.leafStats) {
-        analytics.setLeafStats(snapshot.leafStats);
-      }
-      setSnapshotedAt(snapshot.computedAt);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [dashboardLoaded, analyticsIsFetching, kpi, dashboardTableName]);
-
-  // Auto-save: when fresh analytics complete, snapshot them to SQLite and clear
-  // the snapshot indicator (we are now showing live data, not a stored snapshot).
-  useEffect(() => {
-    if (!kpi || !dashboardTableName || analyticsIsFetching) return;
-    const payload: SQLiteAnalyticsSnapshot = {
-      tableName: dashboardTableName,
-      fileName: dashboardFileName,
-      kpi,
-      canals: stripCanalIconsForPersist(canals),
-      hourly,
-      statusData,
-      operators,
-      regions,
-      rawStatuses: rawStatuses ?? [],
-      leafStats: analytics.leafStats,
-      computedAt: Date.now(),
-    };
-    const saveKey = JSON.stringify({ ...payload, computedAt: 0 });
-    if (lastAutoSavedRef.current === saveKey) return;
-    lastAutoSavedRef.current = saveKey;
-    setSnapshotedAt(null);
-    publishTelecomReportContext(payload);
-    void saveAnalyticsSnapshotToSQLite(payload).catch((err) => {
-      console.error("[telecom] auto-save snapshot failed:", err);
-    });
-  }, [
-    kpi,
+  const { snapshotedAt } = useTelecomReportSnapshots({
+    dashboardLoaded,
     dashboardTableName,
-    analyticsIsFetching,
     dashboardFileName,
+    analyticsIsFetching,
+    kpi,
     canals,
     hourly,
     statusData,
     operators,
     regions,
     rawStatuses,
-    analytics.leafStats,
-  ]);
+    analytics,
+  });
 
   const sharedOverviewMode = !dashboardLoaded && Boolean(remoteOverview);
   const restoredSnapshotMode = Boolean(kpi) && !dashboardLoaded;
@@ -823,63 +275,38 @@ export function TelecomReportRuntimeProvider({
   const effectiveReportDate = sharedOverviewMode
     ? remoteOverview?.reportDate || dashboardReportDate
     : dashboardReportDate;
-  const selectedHour = useTelecomTimeStore((s) => s.selectedHour);
+  const selectedHour = useTelecomSelectedHour();
   const rawKpi = sharedOverviewMode ? (remoteOverview?.kpi ?? null) : kpi;
   const rawCanals = sharedOverviewMode ? (remoteOverview?.canals ?? []) : canals;
   const rawStatusData = sharedOverviewMode ? (remoteOverview?.statusData ?? []) : statusData;
 
-  const replaySlice = useMemo(
-    () =>
-      !sharedOverviewMode &&
-      replayDay?.date === replayDate &&
-      replayDay?.tableName === dashboardTableName &&
-      rawKpi
-        ? selectReplaySlice(replayDay, selectedHour, rawKpi, rawCanals)
-        : null,
-    [
-      sharedOverviewMode,
-      replayDay,
-      replayDate,
-      dashboardTableName,
-      selectedHour,
-      rawKpi,
-      rawCanals,
-    ],
-  );
-  const fallbackSlice = useMemo(
-    () =>
-      deriveEffectiveTemporalData({
-        kpi: rawKpi,
-        canals: rawCanals,
-        statusData: rawStatusData,
-        hourly: sharedOverviewMode ? (remoteOverview?.hourly ?? []) : hourly,
-        selectedHour,
-      }),
-    [
-      rawKpi,
-      rawCanals,
-      rawStatusData,
-      hourly,
-      selectedHour,
-      sharedOverviewMode,
-      remoteOverview?.hourly,
-    ],
-  );
-  const effectiveKpi = replaySlice?.kpi ?? fallbackSlice.effectiveKpi;
-  const effectiveCanals = replaySlice?.canals ?? fallbackSlice.effectiveCanals;
-  const effectiveStatusData = replaySlice?.statusData ?? fallbackSlice.effectiveStatusData;
-  const effectiveHourly =
-    replaySlice?.hourly ?? (sharedOverviewMode ? (remoteOverview?.hourly ?? []) : hourly);
-  const effectiveOperators = sharedOverviewMode ? (remoteOverview?.operators ?? []) : operators;
-  const effectiveRegions = sharedOverviewMode ? (remoteOverview?.regions ?? []) : regions;
-  const effectiveRawStatuses = sharedOverviewMode
-    ? (remoteOverview?.rawStatuses ?? [])
-    : rawStatuses;
-
-  const replayPending = Boolean(
-    (replayDate && !replaySlice && !sharedOverviewMode) ||
-      (selectedHour !== null && !replaySlice && !sharedOverviewMode),
-  );
+  const {
+    effectiveKpi,
+    effectiveCanals,
+    effectiveStatusData,
+    effectiveHourly,
+    effectiveOperators,
+    effectiveRegions,
+    effectiveRawStatuses,
+    replayPending,
+  } = useTelecomEffectiveReportData({
+    sharedOverviewMode,
+    replayDay,
+    replayDate,
+    dashboardTableName,
+    selectedHour,
+    rawKpi,
+    rawCanals,
+    rawStatusData,
+    hourly,
+    operators,
+    regions,
+    rawStatuses,
+    remoteHourly: remoteOverview?.hourly,
+    remoteOperators: remoteOverview?.operators,
+    remoteRegions: remoteOverview?.regions,
+    remoteRawStatuses: remoteOverview?.rawStatuses,
+  });
   const overviewKpi = replayPending ? null : effectiveKpi;
   const overviewCanals = replayPending ? [] : effectiveCanals;
   const overviewHourly = replayPending ? [] : effectiveHourly;
@@ -890,47 +317,14 @@ export function TelecomReportRuntimeProvider({
       ? remoteOverview?.leafStats
       : analytics.leafStats;
 
-  async function loadAnalyticsFromHistory(id: number) {
-    const cached = await getAnalyticsSnapshot(id);
-
-    if (!cached) return;
-
-    analytics.setKpi(cached.kpi);
-    analytics.setCanals(reattachCanalIcons(cached.canals));
-    analytics.setHourly(cached.hourly);
-    analytics.setStatusData(cached.statusData);
-    analytics.setOperators(cached.operators);
-    analytics.setRegions(cached.regions);
-    analytics.setRawStatuses(cached.rawStatuses);
-    if (cached.leafStats) {
-      analytics.setLeafStats(cached.leafStats);
-    }
-
-    addActivity({
-      type: "dataset_selected",
-      message: `Loaded saved telecom analytics for ${cached.fileName}`,
-      tableName: cached.tableName,
-    });
-
-    if (onTabChange) onTabChange("overview");
-    else router.push("/dashboard/telecom-report/overview");
-  }
-
-  async function exportActiveDatabase() {
-    if (!access.permissions.canExport) return;
-
-    if (!activeTelecomDataset?.id) {
-      toast.error("Aucun dataset actif à exporter");
-      return;
-    }
-
-    const { exportDatasetSnapshotFile } = await import("@/platform/duckdb/duckdb-fs");
-
-    await exportDatasetSnapshotFile({
-      datasetId: activeTelecomDataset.id,
-      defaultPath: `${dashboardFileName || activeTelecomDataset.name || activeTelecomDataset.id}.parquet`,
-    });
-  }
+  const { loadAnalyticsFromHistory, exportActiveDatabase } = useTelecomReportHistoryActions({
+    analytics,
+    dashboardTableName,
+    dashboardFileName,
+    access,
+    activeTelecomDataset,
+    onTabChange,
+  });
 
   function goToTelecomUpload() {
     addActivity({
@@ -969,6 +363,8 @@ export function TelecomReportRuntimeProvider({
     replayDate: sharedOverviewMode ? null : replayDate,
     replayDates: sharedOverviewMode ? [] : replayDates,
     replayLoading,
+    overviewAnalyticsLoading:
+      dashboardLoaded && (analytics.isFetching || (!overviewKpi && !analytics.error)),
     replayError,
     setReplayDate,
     analyticsHistory,
@@ -1006,106 +402,121 @@ export function TelecomReportRuntimeProvider({
         className="mask-[radial-gradient(900px_circle_at_center,white,transparent)] opacity-35"
       />
 
-      <div className="sticky top-0 z-10 flex-none border-b border-border bg-background/95 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-linear-to-br from-primary to-primary/80">
-              <Signal className="h-5 w-5 text-primary-foreground" />
+      <div className="sticky top-0 z-10 flex-none border-b border-border bg-background/95 px-4 py-3.5 backdrop-blur-md sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:max-w-2xl lg:max-w-3xl">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-linear-to-br from-primary to-primary/80 shadow-sm ring-1 ring-primary/15"
+                aria-hidden
+              >
+                <Signal className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <h1 className="text-base font-semibold tracking-tight text-foreground sm:text-[1.05rem]">
+                Rapport des transactions télécom
+              </h1>
             </div>
 
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-foreground">
-                Rapport des transactions télécom
-              </div>
+            <TelecomDatasetPicker
+              datasets={telecomDatasets}
+              activeDatasetId={activeTelecomDataset?.id ?? null}
+              activeDatasetName={effectiveFileName}
+              onUpload={goToTelecomUpload}
+              onSelect={(id) => {
+                if (windowDatasetId) setSelectedWindowDatasetId(id);
+                else setActiveDatasetMutation.mutate(id);
 
-              <div className="mt-1">
-                <TelecomDatasetPicker
-                  datasets={telecomDatasets}
-                  activeDatasetId={activeTelecomDataset?.id ?? null}
-                  onUpload={goToTelecomUpload}
-                  onSelect={(id) => {
-                    if (windowDatasetId) setSelectedWindowDatasetId(id);
-                    else setActiveDatasetMutation.mutate(id);
+                const selected = telecomDatasets.find((dataset) => dataset.id === id);
 
-                    const selected = telecomDatasets.find((dataset) => dataset.id === id);
+                if (!selected) return;
 
-                    if (!selected) return;
+                const selectedViewName = getDatasetViewName(selected);
 
-                    const selectedViewName = getDatasetViewName(selected);
+                if (!selectedViewName) return;
 
-                    if (!selectedViewName) return;
+                fileNameRef.current = selected.name;
+                firstLoad.current = true;
 
-                    fileNameRef.current = selected.name;
-                    firstLoad.current = true;
+                setTelecomSession({
+                  tableName: selectedViewName,
+                  fileName: selected.name,
+                  reportDate: getDatasetReportDate(selected),
+                });
+              }}
+            />
 
-                    setTelecomSession({
-                      tableName: selectedViewName,
-                      fileName: selected.name,
-                      reportDate: getDatasetReportDate(selected),
-                    });
-                  }}
-                />
-              </div>
-
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                {effectiveFileName && (
-                  <span className="max-w-48 truncate font-mono text-muted-foreground">
-                    {effectiveFileName}
+            {(effectiveKpi || effectiveReportDate || snapshotedAt) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {effectiveReportDate && (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground"
+                    title="Date de référence du rapport"
+                  >
+                    <CalendarDays className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
+                    {effectiveReportDate}
                   </span>
                 )}
 
-                {effectiveReportDate && (
-                  <>
-                    <span>·</span>
-                    <span>{effectiveReportDate}</span>
-                  </>
-                )}
-
                 {effectiveKpi && (
-                  <>
-                    <span>·</span>
-                    <span className="font-semibold text-primary">
-                      {fmtN(effectiveKpi.totalTransactions)} transactions
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-foreground"
+                    title="Volume total sur la période chargée"
+                  >
+                    <span className="tabular-nums text-primary">
+                      {fmtN(effectiveKpi.totalTransactions)}
                     </span>
-                  </>
+                    <span className="text-muted-foreground">transactions</span>
+                  </span>
                 )}
 
-                {effectiveKpi && (
-                  <>
-                    <span>·</span>
+                {effectiveKpi &&
+                  analytics.executionTimeMs != null &&
+                  analytics.executionTimeMs > 0 && (
                     <span
-                      className={
-                        effectiveKpi.successRate >= 90
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-amber-600 dark:text-amber-400"
-                      }
+                      title="Temps d'exécution des requêtes DuckDB"
+                      data-testid="telecom-execution-time-badge"
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
                     >
-                      {fmtPct(effectiveKpi.successRate)} réussite
+                      <Zap className="h-3 w-3 shrink-0" aria-hidden />
+                      {analytics.executionTimeMs < 1000
+                        ? `${analytics.executionTimeMs} ms`
+                        : `${(analytics.executionTimeMs / 1000).toFixed(2)} s`}
                     </span>
-                  </>
+                  )}
+
+                {effectiveKpi && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-lg border px-2 py-1 text-[11px] font-semibold tabular-nums",
+                      effectiveKpi.successRate >= 90
+                        ? "border-emerald-500/25 bg-emerald-500/10"
+                        : "border-amber-500/25 bg-amber-500/10",
+                      kpiHeaderSuccessRateClass(effectiveKpi.successRate),
+                    )}
+                    title="Taux de réussite global"
+                  >
+                    {fmtPct(effectiveKpi.successRate)} réussite
+                  </span>
                 )}
 
                 {snapshotedAt && (
-                  <>
-                    <span>·</span>
-                    <span
-                      title={`Analyse enregistrée le ${new Date(snapshotedAt).toLocaleString()}`}
-                      className="flex items-center gap-0.5 text-amber-500 dark:text-amber-400"
-                    >
-                      <HardDrive className="h-3 w-3" />
-                      {msAgo(snapshotedAt)}
-                    </span>
-                  </>
+                  <span
+                    title={`Analyse enregistrée le ${new Date(snapshotedAt).toLocaleString()}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-400"
+                  >
+                    <HardDrive className="h-3 w-3 shrink-0" aria-hidden />
+                    {msAgo(snapshotedAt)}
+                  </span>
                 )}
               </div>
-            </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             {(dashboardLoaded || sharedOverviewMode) && (
               <TimeTravelAppbarWidget
                 hourly={overviewHourly}
-                totalTransactions={overviewHourly.reduce((total, row) => total + row.total, 0)}
+                totalTransactions={sumHourlyTransactions(overviewHourly)}
                 replayDate={sharedOverviewMode ? null : replayDate}
                 replayDates={sharedOverviewMode ? [] : replayDates}
                 replayLoading={replayLoading || replayPending}
@@ -1178,6 +589,27 @@ export function TelecomReportRuntimeProvider({
       </div>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
+        {dashboardLoaded && analytics.error && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm"
+          >
+            <div>
+              <p className="font-semibold">L'analyse du rapport a échoué.</p>
+              <p className="text-muted-foreground">
+                Les indicateurs ne sont pas disponibles pour le moment.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void analytics.refresh()}
+            >
+              Réessayer
+            </Button>
+          </div>
+        )}
         {!reportContentVisible && (
           <div className="space-y-5">
             <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-10 text-center sm:py-14">
@@ -1244,7 +676,7 @@ export function TelecomReportRuntimeProvider({
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.18 }}
                   >
-                    {children}
+                    {analytics.error && dashboardLoaded ? null : children}
                   </motion.div>
                 </AnimatePresence>
               </section>
@@ -1269,20 +701,13 @@ export function TelecomReportRuntimeProvider({
 }
 
 export function TelecomLoadingPanel({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-20">
-      <div className="relative h-12 w-12">
-        <div className="absolute inset-0 animate-spin rounded-full border-t-2 border-primary" />
-      </div>
-
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </div>
-  );
+  return <ScreenLoading label={label} className="py-20" />;
 }
 
 function TelecomDatasetPicker({
   datasets,
   activeDatasetId,
+  activeDatasetName,
   onSelect,
   onUpload,
 }: {
@@ -1294,6 +719,7 @@ function TelecomDatasetPicker({
     rowCount: number;
   }>;
   activeDatasetId: string | null;
+  activeDatasetName?: string;
   onSelect: (id: string) => void;
   onUpload: () => void;
 }) {
@@ -1311,22 +737,33 @@ function TelecomDatasetPicker({
     );
   }
 
-  return (
-    <div className="flex items-center gap-2">
-      <Database className="h-4 w-4 text-muted-foreground shrink-0" />
+  const activeName = activeDatasetName ?? datasets.find((d) => d.id === activeDatasetId)?.name;
 
-      <Select value={activeDatasetId ?? undefined} onValueChange={(val) => onSelect(val)}>
-        <SelectTrigger className="h-9 max-w-72 rounded-xl border-border bg-background text-xs shadow-xs">
-          <SelectValue placeholder="Choisir un rapport" />
-        </SelectTrigger>
-        <SelectContent>
-          {datasets.map((dataset) => (
-            <SelectItem key={dataset.id} value={dataset.id} className="text-xs">
-              {dataset.name} · {dataset.rowCount.toLocaleString("fr-FR")} lignes
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+  return (
+    <Select value={activeDatasetId ?? undefined} onValueChange={(val) => onSelect(val)}>
+      <SelectTrigger
+        className="relative h-10 w-full min-w-0 rounded-xl border-border/80 bg-muted/30 pl-9 text-left text-xs shadow-xs hover:bg-muted/50 sm:max-w-xl"
+        title={activeName}
+      >
+        <Database
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+        <span className="block min-w-0 truncate pr-1 font-medium">
+          <SelectValue placeholder="Choisir un rapport télécom" />
+        </span>
+      </SelectTrigger>
+      <SelectContent className="max-w-[min(100vw-2rem,28rem)]">
+        {datasets.map((dataset) => (
+          <SelectItem key={dataset.id} value={dataset.id} className="text-xs">
+            <span className="truncate">{dataset.name}</span>
+            <span className="text-muted-foreground">
+              {" "}
+              · {dataset.rowCount.toLocaleString("fr-FR")} lignes
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

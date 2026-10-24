@@ -15,10 +15,14 @@ function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const wrapped = (...args: A) => {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), ms);
+    timer = setTimeout(() => {
+      timer = null;
+      fn(...args);
+    }, ms);
   };
   wrapped.flush = (...args: A) => {
     if (timer) clearTimeout(timer);
+    timer = null;
     fn(...args);
   };
   return wrapped;
@@ -27,7 +31,9 @@ function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number) {
 export interface UseBrandingResult {
   branding: BrandingProfile;
   loaded: boolean;
+  saveStatus: "ready" | "saving" | "saved" | "error";
   update: (patch: Partial<BrandingProfile>) => void;
+  retrySave: () => void;
   setLogoFromFile: (file: File) => Promise<void>;
   clearLogo: () => void;
 }
@@ -35,16 +41,24 @@ export interface UseBrandingResult {
 export function useBranding(): UseBrandingResult {
   const [branding, setBranding] = useState<BrandingProfile>(DEFAULT_BRANDING);
   const [loaded, setLoaded] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<UseBrandingResult["saveStatus"]>("ready");
+  const mounted = useRef(true);
+  const latestVersion = useRef(0);
+  const writeChain = useRef<Promise<void>>(Promise.resolve());
 
   // Hydrate from Dexie once.
   useEffect(() => {
     let cancelled = false;
-    void getActiveBranding().then((profile) => {
-      if (!cancelled) {
-        setBranding(profile);
-        setLoaded(true);
-      }
-    });
+    void getActiveBranding()
+      .then((profile) => {
+        if (!cancelled) setBranding(profile);
+      })
+      .catch(() => {
+        if (!cancelled) setSaveStatus("error");
+      })
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -52,7 +66,16 @@ export function useBranding(): UseBrandingResult {
 
   // Debounced async persist (IndexedDB). Stable across renders.
   const persist = useMemo(
-    () => debounce((b: BrandingProfile) => void putActiveBranding(b), 300),
+    () =>
+      debounce((profile: BrandingProfile) => {
+        void putActiveBranding(profile)
+          .then(() => {
+            if (mounted.current) setSaveStatus("saved");
+          })
+          .catch(() => {
+            if (mounted.current) setSaveStatus("error");
+          });
+      }, 300),
     [],
   );
 
@@ -72,6 +95,11 @@ export function useBranding(): UseBrandingResult {
     [persist],
   );
 
+  const retrySave = useCallback(() => {
+    setSaveStatus("saving");
+    persist(branding);
+  }, [branding, persist]);
+
   const setLogoFromFile = useCallback(
     async (file: File) => {
       const buf = await file.arrayBuffer();
@@ -84,5 +112,5 @@ export function useBranding(): UseBrandingResult {
     update({ logoBytes: undefined, logoMime: undefined, logoName: undefined });
   }, [update]);
 
-  return { branding, loaded, update, setLogoFromFile, clearLogo };
+  return { branding, loaded, saveStatus, update, retrySave, setLogoFromFile, clearLogo };
 }

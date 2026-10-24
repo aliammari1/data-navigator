@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { successGaugeChartModel } from "@/features/telecom/lib/telecom-presentation";
 
 export const SuccessGauge = memo(function SuccessGauge({
   rate,
@@ -9,12 +10,17 @@ export const SuccessGauge = memo(function SuccessGauge({
   rate: number;
   size?: number;
 }) {
-  const r = size * 0.35;
-  const circ = 2 * Math.PI * r;
-  const dash = (rate / 100) * circ * 0.75;
-  const col = rate >= 95 ? "#10b981" : rate >= 80 ? "#f59e0b" : "#ef4444";
-  const cx = size / 2;
-  const cy = size / 2;
+  const {
+    r,
+    circ,
+    dash,
+    stroke: col,
+    cx,
+    cy,
+    valueFontSize,
+    labelFontSize,
+    labelYOffset,
+  } = successGaugeChartModel(rate, size);
   return (
     <svg
       width={size}
@@ -51,12 +57,18 @@ export const SuccessGauge = memo(function SuccessGauge({
         y={cy + 2}
         textAnchor="middle"
         fill={col}
-        fontSize={size * 0.165}
+        fontSize={valueFontSize}
         fontWeight="700"
       >
         {rate.toFixed(0)}%
       </text>
-      <text x={cx} y={cy + size * 0.195} textAnchor="middle" fill="#6c7086" fontSize={size * 0.1}>
+      <text
+        x={cx}
+        y={cy + labelYOffset}
+        textAnchor="middle"
+        fill="#6c7086"
+        fontSize={labelFontSize}
+      >
         Rate
       </text>
     </svg>

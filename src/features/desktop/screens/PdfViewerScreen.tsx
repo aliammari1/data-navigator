@@ -4,9 +4,13 @@ import {
   AlertTriangle,
   Bot,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   Copy,
   Download,
   FileText,
+  Layers,
   LayoutDashboard,
   MessageSquare,
   Minus,
@@ -38,6 +42,7 @@ import {
   useDesktopFiles,
   useDesktopStore,
 } from "@/features/desktop/store/desktop-store";
+import { copyTextToClipboard } from "@/platform/collab/copy-text";
 import { hasElectronFS, readLocalFile } from "@/platform/electron/electron-fs";
 import { formatBytes } from "@/shared/format";
 
@@ -233,6 +238,50 @@ export default function PdfViewerScreen({
   const [showCopilot, setShowCopilot] = useState<boolean>(initialTab === "ai" || true);
   const [copilotTab, setCopilotTab] = useState<"summary" | "chat" | "duckdb">("summary");
 
+  const totalPages = useMemo(() => {
+    if (file?.metadata?.pageCount && file.metadata.pageCount > 0) {
+      return file.metadata.pageCount;
+    }
+    const findingsCount = file?.metadata?.findings?.length ?? 0;
+    return Math.max(3, Math.min(10, findingsCount + 2));
+  }, [file?.metadata?.pageCount, file?.metadata?.findings]);
+
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageInputValue, setPageInputValue] = useState<string>("1");
+  const [showThumbnails, setShowThumbnails] = useState<boolean>(true);
+
+  useEffect(() => {
+    setPageInputValue(String(currentPage));
+  }, [currentPage]);
+
+  const pageTitles = useMemo(() => {
+    const titles = [
+      "Sommaire & KPIs",
+      "Analyse des Canaux",
+      "Activité & Performance",
+      "Anomalies & Alertes",
+      "Plan d'Action & Recommandations",
+    ];
+    return Array.from({ length: totalPages }, (_, i) => titles[i] || `Section ${i + 1}`);
+  }, [totalPages]);
+
+  const goToPage = useCallback(
+    (p: number) => {
+      const target = Math.max(1, Math.min(totalPages, p));
+      setCurrentPage(target);
+    },
+    [totalPages],
+  );
+
+  const nextPage = useCallback(() => goToPage(currentPage + 1), [goToPage, currentPage]);
+  const prevPage = useCallback(() => goToPage(currentPage - 1), [goToPage, currentPage]);
+
+  const activePdfUrl = useMemo(() => {
+    if (!docUrl) return null;
+    const base = docUrl.split("#")[0];
+    return `${base}#page=${currentPage}&zoom=${zoom}`;
+  }, [docUrl, currentPage, zoom]);
+
   // Copilot chat state
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
@@ -256,6 +305,25 @@ export default function PdfViewerScreen({
   const datasets = useDataStore((s) => s.datasets);
   const activeDatasetObj = datasets.find((d) => d.id === activeDataset) || datasets[0];
   const meta = file?.metadata;
+
+  const estimatedWords = useMemo(() => {
+    if (!meta) return totalPages * 220;
+    let words = meta.summary?.match(/\S+/g)?.length ?? 0;
+    if (meta.findings) {
+      for (const f of meta.findings) {
+        words += f.title.match(/\S+/g)?.length ?? 0;
+        words += f.summary.match(/\S+/g)?.length ?? 0;
+        for (const b of f.bullets) {
+          words += b.match(/\S+/g)?.length ?? 0;
+        }
+      }
+    }
+    return Math.max(words, totalPages * 180);
+  }, [meta, totalPages]);
+
+  const readingTimeMinutes = useMemo(() => {
+    return Math.max(1, Math.ceil(estimatedWords / 200));
+  }, [estimatedWords]);
 
   // Zoom handlers
   const zoomIn = () => setZoom((z) => Math.min(z + 25, 200));
@@ -285,13 +353,17 @@ export default function PdfViewerScreen({
   }, []);
 
   // Copy summary to clipboard
-  const handleCopySummary = useCallback(() => {
+  const handleCopySummary = useCallback(async () => {
     const summaryText =
       meta?.summary ||
       `Rapport Télécom : ${meta?.reportDate || "Journalier"}\nVolume : ${meta?.totalTransactions?.toLocaleString() || "N/A"} transactions\nMontant : ${meta?.totalAmount?.toFixed(3) || "N/A"} TND\nTaux de réussite : ${meta?.successRate?.toFixed(1) || "N/A"}%`;
 
-    navigator.clipboard.writeText(summaryText);
-    toast.success("Synthèse copiée dans le presse-papiers");
+    try {
+      await copyTextToClipboard(summaryText);
+      toast.success("Synthèse copiée dans le presse-papiers");
+    } catch {
+      toast.error("Impossible de copier la synthèse");
+    }
   }, [meta]);
 
   // Run DuckDB fact checking
@@ -535,34 +607,110 @@ export default function PdfViewerScreen({
           </div>
 
           {viewMode === "doc" && (
-            <div className="hidden items-center gap-0.5 rounded-md border border-border/60 bg-background/50 px-1 py-0.5 md:flex">
+            <>
+              {/* Thumbnail strip toggle */}
               <Button
-                variant="ghost"
+                variant={showThumbnails ? "secondary" : "ghost"}
                 size="icon"
-                className="size-6 text-muted-foreground hover:text-foreground"
-                onClick={zoomOut}
-                title="Zoom arrière"
+                data-testid="toggle-thumbnails-btn"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowThumbnails((v) => !v)}
+                title={showThumbnails ? "Masquer les miniatures" : "Afficher les miniatures"}
               >
-                <Minus className="size-3" />
+                <Layers className="size-3.5" />
               </Button>
-              <button
-                type="button"
-                onClick={resetZoom}
-                className="px-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
-                title="Réinitialiser zoom"
+
+              {/* Page jump controls */}
+              <div className="flex items-center gap-1 rounded-md border border-border/60 bg-background/50 px-1 py-0.5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-testid="pdf-prev-page-btn"
+                  className="size-6 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  onClick={prevPage}
+                  disabled={currentPage <= 1}
+                  title="Page précédente"
+                >
+                  <ChevronLeft className="size-3" />
+                </Button>
+                <div className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground">
+                  <span>Page</span>
+                  <input
+                    type="text"
+                    data-testid="pdf-current-page-input"
+                    value={pageInputValue}
+                    onChange={(e) => setPageInputValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        const num = parseInt(pageInputValue, 10);
+                        if (!isNaN(num)) goToPage(num);
+                      }
+                    }}
+                    onBlur={() => {
+                      const num = parseInt(pageInputValue, 10);
+                      if (!isNaN(num)) goToPage(num);
+                      else setPageInputValue(String(currentPage));
+                    }}
+                    className="w-7 rounded border border-border/60 bg-background px-1 py-0.5 text-center text-xs text-foreground outline-none focus:border-primary"
+                    title="Aller à la page (Entrée pour valider)"
+                  />
+                  <span>/ {totalPages}</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-testid="pdf-next-page-btn"
+                  className="size-6 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  onClick={nextPage}
+                  disabled={currentPage >= totalPages}
+                  title="Page suivante"
+                >
+                  <ChevronRight className="size-3" />
+                </Button>
+              </div>
+
+              {/* Zoom controls */}
+              <div className="hidden items-center gap-0.5 rounded-md border border-border/60 bg-background/50 px-1 py-0.5 md:flex">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 text-muted-foreground hover:text-foreground"
+                  onClick={zoomOut}
+                  title="Zoom arrière"
+                >
+                  <Minus className="size-3" />
+                </Button>
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  className="px-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                  title="Réinitialiser zoom"
+                >
+                  {zoom}%
+                </button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 text-muted-foreground hover:text-foreground"
+                  onClick={zoomIn}
+                  title="Zoom avant"
+                >
+                  <Plus className="size-3" />
+                </Button>
+              </div>
+
+              {/* Reading metrics pill */}
+              <div
+                className="hidden lg:flex items-center gap-1.5 rounded-md border border-border/60 bg-background/50 px-2 py-0.5 text-[11px] text-muted-foreground"
+                data-testid="pdf-reading-metrics"
+                title="Statistiques de lecture estimées"
               >
-                {zoom}%
-              </button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-6 text-muted-foreground hover:text-foreground"
-                onClick={zoomIn}
-                title="Zoom avant"
-              >
-                <Plus className="size-3" />
-              </Button>
-            </div>
+                <Clock className="size-3 text-primary/70" />
+                <span data-testid="pdf-reading-time">~{readingTimeMinutes} min de lecture</span>
+                <span>•</span>
+                <span data-testid="pdf-word-count">{estimatedWords} mots</span>
+              </div>
+            </>
           )}
         </div>
 
@@ -604,40 +752,101 @@ export default function PdfViewerScreen({
         {/* Left Area: PDF Viewer or Executive KPIs */}
         <main className="relative flex flex-1 flex-col overflow-auto bg-muted/15 p-2">
           {viewMode === "doc" ? (
-            <div className="flex h-full w-full items-center justify-center overflow-auto rounded-lg border border-border/40 bg-muted/30 p-2 shadow-inner">
-              {docUrl ? (
-                <div
-                  className="flex h-full w-full items-center justify-center transition-transform"
-                  style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
+            <div className="flex h-full w-full overflow-hidden rounded-lg border border-border/40 bg-muted/20 shadow-inner">
+              {/* Collapsible Page Thumbnail Strip */}
+              {showThumbnails && (
+                <aside
+                  data-testid="pdf-thumbnails-sidebar"
+                  className="flex w-44 shrink-0 flex-col border-r border-border/50 bg-background/95 p-2 overflow-y-auto select-none"
                 >
-                  <object
-                    data={docUrl}
-                    type="application/pdf"
-                    className="h-full w-full min-h-[500px] rounded shadow-sm"
-                  >
-                    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                      <FileText className="size-10 text-muted-foreground/60" />
-                      <p className="text-sm text-muted-foreground">
-                        Prévisualisation native non disponible dans votre navigateur.
-                      </p>
-                      <Button onClick={handleDownload} size="sm" className="gap-1.5">
-                        <Download className="size-4" />
-                        Télécharger le PDF
-                      </Button>
-                    </div>
-                  </object>
-                </div>
-              ) : docLoading ? (
-                <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <RotateCcw className="size-8 animate-spin" />
-                  <p className="text-sm">Chargement du document…</p>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <FileText className="size-10" />
-                  <p className="text-sm">Fichier binaire non chargé en mémoire.</p>
-                </div>
+                  <div className="mb-2 flex items-center justify-between px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    <span>Pages ({totalPages})</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {Array.from({ length: totalPages }, (_, idx) => {
+                      const pageNum = idx + 1;
+                      const isCurrent = pageNum === currentPage;
+                      return (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          data-testid={`pdf-thumbnail-page-${pageNum}`}
+                          onClick={() => goToPage(pageNum)}
+                          className={`group flex flex-col gap-1.5 rounded-lg border p-2 text-left transition-all cursor-pointer ${
+                            isCurrent
+                              ? "border-primary bg-primary/10 shadow-xs ring-1 ring-primary/40"
+                              : "border-border/60 bg-muted/30 hover:border-border hover:bg-muted/60"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[10px] font-medium">
+                            <span
+                              className={
+                                isCurrent ? "font-bold text-primary" : "text-muted-foreground"
+                              }
+                            >
+                              Page {pageNum}
+                            </span>
+                            {isCurrent && <span className="size-1.5 rounded-full bg-primary" />}
+                          </div>
+                          {/* Miniature visual page representation */}
+                          <div className="flex aspect-[1/1.3] w-full flex-col justify-between rounded border border-border/40 bg-background p-1.5 shadow-2xs group-hover:border-border/80">
+                            <div className="space-y-1">
+                              <div className="h-1 w-3/4 rounded-full bg-primary/40" />
+                              <div className="h-0.5 w-full rounded-full bg-muted-foreground/20" />
+                              <div className="h-0.5 w-5/6 rounded-full bg-muted-foreground/20" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-1 py-1">
+                              <div className="h-3 rounded-xs bg-muted/60" />
+                              <div className="h-3 rounded-xs bg-muted/60" />
+                            </div>
+                            <div className="h-0.5 w-1/2 rounded-full bg-muted-foreground/30 self-end" />
+                          </div>
+                          <span className="truncate text-[10px] text-muted-foreground">
+                            {pageTitles[idx] || `Section ${pageNum}`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </aside>
               )}
+
+              {/* Central PDF Viewer Canvas */}
+              <div className="flex h-full flex-1 items-center justify-center overflow-auto p-2">
+                {docUrl ? (
+                  <div
+                    className="flex h-full w-full items-center justify-center transition-transform"
+                    style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
+                  >
+                    <object
+                      data={activePdfUrl ?? docUrl}
+                      type="application/pdf"
+                      className="h-full w-full min-h-[500px] rounded shadow-sm"
+                    >
+                      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                        <FileText className="size-10 text-muted-foreground/60" />
+                        <p className="text-sm text-muted-foreground">
+                          Prévisualisation native non disponible dans votre navigateur.
+                        </p>
+                        <Button onClick={handleDownload} size="sm" className="gap-1.5">
+                          <Download className="size-4" />
+                          Télécharger le PDF
+                        </Button>
+                      </div>
+                    </object>
+                  </div>
+                ) : docLoading ? (
+                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <RotateCcw className="size-8 animate-spin" />
+                    <p className="text-sm">Chargement du document…</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <FileText className="size-10" />
+                    <p className="text-sm">Fichier binaire non chargé en mémoire.</p>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             /* Executive KPI Overview Screen */

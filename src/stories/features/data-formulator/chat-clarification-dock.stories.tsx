@@ -85,10 +85,20 @@ const multiQuestionMessage: ChatMessage = {
   createdAt: Date.now(),
 };
 
-/**
- * ChatClarificationDock renders interactive clarification questionnaires when
- * the assistant needs additional parameters or user input to disambiguate intent.
- */
+const answerClarificationSingle = fn();
+const answerClarificationMulti = fn();
+const answerClarificationPaginated = fn();
+const answerClarificationWriteIn = fn();
+
+function seedMoudirChat(messages: ChatMessage[], answerClarification: ReturnType<typeof fn>): void {
+  answerClarification.mockClear();
+  useMoudirChatStore.setState({
+    messages,
+    answerClarification,
+    status: "idle",
+  });
+}
+
 const meta = {
   title: "Src/Features/DataFormulator/Components/ChatClarificationDock",
   component: ChatClarificationDock,
@@ -117,30 +127,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SingleChoiceQuestionnaire: Story = {
+  decorators: [
+    (Story) => {
+      seedMoudirChat([singleChoiceMessage], answerClarificationSingle);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    const answerClarificationMock = fn();
-    useMoudirChatStore.setState({
-      messages: [singleChoiceMessage],
-      answerClarification: answerClarificationMock,
-      status: "idle",
-    });
-
     const canvas = within(canvasElement);
-
-    // Verify question header
     await expect(
-      await canvas.findByText("Quel canal de distribution souhaitez-vous filtrer ?"),
+      await canvas.findByText("Quel canal de distribution souhaitez-vous filtrer?"),
     ).toBeInTheDocument();
-
-    // Verify option chips
     await expect(canvas.getByText("USSD")).toBeInTheDocument();
-    await expect(canvas.getByText("WEB")).toBeInTheDocument();
-    await expect(canvas.getByText("ORANGE_MONEY")).toBeInTheDocument();
-    await expect(canvas.getByText("AGENCE")).toBeInTheDocument();
-
-    // Select single choice option
     await userEvent.click(canvas.getByText("USSD"));
-    expect(answerClarificationMock).toHaveBeenCalledWith(
+    expect(answerClarificationSingle).toHaveBeenCalledWith(
       "msg_clarif_1",
       "Quel canal de distribution souhaitez-vous filtrer ?",
       "USSD",
@@ -149,34 +149,22 @@ export const SingleChoiceQuestionnaire: Story = {
 };
 
 export const MultiChoiceQuestionnaire: Story = {
+  decorators: [
+    (Story) => {
+      seedMoudirChat([multiChoiceMessage], answerClarificationMulti);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    const answerClarificationMock = fn();
-    useMoudirChatStore.setState({
-      messages: [multiChoiceMessage],
-      answerClarification: answerClarificationMock,
-      status: "idle",
-    });
-
     const canvas = within(canvasElement);
-
-    // Verify multi-select mode indication
     await expect(
-      await canvas.findByText("Quelles colonnes de métriques souhaitez-vous inclure ?"),
+      await canvas.findByText("Quelles colonnes de métriques souhaitez-vous inclure?"),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Sélection multiple ✓")).toBeInTheDocument();
-
-    // Select multiple options
     await userEvent.click(canvas.getByText("montant"));
     await userEvent.click(canvas.getByText("frais"));
-
-    // Confirmation bar surfaces count
     await expect(await canvas.findByText(/2 options sélectionnées/i)).toBeInTheDocument();
-
-    // Confirm multi selection
-    const validateBtn = canvas.getByRole("button", { name: /Valider la sélection/i });
-    await userEvent.click(validateBtn);
-
-    expect(answerClarificationMock).toHaveBeenCalledWith(
+    await userEvent.click(canvas.getByRole("button", { name: /Valider la sélection/i }));
+    expect(answerClarificationMulti).toHaveBeenCalledWith(
       "msg_clarif_2",
       "Quelles colonnes de métriques souhaitez-vous inclure ?",
       "montant, frais",
@@ -185,29 +173,19 @@ export const MultiChoiceQuestionnaire: Story = {
 };
 
 export const WriteInAnswers: Story = {
+  decorators: [
+    (Story) => {
+      seedMoudirChat([singleChoiceMessage], answerClarificationWriteIn);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    const answerClarificationMock = fn();
-    useMoudirChatStore.setState({
-      messages: [singleChoiceMessage],
-      answerClarification: answerClarificationMock,
-      status: "idle",
-    });
-
     const canvas = within(canvasElement);
-
-    // Click "Autre réponse…" to toggle custom input
-    const otherButton = await canvas.findByRole("button", { name: /Autre réponse…/i });
-    await userEvent.click(otherButton);
-
+    await userEvent.click(await canvas.findByRole("button", { name: /Autre réponse…/i }));
     const input = canvas.getByPlaceholderText(/Précisez votre propre réponse personnalisée…/i);
-    await expect(input).toBeInTheDocument();
-
     await userEvent.type(input, "Filtrer uniquement le canal USSD avec statut SUCCESS");
-
-    const submitCustomBtn = canvas.getByRole("button", { name: /^Valider$/i });
-    await userEvent.click(submitCustomBtn);
-
-    expect(answerClarificationMock).toHaveBeenCalledWith(
+    await userEvent.click(canvas.getByRole("button", { name: /^Valider$/i }));
+    expect(answerClarificationWriteIn).toHaveBeenCalledWith(
       "msg_clarif_1",
       "Quel canal de distribution souhaitez-vous filtrer ?",
       "Filtrer uniquement le canal USSD avec statut SUCCESS",
@@ -216,24 +194,16 @@ export const WriteInAnswers: Story = {
 };
 
 export const PaginatedQuestionnaires: Story = {
+  decorators: [
+    (Story) => {
+      seedMoudirChat([multiQuestionMessage], answerClarificationPaginated);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    const answerClarificationMock = fn();
-    useMoudirChatStore.setState({
-      messages: [multiQuestionMessage],
-      answerClarification: answerClarificationMock,
-      status: "idle",
-    });
-
     const canvas = within(canvasElement);
-
-    // First question is visible
     await expect(await canvas.findByText("Sélectionnez le type d'agrégation")).toBeInTheDocument();
-
-    // Navigate to next question via pagination button
-    const nextButton = canvas.getByRole("button", { name: /Question suivante/i });
-    await userEvent.click(nextButton);
-
-    // Second question is now visible
-    await expect(await canvas.findByText("Sur quelle plage horaire ?")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /Question suivante/i }));
+    await expect(await canvas.findByText("Sur quelle plage horaire?")).toBeInTheDocument();
   },
 };

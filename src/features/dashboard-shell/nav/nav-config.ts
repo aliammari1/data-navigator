@@ -115,6 +115,7 @@ export const NAV_SECTIONS: NavSection[] = [
           "daily",
         ],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
       {
         title: "Canaux",
@@ -123,6 +124,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Analyse par canal transactionnel",
         keywords: ["canaux", "canal", "transactions"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
       {
         title: "Analyse",
@@ -131,6 +133,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Erreurs, opérateurs, régions et tendances",
         keywords: ["analyse", "erreurs", "opérateurs", "régions", "tendances"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
       {
         title: "Données brutes",
@@ -139,6 +142,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Exploration filtrée des transactions",
         keywords: ["données brutes", "table", "grid", "transactions"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
       {
         title: "Période",
@@ -147,6 +151,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Studio de période et comparaisons",
         keywords: ["période", "date", "comparaison"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
       {
         title: "Historique",
@@ -155,6 +160,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Analyses et fichiers en cache",
         keywords: ["historique", "cache", "fichiers"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
       {
         title: "Configuration",
@@ -163,6 +169,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Mapping, statuts et paramètres",
         keywords: ["configuration", "mapping", "statuts", "paramètres"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
     ],
   },
@@ -177,6 +184,8 @@ export const NAV_SECTIONS: NavSection[] = [
         badge: "IA",
         badgeTone: "ai",
         keywords: ["moudir", "assistant", "ia", "ai", "chat", "question", "voix"],
+        minRole: "viewer",
+        requiredPermission: "useAI",
       },
     ],
   },
@@ -189,12 +198,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Upload,
         description: "Importer un fichier DailyTransactions ou CSV",
         keywords: ["import", "importer", "upload", "csv", "fichier", "json"],
+        requiredPermission: "uploadData",
       },
       {
         title: "Catalogue",
         href: "/dashboard/folders",
         icon: Folders,
         description: "Organisation des jeux de données",
+        requiredPermission: "uploadData",
         keywords: [
           "catalogue",
           "dossier",
@@ -220,6 +231,7 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Espace d'équipe, commentaires et approbations",
         keywords: ["collaboration", "équipe", "team", "commentaire", "partage"],
         minRole: "viewer",
+        requiredPermission: "viewReports",
       },
     ],
   },
@@ -233,6 +245,7 @@ export const FOOTER_ITEMS: NavItem[] = [
     description: "Préférences et diagnostics",
     keywords: ["paramètres", "settings", "préférences", "thème", "langue"],
     minRole: "viewer",
+    requiredPermission: "accessSettings",
   },
 ];
 
@@ -249,6 +262,16 @@ export const ALL_ITEMS: NavItem[] = [
 /** True when `role` may see an item with the given `minRole` (default editor). */
 export function navItemVisibleForRole(item: NavItem, role: NavAccessRole): boolean {
   return NAV_ROLE_RANK[role] >= NAV_ROLE_RANK[item.minRole ?? "editor"];
+}
+
+/** Sidebar minRole for guests: derived from grants, not the session role label. */
+export function guestNavAccessRole(permissions: readonly string[] | undefined): NavAccessRole {
+  if (permissions === undefined) return "viewer";
+  const hasEditorSurface =
+    permissions.includes("uploadData") ||
+    permissions.includes("exportData") ||
+    permissions.includes("manageUsers");
+  return hasEditorSurface ? "editor" : "viewer";
 }
 
 /** Filter a flat item list (children pruned recursively, childless hubs dropped). */
@@ -279,6 +302,38 @@ export function filterNavSectionsForRole(
  *
  * When `permissions` is undefined (non-guest user), no items are locked.
  */
+/** Hide nav entries the guest was not granted (security-first; no locked teasers). */
+export function filterNavItemsForGuestPermissions(
+  items: NavItem[],
+  permissions: readonly string[] | undefined,
+): NavItem[] {
+  if (permissions === undefined) return items;
+  return items
+    .filter(
+      (item) =>
+        item.requiredPermission === undefined || permissions.includes(item.requiredPermission),
+    )
+    .map((item) =>
+      item.children
+        ? { ...item, children: filterNavItemsForGuestPermissions(item.children, permissions) }
+        : item,
+    )
+    .filter((item) => !item.children || item.children.length > 0);
+}
+
+export function filterNavSectionsForGuestPermissions(
+  sections: NavSection[],
+  permissions: readonly string[] | undefined,
+): NavSection[] {
+  if (permissions === undefined) return sections;
+  return sections
+    .map((section) => ({
+      ...section,
+      items: filterNavItemsForGuestPermissions(section.items, permissions),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
 export function lockNavItemsByPermission(
   items: NavItem[],
   permissions: readonly string[] | undefined,
@@ -306,7 +361,7 @@ export function isNavItemActive(pathname: string, href: string): boolean {
   ) {
     return true;
   }
-  return pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+  return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 }
 
 /** A group is active when its hub or any of its children matches the route. */

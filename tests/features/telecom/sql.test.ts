@@ -8,6 +8,7 @@ import {
   qc,
   sqlLiteral,
   statusNorm,
+  subscriberDistinctExpr,
 } from "@/features/telecom/lib/sql";
 import { DEFAULT_STATUS_MAPPINGS } from "@/features/telecom/lib/status-definitions";
 import type { CanalKey, ColumnMapping, StatusMapping } from "@/features/telecom/types";
@@ -291,5 +292,18 @@ describe("canalCaseExpr — canal classification CASE", () => {
 
   it("falls back to 'Other' when nothing matches", () => {
     expect(canalCaseExpr(mapping())).toContain("ELSE 'Other'");
+  });
+});
+
+describe("subscriberDistinctExpr", () => {
+  it("uses only the mapped MSISDN column when CUSTOMER_MSISDN is absent", () => {
+    expect(subscriberDistinctExpr(mapping())).toBe('CAST("ACCOUNT_MSISDN" AS VARCHAR)');
+  });
+
+  it("prefers CUSTOMER_MSISDN with account fallback when both exist", () => {
+    const cols = new Set(["CUSTOMER_MSISDN", "ACCOUNT_MSISDN"]);
+    expect(subscriberDistinctExpr(mapping(), cols)).toBe(
+      'COALESCE(CAST("CUSTOMER_MSISDN" AS VARCHAR), CAST("ACCOUNT_MSISDN" AS VARCHAR))',
+    );
   });
 });

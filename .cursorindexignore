@@ -1,0 +1,14 @@
+# Same as .cursorignore for indexing; agents can still read on explicit @-mention
+node_modules/
+.next/
+build/
+dist/
+public/workers/
+public/pyodide/
+public/models/
+pnpm-lock.yaml
+storybook-static/
+coverage/
+.model-cache/
+playwright-report/
+test-results/

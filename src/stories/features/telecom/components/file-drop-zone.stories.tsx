@@ -40,7 +40,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // The upload affordance is present before any file is queued.
-    await expect(canvas.getByText(/gliss|dépos|upload|fichier/i)).toBeInTheDocument();
+    const hints = await canvas.findAllByText(/gliss|dépos|upload|fichier/i);
+    expect(hints.length).toBeGreaterThan(0);
   },
 };
 

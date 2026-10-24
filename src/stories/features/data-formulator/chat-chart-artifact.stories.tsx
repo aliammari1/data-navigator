@@ -117,6 +117,6 @@ export const PieChart: Story = {
     await expect(
       await canvas.findByText("Répartition par statut de transaction"),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/statut · volume/i)).toBeInTheDocument();
+    await expect(canvas.getByText(/statut · nombre\(volume\)/i)).toBeInTheDocument();
   },
 };

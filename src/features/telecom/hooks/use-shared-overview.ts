@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
 import type * as Types from "@/features/telecom/types";
 import { readLANSettings } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 
 export interface SharedOverviewSnapshot {
   version: 1;
@@ -68,8 +69,14 @@ export function useSharedOverview({
 }) {
   const [remote, setRemote] = useState<SharedOverviewSnapshot | null>(null);
   const presenter = useMemo(() => readLANSettings().peer, []);
+  const collaborationEnabled = useCollaborationEnabled();
 
   useEffect(() => {
+    if (!collaborationEnabled) {
+      setRemote(null);
+      return;
+    }
+
     const cleanups: (() => void)[] = [];
 
     import("@/platform/collab/collab")
@@ -120,6 +127,7 @@ export function useSharedOverview({
       });
     };
   }, [
+    collaborationEnabled,
     enabled,
     fileName,
     hourly,

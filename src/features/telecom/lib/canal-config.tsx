@@ -1,4 +1,5 @@
 import { FileText, Layers, Phone, Signal, Smartphone, Tag, Wifi, Zap } from "lucide-react";
+import { CHANNEL_LABEL_BY_KEY } from "@/features/telecom/lib/channel-registry";
 import type { RawCanalRow } from "@/features/telecom/lib/queries";
 import { STATUS_PRESENTATION } from "@/features/telecom/lib/status-definitions";
 import type { CanalKey, CanalSummary } from "@/features/telecom/types";
@@ -22,84 +23,84 @@ export const CANAL_CONFIG: Record<
   }
 > = {
   bill_payment: {
-    label: "Bill Payment",
+    label: CHANNEL_LABEL_BY_KEY.bill_payment,
     icon: FileText,
     color: "text-blue-600 dark:text-blue-400",
     bg: "bg-blue-50 dark:bg-blue-500/10",
     border: "border-blue-200 dark:border-blue-500/25",
-    shortLabel: "Bill Payment",
+    shortLabel: CHANNEL_LABEL_BY_KEY.bill_payment,
   },
   voice_fixed_ttcash: {
-    label: "Fixed by TTCASH",
+    label: CHANNEL_LABEL_BY_KEY.voice_fixed_ttcash,
     icon: Phone,
     color: "text-emerald-600 dark:text-emerald-400",
     bg: "bg-emerald-50 dark:bg-emerald-500/10",
     border: "border-emerald-200 dark:border-emerald-500/25",
-    shortLabel: "Fixed by TTCASH",
+    shortLabel: CHANNEL_LABEL_BY_KEY.voice_fixed_ttcash,
   },
   voice_fixed_voucher: {
-    label: "Fixed by Voucher",
+    label: CHANNEL_LABEL_BY_KEY.voice_fixed_voucher,
     icon: Phone,
     color: "text-teal-600 dark:text-teal-400",
     bg: "bg-teal-50 dark:bg-teal-500/10",
     border: "border-teal-200 dark:border-teal-500/25",
-    shortLabel: "Fixed by Voucher",
+    shortLabel: CHANNEL_LABEL_BY_KEY.voice_fixed_voucher,
   },
   voice_mobile_ttcash: {
-    label: "Mobile by TTCASH",
+    label: CHANNEL_LABEL_BY_KEY.voice_mobile_ttcash,
     icon: Smartphone,
     color: "text-violet-600 dark:text-violet-400",
     bg: "bg-violet-50 dark:bg-violet-500/10",
     border: "border-violet-200 dark:border-violet-500/25",
-    shortLabel: "Mobile by TTCASH",
+    shortLabel: CHANNEL_LABEL_BY_KEY.voice_mobile_ttcash,
   },
   voice_mobile_voucher: {
-    label: "Mobile by Voucher",
+    label: CHANNEL_LABEL_BY_KEY.voice_mobile_voucher,
     icon: Smartphone,
     color: "text-purple-600 dark:text-purple-400",
     bg: "bg-purple-50 dark:bg-purple-500/10",
     border: "border-purple-200 dark:border-purple-500/25",
-    shortLabel: "Mobile by Voucher",
+    shortLabel: CHANNEL_LABEL_BY_KEY.voice_mobile_voucher,
   },
   data_sabba: {
-    label: "Internet Sabba",
+    label: CHANNEL_LABEL_BY_KEY.data_sabba,
     icon: Wifi,
     color: "text-amber-600 dark:text-amber-400",
     bg: "bg-amber-50 dark:bg-amber-500/10",
     border: "border-amber-200 dark:border-amber-500/25",
-    shortLabel: "Internet Sabba",
+    shortLabel: CHANNEL_LABEL_BY_KEY.data_sabba,
   },
   data_evoucher: {
-    label: "Data by Voucher",
+    label: CHANNEL_LABEL_BY_KEY.data_evoucher,
     icon: Signal,
     color: "text-rose-600 dark:text-rose-400",
     bg: "bg-rose-50 dark:bg-rose-500/10",
     border: "border-rose-200 dark:border-rose-500/25",
-    shortLabel: "Data by Voucher",
+    shortLabel: CHANNEL_LABEL_BY_KEY.data_evoucher,
   },
   voucher_for_payment: {
-    label: "Voucher For Payment",
+    label: CHANNEL_LABEL_BY_KEY.voucher_for_payment,
     icon: Tag,
     color: "text-cyan-600 dark:text-cyan-400",
     bg: "bg-cyan-50 dark:bg-cyan-500/10",
     border: "border-cyan-200 dark:border-cyan-500/25",
-    shortLabel: "Voucher For Payment",
+    shortLabel: CHANNEL_LABEL_BY_KEY.voucher_for_payment,
   },
   credit_transfer: {
-    label: "Credit Transfer",
+    label: CHANNEL_LABEL_BY_KEY.credit_transfer,
     icon: Zap,
     color: "text-orange-600 dark:text-orange-400",
     bg: "bg-orange-50 dark:bg-orange-500/10",
     border: "border-orange-200 dark:border-orange-500/25",
-    shortLabel: "Credit Transfer",
+    shortLabel: CHANNEL_LABEL_BY_KEY.credit_transfer,
   },
   voucher_convergent: {
-    label: "Voucher Convergent Management",
+    label: CHANNEL_LABEL_BY_KEY.voucher_convergent,
     icon: Layers,
     color: "text-lime-600 dark:text-lime-400",
     bg: "bg-lime-50 dark:bg-lime-500/10",
     border: "border-lime-200 dark:border-lime-500/25",
-    shortLabel: "Voucher Convergent Management",
+    shortLabel: CHANNEL_LABEL_BY_KEY.voucher_convergent,
   },
 };
 
@@ -110,6 +111,8 @@ export const STATUS_COLORS: Record<string, string> = {
   SUCCESS: STATUS_PRESENTATION.success.color,
   DECLINED: STATUS_PRESENTATION.declined.color,
   REFUND: STATUS_PRESENTATION.refund.color,
+  "Annulation suite génération": "#38bdf8",
+  "Annulation suite Redemption": "#06b6d4",
   INSTANCE: STATUS_PRESENTATION.instance.color,
   SUBMITTED: STATUS_PRESENTATION.submitted.color,
   OTHER: STATUS_PRESENTATION.other.color,
@@ -160,4 +163,16 @@ export function stripCanalIconsForPersist(canals: CanalSummary[]): PersistableCa
 /** Re-derive `icon` from `CANAL_CONFIG` after loading canals back from persistence. */
 export function reattachCanalIcons(canals: PersistableCanalSummary[]): CanalSummary[] {
   return canals.map((c) => ({ ...c, icon: CANAL_CONFIG[c.key].icon }));
+}
+
+/** Match detector / analytics labels back to canal theme tokens. */
+export function resolveCanalStyleByMatchedLabel(canal: string) {
+  const cfg = Object.values(CANAL_CONFIG).find(
+    (c) => c.label === canal || c.label.includes(canal.split(" ")[0]),
+  );
+  if (!cfg) return null;
+  return {
+    textClass: cfg.color,
+    barClass: cfg.bg.replace("/10", "/60"),
+  };
 }

@@ -11,6 +11,9 @@ import { useDataStore } from "@/core/stores/data-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
 import {
   ALL_ITEMS,
+  type DashboardUser,
+  filterNavItemsForGuestPermissions,
+  guestNavAccessRole,
   type NavItem,
   navItemVisibleForRole,
 } from "@/features/dashboard-shell/nav/nav-config";
@@ -37,6 +40,7 @@ const navFuse = new Fuse(ALL_ITEMS, {
 export interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  user?: DashboardUser;
 }
 
 /**
@@ -45,7 +49,7 @@ export interface CommandPaletteProps {
  * and Actions — folding the old separate `GlobalDataSearch` popover into one
  * accessible surface.
  */
-export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, user }: CommandPaletteProps) {
   const router = useRouter();
   const { theme, setTheme } = useAppTheme();
 
@@ -60,8 +64,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     onClose();
   };
 
-  const openFolder = () => {
-    router.push("/dashboard/folders");
+  const openFolder = (id: string) => {
+    router.push(`/dashboard/folders?folder=${encodeURIComponent(id)}`);
     onClose();
   };
 
@@ -95,10 +99,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      label="Command palette"
+      label="Palette de commandes"
       shouldFilter={false}
-      overlayClassName="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-      contentClassName="fixed left-1/2 top-24 z-50 w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-popover shadow-2xl"
+      overlayClassName="fixed inset-0 z-[var(--z-palette)] bg-black/60 backdrop-blur-sm"
+      contentClassName="fixed left-1/2 top-24 z-[var(--z-palette)] w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-popover shadow-2xl"
     >
       <CommandBody
         navigate={navigate}
@@ -107,6 +111,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         folders={folders}
         openFolder={openFolder}
         cycleTheme={cycleTheme}
+        user={user}
       />
     </Command.Dialog>
   );
@@ -119,28 +124,36 @@ function CommandBody({
   folders,
   openFolder,
   cycleTheme,
+  user,
 }: {
   navigate: (item: NavItem) => void;
   datasets: ReturnType<typeof useDataStore.getState>["datasets"];
   selectDataset: (id: string) => void;
   folders: ReturnType<typeof useFoldersStore.getState>["folders"];
-  openFolder: () => void;
+  openFolder: (id: string) => void;
   cycleTheme: () => void;
+  user?: DashboardUser;
 }) {
   const [query, setQuery] = useState("");
   const { role } = useDashboardAccess();
+  const isGuest = user?.isGuest === true;
+  const canBrowseCatalog = !isGuest || user?.permissions?.includes("uploadData") === true;
+  const navRole = isGuest ? guestNavAccessRole(user?.permissions) : role;
   const online = useRuntimeMode((s) => s.mode === "online");
 
   const pages = useMemo<NavItem[]>(() => {
     const matches = query.trim() ? navFuse.search(query).map((r) => r.item) : ALL_ITEMS;
-    // Same visibility rule as the sidebar: guests only reach viewer-safe pages.
-    return matches
+    const scoped = isGuest
+      ? filterNavItemsForGuestPermissions(matches, user?.permissions)
+      : matches;
+    return scoped
       .filter(
         (item) =>
-          navItemVisibleForRole(item, role) && (online || item.href !== "/dashboard/collaborative"),
+          navItemVisibleForRole(item, navRole) &&
+          (online || item.href !== "/dashboard/collaborative"),
       )
       .slice(0, 8);
-  }, [query, role, online]);
+  }, [query, navRole, online, isGuest, user?.permissions]);
 
   const datasetMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -149,14 +162,14 @@ function CommandBody({
           (d) => d.name.toLowerCase().includes(q) || d.format.toLowerCase().includes(q),
         )
       : datasets;
-    return list.slice(0, 6);
-  }, [query, datasets]);
+    return canBrowseCatalog ? list.slice(0, 6) : [];
+  }, [query, datasets, canBrowseCatalog]);
 
   const folderMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return [];
+    if (!q || !canBrowseCatalog) return [];
     return folders.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 6);
-  }, [query, folders]);
+  }, [query, folders, canBrowseCatalog]);
 
   return (
     <>
@@ -165,17 +178,17 @@ function CommandBody({
         <Command.Input
           value={query}
           onValueChange={setQuery}
-          placeholder="Search pages, datasets, actions…"
+          placeholder="Rechercher des pages, jeux de données, actions…"
           className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
         />
         <kbd className="hidden rounded border border-border bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground sm:flex">
-          ESC
+          ÉCHAP
         </kbd>
       </div>
 
       <Command.List className="max-h-80 overflow-y-auto py-1">
         <Command.Empty className="py-8 text-center text-sm text-muted-foreground">
-          No results for &ldquo;{query}&rdquo;
+          Aucun résultat pour &ldquo;{query}&rdquo;
         </Command.Empty>
 
         {pages.length > 0 && (
@@ -214,7 +227,7 @@ function CommandBody({
 
         {datasetMatches.length > 0 && (
           <Command.Group
-            heading="Datasets"
+            heading="Jeux de données"
             className="px-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground/50"
           >
             {datasetMatches.map((ds) => (
@@ -233,7 +246,7 @@ function CommandBody({
                     {ds.name}
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    {ds.format} · {ds.rowCount.toLocaleString()} rows
+                    {ds.format} · {ds.rowCount.toLocaleString()} lignes
                   </span>
                 </span>
               </Command.Item>
@@ -243,7 +256,7 @@ function CommandBody({
 
         {folderMatches.length > 0 && (
           <Command.Group
-            heading="Folders"
+            heading="Dossiers"
             className="px-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground/50"
           >
             {folderMatches.map((folder) => (
@@ -251,7 +264,7 @@ function CommandBody({
                 key={folder.id}
                 value={`folder:${folder.id}`}
                 keywords={[folder.name]}
-                onSelect={openFolder}
+                onSelect={() => openFolder(folder.id)}
                 className="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 data-[selected=true]:bg-accent"
               >
                 <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-accent group-data-[selected=true]:bg-yellow-500/20">
@@ -271,25 +284,34 @@ function CommandBody({
         >
           <Command.Item
             value="action:cycle-theme"
-            keywords={["theme", "dark", "light", "appearance"]}
+            keywords={[
+              "thème",
+              "sombre",
+              "clair",
+              "apparence",
+              "theme",
+              "dark",
+              "light",
+              "appearance",
+            ]}
             onSelect={cycleTheme}
             className="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 data-[selected=true]:bg-accent"
           >
             <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-accent group-data-[selected=true]:bg-blue-500/20">
               <Palette className="h-4 w-4 text-muted-foreground group-data-[selected=true]:text-blue-400" />
             </span>
-            <span className="text-sm font-medium text-foreground">Cycle theme</span>
+            <span className="text-sm font-medium text-foreground">Changer de thème</span>
           </Command.Item>
         </Command.Group>
       </Command.List>
 
       <div className="flex items-center gap-4 border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
         <span className="flex items-center gap-1">
-          <Database className="h-3 w-3" /> Launcher
+          <Database className="h-3 w-3" /> Lanceur
         </span>
-        <span>↑↓ to move</span>
-        <span>↵ to open</span>
-        <span>ESC to close</span>
+        <span>↑↓ pour naviguer</span>
+        <span>↵ pour ouvrir</span>
+        <span>ÉCHAP pour fermer</span>
       </div>
     </>
   );

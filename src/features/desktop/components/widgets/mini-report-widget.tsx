@@ -13,11 +13,11 @@ export function MiniReportWidget({ data }: MiniReportWidgetProps) {
   const kpi = data.kpi;
   const topCanals = useMemo(() => data.canals.slice(0, 3), [data.canals]);
 
-  if (!kpi) {
+  if (!kpi || data.status !== "ready") {
     return (
       <div className="flex h-full items-center justify-center p-1">
         <span className="text-[10px]" style={{ color: "var(--glass-text-dim)" }}>
-          Chargement…
+          {data.message}
         </span>
       </div>
     );
@@ -36,9 +36,11 @@ export function MiniReportWidget({ data }: MiniReportWidgetProps) {
         >
           {fmtPct(kpi.successRate)}
         </span>
-        <span className="text-[9px]" style={{ color: "var(--glass-text-dim)" }}>
-          Pic {String(kpi.peakHour).padStart(2, "0")}h
-        </span>
+        {data.hourly.length > 0 && (
+          <span className="text-[9px]" style={{ color: "var(--glass-text-dim)" }}>
+            Pic {String(kpi.peakHour).padStart(2, "0")}h
+          </span>
+        )}
       </div>
       <div className="text-[9px]" style={{ color: "var(--glass-text-dim)" }}>
         {fmtN(kpi.totalTransactions)} tx

@@ -211,6 +211,7 @@ describe("deriveEffectiveTemporalData", () => {
     expect(res.effectiveKpi?.totalTransactions).toBe(20);
     expect(res.effectiveKpi?.successCount).toBe(16);
     expect(res.effectiveKpi?.totalAmount).toBe(200);
+    expect(res.effectiveKpi?.uniqueCustomers).toBe(50);
     expect(res.effectiveCanals[0].total).toBe(12); // 60 * (20/100)
     expect(res.effectiveStatusData.find((s) => s.status === "SUCCESS")?.count).toBe(16);
   });

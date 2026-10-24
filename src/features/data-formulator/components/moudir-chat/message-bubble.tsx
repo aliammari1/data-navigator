@@ -26,10 +26,14 @@ import {
   Copy,
   CornerDownLeft,
   Cpu,
+  FileDown,
+  FileSpreadsheet,
+  FileText,
   Hash,
   Maximize2,
   Pencil,
   Plus,
+  Presentation,
   RotateCcw,
   Sparkles,
   TriangleAlert,
@@ -79,7 +83,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDataStore } from "@/core/stores/data-store";
 import { useEnableMoudirSandbox } from "@/core/stores/settings-store";
+import { copyTextToClipboard } from "@/platform/collab/copy-text";
 import { cn } from "@/shared/utils";
+import { exportMoudirToOffice } from "../../lib/moudir-office-exporter";
 import {
   type ChatMessage,
   type CitationPart,
@@ -161,14 +167,14 @@ function CopyAction({ text }: { text: string }) {
     <MessageAction
       tooltip={label}
       label={label}
-      onClick={() => {
-        navigator.clipboard
-          .writeText(text)
-          .then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
-          })
-          .catch(() => {});
+      onClick={async () => {
+        try {
+          await copyTextToClipboard(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
+        } catch {
+          setCopied(false);
+        }
       }}
     >
       {copied ? <Check className="text-primary" /> : <Copy />}
@@ -1031,6 +1037,34 @@ function AssistantBubble({
         {!streaming && hasContent ? (
           <MessageActions className="opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
             <CopyAction text={cleanContent} />
+            <MessageAction
+              label="Exporter en Excel"
+              tooltip="Exporter cette analyse en classeur Excel (.xlsx)"
+              onClick={() => void exportMoudirToOffice({ text: cleanContent, format: "xlsx" })}
+            >
+              <FileSpreadsheet className="size-3.5 text-emerald-600" />
+            </MessageAction>
+            <MessageAction
+              label="Créer Diapositive PowerPoint"
+              tooltip="Générer une présentation PowerPoint (.pptx)"
+              onClick={() => void exportMoudirToOffice({ text: cleanContent, format: "pptx" })}
+            >
+              <Presentation className="size-3.5 text-orange-600" />
+            </MessageAction>
+            <MessageAction
+              label="Générer Rapport Word"
+              tooltip="Générer un document Word exécutif (.docx)"
+              onClick={() => void exportMoudirToOffice({ text: cleanContent, format: "docx" })}
+            >
+              <FileText className="size-3.5 text-blue-600" />
+            </MessageAction>
+            <MessageAction
+              label="Exporter Synthèse PDF"
+              tooltip="Générer une note de synthèse exécutive en PDF (.pdf)"
+              onClick={() => void exportMoudirToOffice({ text: cleanContent, format: "pdf" })}
+            >
+              <FileDown className="size-3.5 text-rose-600" />
+            </MessageAction>
             {isLastAssistant ? (
               <MessageAction
                 disabled={status !== "idle"}

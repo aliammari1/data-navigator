@@ -34,6 +34,25 @@ export function fmtAmount(n: number): string {
   }).format(n);
 }
 
+export function fmtCurrencyDinars(amount: number): { full: string; compact: string } {
+  const rounded = Math.round(amount);
+  const full = getNumberFormatter("cur:0", { maximumFractionDigits: 0 }).format(rounded);
+  const compact = getNumberFormatter("cur:compact", {
+    notation: "compact",
+    maximumFractionDigits: 2,
+  }).format(amount);
+  return { full: `${full} TND`, compact: `${compact} TND` };
+}
+
+export function fmtAverageTicket(avg: number): string {
+  if (!avg || !Number.isFinite(avg)) return "0 TND";
+  const formatted = getNumberFormatter("ticket:2", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+  }).format(avg);
+  return `${formatted} TND`;
+}
+
 export function fmtPct(n: number): string {
   // Truncate (floor) to 1 decimal to avoid rounding 99.97% → "100%"
   if (n > 0 && n < 0.1) return "<0.1%";

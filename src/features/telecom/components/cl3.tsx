@@ -2,12 +2,13 @@
 
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/shared/utils";
 
 /** Level-3 collapsible — type / method */
 export function CL3({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
     <div
       className={cn(
@@ -17,6 +18,8 @@ export function CL3({ title, children }: { title: string; children: React.ReactN
     >
       <button
         type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-muted/20 transition-colors text-left"
       >
@@ -39,6 +42,9 @@ export function CL3({ title, children }: { title: string; children: React.ReactN
       <AnimatePresence initial={false}>
         {open && (
           <motion.div
+            id={panelId}
+            role="region"
+            aria-label={title}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}

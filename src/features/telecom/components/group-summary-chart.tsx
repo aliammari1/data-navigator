@@ -1,36 +1,28 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo } from "react";
 import { EChart } from "@/features/telecom/components/echart";
-import { CHART_PALETTE } from "@/features/telecom/lib/canal-config";
+import { useGroupSummaryChart } from "@/features/telecom/hooks/use-group-summary-chart";
 import type { ChannelGroup } from "@/features/telecom/lib/canal-groups";
-import {
-  buildGroupSummaryDonutOption,
-  buildGroupSummaryHbarOption,
-} from "@/features/telecom/lib/chart-options";
 import { fmtAmount, fmtN } from "@/features/telecom/lib/format";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 
 export type { ChannelGroup } from "@/features/telecom/lib/canal-groups";
 
 // Memoized inner chart components to prevent option rebuilds
-const MemoDonutChart = memo(function MemoDonutChart({
-  data,
-}: {
-  data: Array<{ label: string; nombre: number; montant: number; color: string }>;
-}) {
-  const option = useMemo(() => buildGroupSummaryDonutOption(data), [data]);
+const MemoDonutChart = memo(function MemoDonutChart({ option }: { option: object }) {
   return <EChart option={option} height={170} className="w-full" />;
 });
 
 const MemoHbarChart = memo(function MemoHbarChart({
-  data,
+  option,
+  rows,
 }: {
-  data: Array<{ label: string; nombre: number; montant: number; color: string }>;
+  option: object;
+  rows: number;
 }) {
-  const option = useMemo(() => buildGroupSummaryHbarOption(data), [data]);
-  return <EChart option={option} height={data.length * 28 + 20} className="w-full" />;
+  return <EChart option={option} height={rows * 28 + 20} className="w-full" />;
 });
 
 type FetchSpecChannelStats = (
@@ -53,48 +45,12 @@ export const GroupSummaryChart = memo(function GroupSummaryChart({
   dateTo: string;
   fetchSpecChannelStats: FetchSpecChannelStats;
 }>) {
-  const [data, setData] = useState<Array<{
-    label: string;
-    nombre: number;
-    montant: number;
-    color: string;
-  }> | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: groups is a stable module-level constant
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-
-    // Timeout: stop loading after 12s if query hangs (table not loaded, etc.)
-    const timeoutId = setTimeout(() => {
-      if (!cancelled) setLoading(false);
-    }, 12000);
-
-    Promise.all(
-      groups.map(async (g, i) => {
-        const res = await fetchSpecChannelStats(g.channels, dateFrom, dateTo);
-        return {
-          label: g.label,
-          nombre: res.total.nombre,
-          montant: res.total.montant,
-          color: g.color ?? CHART_PALETTE[i % CHART_PALETTE.length],
-        };
-      }),
-    )
-      .then((r) => {
-        if (!cancelled) setData(r);
-      })
-      .catch(() => {})
-      .finally(() => {
-        clearTimeout(timeoutId);
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
-    };
-  }, [dateFrom, dateTo]);
+  const { loading, model, donutOption, hbarOption } = useGroupSummaryChart(
+    groups ?? [],
+    dateFrom,
+    dateTo,
+    fetchSpecChannelStats,
+  );
 
   if (loading) {
     return (
@@ -103,12 +59,9 @@ export const GroupSummaryChart = memo(function GroupSummaryChart({
       </div>
     );
   }
-  if (!data || data.every((d) => d.nombre === 0)) return null;
+  if (!model || model.data.every((d) => d.nombre === 0)) return null;
 
-  const totalN = data.reduce((a, d) => a + d.nombre, 0);
-  const totalM = data.reduce((a, d) => a + d.montant, 0);
-  const maxN = Math.max(...data.map((d) => d.nombre), 1);
-  const useDonut = groups.length <= 5;
+  const { data, totalN, totalM, useDonut } = model;
 
   return (
     <div className="rounded-xl border border-border/40 bg-muted/10 overflow-hidden">
@@ -147,7 +100,11 @@ export const GroupSummaryChart = memo(function GroupSummaryChart({
       {/* Chart */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-x divide-border/30">
         <div className="w-full min-w-0 flex items-center justify-center">
-          {useDonut ? <MemoDonutChart data={data} /> : <MemoHbarChart data={data} />}
+          {useDonut && donutOption ? (
+            <MemoDonutChart option={donutOption} />
+          ) : hbarOption ? (
+            <MemoHbarChart option={hbarOption} rows={data.length} />
+          ) : null}
         </div>
 
         {/* Mini comparison table */}
@@ -157,7 +114,6 @@ export const GroupSummaryChart = memo(function GroupSummaryChart({
           </div>
           <div className="space-y-2">
             {data.map((d) => {
-              const pct = totalN > 0 ? (d.nombre / totalN) * 100 : 0;
               return (
                 <div key={d.label} className="space-y-0.5">
                   <div className="flex items-center justify-between text-[11px]">
@@ -169,14 +125,14 @@ export const GroupSummaryChart = memo(function GroupSummaryChart({
                       <span className="text-foreground truncate">{d.label}</span>
                     </div>
                     <span className="text-muted-foreground tabular-nums ml-2 flex-none">
-                      {pct.toFixed(1)}%
+                      {d.percentage.toFixed(1)}%
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-700"
                       style={{
-                        width: `${(d.nombre / maxN) * 100}%`,
+                        width: `${d.width}%`,
                         backgroundColor: d.color,
                         opacity: 0.8,
                       }}

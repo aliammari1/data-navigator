@@ -64,6 +64,20 @@ export function widgetSize(type: DesktopWidget["type"]): WidgetSize {
  * Returns `null` for an unknown type so the layer can skip it gracefully.
  */
 export function renderWidgetBody(widget: DesktopWidget, data: WidgetTelecomData): React.ReactNode {
+  if (
+    WIDGET_DEFINITIONS[widget.type]?.needsData &&
+    widget.type !== "daily-trend" &&
+    data.status !== "ready"
+  ) {
+    return (
+      <div
+        className="flex h-full items-center justify-center p-2 text-center text-[11px]"
+        style={{ color: "var(--glass-text-dim)" }}
+      >
+        {data.message}
+      </div>
+    );
+  }
   switch (widget.type) {
     case "kpi":
       return <KpiWidget data={data} config={widget.config} />;

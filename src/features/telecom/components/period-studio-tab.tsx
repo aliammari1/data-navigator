@@ -15,7 +15,8 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -25,19 +26,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fmtAmount, fmtCompact, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import {
-  type BrandRow,
-  fetchAvailableDays,
-  fetchBrandBreakdown,
-  fetchPeriodKPI,
-  type PeriodKPI,
-} from "@/features/telecom/lib/period-queries";
+  type PeriodStudioTabKey,
+  usePeriodStudio,
+} from "@/features/telecom/hooks/use-period-studio";
+import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
+import type { PeriodValue } from "@/features/telecom/lib/telecom-presentation";
 import type { ColumnMapping } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 import { AnomalyDetectorPanel } from "./anomaly-detector-panel";
 import { PeriodComparePanel } from "./period-compare-panel";
-import { defaultPeriod, PeriodFilterBar, type PeriodValue } from "./period-filter-bar";
+import { PeriodFilterBar } from "./period-filter-bar";
 import { SubStatusPanel } from "./sub-status-panel";
 import { TopAccountsLeaderboard } from "./top-accounts-leaderboard";
 
@@ -77,74 +76,29 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
   mapping: ColumnMapping;
   initialPeriod?: PeriodValue;
 }) {
-  const [period, setPeriod] = useState<PeriodValue>(initialPeriod ?? defaultPeriod());
-  const [appliedPeriod, setAppliedPeriod] = useState<PeriodValue | null>(null);
-  const [kpi, setKpi] = useState<PeriodKPI | null>(null);
-  const [brands, setBrands] = useState<BrandRow[]>([]);
-  const [days, setDays] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"overview" | "compare" | "leaderboard" | "anomaly" | "brands">(
-    "overview",
-  );
-
-  useEffect(() => {
-    if (!table || !mapping?.transactionDate) return;
-    fetchAvailableDays(table, mapping).then((nextDays) => {
-      setDays(nextDays);
-      if (nextDays.length > 0 && !appliedPeriod) {
-        const to = nextDays[0];
-        const from = nextDays[Math.min(nextDays.length - 1, 6)];
-        const nextPeriod = { from, to };
-        setPeriod(nextPeriod);
-        setAppliedPeriod(nextPeriod);
-      }
-    });
-  }, [table, mapping, appliedPeriod]);
-
-  useEffect(() => {
-    if (!table || !appliedPeriod || !mapping?.transactionDate) return;
-
-    let cancelled = false;
-
-    setLoading(true);
-
-    Promise.all([
-      fetchPeriodKPI(table, mapping, appliedPeriod.from, appliedPeriod.to),
-      fetchBrandBreakdown(table, mapping, appliedPeriod.from, appliedPeriod.to, 20),
-    ]).then(([k, b]) => {
-      if (!cancelled) {
-        setKpi(k);
-        setBrands(b);
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [table, mapping, appliedPeriod]);
-
-  // Compare: B = previous period of identical length.
-  const compareInitial = useMemo<{ a: PeriodValue; b: PeriodValue }>(() => {
-    const a = appliedPeriod ?? period;
-    const fromD = new Date(a.from);
-    const toD = new Date(a.to);
-    const days = Math.max(0, Math.round((toD.getTime() - fromD.getTime()) / 86400000));
-    const bTo = new Date(fromD);
-    bTo.setDate(bTo.getDate() - 1);
-    const bFrom = new Date(bTo);
-    bFrom.setDate(bFrom.getDate() - days);
-    return {
-      a,
-      b: {
-        from: bFrom.toISOString().slice(0, 10),
-        to: bTo.toISOString().slice(0, 10),
-      },
-    };
-  }, [appliedPeriod, period]);
+  const {
+    period,
+    setPeriod,
+    appliedPeriod,
+    setAppliedPeriod,
+    kpi,
+    loading,
+    tab,
+    setTab,
+    compareInitial,
+    cardValues,
+    brandRows,
+    days,
+    daysLoading,
+    daysError,
+    retryDays,
+    error,
+    retryResults,
+    brands,
+  } = usePeriodStudio(table, mapping, initialPeriod);
 
   const tabs: Array<{
-    key: typeof tab;
+    key: PeriodStudioTabKey;
     label: string;
     icon: React.ElementType;
   }> = [
@@ -169,7 +123,13 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
         {[
           {
             label: "1. Choisir les dates",
-            detail: days.length > 0 ? `${days.length} jours disponibles` : "Recherche des dates…",
+            detail: daysLoading
+              ? "Recherche des dates…"
+              : daysError
+                ? "Dates indisponibles"
+                : days.length > 0
+                  ? `${days.length} jours disponibles`
+                  : "Aucune date disponible",
             icon: CalendarDays,
             done: days.length > 0,
           },
@@ -219,6 +179,30 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
         onApply={() => setAppliedPeriod(period)}
       />
 
+      {daysError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <span>{daysError}</span>
+          <Button type="button" variant="outline" size="sm" onClick={retryDays}>
+            Réessayer
+          </Button>
+        </div>
+      )}
+
+      {appliedPeriod && error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <span>{error}</span>
+          <Button type="button" variant="outline" size="sm" onClick={retryResults}>
+            Réessayer
+          </Button>
+        </div>
+      )}
+
       {!appliedPeriod && (
         <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
           Choisissez une période, puis cliquez sur{" "}
@@ -253,79 +237,83 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
               <KCard
                 label="Transactions"
-                value={fmtCompact(kpi.total)}
-                sub={`${fmtN(kpi.total)}`}
+                value={cardValues?.total.value ?? ""}
+                sub={cardValues?.total.sub}
                 icon={Zap}
                 tone="border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-100"
               />
               <KCard
                 label="Réussite"
-                value={fmtPct(kpi.successRate)}
-                sub={`${fmtCompact(kpi.success)} tx`}
+                value={cardValues?.success.value ?? ""}
+                sub={cardValues?.success.sub}
                 icon={CheckCircle2}
                 tone="border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100"
               />
               <KCard
                 label="Échec"
-                value={fmtCompact(kpi.declined)}
-                sub={fmtPct((kpi.declined / Math.max(1, kpi.total)) * 100)}
+                value={cardValues?.declined.value ?? ""}
+                sub={cardValues?.declined.sub}
                 icon={XCircle}
                 tone="border-red-200 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100"
               />
               <KCard
                 label="Annulation"
-                value={fmtCompact(kpi.refund)}
+                value={cardValues?.refund.value ?? ""}
                 icon={RefreshCw}
                 tone="border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-100"
               />
               <KCard
                 label="Confirmé"
-                value={fmtCompact(kpi.submitted)}
+                value={cardValues?.submitted.value ?? ""}
                 icon={Send}
                 tone="border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100"
               />
               <KCard
                 label="Montant"
-                value={fmtCompact(kpi.amount)}
-                sub={`${fmtAmount(kpi.amount)} TND`}
+                value={cardValues?.amount.value ?? ""}
+                sub={cardValues?.amount.sub}
                 icon={TrendingUp}
                 tone="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
               />
               <KCard
                 label="Abonnés uniques"
-                value={fmtN(kpi.uniqueCustomers)}
+                value={cardValues?.uniqueCustomers.value ?? ""}
                 icon={Users}
                 tone="border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100"
               />
               <KCard
                 label="Comptes uniques"
-                value={fmtN(kpi.uniqueAccounts)}
+                value={cardValues?.uniqueAccounts.value ?? ""}
                 icon={Layers}
                 tone="border-cyan-200 bg-cyan-50 text-cyan-900 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-100"
               />
               <KCard
                 label="Marques actives"
-                value={fmtN(kpi.uniqueBrands)}
+                value={cardValues?.uniqueBrands.value ?? ""}
                 icon={Tag}
                 tone="border-pink-200 bg-pink-50 text-pink-900 dark:border-pink-500/30 dark:bg-pink-500/10 dark:text-pink-100"
               />
               <KCard
                 label="Instance"
-                value={fmtCompact(kpi.instance)}
-                sub={fmtPct((kpi.instance / Math.max(1, kpi.total)) * 100)}
+                value={cardValues?.instance.value ?? ""}
+                sub={cardValues?.instance.sub}
                 icon={Activity}
                 tone="border-yellow-200 bg-yellow-50 text-yellow-900 dark:border-yellow-500/30 dark:bg-yellow-500/10 dark:text-yellow-100"
               />
               <KCard
                 label="Montant moyen"
-                value={fmtAmount(kpi.avgAmount)}
+                value={cardValues?.avgAmount.value ?? ""}
                 icon={TrendingUp}
                 tone="border-lime-200 bg-lime-50 text-lime-900 dark:border-lime-500/30 dark:bg-lime-500/10 dark:text-lime-100"
               />
             </div>
           ) : (
             <div className="rounded-2xl border border-border bg-card p-6 text-xs text-muted-foreground">
-              Calcul…
+              {loading
+                ? "Calcul…"
+                : error
+                  ? "Résultats indisponibles."
+                  : "Aucune donnée pour cette période."}
             </div>
           )}
           <SubStatusPanel
@@ -387,7 +375,7 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {brands.map((b) => (
+                {brandRows.map((b) => (
                   <TableRow
                     key={b.brandId}
                     className="border-b border-border last:border-0 hover:bg-muted/40"
@@ -405,30 +393,20 @@ export const PeriodStudioTab = memo(function PeriodStudioTab({
                       {fmtN(b.success)}
                     </TableCell>
                     <TableCell className="px-3 py-2 tabular-nums">
-                      <span
-                        className={
-                          b.successRate >= 90
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : b.successRate >= 70
-                              ? "text-amber-600 dark:text-amber-400"
-                              : "text-red-600 dark:text-red-400"
-                        }
-                      >
-                        {fmtPct(b.successRate)}
-                      </span>
+                      <span className={b.successRateClass}>{fmtPct(b.successRate)}</span>
                     </TableCell>
                     <TableCell className="px-3 py-2 tabular-nums text-foreground">
                       {fmtAmount(b.amount)}
                     </TableCell>
                   </TableRow>
                 ))}
-                {brands.length === 0 && (
+                {brands.length === 0 && !error && (
                   <TableRow>
                     <TableCell
                       colSpan={6}
                       className="px-3 py-6 text-center text-xs text-muted-foreground"
                     >
-                      Aucune marque pour la période.
+                      {loading ? "Calcul…" : "Aucune marque pour la période."}
                     </TableCell>
                   </TableRow>
                 )}

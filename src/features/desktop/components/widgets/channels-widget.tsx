@@ -33,9 +33,9 @@ export function ChannelsWidget({ data, config }: ChannelsWidgetProps) {
       >
         Canaux
       </span>
-      {top.length === 0 ? (
+      {data.status !== "ready" || top.length === 0 ? (
         <span className="text-[11px]" style={{ color: "var(--glass-text-dim)" }}>
-          Aucune donnée
+          {data.status === "ready" ? "Aucun canal" : data.message}
         </span>
       ) : (
         <div className="flex flex-1 flex-col justify-center gap-1.5">

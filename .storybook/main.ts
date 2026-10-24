@@ -1,6 +1,10 @@
 // .storybook/main.ts
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { StorybookConfig } from "@storybook/nextjs-vite";
 import { config as loadEnv } from "dotenv";
+
+const storybookDir = path.dirname(fileURLToPath(import.meta.url));
 
 loadEnv({ path: ".env.storybook", quiet: true });
 
@@ -37,8 +41,9 @@ const config: StorybookConfig = {
   stories: ["../src/**/*.stories.@(js|jsx|mjs|ts|tsx)", "../src/**/*.mdx"],
 
   addons: [
-    "@storybook/addon-docs",
     "@storybook/addon-a11y",
+    "@storybook/addon-vitest",
+    "@storybook/addon-docs",
     "@storybook/addon-themes",
     "@storybook/addon-designs",
   ],
@@ -55,6 +60,19 @@ const config: StorybookConfig = {
   },
 
   viteFinal: async (viteConfig) => {
+    viteConfig.worker = {
+      ...viteConfig.worker,
+      format: "es",
+      rollupOptions: {
+        ...viteConfig.worker?.rollupOptions,
+        output: {
+          ...(typeof viteConfig.worker?.rollupOptions?.output === "object"
+            ? viteConfig.worker.rollupOptions.output
+            : {}),
+          intro: "const global = globalThis;",
+        },
+      },
+    };
     viteConfig.plugins ??= [];
     viteConfig.plugins.push({
       name: "stub-node-builtins-for-storybook",

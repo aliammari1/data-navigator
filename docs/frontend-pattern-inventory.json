@@ -1,0 +1,2619 @@
+{
+  "generatedAt": "2026-10-19",
+  "sourceFiles": 766,
+  "note": "Syntactic index of source references; inspect context before treating a match as a rendered usage or inconsistency.",
+  "patterns": {
+    "breadcrumbs": [
+      {
+        "file": "src/components/ui/breadcrumb.tsx",
+        "lines": [6, 8, 15, 28, 46, 56, 69, 83, 96]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/page-header.tsx",
+        "lines": [3, 8, 22, 37]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/topbar.tsx",
+        "lines": [28, 125]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [292, 1065, 1082]
+      },
+      {
+        "file": "src/features/settings/components/panels/appearance-panel.tsx",
+        "lines": [143]
+      },
+      {
+        "file": "src/features/telecom/components/analysis-tab.tsx",
+        "lines": [206]
+      },
+      {
+        "file": "src/features/telecom/components/overview-flow-canvas.tsx",
+        "lines": [297]
+      }
+    ],
+    "navigation": [
+      {
+        "file": "src/app/dashboard/error.tsx",
+        "lines": [45]
+      },
+      {
+        "file": "src/app/dashboard/not-found.tsx",
+        "lines": [21]
+      },
+      {
+        "file": "src/app/dashboard/page.tsx",
+        "lines": [33]
+      },
+      {
+        "file": "src/app/error.tsx",
+        "lines": [44]
+      },
+      {
+        "file": "src/app/not-found.tsx",
+        "lines": [33]
+      },
+      {
+        "file": "src/app/page.tsx",
+        "lines": [251, 269, 439, 461, 467, 505, 511, 1490]
+      },
+      {
+        "file": "src/features/collaboration/components/CollabGlobalOverlay.tsx",
+        "lines": [28]
+      },
+      {
+        "file": "src/features/collaboration/components/FollowMeDialog.tsx",
+        "lines": [41]
+      },
+      {
+        "file": "src/features/collaboration/components/PresenceBar.tsx",
+        "lines": [5, 167, 183, 288]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [120, 228, 410]
+      },
+      {
+        "file": "src/features/collaboration/hooks/use-current-page.ts",
+        "lines": [3, 11]
+      },
+      {
+        "file": "src/features/collaboration/hooks/use-follow-mode.ts",
+        "lines": [3, 24, 43]
+      },
+      {
+        "file": "src/features/dashboard-shell/command/command-palette.tsx",
+        "lines": [19, 63, 68, 87]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/dashboard-client-shell.tsx",
+        "lines": [14]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-control-center.tsx",
+        "lines": [628]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-status-dock.tsx",
+        "lines": [5, 35]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/live-cursors.tsx",
+        "lines": [25, 193, 298]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/sidebar-nav.tsx",
+        "lines": [13]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/app-sidebar.tsx",
+        "lines": [4, 21, 54]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/nav-breadcrumbs.ts",
+        "lines": [7]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/nav-button.tsx",
+        "lines": [8, 15, 99]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/nav-config.ts",
+        "lines": [355]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/nav-group.tsx",
+        "lines": [8, 37, 73]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/sidebar-collab-tracker.tsx",
+        "lines": [5, 34, 56, 113]
+      },
+      {
+        "file": "src/features/dashboard-shell/shell/dashboard-layout.tsx",
+        "lines": [3, 8, 47, 61, 67, 73, 109]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/dataset-picker.tsx",
+        "lines": [82]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/model-status-pill.tsx",
+        "lines": [328]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/topbar-presence.tsx",
+        "lines": [5, 38, 140, 178]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/topbar.tsx",
+        "lines": [16, 29, 60, 71, 114, 138, 241, 286, 303]
+      },
+      {
+        "file": "src/features/data-formulator/lib/moudir-office-exporter.ts",
+        "lines": [473]
+      },
+      {
+        "file": "src/features/data-import/lib/import-pipeline.ts",
+        "lines": [14, 378]
+      },
+      {
+        "file": "src/features/data-import/screens/DataImportScreen.tsx",
+        "lines": [320, 569]
+      },
+      {
+        "file": "src/features/desktop/apps/StickyNotesApp.tsx",
+        "lines": [241]
+      },
+      {
+        "file": "src/features/desktop/components/desktop-context-menu.tsx",
+        "lines": [246]
+      },
+      {
+        "file": "src/features/desktop/components/desktop-icons.tsx",
+        "lines": [271, 272, 274, 277, 283, 288, 293, 469, 570, 582, 627, 672, 678, 743, 770]
+      },
+      {
+        "file": "src/features/desktop/components/desktop.tsx",
+        "lines": [6, 130, 195]
+      },
+      {
+        "file": "src/features/desktop/components/dock-extras.tsx",
+        "lines": [166, 180]
+      },
+      {
+        "file": "src/features/desktop/components/dock.tsx",
+        "lines": [146, 206]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-overview-panel.tsx",
+        "lines": [191, 337, 349]
+      },
+      {
+        "file": "src/features/desktop/components/launcher.tsx",
+        "lines": [109, 135]
+      },
+      {
+        "file": "src/features/desktop/components/quick-look.tsx",
+        "lines": [397, 399, 409]
+      },
+      {
+        "file": "src/features/desktop/components/spotlight.tsx",
+        "lines": [150]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/pinned-chart-widget.tsx",
+        "lines": [37]
+      },
+      {
+        "file": "src/features/desktop/core/commands.ts",
+        "lines": [357]
+      },
+      {
+        "file": "src/features/desktop/core/data-context-menus.ts",
+        "lines": [16, 18, 182, 223, 228, 363]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/collaboration.tsx",
+        "lines": [37]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/diagnostics.tsx",
+        "lines": [32, 59, 67, 75, 97]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/folders.tsx",
+        "lines": [66]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/moudir-chat.tsx",
+        "lines": [49, 115]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/moudir.tsx",
+        "lines": [31, 97]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/recycle-bin.tsx",
+        "lines": [22, 64]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/settings.tsx",
+        "lines": [40, 134]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/telecom.tsx",
+        "lines": [32, 38]
+      },
+      {
+        "file": "src/features/desktop/core/menu/apps/upload.tsx",
+        "lines": [71]
+      },
+      {
+        "file": "src/features/desktop/core/menu/universal.tsx",
+        "lines": [72, 112, 120, 358, 364]
+      },
+      {
+        "file": "src/features/desktop/core/menu/use-menu-context.tsx",
+        "lines": [68]
+      },
+      {
+        "file": "src/features/desktop/core/moudir-bridge.ts",
+        "lines": [84]
+      },
+      {
+        "file": "src/features/desktop/screens/ChartBuilderScreen.tsx",
+        "lines": [238]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [128, 181]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [256, 260, 271, 282, 293, 367, 513]
+      },
+      {
+        "file": "src/features/desktop/screens/PdfViewerScreen.tsx",
+        "lines": [529]
+      },
+      {
+        "file": "src/features/desktop/screens/TelecomDesktopScreen.tsx",
+        "lines": [249]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [193, 423, 436]
+      },
+      {
+        "file": "src/features/settings/components/panels/account-panel.tsx",
+        "lines": [215, 251, 274]
+      },
+      {
+        "file": "src/features/settings/screens/SettingsScreen.tsx",
+        "lines": [158]
+      },
+      {
+        "file": "src/features/telecom/components/storage-info-panel.tsx",
+        "lines": [24]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-report-runtime.tsx",
+        "lines": [5, 89, 99, 340]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-tab-strip.tsx",
+        "lines": [4, 35, 81]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-telecom-report-history-actions.ts",
+        "lines": [52]
+      },
+      {
+        "file": "src/platform/auth/guest-route-guard.ts",
+        "lines": [7]
+      }
+    ],
+    "page_titles": [
+      {
+        "file": "src/app/dashboard/collaborative/page.tsx",
+        "lines": [40]
+      },
+      {
+        "file": "src/app/dashboard/error.tsx",
+        "lines": [29]
+      },
+      {
+        "file": "src/app/dashboard/not-found.tsx",
+        "lines": [12]
+      },
+      {
+        "file": "src/app/dashboard/telecom-report/analysis/page.tsx",
+        "lines": [18]
+      },
+      {
+        "file": "src/app/error.tsx",
+        "lines": [27]
+      },
+      {
+        "file": "src/app/guest/join/route.ts",
+        "lines": [193, 229]
+      },
+      {
+        "file": "src/app/guest/waiting/page.tsx",
+        "lines": [133]
+      },
+      {
+        "file": "src/app/not-found.tsx",
+        "lines": [25]
+      },
+      {
+        "file": "src/app/page.tsx",
+        "lines": [666, 1032, 1070, 1135, 1147, 1314, 1380, 1453]
+      },
+      {
+        "file": "src/components/auth/os-login.backup.tsx",
+        "lines": [701]
+      },
+      {
+        "file": "src/components/auth/os-login.tsx",
+        "lines": [702]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [351, 432, 513]
+      },
+      {
+        "file": "src/features/collaboration/screens/CollaborationScreen.tsx",
+        "lines": [469, 642, 682, 686, 694, 849, 1010, 1036, 1065]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-access-gate.tsx",
+        "lines": [316, 423]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/page-header.tsx",
+        "lines": [41]
+      },
+      {
+        "file": "src/features/dashboard-shell/screens/shell-overview-screen.tsx",
+        "lines": [159, 202]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-list.tsx",
+        "lines": [174]
+      },
+      {
+        "file": "src/features/data-formulator/lib/moudir-office-exporter.ts",
+        "lines": [516, 526, 566, 573]
+      },
+      {
+        "file": "src/features/data-import/screens/DataImportScreen.tsx",
+        "lines": [469, 655]
+      },
+      {
+        "file": "src/features/desktop/apps/RecycleBinScreen.tsx",
+        "lines": [134]
+      },
+      {
+        "file": "src/features/desktop/apps/StickyNotesApp.tsx",
+        "lines": [594]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-data-panel.tsx",
+        "lines": [14]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-identity-card.tsx",
+        "lines": [47]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-overview-panel.tsx",
+        "lines": [63, 152, 216, 250, 331]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-profiling-panel.tsx",
+        "lines": [22]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-tools-panel.tsx",
+        "lines": [35, 90]
+      },
+      {
+        "file": "src/features/desktop/components/launcher.tsx",
+        "lines": [76]
+      },
+      {
+        "file": "src/features/desktop/components/notifications-center.tsx",
+        "lines": [182]
+      },
+      {
+        "file": "src/features/desktop/components/quick-look.tsx",
+        "lines": [126, 297, 432]
+      },
+      {
+        "file": "src/features/desktop/components/spotlight.tsx",
+        "lines": [94]
+      },
+      {
+        "file": "src/features/desktop/lib/powerpoint-exporter.ts",
+        "lines": [300]
+      },
+      {
+        "file": "src/features/desktop/screens/ChartBuilderScreen.tsx",
+        "lines": [234, 254]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [123, 145]
+      },
+      {
+        "file": "src/features/desktop/screens/DocumentEditorScreen.tsx",
+        "lines": [419, 459, 480, 625, 673, 757, 788, 825, 857]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [323, 762]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeAppScreen.tsx",
+        "lines": [395, 440, 465, 486, 545, 579]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [2866, 3921, 4417, 5462, 5608]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [1589]
+      },
+      {
+        "file": "src/features/desktop/screens/PdfViewerScreen.tsx",
+        "lines": [525, 852]
+      },
+      {
+        "file": "src/features/desktop/screens/PlainFileViewer.tsx",
+        "lines": [105]
+      },
+      {
+        "file": "src/features/desktop/screens/PowerPointEditingWorkspace.tsx",
+        "lines": [935]
+      },
+      {
+        "file": "src/features/desktop/screens/WordEditingWorkspace.tsx",
+        "lines": [679]
+      },
+      {
+        "file": "src/features/folders/components/DateOrganizeModal.tsx",
+        "lines": [127]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [877]
+      },
+      {
+        "file": "src/features/settings/components/branding-form.tsx",
+        "lines": [122, 141, 197, 247, 264]
+      },
+      {
+        "file": "src/features/settings/components/controls.tsx",
+        "lines": [48]
+      },
+      {
+        "file": "src/features/settings/screens/SettingsScreen.tsx",
+        "lines": [194, 225]
+      },
+      {
+        "file": "src/features/telecom/components/analytics-history-tab.tsx",
+        "lines": [26]
+      },
+      {
+        "file": "src/features/telecom/components/canal-rules-panel.tsx",
+        "lines": [95]
+      },
+      {
+        "file": "src/features/telecom/components/canal-tab.tsx",
+        "lines": [250]
+      },
+      {
+        "file": "src/features/telecom/components/config-tab.tsx",
+        "lines": [74]
+      },
+      {
+        "file": "src/features/telecom/components/file-management-modal.tsx",
+        "lines": [58]
+      },
+      {
+        "file": "src/features/telecom/components/hourly-heatmap-matrix.tsx",
+        "lines": [162]
+      },
+      {
+        "file": "src/features/telecom/components/overview-scorecard.tsx",
+        "lines": [563]
+      },
+      {
+        "file": "src/features/telecom/components/overview-tab.tsx",
+        "lines": [89]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [112]
+      },
+      {
+        "file": "src/features/telecom/components/raw-data-tab.tsx",
+        "lines": [66]
+      },
+      {
+        "file": "src/features/telecom/components/region-treemap.tsx",
+        "lines": [140]
+      },
+      {
+        "file": "src/features/telecom/components/status-dictionary-modal.tsx",
+        "lines": [304]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-report-runtime.tsx",
+        "lines": [605]
+      },
+      {
+        "file": "src/features/telecom/components/unknown-status-dialog.tsx",
+        "lines": [284]
+      },
+      {
+        "file": "src/stories/features/dashboard-shell/components/dashboard-client-shell.stories.tsx",
+        "lines": [20, 65]
+      },
+      {
+        "file": "src/stories/features/dashboard-shell/components/lan-access-gate.stories.tsx",
+        "lines": [14]
+      },
+      {
+        "file": "src/stories/features/dashboard-shell/components/sidebar-nav.stories.tsx",
+        "lines": [23, 70]
+      }
+    ],
+    "buttons": [
+      {
+        "file": "src/app/dashboard/collaborative/page.tsx",
+        "lines": [47]
+      },
+      {
+        "file": "src/app/dashboard/error.tsx",
+        "lines": [41, 44]
+      },
+      {
+        "file": "src/app/dashboard/not-found.tsx",
+        "lines": [20]
+      },
+      {
+        "file": "src/app/error.tsx",
+        "lines": [40, 43]
+      },
+      {
+        "file": "src/app/guest/join/route.ts",
+        "lines": [239]
+      },
+      {
+        "file": "src/app/guest/waiting/page.tsx",
+        "lines": [165]
+      },
+      {
+        "file": "src/app/not-found.tsx",
+        "lines": [32]
+      },
+      {
+        "file": "src/app/page.tsx",
+        "lines": [473, 1391]
+      },
+      {
+        "file": "src/components/ai-elements/artifact.tsx",
+        "lines": [40]
+      },
+      {
+        "file": "src/components/ai-elements/attachments.tsx",
+        "lines": [320]
+      },
+      {
+        "file": "src/components/ai-elements/code-block.tsx",
+        "lines": [474]
+      },
+      {
+        "file": "src/components/ai-elements/context.tsx",
+        "lines": [114]
+      },
+      {
+        "file": "src/components/ai-elements/conversation.tsx",
+        "lines": [49]
+      },
+      {
+        "file": "src/components/ai-elements/message.tsx",
+        "lines": [70]
+      },
+      {
+        "file": "src/components/ai-elements/suggestion.tsx",
+        "lines": [37]
+      },
+      {
+        "file": "src/components/auth/os-login.backup.tsx",
+        "lines": [180, 402, 584, 790, 922]
+      },
+      {
+        "file": "src/components/auth/os-login.tsx",
+        "lines": [180, 403, 585, 791, 923]
+      },
+      {
+        "file": "src/components/moudir-chat/moudir-canvas.tsx",
+        "lines": [174, 252, 267, 309]
+      },
+      {
+        "file": "src/components/shared/model-download-panel.tsx",
+        "lines": [108, 132, 181, 275, 366, 376, 447, 473]
+      },
+      {
+        "file": "src/components/ui/alert-dialog.tsx",
+        "lines": [140, 158]
+      },
+      {
+        "file": "src/components/ui/attachment.tsx",
+        "lines": [138]
+      },
+      {
+        "file": "src/components/ui/calendar.tsx",
+        "lines": [162]
+      },
+      {
+        "file": "src/components/ui/carousel.tsx",
+        "lines": [172, 202]
+      },
+      {
+        "file": "src/components/ui/combobox.tsx",
+        "lines": [236]
+      },
+      {
+        "file": "src/components/ui/dialog.tsx",
+        "lines": [64, 98]
+      },
+      {
+        "file": "src/components/ui/input-group.tsx",
+        "lines": [89]
+      },
+      {
+        "file": "src/components/ui/message-scroller.tsx",
+        "lines": [105]
+      },
+      {
+        "file": "src/components/ui/pagination.tsx",
+        "lines": [39]
+      },
+      {
+        "file": "src/components/ui/sheet.tsx",
+        "lines": [67]
+      },
+      {
+        "file": "src/components/ui/sidebar.tsx",
+        "lines": [249, 271]
+      },
+      {
+        "file": "src/features/collaboration/components/ApprovalWorkflow.tsx",
+        "lines": [377, 414, 422, 431, 481, 498, 513, 543]
+      },
+      {
+        "file": "src/features/collaboration/components/AuditTrail.tsx",
+        "lines": [264, 274, 290, 379, 382]
+      },
+      {
+        "file": "src/features/collaboration/components/CollabGlobalOverlay.tsx",
+        "lines": [46]
+      },
+      {
+        "file": "src/features/collaboration/components/CommentCard.tsx",
+        "lines": [94, 124, 137, 167, 175, 184, 207]
+      },
+      {
+        "file": "src/features/collaboration/components/FollowMeDialog.tsx",
+        "lines": [79, 82]
+      },
+      {
+        "file": "src/features/collaboration/components/InviteDialog.tsx",
+        "lines": [63]
+      },
+      {
+        "file": "src/features/collaboration/components/JoinRequestDialog.tsx",
+        "lines": [268, 284, 303, 312, 358]
+      },
+      {
+        "file": "src/features/collaboration/components/LocalCursorChat.tsx",
+        "lines": [173, 280, 288, 308, 321]
+      },
+      {
+        "file": "src/features/collaboration/components/PresenceBar.tsx",
+        "lines": [189, 232, 364]
+      },
+      {
+        "file": "src/features/collaboration/components/StickyNoteAnnotation.tsx",
+        "lines": [205, 215, 227, 237, 250, 433, 456, 475, 508, 539]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [273, 292, 317, 329, 360, 403, 448, 466, 493]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabTrigger.tsx",
+        "lines": [79]
+      },
+      {
+        "file": "src/features/collaboration/screens/CollaborationScreen.tsx",
+        "lines": [503, 554, 746, 795, 856, 982]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-access-gate.tsx",
+        "lines": [287, 330, 345, 385, 395, 454, 470, 480]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-control-center.tsx",
+        "lines": [370, 396, 414, 534, 595, 623, 646, 655, 670, 707, 725, 788, 810]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-status-dock.tsx",
+        "lines": [68]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/app-sidebar.tsx",
+        "lines": [135, 145]
+      },
+      {
+        "file": "src/features/dashboard-shell/nav/nav-group.tsx",
+        "lines": [89]
+      },
+      {
+        "file": "src/features/dashboard-shell/screens/shell-overview-screen.tsx",
+        "lines": [209, 224, 251, 260, 333]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/dataset-picker.tsx",
+        "lines": [39, 79, 96]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/model-status-pill.tsx",
+        "lines": [80, 137, 169, 289, 297, 317]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/notifications-bell.tsx",
+        "lines": [86, 111, 156]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/topbar-presence.tsx",
+        "lines": [60, 76, 99, 133]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/topbar.tsx",
+        "lines": [185, 216, 229]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-chart-artifact.tsx",
+        "lines": [166, 418, 466, 483, 515, 528, 546, 564]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-clarification-dock.tsx",
+        "lines": [292, 312, 328, 345, 359, 402, 481, 514, 523, 545]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-composer.tsx",
+        "lines": [682, 696, 725, 880]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-filter-breadcrumbs.tsx",
+        "lines": [66, 78]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/conversation-sidebar.tsx",
+        "lines": [191, 285, 288, 311, 477]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/interactive-table-chart.tsx",
+        "lines": [210, 223, 236, 249, 266, 281, 313]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-bubble.tsx",
+        "lines": [274, 477, 493, 549, 615, 644, 653, 675, 741, 744]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-list.tsx",
+        "lines": [189, 212]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/moudir-voice-query-modal.tsx",
+        "lines": [216, 237, 266, 308, 319, 330]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/sandbox/code-block.tsx",
+        "lines": [109, 300, 312, 323, 332, 341]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/word-diff.tsx",
+        "lines": [78]
+      },
+      {
+        "file": "src/features/data-formulator/screens/MoudirChatScreen.tsx",
+        "lines": [176, 725, 766, 803, 823]
+      },
+      {
+        "file": "src/features/data-import/components/reject-rows-dialog.tsx",
+        "lines": [96]
+      },
+      {
+        "file": "src/features/data-import/screens/DataImportScreen.tsx",
+        "lines": [489, 501, 677, 715, 838, 973, 1055]
+      },
+      {
+        "file": "src/features/desktop/apps/RecycleBinScreen.tsx",
+        "lines": [145, 155, 178, 186, 212, 231, 323, 332]
+      },
+      {
+        "file": "src/features/desktop/apps/StickyNotesApp.tsx",
+        "lines": [286, 324, 365, 382, 393, 404, 415, 426, 484, 506, 543, 566, 598]
+      },
+      {
+        "file": "src/features/desktop/components/command-result-card.tsx",
+        "lines": [69]
+      },
+      {
+        "file": "src/features/desktop/components/desktop-context-menu.tsx",
+        "lines": [239, 242, 256, 274, 292, 302, 312, 323, 334, 353, 374, 394, 409, 439]
+      },
+      {
+        "file": "src/features/desktop/components/desktop.tsx",
+        "lines": [333, 391, 432]
+      },
+      {
+        "file": "src/features/desktop/components/dock-extras.tsx",
+        "lines": [223, 244]
+      },
+      {
+        "file": "src/features/desktop/components/dock-window-preview.tsx",
+        "lines": [184]
+      },
+      {
+        "file": "src/features/desktop/components/hud.tsx",
+        "lines": [291, 307, 322, 337]
+      },
+      {
+        "file": "src/features/desktop/components/icon-context-menu.tsx",
+        "lines": [106]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-header.tsx",
+        "lines": [49, 61, 73]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-overview-panel.tsx",
+        "lines": [188, 201, 278, 314, 335, 347]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-profiling-panel.tsx",
+        "lines": [47]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-prompt-pill.tsx",
+        "lines": [14]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-tab-button.tsx",
+        "lines": [14]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-tools-panel.tsx",
+        "lines": [43, 55, 70, 98]
+      },
+      {
+        "file": "src/features/desktop/components/launcher.tsx",
+        "lines": [86]
+      },
+      {
+        "file": "src/features/desktop/components/menubar.tsx",
+        "lines": [110, 133, 163, 185, 199, 217]
+      },
+      {
+        "file": "src/features/desktop/components/notifications-center.tsx",
+        "lines": [196, 207, 219, 290, 331]
+      },
+      {
+        "file": "src/features/desktop/components/quick-look.tsx",
+        "lines": [316, 469, 479]
+      },
+      {
+        "file": "src/features/desktop/components/ReaderViewControls.tsx",
+        "lines": [60, 70, 80, 99]
+      },
+      {
+        "file": "src/features/desktop/components/select-to-ask.tsx",
+        "lines": [260, 270, 312]
+      },
+      {
+        "file": "src/features/desktop/components/snap-layouts-menu.tsx",
+        "lines": [149]
+      },
+      {
+        "file": "src/features/desktop/components/snapshot-artifact.tsx",
+        "lines": [174]
+      },
+      {
+        "file": "src/features/desktop/components/spotlight.tsx",
+        "lines": [116, 147]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/pinned-chart-widget.tsx",
+        "lines": [32]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/widgets-layer.tsx",
+        "lines": [176]
+      },
+      {
+        "file": "src/features/desktop/components/window-frame.tsx",
+        "lines": [380, 398, 411, 420, 436, 494]
+      },
+      {
+        "file": "src/features/desktop/components/window-tabs.tsx",
+        "lines": [163, 178, 195]
+      },
+      {
+        "file": "src/features/desktop/components/workspaces-menu.tsx",
+        "lines": [41, 81, 113, 133]
+      },
+      {
+        "file": "src/features/desktop/lib/powerpoint-exporter.ts",
+        "lines": [307, 309, 310]
+      },
+      {
+        "file": "src/features/desktop/screens/ChartBuilderScreen.tsx",
+        "lines": [238, 263, 277, 324]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [128, 176, 190, 204, 216, 228, 266, 278]
+      },
+      {
+        "file": "src/features/desktop/screens/DocumentEditorScreen.tsx",
+        "lines": [429, 434, 517, 588, 911]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [
+          344, 362, 373, 392, 403, 430, 455, 474, 513, 517, 565, 574, 633, 650, 692, 722, 732, 764,
+          793, 840, 893, 907, 928, 941
+        ]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeAppScreen.tsx",
+        "lines": [354, 402, 412, 449, 493, 512, 551, 565, 583, 591, 654, 718, 726]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [
+          2890, 2901, 2930, 2941, 2955, 2967, 2979, 2998, 3013, 3053, 3065, 3077, 3103, 3114, 3126,
+          3137, 3149, 3162, 3182, 3192, 3202, 3212, 3222, 3237, 3244, 3251, 3258, 3265, 3278, 3288,
+          3298, 3308, 3318, 3328, 3338, 3348, 3361, 3376, 3391, 3406, 3421, 3440, 3455, 3475, 3493,
+          3521, 3535, 3549, 3564, 3578, 3608, 3632, 3642, 3653, 3688, 3700, 3714, 3732, 3748, 3767,
+          3883, 3896, 3942, 3954, 4015, 4098, 4109, 4125, 4135, 4169, 4187, 4197, 4207, 4272, 4291,
+          4327, 4422, 4442, 4456, 4466, 4480, 4828, 4841, 4853, 4865, 4906, 4940, 4974, 4988, 5013,
+          5037, 5058, 5067, 5128, 5468, 5487, 5495, 5503, 5514, 5522, 5530, 5583, 5614, 5645, 5691
+        ]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [
+          649, 687, 705, 716, 729, 752, 769, 782, 795, 808, 826, 844, 862, 875, 889, 900, 915, 968,
+          992, 1004, 1025, 1035, 1092, 1146, 1500, 1595, 1618, 1664, 2167, 2180, 2191
+        ]
+      },
+      {
+        "file": "src/features/desktop/screens/PdfViewerScreen.tsx",
+        "lines": [
+          529, 582, 592, 607, 620, 654, 669, 678, 686, 714, 723, 732, 765, 824, 995, 1003, 1011,
+          1031, 1102, 1152, 1159, 1166, 1190, 1275
+        ]
+      },
+      {
+        "file": "src/features/desktop/screens/PlainFileViewer.tsx",
+        "lines": [111]
+      },
+      {
+        "file": "src/features/desktop/screens/PowerPointEditingWorkspace.tsx",
+        "lines": [
+          338, 360, 391, 408, 428, 445, 482, 493, 521, 539, 548, 672, 691, 710, 720, 748, 762, 780,
+          939, 976, 989, 1012, 1039, 1051, 1072, 1087, 1102, 1143, 1153, 1162
+        ]
+      },
+      {
+        "file": "src/features/desktop/screens/TelecomDesktopScreen.tsx",
+        "lines": [199]
+      },
+      {
+        "file": "src/features/desktop/screens/WordEditingWorkspace.tsx",
+        "lines": [
+          265, 299, 309, 333, 342, 369, 382, 408, 420, 435, 476, 491, 506, 521, 540, 553, 565, 595,
+          617, 639, 687, 765, 780, 791, 803, 823, 880, 897, 915, 932, 951, 1054, 1070, 1086, 1102,
+          1121, 1144, 1158, 1180, 1194, 1208, 1232, 1248, 1262, 1273, 1290, 1365
+        ]
+      },
+      {
+        "file": "src/features/folders/components/BulkActionBar.tsx",
+        "lines": [68, 77, 85, 94]
+      },
+      {
+        "file": "src/features/folders/components/ContextMenu.tsx",
+        "lines": [87, 128]
+      },
+      {
+        "file": "src/features/folders/components/DatasetPreview.tsx",
+        "lines": [108, 197]
+      },
+      {
+        "file": "src/features/folders/components/DateOrganizeModal.tsx",
+        "lines": [134, 151, 167, 183, 199, 258, 354, 361]
+      },
+      {
+        "file": "src/features/folders/components/DetailsPanel.tsx",
+        "lines": [135, 145, 154, 163, 172, 180, 191]
+      },
+      {
+        "file": "src/features/folders/components/EmptyState.tsx",
+        "lines": [32, 46, 49]
+      },
+      {
+        "file": "src/features/folders/components/ExplorerView.tsx",
+        "lines": [58, 149, 162, 253, 266, 430, 443]
+      },
+      {
+        "file": "src/features/folders/components/FilterChips.tsx",
+        "lines": [37]
+      },
+      {
+        "file": "src/features/folders/components/FolderModals.tsx",
+        "lines": [60, 63]
+      },
+      {
+        "file": "src/features/folders/components/FolderTree.tsx",
+        "lines": [90, 124]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [900, 912, 919, 944, 966, 987, 1017, 1068, 1102, 1131]
+      },
+      {
+        "file": "src/features/settings/components/branding-form.tsx",
+        "lines": [130, 160, 209, 214]
+      },
+      {
+        "file": "src/features/settings/components/controls.tsx",
+        "lines": [6]
+      },
+      {
+        "file": "src/features/settings/components/panels/about-panel.tsx",
+        "lines": [83, 104]
+      },
+      {
+        "file": "src/features/settings/components/panels/account-panel.tsx",
+        "lines": [155, 214, 240, 267]
+      },
+      {
+        "file": "src/features/settings/components/panels/ai-panel.tsx",
+        "lines": [66]
+      },
+      {
+        "file": "src/features/settings/components/panels/appearance-panel.tsx",
+        "lines": [60, 91]
+      },
+      {
+        "file": "src/features/settings/components/panels/connection-panel.tsx",
+        "lines": [50]
+      },
+      {
+        "file": "src/features/settings/components/panels/moudir-panel.tsx",
+        "lines": [176, 204, 332, 355, 366, 375]
+      },
+      {
+        "file": "src/features/settings/components/panels/notifications-panel.tsx",
+        "lines": [84, 122, 164, 245, 262]
+      },
+      {
+        "file": "src/features/settings/components/panels/storage-panel.tsx",
+        "lines": [133, 179, 207, 216]
+      },
+      {
+        "file": "src/features/settings/screens/SettingsScreen.tsx",
+        "lines": [201, 228, 243]
+      },
+      {
+        "file": "src/features/telecom/components/ai-agent-panel.tsx",
+        "lines": [60, 87, 95, 149]
+      },
+      {
+        "file": "src/features/telecom/components/analysis-tab.tsx",
+        "lines": [158, 212, 230, 251, 271, 295, 319, 349, 367, 398, 415, 446, 462, 494, 507, 563]
+      },
+      {
+        "file": "src/features/telecom/components/analytics-history-tab.tsx",
+        "lines": [33, 41, 59]
+      },
+      {
+        "file": "src/features/telecom/components/anomaly-detector-panel.tsx",
+        "lines": [146, 159, 176, 186, 198, 210, 222, 284, 330, 398]
+      },
+      {
+        "file": "src/features/telecom/components/canal-compare-panel.tsx",
+        "lines": [46, 69]
+      },
+      {
+        "file": "src/features/telecom/components/canal-detector-panel.tsx",
+        "lines": [50]
+      },
+      {
+        "file": "src/features/telecom/components/canal-heatmap.tsx",
+        "lines": [34]
+      },
+      {
+        "file": "src/features/telecom/components/canal-rules-panel.tsx",
+        "lines": [102, 114, 142, 222, 471, 482, 493]
+      },
+      {
+        "file": "src/features/telecom/components/canal-share-chart.tsx",
+        "lines": [51, 64, 102, 115]
+      },
+      {
+        "file": "src/features/telecom/components/canal-sunburst-explorer.tsx",
+        "lines": [83, 95, 126]
+      },
+      {
+        "file": "src/features/telecom/components/canal-tab.tsx",
+        "lines": [100, 166, 316, 329, 381, 397]
+      },
+      {
+        "file": "src/features/telecom/components/cl1.tsx",
+        "lines": [55]
+      },
+      {
+        "file": "src/features/telecom/components/cl2.tsx",
+        "lines": [44]
+      },
+      {
+        "file": "src/features/telecom/components/cl3.tsx",
+        "lines": [19]
+      },
+      {
+        "file": "src/features/telecom/components/column-mapper.tsx",
+        "lines": [79, 124, 134, 137]
+      },
+      {
+        "file": "src/features/telecom/components/config-tab.tsx",
+        "lines": [77]
+      },
+      {
+        "file": "src/features/telecom/components/customer-profile-panel.tsx",
+        "lines": [77, 190, 204]
+      },
+      {
+        "file": "src/features/telecom/components/data-grid.tsx",
+        "lines": [132, 213]
+      },
+      {
+        "file": "src/features/telecom/components/draggable-auto-grid.tsx",
+        "lines": [62]
+      },
+      {
+        "file": "src/features/telecom/components/export-panel.tsx",
+        "lines": [125, 142, 222, 269, 279, 289, 299]
+      },
+      {
+        "file": "src/features/telecom/components/file-drop-zone.tsx",
+        "lines": [47, 62]
+      },
+      {
+        "file": "src/features/telecom/components/file-management-modal.tsx",
+        "lines": [63, 96, 129, 143, 166, 179, 192, 222]
+      },
+      {
+        "file": "src/features/telecom/components/filter-bar.tsx",
+        "lines": [53, 174]
+      },
+      {
+        "file": "src/features/telecom/components/hourly-chart.tsx",
+        "lines": [52, 69, 87]
+      },
+      {
+        "file": "src/features/telecom/components/hourly-heatmap-matrix.tsx",
+        "lines": [173, 186, 199, 218, 233, 249, 307]
+      },
+      {
+        "file": "src/features/telecom/components/kpi-card.tsx",
+        "lines": [92]
+      },
+      {
+        "file": "src/features/telecom/components/overview-flow-canvas.tsx",
+        "lines": [
+          135, 149, 163, 182, 193, 204, 219, 234, 254, 262, 270, 287, 306, 324, 355, 370, 377, 428,
+          491, 564, 597, 609, 737, 747, 757
+        ]
+      },
+      {
+        "file": "src/features/telecom/components/overview-scorecard.tsx",
+        "lines": [
+          385, 425, 574, 586, 611, 623, 631, 641, 667, 684, 691, 702, 709, 808, 851, 947, 956, 1006
+        ]
+      },
+      {
+        "file": "src/features/telecom/components/overview-tab-dashboard-parts.tsx",
+        "lines": [61, 104]
+      },
+      {
+        "file": "src/features/telecom/components/overview-tab.tsx",
+        "lines": [104, 117, 130]
+      },
+      {
+        "file": "src/features/telecom/components/period-compare-panel.tsx",
+        "lines": [84, 95, 106, 126]
+      },
+      {
+        "file": "src/features/telecom/components/period-filter-bar.tsx",
+        "lines": [118, 139, 156]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [182, 191, 208]
+      },
+      {
+        "file": "src/features/telecom/components/region-treemap.tsx",
+        "lines": [157, 170, 183, 409]
+      },
+      {
+        "file": "src/features/telecom/components/spec-channel-table.tsx",
+        "lines": [257]
+      },
+      {
+        "file": "src/features/telecom/components/spec-status-table.tsx",
+        "lines": [102, 118]
+      },
+      {
+        "file": "src/features/telecom/components/status-config-panel.tsx",
+        "lines": [124, 149, 217, 226, 288, 298, 366]
+      },
+      {
+        "file": "src/features/telecom/components/status-dictionary-modal.tsx",
+        "lines": [149, 173, 186, 216, 282, 363, 402]
+      },
+      {
+        "file": "src/features/telecom/components/storage-info-panel.tsx",
+        "lines": [51]
+      },
+      {
+        "file": "src/features/telecom/components/sub-status-panel.tsx",
+        "lines": [32]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-playback-scrubber.tsx",
+        "lines": [108, 119, 134, 150, 170, 212]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-report-runtime.tsx",
+        "lines": [524, 536, 549, 593, 614, 719]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-sla-banner.tsx",
+        "lines": [166, 197, 220]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-tab-strip.tsx",
+        "lines": [60]
+      },
+      {
+        "file": "src/features/telecom/components/time-travel-appbar.tsx",
+        "lines": [78, 147, 174, 254, 267, 340, 382, 391, 401, 412, 443, 465, 480, 491, 502]
+      },
+      {
+        "file": "src/features/telecom/components/top-accounts-leaderboard.tsx",
+        "lines": [41, 50, 82]
+      },
+      {
+        "file": "src/features/telecom/components/unknown-status-dialog.tsx",
+        "lines": [94, 135, 337]
+      },
+      {
+        "file": "src/features/telecom/components/voice-line-section.tsx",
+        "lines": [81, 94, 108, 122, 136]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-data-grid-columns.tsx",
+        "lines": [31]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-overview-tab-widget-cards.tsx",
+        "lines": [30]
+      },
+      {
+        "file": "src/features/telecom/lib/overview-flow-graph.tsx",
+        "lines": [177, 317, 329, 342, 355, 489, 501, 514, 528, 540]
+      },
+      {
+        "file": "src/stories/features/dashboard-shell/components/page-header.stories.tsx",
+        "lines": [72, 80, 110, 127]
+      },
+      {
+        "file": "src/stories/features/telecom/components/section.stories.tsx",
+        "lines": [57]
+      }
+    ],
+    "tabs": [
+      {
+        "file": "src/components/auth/os-login.backup.tsx",
+        "lines": [183]
+      },
+      {
+        "file": "src/components/auth/os-login.tsx",
+        "lines": [183]
+      },
+      {
+        "file": "src/core/stores/app-context-store.ts",
+        "lines": [14, 17, 19, 28, 31, 47, 53, 66, 75]
+      },
+      {
+        "file": "src/features/collaboration/screens/CollaborationScreen.tsx",
+        "lines": [142, 219, 223, 517, 558, 560, 569, 584, 726, 840, 884, 997, 1023, 1052]
+      },
+      {
+        "file": "src/features/dashboard-shell/command/command-palette.tsx",
+        "lines": [79]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/dashboard-client-shell.tsx",
+        "lines": [48]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/dataset-picker.tsx",
+        "lines": [104]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-clarification-dock.tsx",
+        "lines": [405]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/interactive-table-chart.tsx",
+        "lines": [4, 41, 159, 164]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-content.tsx",
+        "lines": [20, 50]
+      },
+      {
+        "file": "src/features/data-import/lib/import-pipeline.ts",
+        "lines": [191, 327]
+      },
+      {
+        "file": "src/features/desktop/components/inspector.tsx",
+        "lines": [54, 290, 291, 296, 297, 302, 303, 308, 309, 345, 364, 369, 379]
+      },
+      {
+        "file": "src/features/desktop/components/ReaderViewControls.tsx",
+        "lines": [85]
+      },
+      {
+        "file": "src/features/desktop/components/window-frame.tsx",
+        "lines": [384, 401]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [59, 206, 208, 218, 220, 230, 232, 244, 370, 426]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [399, 410, 434]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [3070, 3945]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [1, 720, 756]
+      },
+      {
+        "file": "src/features/desktop/screens/TelecomDesktopScreen.tsx",
+        "lines": [56, 59, 215, 220, 224, 275, 276, 283]
+      },
+      {
+        "file": "src/features/folders/components/FilterChips.tsx",
+        "lines": [40]
+      },
+      {
+        "file": "src/features/settings/components/branding-form.tsx",
+        "lines": [164]
+      },
+      {
+        "file": "src/features/settings/components/panels/connection-panel.tsx",
+        "lines": [53]
+      },
+      {
+        "file": "src/features/settings/screens/SettingsScreen.tsx",
+        "lines": [145, 150, 154, 175, 184, 199, 241, 263, 265, 269]
+      },
+      {
+        "file": "src/features/telecom/components/canal-compare-panel.tsx",
+        "lines": [72]
+      },
+      {
+        "file": "src/features/telecom/components/canal-tab.tsx",
+        "lines": [334, 401]
+      },
+      {
+        "file": "src/features/telecom/components/overview-scorecard.tsx",
+        "lines": [431]
+      },
+      {
+        "file": "src/features/telecom/components/overview-tab-dashboard-parts.tsx",
+        "lines": [69, 117]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [211]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-report-runtime.tsx",
+        "lines": [88, 94, 261, 262, 263, 271, 581]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-tab-strip.tsx",
+        "lines": [29, 32, 53]
+      },
+      {
+        "file": "src/features/telecom/components/time-travel-appbar.tsx",
+        "lines": [343, 423, 448]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-telecom-report-bootstrap.ts",
+        "lines": [128]
+      },
+      {
+        "file": "src/platform/storage/app-db.ts",
+        "lines": [74]
+      },
+      {
+        "file": "src/stories/features/data-formulator/interactive-table-chart.stories.tsx",
+        "lines": [4, 155, 159, 160, 176]
+      }
+    ],
+    "filters": [
+      {
+        "file": "src/components/ui/native-select.tsx",
+        "lines": [19]
+      },
+      {
+        "file": "src/features/collaboration/components/AuditTrail.tsx",
+        "lines": [74]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [514]
+      },
+      {
+        "file": "src/features/collaboration/screens/CollaborationScreen.tsx",
+        "lines": [758]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-control-center.tsx",
+        "lines": [469, 769, 825]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-chart-artifact.tsx",
+        "lines": [240, 254, 260, 542]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-filter-breadcrumbs.tsx",
+        "lines": [8, 19, 28, 41, 58, 77]
+      },
+      {
+        "file": "src/features/data-formulator/store/moudir-chat-store.ts",
+        "lines": [249, 325, 326, 767, 829, 850, 1146, 1147, 1153, 1158]
+      },
+      {
+        "file": "src/features/data-import/screens/DataImportScreen.tsx",
+        "lines": [998]
+      },
+      {
+        "file": "src/features/desktop/components/ReaderViewControls.tsx",
+        "lines": [90]
+      },
+      {
+        "file": "src/features/desktop/lib/powerpoint-exporter.ts",
+        "lines": [131]
+      },
+      {
+        "file": "src/features/desktop/screens/ChartBuilderScreen.tsx",
+        "lines": [296, 358, 374, 391, 410, 423]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [70, 106, 107, 115, 163, 253, 254, 304]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [820]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [3664, 3787, 3806, 4228, 4258]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [1079]
+      },
+      {
+        "file": "src/features/folders/components/BulkActionBar.tsx",
+        "lines": [47]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [
+          157, 293, 299, 306, 331, 333, 336, 363, 626, 947, 952, 969, 973, 990, 994, 1042, 1047,
+          1072, 1076, 1164, 1166, 1194
+        ]
+      },
+      {
+        "file": "src/features/settings/components/controls.tsx",
+        "lines": [7, 126]
+      },
+      {
+        "file": "src/features/telecom/components/analysis-tab.tsx",
+        "lines": [175, 191]
+      },
+      {
+        "file": "src/features/telecom/components/canal-rules-panel.tsx",
+        "lines": [285, 313]
+      },
+      {
+        "file": "src/features/telecom/components/canal-tab.tsx",
+        "lines": [247]
+      },
+      {
+        "file": "src/features/telecom/components/column-mapper.tsx",
+        "lines": [100]
+      },
+      {
+        "file": "src/features/telecom/components/filter-bar.tsx",
+        "lines": [20, 37, 67, 85, 112, 134]
+      },
+      {
+        "file": "src/features/telecom/components/period-compare-panel.tsx",
+        "lines": [23, 76, 119]
+      },
+      {
+        "file": "src/features/telecom/components/period-filter-bar.tsx",
+        "lines": [28]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [36, 171]
+      },
+      {
+        "file": "src/features/telecom/components/raw-data-tab.tsx",
+        "lines": [8, 71]
+      },
+      {
+        "file": "src/features/telecom/components/status-config-panel.tsx",
+        "lines": [183, 347]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-report-runtime.tsx",
+        "lines": [735]
+      },
+      {
+        "file": "src/features/telecom/components/time-travel-appbar.tsx",
+        "lines": [105, 429]
+      },
+      {
+        "file": "src/stories/features/data-formulator/chat-composer.stories.tsx",
+        "lines": [81]
+      },
+      {
+        "file": "src/stories/features/data-formulator/chat-filter-breadcrumbs.stories.tsx",
+        "lines": [7, 34, 36, 46, 53]
+      },
+      {
+        "file": "src/stories/features/telecom/components/filter-bar.stories.tsx",
+        "lines": [4, 20, 21, 37, 45]
+      },
+      {
+        "file": "src/stories/features/telecom/components/period-filter-bar.stories.tsx",
+        "lines": [4, 17, 18, 44]
+      }
+    ],
+    "modals": [
+      {
+        "file": "src/components/ui/command.tsx",
+        "lines": [44]
+      },
+      {
+        "file": "src/components/ui/sidebar.tsx",
+        "lines": [175]
+      },
+      {
+        "file": "src/features/collaboration/components/AuditTrail.tsx",
+        "lines": [366]
+      },
+      {
+        "file": "src/features/collaboration/components/FollowMeDialog.tsx",
+        "lines": [51]
+      },
+      {
+        "file": "src/features/collaboration/components/InviteDialog.tsx",
+        "lines": [113]
+      },
+      {
+        "file": "src/features/collaboration/components/JoinRequestDialog.tsx",
+        "lines": [242]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [250]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-composer.tsx",
+        "lines": [935]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-search-palette.tsx",
+        "lines": [285]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/conversation-sidebar.tsx",
+        "lines": [2, 348]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/moudir-voice-query-modal.tsx",
+        "lines": [143]
+      },
+      {
+        "file": "src/features/data-formulator/screens/MoudirChatScreen.tsx",
+        "lines": [10, 14, 944, 955]
+      },
+      {
+        "file": "src/features/data-import/components/reject-rows-dialog.tsx",
+        "lines": [32]
+      },
+      {
+        "file": "src/features/desktop/components/notifications-center.tsx",
+        "lines": [163]
+      },
+      {
+        "file": "src/features/desktop/components/quick-look.tsx",
+        "lines": [723]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeAppScreen.tsx",
+        "lines": [636]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [1315]
+      },
+      {
+        "file": "src/features/desktop/screens/PowerPointEditingWorkspace.tsx",
+        "lines": [737, 926]
+      },
+      {
+        "file": "src/features/desktop/screens/WordEditingWorkspace.tsx",
+        "lines": [666]
+      },
+      {
+        "file": "src/features/folders/components/DatasetPreview.tsx",
+        "lines": [91]
+      },
+      {
+        "file": "src/features/folders/components/FolderModals.tsx",
+        "lines": [30]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [1246, 1255, 1269, 1278, 1283]
+      },
+      {
+        "file": "src/features/telecom/components/spec-status-table.tsx",
+        "lines": [168]
+      },
+      {
+        "file": "src/features/telecom/components/status-badge.tsx",
+        "lines": [61]
+      },
+      {
+        "file": "src/features/telecom/components/status-dictionary-modal.tsx",
+        "lines": [124]
+      },
+      {
+        "file": "src/features/telecom/components/unknown-status-dialog.tsx",
+        "lines": [267]
+      },
+      {
+        "file": "src/platform/ai/models/ModelRequiredDialog.tsx",
+        "lines": [29]
+      }
+    ],
+    "tables": [
+      {
+        "file": "src/components/moudir-chat/moudir-canvas.tsx",
+        "lines": [339, 383]
+      },
+      {
+        "file": "src/components/ui/table.tsx",
+        "lines": [18]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/interactive-table-chart.tsx",
+        "lines": [172, 304]
+      },
+      {
+        "file": "src/features/data-formulator/core/presentation/deck-generator.ts",
+        "lines": [358]
+      },
+      {
+        "file": "src/features/data-formulator/lib/moudir-office-exporter.ts",
+        "lines": [497]
+      },
+      {
+        "file": "src/features/desktop/components/inspector.tsx",
+        "lines": [299]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-data-panel.tsx",
+        "lines": [31]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-overview-panel.tsx",
+        "lines": [135]
+      },
+      {
+        "file": "src/features/desktop/components/quick-look.tsx",
+        "lines": [168]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [310, 372]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [590]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [4498]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [1241, 1344, 1523, 1697, 1790, 2073]
+      },
+      {
+        "file": "src/features/desktop/screens/PowerPointEditingWorkspace.tsx",
+        "lines": [622, 862]
+      },
+      {
+        "file": "src/features/desktop/screens/WordEditingWorkspace.tsx",
+        "lines": [442, 810, 875, 967]
+      },
+      {
+        "file": "src/features/folders/components/DatasetPreview.tsx",
+        "lines": [161]
+      },
+      {
+        "file": "src/features/telecom/components/analysis-tab.tsx",
+        "lines": [527, 528]
+      },
+      {
+        "file": "src/features/telecom/components/customer-profile-panel.tsx",
+        "lines": [219, 220]
+      },
+      {
+        "file": "src/features/telecom/components/data-grid.tsx",
+        "lines": [201]
+      },
+      {
+        "file": "src/features/telecom/components/overview-scorecard.tsx",
+        "lines": [680]
+      },
+      {
+        "file": "src/features/telecom/components/period-compare-panel.tsx",
+        "lines": [165, 166]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [351, 352]
+      },
+      {
+        "file": "src/features/telecom/components/raw-data-tab.tsx",
+        "lines": [77]
+      },
+      {
+        "file": "src/features/telecom/components/spec-channel-table.tsx",
+        "lines": [165, 166, 287, 288]
+      },
+      {
+        "file": "src/features/telecom/components/spec-status-table.tsx",
+        "lines": [79, 80]
+      },
+      {
+        "file": "src/features/telecom/components/spec-unit-amount-table.tsx",
+        "lines": [60, 61]
+      },
+      {
+        "file": "src/features/telecom/components/top-accounts-leaderboard.tsx",
+        "lines": [63, 64]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-overview-tab-default-cards.tsx",
+        "lines": [243, 244]
+      },
+      {
+        "file": "src/features/telecom/lib/queries.ts",
+        "lines": [1475]
+      }
+    ],
+    "statuses": [
+      {
+        "file": "src/app/dashboard/loading.tsx",
+        "lines": [10]
+      },
+      {
+        "file": "src/app/guest/waiting/page.tsx",
+        "lines": [21]
+      },
+      {
+        "file": "src/components/ai-elements/chain-of-thought.tsx",
+        "lines": [143]
+      },
+      {
+        "file": "src/components/ai-elements/tool.tsx",
+        "lines": [66]
+      },
+      {
+        "file": "src/components/auth/os-login.backup.tsx",
+        "lines": [599, 619, 804, 987]
+      },
+      {
+        "file": "src/components/auth/os-login.tsx",
+        "lines": [600, 620, 805, 988]
+      },
+      {
+        "file": "src/components/moudir-chat/moudir-canvas.tsx",
+        "lines": [186, 217, 246, 291, 300, 420]
+      },
+      {
+        "file": "src/components/shared/model-download-panel.tsx",
+        "lines": [233, 237, 245, 253, 271, 321, 328, 336, 344, 440]
+      },
+      {
+        "file": "src/components/ui/alert.tsx",
+        "lines": [29]
+      },
+      {
+        "file": "src/components/ui/field.tsx",
+        "lines": [202]
+      },
+      {
+        "file": "src/components/ui/spinner.tsx",
+        "lines": [8]
+      },
+      {
+        "file": "src/features/collaboration/components/ApprovalWorkflow.tsx",
+        "lines": [504, 509]
+      },
+      {
+        "file": "src/features/collaboration/components/AuditTrail.tsx",
+        "lines": [317]
+      },
+      {
+        "file": "src/features/collaboration/components/InviteDialog.tsx",
+        "lines": [76, 146]
+      },
+      {
+        "file": "src/features/collaboration/components/PeerPresenceOnSection.tsx",
+        "lines": [63]
+      },
+      {
+        "file": "src/features/collaboration/components/PresenceBar.tsx",
+        "lines": [354]
+      },
+      {
+        "file": "src/features/collaboration/components/ReportAnnotations.tsx",
+        "lines": [56]
+      },
+      {
+        "file": "src/features/collaboration/components/StickyNoteAnnotation.tsx",
+        "lines": [430]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [262, 354, 533]
+      },
+      {
+        "file": "src/features/dashboard-shell/components/lan-access-gate.tsx",
+        "lines": [380, 465]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-chart-artifact.tsx",
+        "lines": [199, 403]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-clarification-dock.tsx",
+        "lines": [284, 456]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-composer.tsx",
+        "lines": [676, 746]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-filter-breadcrumbs.tsx",
+        "lines": [47, 59]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-search-palette.tsx",
+        "lines": [340]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/interactive-table-chart.tsx",
+        "lines": [195]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-bubble.tsx",
+        "lines": [209, 526, 590, 995, 1022]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-list.tsx",
+        "lines": [46, 168]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/moudir-voice-query-modal.tsx",
+        "lines": [163]
+      },
+      {
+        "file": "src/features/data-formulator/screens/MoudirChatScreen.tsx",
+        "lines": [196, 208, 748, 799, 819]
+      },
+      {
+        "file": "src/features/data-import/screens/DataImportScreen.tsx",
+        "lines": [478, 692, 877, 886, 894, 944, 1128]
+      },
+      {
+        "file": "src/features/desktop/components/hud.tsx",
+        "lines": [266, 395]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/widget-registry.tsx",
+        "lines": [84]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [146, 149, 391]
+      },
+      {
+        "file": "src/features/desktop/screens/DocumentEditorScreen.tsx",
+        "lines": [444]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [613]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeAppScreen.tsx",
+        "lines": [428]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [3029]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [636, 1981]
+      },
+      {
+        "file": "src/features/desktop/screens/PdfViewerScreen.tsx",
+        "lines": [565, 573, 860, 956, 990, 1224, 1243, 1262]
+      },
+      {
+        "file": "src/features/desktop/screens/PlainFileViewer.tsx",
+        "lines": [118]
+      },
+      {
+        "file": "src/features/settings/components/branding-form.tsx",
+        "lines": [228]
+      },
+      {
+        "file": "src/features/settings/components/panels/about-panel.tsx",
+        "lines": [92]
+      },
+      {
+        "file": "src/features/settings/components/panels/account-panel.tsx",
+        "lines": [180]
+      },
+      {
+        "file": "src/features/settings/components/panels/branding-panel.tsx",
+        "lines": [18]
+      },
+      {
+        "file": "src/features/settings/components/panels/storage-panel.tsx",
+        "lines": [116]
+      },
+      {
+        "file": "src/features/telecom/components/ai-agent-panel.tsx",
+        "lines": [85]
+      },
+      {
+        "file": "src/features/telecom/components/anomaly-detector-panel.tsx",
+        "lines": [140, 174, 319]
+      },
+      {
+        "file": "src/features/telecom/components/canal-compare-panel.tsx",
+        "lines": [90]
+      },
+      {
+        "file": "src/features/telecom/components/canal-rules-panel.tsx",
+        "lines": [59]
+      },
+      {
+        "file": "src/features/telecom/components/canal-sunburst-explorer.tsx",
+        "lines": [211]
+      },
+      {
+        "file": "src/features/telecom/components/canal-tab.tsx",
+        "lines": [260, 275, 293, 300, 304, 314]
+      },
+      {
+        "file": "src/features/telecom/components/config-tab.tsx",
+        "lines": [109]
+      },
+      {
+        "file": "src/features/telecom/components/customer-profile-panel.tsx",
+        "lines": [243]
+      },
+      {
+        "file": "src/features/telecom/components/export-panel.tsx",
+        "lines": [159, 174]
+      },
+      {
+        "file": "src/features/telecom/components/file-management-modal.tsx",
+        "lines": [121]
+      },
+      {
+        "file": "src/features/telecom/components/kpi-card.tsx",
+        "lines": [126]
+      },
+      {
+        "file": "src/features/telecom/components/overview-scorecard.tsx",
+        "lines": [867]
+      },
+      {
+        "file": "src/features/telecom/components/period-compare-panel.tsx",
+        "lines": [36, 124]
+      },
+      {
+        "file": "src/features/telecom/components/period-filter-bar.tsx",
+        "lines": [78, 84]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [180, 189]
+      },
+      {
+        "file": "src/features/telecom/components/region-treemap.tsx",
+        "lines": [142, 310, 395]
+      },
+      {
+        "file": "src/features/telecom/components/spec-status-table.tsx",
+        "lines": [69, 168]
+      },
+      {
+        "file": "src/features/telecom/components/status-badge.tsx",
+        "lines": [45, 61]
+      },
+      {
+        "file": "src/features/telecom/components/status-config-panel.tsx",
+        "lines": [206, 255, 386]
+      },
+      {
+        "file": "src/features/telecom/components/status-dictionary-modal.tsx",
+        "lines": [77, 139, 233, 271, 277, 301]
+      },
+      {
+        "file": "src/features/telecom/components/sub-status-panel.tsx",
+        "lines": [30]
+      },
+      {
+        "file": "src/features/telecom/components/telecom-report-runtime.tsx",
+        "lines": [588]
+      },
+      {
+        "file": "src/features/telecom/components/time-travel-appbar.tsx",
+        "lines": [318]
+      },
+      {
+        "file": "src/features/telecom/components/top-accounts-leaderboard.tsx",
+        "lines": [80]
+      },
+      {
+        "file": "src/features/telecom/components/unknown-status-dialog.tsx",
+        "lines": [162, 220, 308]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-data-grid-columns.tsx",
+        "lines": [28]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-overview-tab-default-cards.tsx",
+        "lines": [116]
+      },
+      {
+        "file": "src/features/telecom/lib/queries.ts",
+        "lines": [356]
+      },
+      {
+        "file": "src/features/telecom/lib/report-engine.ts",
+        "lines": [697]
+      },
+      {
+        "file": "src/features/telecom/lib/status-definitions.ts",
+        "lines": [3, 71]
+      },
+      {
+        "file": "src/features/telecom/lib/status-presentation.ts",
+        "lines": [392]
+      },
+      {
+        "file": "src/stories/features/data-import/model/helpers.stories.tsx",
+        "lines": [36, 37, 38, 39]
+      }
+    ],
+    "empty_states": [
+      {
+        "file": "src/app/dashboard/loading.tsx",
+        "lines": [10]
+      },
+      {
+        "file": "src/app/dashboard/page.tsx",
+        "lines": [12]
+      },
+      {
+        "file": "src/app/dashboard/telecom-report/analysis/page.tsx",
+        "lines": [13]
+      },
+      {
+        "file": "src/app/dashboard/telecom-report/canals/page.tsx",
+        "lines": [13]
+      },
+      {
+        "file": "src/app/dashboard/telecom-report/config/page.tsx",
+        "lines": [13]
+      },
+      {
+        "file": "src/app/page.tsx",
+        "lines": [1213, 1458]
+      },
+      {
+        "file": "src/components/shared/model-download-panel.tsx",
+        "lines": [11, 176, 296, 398]
+      },
+      {
+        "file": "src/features/collaboration/components/JoinRequestDialog.tsx",
+        "lines": [251, 318]
+      },
+      {
+        "file": "src/features/collaboration/components/TabCollabSearchDialog.tsx",
+        "lines": [424, 551]
+      },
+      {
+        "file": "src/features/dashboard-shell/command/command-palette.tsx",
+        "lines": [191]
+      },
+      {
+        "file": "src/features/dashboard-shell/screens/shell-overview-screen.tsx",
+        "lines": [143, 300]
+      },
+      {
+        "file": "src/features/dashboard-shell/shell/use-model-status.ts",
+        "lines": [110, 120]
+      },
+      {
+        "file": "src/features/dashboard-shell/topbar/model-status-pill.tsx",
+        "lines": [53, 58, 68, 228, 246, 274]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-chart-artifact.tsx",
+        "lines": [7, 282, 290, 335]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-composer.tsx",
+        "lines": [798, 850, 901]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/chat-search-palette.tsx",
+        "lines": [313, 356]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/conversation-sidebar.tsx",
+        "lines": [511]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/mention-popover.tsx",
+        "lines": [183]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/message-list.tsx",
+        "lines": [43, 340]
+      },
+      {
+        "file": "src/features/data-formulator/components/moudir-chat/sandbox/code-block.tsx",
+        "lines": [234, 281, 282]
+      },
+      {
+        "file": "src/features/data-formulator/screens/MoudirChatScreen.tsx",
+        "lines": [199, 202, 757, 789, 837]
+      },
+      {
+        "file": "src/features/data-formulator/store/moudir-chat-store.ts",
+        "lines": [270, 506]
+      },
+      {
+        "file": "src/features/data-import/screens/DataImportScreen.tsx",
+        "lines": [355, 379, 404, 471, 669, 917, 925]
+      },
+      {
+        "file": "src/features/desktop/apps/RecycleBinScreen.tsx",
+        "lines": [137, 272, 273]
+      },
+      {
+        "file": "src/features/desktop/apps/StickyNotesApp.tsx",
+        "lines": [317, 474, 594]
+      },
+      {
+        "file": "src/features/desktop/components/dock-extras.tsx",
+        "lines": [237]
+      },
+      {
+        "file": "src/features/desktop/components/inspector.tsx",
+        "lines": [391]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-data-panel.tsx",
+        "lines": [21, 69]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-empty-state.tsx",
+        "lines": [18]
+      },
+      {
+        "file": "src/features/desktop/components/inspector/inspector-profiling-panel.tsx",
+        "lines": [78]
+      },
+      {
+        "file": "src/features/desktop/components/launcher.tsx",
+        "lines": [161]
+      },
+      {
+        "file": "src/features/desktop/components/quick-look.tsx",
+        "lines": [165]
+      },
+      {
+        "file": "src/features/desktop/components/select-to-ask.tsx",
+        "lines": [210]
+      },
+      {
+        "file": "src/features/desktop/components/snapshot-artifact.tsx",
+        "lines": [159]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/amount-widget.tsx",
+        "lines": [34]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/channels-widget.tsx",
+        "lines": [38]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/clock-widget.tsx",
+        "lines": [7]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/customers-widget.tsx",
+        "lines": [17]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/hourly-bar-widget.tsx",
+        "lines": [81]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/kpi-widget.tsx",
+        "lines": [132]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/revenue-group-widget.tsx",
+        "lines": [44]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/success-rate-widget.tsx",
+        "lines": [42]
+      },
+      {
+        "file": "src/features/desktop/components/widgets/use-widget-telecom-data.ts",
+        "lines": [309, 317, 320, 333, 337]
+      },
+      {
+        "file": "src/features/desktop/components/window-frame.tsx",
+        "lines": [543]
+      },
+      {
+        "file": "src/features/desktop/components/workspaces-menu.tsx",
+        "lines": [104]
+      },
+      {
+        "file": "src/features/desktop/core/app-registry.tsx",
+        "lines": [42]
+      },
+      {
+        "file": "src/features/desktop/core/dnd.ts",
+        "lines": [71]
+      },
+      {
+        "file": "src/features/desktop/screens/ChartBuilderScreen.tsx",
+        "lines": [401, 449]
+      },
+      {
+        "file": "src/features/desktop/screens/DataExplorerScreen.tsx",
+        "lines": [89, 123, 295, 305, 306]
+      },
+      {
+        "file": "src/features/desktop/screens/DocumentEditorScreen.tsx",
+        "lines": [465]
+      },
+      {
+        "file": "src/features/desktop/screens/FileExplorerScreen.tsx",
+        "lines": [504]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeAppScreen.tsx",
+        "lines": [579, 705]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeFileEditor.tsx",
+        "lines": [4309, 4923, 5663]
+      },
+      {
+        "file": "src/features/desktop/screens/OfficeReadingView.tsx",
+        "lines": [1631, 1915]
+      },
+      {
+        "file": "src/features/desktop/screens/PdfViewerScreen.tsx",
+        "lines": [335, 369, 479, 834]
+      },
+      {
+        "file": "src/features/desktop/screens/PlainFileViewer.tsx",
+        "lines": [125]
+      },
+      {
+        "file": "src/features/desktop/screens/TelecomDesktopScreen.tsx",
+        "lines": [83, 93, 132]
+      },
+      {
+        "file": "src/features/desktop/screens/WordEditingWorkspace.tsx",
+        "lines": [633]
+      },
+      {
+        "file": "src/features/folders/components/DatasetPreview.tsx",
+        "lines": [132, 149, 157]
+      },
+      {
+        "file": "src/features/folders/components/DateOrganizeModal.tsx",
+        "lines": [270]
+      },
+      {
+        "file": "src/features/folders/components/EmptyState.tsx",
+        "lines": [19, 41]
+      },
+      {
+        "file": "src/features/folders/hooks/use-preview-rows.ts",
+        "lines": [48]
+      },
+      {
+        "file": "src/features/folders/lib/date-organizer.ts",
+        "lines": [135, 278]
+      },
+      {
+        "file": "src/features/folders/screens/FoldersScreen.tsx",
+        "lines": [1192]
+      },
+      {
+        "file": "src/features/settings/components/branding-form.tsx",
+        "lines": [205]
+      },
+      {
+        "file": "src/features/settings/components/panels/account-panel.tsx",
+        "lines": [196]
+      },
+      {
+        "file": "src/features/settings/components/panels/ai-panel.tsx",
+        "lines": [49, 59]
+      },
+      {
+        "file": "src/features/settings/components/panels/branding-panel.tsx",
+        "lines": [21]
+      },
+      {
+        "file": "src/features/settings/components/panels/moudir-panel.tsx",
+        "lines": [281, 311, 312]
+      },
+      {
+        "file": "src/features/settings/components/panels/performance-panel.tsx",
+        "lines": [75]
+      },
+      {
+        "file": "src/features/settings/components/panels/storage-panel.tsx",
+        "lines": [161]
+      },
+      {
+        "file": "src/features/settings/screens/SettingsScreen.tsx",
+        "lines": [129]
+      },
+      {
+        "file": "src/features/telecom/components/ai-agent-panel.tsx",
+        "lines": [46, 66]
+      },
+      {
+        "file": "src/features/telecom/components/analysis-tab.tsx",
+        "lines": [140, 589, 598]
+      },
+      {
+        "file": "src/features/telecom/components/analytics-history-tab.tsx",
+        "lines": [54]
+      },
+      {
+        "file": "src/features/telecom/components/anomaly-detector-panel.tsx",
+        "lines": [103, 255]
+      },
+      {
+        "file": "src/features/telecom/components/canal-detector-panel.tsx",
+        "lines": [116, 153]
+      },
+      {
+        "file": "src/features/telecom/components/canal-rules-panel.tsx",
+        "lines": [197]
+      },
+      {
+        "file": "src/features/telecom/components/canal-share-chart.tsx",
+        "lines": [41]
+      },
+      {
+        "file": "src/features/telecom/components/canal-sunburst-explorer.tsx",
+        "lines": [142, 212]
+      },
+      {
+        "file": "src/features/telecom/components/canal-tab.tsx",
+        "lines": [280]
+      },
+      {
+        "file": "src/features/telecom/components/customer-profile-panel.tsx",
+        "lines": [92, 98]
+      },
+      {
+        "file": "src/features/telecom/components/data-grid.tsx",
+        "lines": [179, 241]
+      },
+      {
+        "file": "src/features/telecom/components/file-management-modal.tsx",
+        "lines": [85, 216]
+      },
+      {
+        "file": "src/features/telecom/components/overview-scorecard.tsx",
+        "lines": [734]
+      },
+      {
+        "file": "src/features/telecom/components/period-compare-panel.tsx",
+        "lines": [207]
+      },
+      {
+        "file": "src/features/telecom/components/period-studio-tab.tsx",
+        "lines": [129, 303, 396]
+      },
+      {
+        "file": "src/features/telecom/components/region-treemap.tsx",
+        "lines": [264]
+      },
+      {
+        "file": "src/features/telecom/components/spec-channel-table.tsx",
+        "lines": [86, 414]
+      },
+      {
+        "file": "src/features/telecom/components/status-config-panel.tsx",
+        "lines": [395]
+      },
+      {
+        "file": "src/features/telecom/components/status-dictionary-modal.tsx",
+        "lines": [253]
+      },
+      {
+        "file": "src/features/telecom/components/sub-status-panel.tsx",
+        "lines": [50]
+      },
+      {
+        "file": "src/features/telecom/components/time-travel-appbar.tsx",
+        "lines": [198, 261, 324]
+      },
+      {
+        "file": "src/features/telecom/components/top-accounts-leaderboard.tsx",
+        "lines": [127, 137]
+      },
+      {
+        "file": "src/features/telecom/components/unknown-status-dialog.tsx",
+        "lines": [87]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-overview-tab-widget-cards.tsx",
+        "lines": [71]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-storage-info-panel.ts",
+        "lines": [27]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-telecom-persist-analytics.ts",
+        "lines": [40]
+      },
+      {
+        "file": "src/features/telecom/hooks/use-telecom-report-history-actions.ts",
+        "lines": [59]
+      },
+      {
+        "file": "src/features/telecom/lib/ai-agent.ts",
+        "lines": [261]
+      },
+      {
+        "file": "src/features/telecom/lib/chart-options.ts",
+        "lines": [865]
+      },
+      {
+        "file": "src/features/telecom/lib/deck-ai.ts",
+        "lines": [118, 132, 146]
+      },
+      {
+        "file": "src/features/telecom/lib/insights.ts",
+        "lines": [203, 204]
+      },
+      {
+        "file": "src/features/telecom/lib/telecom-status-dictionary.ts",
+        "lines": [44, 56, 57, 79, 147, 214, 300, 303]
+      },
+      {
+        "file": "src/platform/parsers/xlsx-to-csv.ts",
+        "lines": [13]
+      },
+      {
+        "file": "src/platform/viz/chart-export.ts",
+        "lines": [171]
+      },
+      {
+        "file": "src/stories/features/telecom/components/analytics-history-tab.stories.tsx",
+        "lines": [70]
+      },
+      {
+        "file": "src/stories/features/telecom/components/canal-detector-panel.stories.tsx",
+        "lines": [88]
+      },
+      {
+        "file": "src/stories/features/telecom/components/customer-profile-panel.stories.tsx",
+        "lines": [100]
+      },
+      {
+        "file": "src/stories/features/telecom/components/data-grid.stories.tsx",
+        "lines": [113]
+      },
+      {
+        "file": "src/stories/features/telecom/components/telecom-report-runtime.stories.tsx",
+        "lines": [38, 41]
+      }
+    ]
+  }
+}

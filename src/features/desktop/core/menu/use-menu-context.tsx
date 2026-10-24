@@ -96,6 +96,7 @@ export function useMenuContext(): { ctx: MenuContext; groups: MenuGroup[] } {
 
       openApp,
       cascadeArrange: () => actions.cascadeArrange(usable),
+      tileLayout: (preset) => actions.tileLayout(preset, usable),
       closeAll: () => actions.closeAll(),
       exitDesktop: () => setDesktopMode(false),
       askMoudir: (prompt) => {

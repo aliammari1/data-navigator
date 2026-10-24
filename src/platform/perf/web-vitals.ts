@@ -20,6 +20,7 @@
 
 import { type Metric, onCLS, onFCP, onINP, onLCP, onTTFB } from "web-vitals";
 import { addPerfMetric, prunePerfMetrics } from "@/platform/storage";
+import { TELEMETRY_ENABLED } from "@/platform/telemetry";
 
 let started = false;
 
@@ -39,6 +40,7 @@ function currentRoute(): string {
  * best-effort, capped, and non-critical).
  */
 function persist(metric: Metric): void {
+  if (!TELEMETRY_ENABLED) return;
   void addPerfMetric({
     metric: metric.name,
     value: metric.value,
@@ -65,7 +67,7 @@ function persist(metric: Metric): void {
  * Also trims the RUM log on init so it cannot grow unbounded across sessions.
  */
 export function initWebVitals(): void {
-  if (started || typeof window === "undefined") return;
+  if (!TELEMETRY_ENABLED || started || typeof window === "undefined") return;
   started = true;
 
   onCLS(persist);

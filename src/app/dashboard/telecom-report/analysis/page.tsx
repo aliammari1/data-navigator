@@ -14,18 +14,21 @@ export default function AnalysisPage() {
   }
 
   return (
-    <AnalysisTab
-      operators={report.operators}
-      regions={report.regions}
-      hourly={report.hourly}
-      kpi={report.kpi}
-      m={report.mapping}
-      fetchOperators={report.fetchOperators}
-      fetchRegions={report.fetchRegions}
-      fetchOperatorsForGroup={report.fetchOperatorsForGroup}
-      fetchDestinationsForGroup={report.fetchDestinationsForGroup}
-      fetchRegionsForGroup={report.fetchRegionsForGroup}
-      fetchCanalHourlyMatrix={report.fetchCanalHourlyMatrix}
-    />
+    <>
+      <h2 className="sr-only">Analyse du rapport</h2>
+      <AnalysisTab
+        operators={report.operators}
+        regions={report.regions}
+        hourly={report.hourly}
+        kpi={report.kpi}
+        m={report.mapping}
+        fetchOperators={report.fetchOperators}
+        fetchRegions={report.fetchRegions}
+        fetchOperatorsForGroup={report.fetchOperatorsForGroup}
+        fetchDestinationsForGroup={report.fetchDestinationsForGroup}
+        fetchRegionsForGroup={report.fetchRegionsForGroup}
+        fetchCanalHourlyMatrix={report.fetchCanalHourlyMatrix}
+      />
+    </>
   );
 }

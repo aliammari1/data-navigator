@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { useSettingsStore } from "@/core/stores/settings-store";
-import { initWebVitals } from "@/platform/perf/web-vitals";
 import { applySettings, ensurePersistentStorage } from "@/platform/storage";
 
 /**
@@ -24,14 +23,6 @@ export function DashboardBoot() {
   // Pin storage once.
   useEffect(() => {
     void ensurePersistentStorage();
-  }, []);
-
-  // Offline perf instrumentation, once (architecture.md §13). Web-Vitals RUM
-  // logs CLS/LCP/INP to IndexedDB with NO network endpoint; react-scan is a
-  // dev-only re-render profiler that self-guards against production and is
-  // dead-code-eliminated from packaged builds.
-  useEffect(() => {
-    initWebVitals();
   }, []);
 
   const theme = useSettingsStore((s) => s.theme);

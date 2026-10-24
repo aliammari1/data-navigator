@@ -1,51 +1,78 @@
-"use client";
-
-import { AlertCircle, CheckCircle2, Clock, Info, RefreshCw, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  HelpCircle,
+  Info,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { normalizeStatusCode } from "@/features/telecom/lib/sql";
+import { StatusDictionaryModal } from "@/features/telecom/components/status-dictionary-modal";
+import { presentStatusBadge } from "@/features/telecom/lib/telecom-presentation";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
+
+const STATUS_ICONS = {
+  SUCCESS: CheckCircle2,
+  DECLINED: XCircle,
+  INSTANCE: Clock,
+  REFUND: RefreshCw,
+  SUBMITTED: AlertCircle,
+  OTHER: Info,
+} as const;
 
 export function StatusBadge({
   status,
   mapping,
+  interactive = false,
+  onExplain,
 }: {
   status: string;
   mapping?: Types.StatusMapping[];
+  interactive?: boolean;
+  onExplain?: (code: string) => void;
 }) {
-  const raw = (status ?? "").toUpperCase();
-  const s = mapping ? normalizeStatusCode(raw, mapping) : raw;
-  const map: Record<string, string> = {
-    SUCCESS:
-      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
-    DECLINED:
-      "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30",
-    INSTANCE:
-      "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
-    REFUND:
-      "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30",
-    SUBMITTED:
-      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30",
-    OTHER: "bg-muted/30 text-muted-foreground border-border",
+  const [modalOpen, setModalOpen] = useState(false);
+  const { code, iconKey, className, title } = presentStatusBadge(status, mapping);
+  const Icon = STATUS_ICONS[iconKey];
+
+  const handleClick = (e: React.MouseEvent) => {
+    if (!interactive && !onExplain) return;
+    e.stopPropagation();
+    if (onExplain) {
+      onExplain(code || status);
+    } else {
+      setModalOpen(true);
+    }
   };
-  const icons: Record<string, React.ReactNode> = {
-    SUCCESS: <CheckCircle2 className="w-3 h-3" />,
-    DECLINED: <XCircle className="w-3 h-3" />,
-    INSTANCE: <Clock className="w-3 h-3" />,
-    REFUND: <RefreshCw className="w-3 h-3" />,
-    SUBMITTED: <AlertCircle className="w-3 h-3" />,
-    OTHER: <Info className="w-3 h-3" />,
-  };
+
   return (
-    <Badge
-      variant="outline"
-      title={raw && raw !== s ? `Code brut: ${raw}` : undefined}
-      className={cn(
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold",
-        map[s] ?? "bg-muted text-muted-foreground border-border",
+    <>
+      <Badge
+        variant="outline"
+        title={interactive ? `${title} (Cliquer pour afficher la fiche dictionnaire)` : title}
+        data-testid={`status-badge-${code || "empty"}`}
+        onClick={interactive || onExplain ? handleClick : undefined}
+        className={cn(
+          "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all",
+          (interactive || onExplain) &&
+            "cursor-pointer hover:ring-2 hover:ring-primary/40 hover:scale-102",
+          className,
+        )}
+      >
+        <Icon className="w-3 h-3" /> {code || "—"}
+        {interactive && <HelpCircle className="w-2.5 h-2.5 opacity-60 ml-0.5" />}
+      </Badge>
+
+      {modalOpen && (
+        <StatusDictionaryModal
+          isOpen={modalOpen}
+          initialCode={code || status}
+          onClose={() => setModalOpen(false)}
+        />
       )}
-    >
-      {icons[s]} {s || "—"}
-    </Badge>
+    </>
   );
 }

@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import * as schema from "@/db/schema";
 import { DashboardClientShell } from "@/features/dashboard-shell/components/dashboard-client-shell";
-import { authDb } from "@/platform/auth/auth-database";
+import {
+  readSessionTokenFromCookieStore,
+  resolveDashboardSession,
+} from "@/platform/auth/resolve-dashboard-session";
 import { getHostSecret, verifySessionToken } from "@/platform/lan/lan-common";
 
 export const runtime = "nodejs";
@@ -31,40 +32,8 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     }
   }
 
-  let session = null;
-  const rawCookie =
-    cookieStore.get("better-auth.session_token")?.value ??
-    cookieStore.get("__Secure-better-auth.session_token")?.value;
-
-  if (rawCookie) {
-    try {
-      const token = decodeURIComponent(rawCookie).split(".")[0];
-      if (token) {
-        const sessionRow = authDb
-          .select()
-          .from(schema.session)
-          .where(eq(schema.session.token, token))
-          .get();
-
-        if (sessionRow && new Date(sessionRow.expiresAt).getTime() > Date.now()) {
-          const userRow = authDb
-            .select()
-            .from(schema.user)
-            .where(eq(schema.user.id, sessionRow.userId))
-            .get();
-
-          if (userRow) {
-            session = {
-              user: userRow,
-              session: sessionRow,
-            };
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("[dashboard-layout] Database session lookup error:", err);
-    }
-  }
+  const token = readSessionTokenFromCookieStore((name) => cookieStore.get(name));
+  const session = resolveDashboardSession(token);
 
   if (!session) redirect("/login?reason=expired");
 

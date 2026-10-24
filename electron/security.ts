@@ -107,47 +107,7 @@ export function assertOnlineMode(mode: "offline" | "online", action: string): vo
   if (mode !== "online") throw new Error(`${action} requires Online mode.`);
 }
 
-/** External links may leave the app only when the user selected Online mode. */
-export function shouldOpenExternalUrl(url: string, mode: "offline" | "online"): boolean {
-  if (mode !== "online") return false;
-  try {
-    return new URL(url).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-/** Block renderer network egress in Offline mode while preserving local app traffic. */
-export function shouldAllowRendererRequest(
-  url: string,
-  mode: "offline" | "online",
-  appOrigin?: string,
-): boolean {
-  if (mode === "online") return true;
-  try {
-    const target = new URL(url);
-    if (target.protocol === "http:" || target.protocol === "ws:") {
-      if (!appOrigin) return false;
-      const app = new URL(appOrigin);
-      return (
-        target.port === app.port &&
-        (target.hostname === "localhost" || target.hostname === "127.0.0.1")
-      );
-    }
-    return [
-      "about:",
-      "blob:",
-      "data:",
-      "pyodide:",
-      "devtools:",
-      "chrome-devtools:",
-      "chrome-extension:",
-      "chrome:",
-    ].includes(target.protocol);
-  } catch {
-    return false;
-  }
-}
+export { shouldAllowRendererRequest, shouldOpenExternalUrl } from "./network-egress";
 
 export type MediaPermissionDetails = {
   mediaType?: string;
@@ -222,6 +182,16 @@ export class PathAccessController {
   /** Remember a user-selected save target for writes (e.g. from a save dialog). */
   rememberSavePath(filePath: string): void {
     this.#allowedWritePaths.add(canonicalPath(filePath));
+
+    // Document exports also write an editable source beside the selected file.
+    // Grant that exact sibling, without trusting the whole directory or a
+    // pre-existing symlink at the sidecar path.
+    const selected = normalizePath(filePath);
+    if (/\.(?:pdf|xlsx|docx|pptx)$/i.test(selected)) {
+      const sourceName = path.basename(selected).replace(/\.[^/.]+$/, ".source.json");
+      const sourcePath = path.join(canonicalPath(path.dirname(selected)), sourceName);
+      this.#allowedWritePaths.add(sourcePath);
+    }
   }
 
   /** Remember a user-selected directory (open-directory dialog). */

@@ -83,9 +83,8 @@ function main() {
     ? envData.collectedAt.split("T")[0]
     : new Date().toISOString().split("T")[0];
   const snapCommit = envData?.git?.commit ?? "e743c0b";
-  const snapOS = envData?.os
-    ? `${envData.os.type} (${envData.os.release})`
-    : "Linux (kernel 7.2.5)";
+  // Public report omits the personal distribution and exact kernel release.
+  const snapOS = "Linux x86_64 (distribution and kernel anonymized)";
   const snapCPU = envData?.hardware?.cpu ? envData.hardware.cpu : "Intel Core i5-12500H (12C/16T)";
   const snapRAM = envData?.hardware?.totalRamGb
     ? `${Math.round(envData.hardware.totalRamGb)}\\,GB`
@@ -191,12 +190,12 @@ ${tabKernelBody}\\bottomrule
 \\caption{Dataset ingestion, zstd Parquet conversion, compression ratio, and memory consumption.}
 \\label{tab:ingestion}
 \\label{tab:bench-ingestion}
-\\begin{tabularx}{\\textwidth}{r r r r r r r}
+\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}r r r r r r r}
 \\toprule
 \\textbf{Scale} & \\textbf{Raw CSV} & \\textbf{Parquet (zstd)} & \\textbf{Ratio} & \\textbf{Time} & \\textbf{Throughput} & \\textbf{Peak RSS} \\\\
 \\midrule
 ${tabIngestBody}\\bottomrule
-\\end{tabularx}
+\\end{tabular*}
 \\end{table}
 `;
   writeFileSync(join(generatedDir, "tab-ingestion.tex"), tabIngestContent, "utf-8");
@@ -215,12 +214,12 @@ ${tabIngestBody}\\bottomrule
 \\caption{Pagination latency: Keyset seek pagination versus traditional \\texttt{OFFSET} on ${pageData?.rowCount ? pageData.rowCount.toLocaleString() : "1,000,000"} rows (window: 50 rows).}
 \\label{tab:pagination}
 \\label{tab:bench-pagination}
-\\begin{tabularx}{\\textwidth}{l r r r}
+\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}l r r r}
 \\toprule
 \\textbf{Page Window / Depth} & \\textbf{Keyset Latency (Seek)} & \\textbf{Offset Latency (\\texttt{OFFSET N})} & \\textbf{Speedup Factor} \\\\
 \\midrule
 ${tabPaginationBody}\\bottomrule
-\\end{tabularx}
+\\end{tabular*}
 \\end{table}
 `;
   writeFileSync(join(generatedDir, "tab-pagination.tex"), tabPaginationContent, "utf-8");

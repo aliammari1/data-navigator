@@ -48,7 +48,7 @@ test.describe("Settings Configuration Journey", () => {
     await page.waitForLoadState("networkidle");
 
     // Find settings link in sidebar or header
-    const settingsLink = page.locator("a", { hasText: /settings/i }).first();
+    const settingsLink = page.locator("a", { hasText: /settings|paramètres/i }).first();
 
     if (await settingsLink.isVisible().catch(() => false)) {
       await settingsLink.click();

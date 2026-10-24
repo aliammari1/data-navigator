@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { LanStatusDock } from "@/features/dashboard-shell/components/lan-status-dock";
+import { useRuntimeMode } from "@/platform/runtime-mode";
 
 /**
  * LanStatusDock is the fixed bottom-left LAN status pill. It reads connection
@@ -19,11 +20,14 @@ const meta = {
     viewport: { defaultViewport: "responsive" },
   },
   decorators: [
-    (Story) => (
-      <div className="relative h-[640px] w-full min-w-[820px] bg-background">
-        <Story />
-      </div>
-    ),
+    (Story) => {
+      useRuntimeMode.getState().setMode("online");
+      return (
+        <div className="relative h-[640px] w-full min-w-[820px] bg-background">
+          <Story />
+        </div>
+      );
+    },
   ],
 } satisfies Meta<typeof LanStatusDock>;
 

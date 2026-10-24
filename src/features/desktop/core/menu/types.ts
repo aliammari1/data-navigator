@@ -133,6 +133,7 @@ export interface MenuContext {
   // ── Desktop-wide ─────────────────────────────────────────────────────────
   openApp: (appId: string, opts?: { props?: Record<string, unknown>; forceNew?: boolean }) => void;
   cascadeArrange: () => void;
+  tileLayout: (preset: "split-horizontal" | "split-vertical" | "quad" | "thirds") => void;
   closeAll: () => void;
   exitDesktop: () => void;
   askMoudir: (prompt: string) => void;

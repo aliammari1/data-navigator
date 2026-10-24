@@ -48,7 +48,7 @@ export interface ModelStatus {
  * Checks both actual on-disk model weights via the offline platform probe and
  * live inference/download progress. If models are downloaded on disk, it surfaces
  * the active local model (e.g. "Gemma 4 E2B", "Qwen3 1.7B") instead of erroneously
- * reporting "Rule-based" while idle.
+ * reporting rule-based mode while idle.
  */
 export function useModelStatus(): ModelStatus {
   const {
@@ -107,7 +107,7 @@ export function useModelStatus(): ModelStatus {
       return {
         kind: "downloading" as const,
         progress: pct,
-        label: `Downloading ${pct}%`,
+        label: `Téléchargement ${pct} %`,
       };
     }
 
@@ -117,7 +117,7 @@ export function useModelStatus(): ModelStatus {
       return {
         kind: "downloading" as const,
         progress: pct,
-        label: `Loading ${pct}%`,
+        label: `Chargement ${pct} %`,
       };
     }
 
@@ -125,7 +125,7 @@ export function useModelStatus(): ModelStatus {
       return {
         kind: "error" as const,
         progress: 0,
-        label: "Model error",
+        label: "Erreur du modèle",
       };
     }
 
@@ -133,7 +133,7 @@ export function useModelStatus(): ModelStatus {
     if (chatModels.length > 0 || platformReady) {
       const activeFamily = activeRecord
         ? `${activeRecord.family}${activeRecord.sizeLabel ? ` ${activeRecord.sizeLabel}` : ""}`
-        : "Local AI ready";
+        : "IA locale prête";
       return {
         kind: "ready" as const,
         progress: 100,
@@ -146,7 +146,7 @@ export function useModelStatus(): ModelStatus {
       return {
         kind: "not-ready" as const,
         progress: 0,
-        label: "Checking models…",
+        label: "Recherche de modèles…",
       };
     }
 
@@ -154,7 +154,7 @@ export function useModelStatus(): ModelStatus {
     return {
       kind: "not-ready" as const,
       progress: 0,
-      label: "Rule-based",
+      label: "Mode règles",
     };
   }, [
     downloads,

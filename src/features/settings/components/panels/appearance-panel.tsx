@@ -49,12 +49,16 @@ export function AppearancePanel() {
 
   return (
     <>
-      <Section title="Theme" icon={Moon}>
-        <SettingRow label="Color scheme" description="System follows your OS preference">
-          <div className="flex gap-1.5" role="radiogroup" aria-label="Color scheme">
+      <Section title="Thème" icon={Moon}>
+        <SettingRow
+          label="Mode d'affichage"
+          description="Suit les préférences de votre système d'exploitation"
+        >
+          <div className="flex gap-1.5" role="radiogroup" aria-label="Mode d'affichage">
             {(["dark", "light", "system"] as const).map((t) => {
               const Icon = t === "dark" ? Moon : t === "light" ? Sun : Monitor;
               const active = theme === t;
+              const label = t === "dark" ? "Sombre" : t === "light" ? "Clair" : "Système";
               return (
                 <button
                   key={t}
@@ -70,7 +74,7 @@ export function AppearancePanel() {
                   )}
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                  {label}
                 </button>
               );
             })}
@@ -78,11 +82,11 @@ export function AppearancePanel() {
         </SettingRow>
       </Section>
 
-      <Section title="Accent Color" icon={Palette}>
+      <Section title="Couleur d'accentuation" icon={Palette}>
         <div
           className="flex flex-wrap gap-x-4 gap-y-3 py-1"
           role="radiogroup"
-          aria-label="Accent color"
+          aria-label="Couleur d'accentuation"
         >
           {ACCENTS.map((a) => {
             const active = accentColor === a.value;
@@ -114,45 +118,45 @@ export function AppearancePanel() {
         </div>
       </Section>
 
-      <Section title="Layout & Display" icon={Eye}>
+      <Section title="Mise en page & Affichage" icon={Eye}>
         <SettingRow
-          label="Density"
-          description="Controls padding and corner radius throughout the app"
+          label="Densité"
+          description="Ajuste les espacements et marges dans toute l'application"
         >
           <SettingSelect<DensityMode>
             value={density}
             onChange={setDensity}
-            ariaLabel="Density"
+            ariaLabel="Densité"
             options={[
               { value: "compact", label: "Compact" },
-              { value: "comfortable", label: "Comfortable" },
-              { value: "spacious", label: "Spacious" },
+              { value: "comfortable", label: "Confortable" },
+              { value: "spacious", label: "Spacieux" },
             ]}
           />
         </SettingRow>
         <Toggle
           checked={animationsEnabled}
           onChange={setAnimationsEnabled}
-          label="Enable animations"
-          description="Motion transitions throughout the app"
+          label="Activer les animations"
+          description="Transitions fluides dans toute l'application"
         />
         <Toggle
           checked={showBreadcrumbs}
           onChange={setShowBreadcrumbs}
-          label="Show breadcrumbs"
-          description="Path navigation in the top bar"
+          label="Afficher le fil d'Ariane"
+          description="Navigation hiérarchique dans la barre supérieure"
         />
         <Toggle
           checked={sidebarPinned}
           onChange={setSidebarPinned}
-          label="Pin sidebar open"
-          description="Sidebar stays expanded by default"
+          label="Épingler la barre latérale"
+          description="Garder la barre latérale toujours déployée"
         />
         <Toggle
           checked={compactNumbers}
           onChange={setCompactNumbers}
-          label="Compact numbers"
-          description="Show 1.2M instead of 1,200,000"
+          label="Nombres abrégés"
+          description="Afficher 1,2 M au lieu de 1 200 000"
         />
       </Section>
     </>

@@ -16,20 +16,8 @@ vi.mock("@/features/telecom/components/group-summary-chart", () => ({
 }));
 
 vi.mock("@/features/telecom/components/spec-channel-table", () => ({
-  SpecChannelTable: ({
-    title,
-    description,
-    channels,
-  }: {
-    title: string;
-    description?: string;
-    channels: ChannelDef[];
-  }) => (
-    <div data-testid="spec-channel-table">
-      <div data-testid="table-title">{title}</div>
-      {description && <div data-testid="table-description">{description}</div>}
-      <div data-testid="table-channels-count">{channels.length}</div>
-    </div>
+  SpecChannelTable: ({ channels }: { channels: ChannelDef[] }) => (
+    <div data-testid="spec-channel-table" data-channels={channels.length} />
   ),
 }));
 
@@ -68,13 +56,13 @@ describe("VoiceLineSection", () => {
     fetchSpecChannelStats: vi.fn().mockResolvedValue({ rows: [], total: {} }),
   };
 
-  it("renders subtype filter buttons and summary groups for fixed lines", () => {
+  it("renders CL3 collapsible sections and summary groups for fixed lines", () => {
     render(<VoiceLineSection {...defaultProps} />);
 
     expect(screen.getByRole("button", { name: /Tous Vouchers/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /Evoucher On Demand/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /Legacy Voucher/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /TBT Voucher/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^Evoucher On Demand$/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^Legacy Voucher$/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^TBT Voucher$/i })).toBeDefined();
 
     const groups = screen.getAllByTestId("summary-group-label").map((el) => el.textContent);
     expect(groups).toContain("TTCASH");
@@ -83,55 +71,25 @@ describe("VoiceLineSection", () => {
     expect(groups).toContain("TBT Voucher");
   });
 
-  it("switches to Evoucher On Demand view when clicked", () => {
+  it("expands Legacy Voucher CL3 and shows the filtered channel table", () => {
     render(<VoiceLineSection {...defaultProps} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Evoucher On Demand/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Legacy Voucher$/i }));
 
-    const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
-    expect(
-      titles.some(
-        (t) => t?.includes("Evoucher On Demand") && t?.includes("Longueur code: 12, série: 15"),
-      ),
-    ).toBe(true);
+    const tables = screen.getAllByTestId("spec-channel-table");
+    expect(tables.some((t) => t.getAttribute("data-channels") === "2")).toBe(true);
   });
 
-  it("switches to Legacy Voucher view when clicked", () => {
-    render(<VoiceLineSection {...defaultProps} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /Legacy Voucher/i }));
-
-    const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
-    expect(
-      titles.some(
-        (t) => t?.includes("Legacy Voucher") && t?.includes("Longueur code: 14, série: 11"),
-      ),
-    ).toBe(true);
-  });
-
-  it("switches to TBT Voucher view when clicked", () => {
-    render(<VoiceLineSection {...defaultProps} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /TBT Voucher/i }));
-
-    const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
-    expect(
-      titles.some(
-        (t) => t?.includes("TBT Voucher") && t?.includes("Longueur code: 13/15, série: 8-12/13"),
-      ),
-    ).toBe(true);
-  });
-
-  it("renders mobile line labels when lineType='mobile'", () => {
+  it("renders mobile subtype CL3 headers in PFE order", () => {
     render(<VoiceLineSection {...defaultProps} lineType="mobile" />);
 
     const groups = screen.getAllByTestId("summary-group-label").map((el) => el.textContent);
-    expect(groups).toContain("TTCASH");
     expect(groups).toContain("Legacy Voucher");
     expect(groups).toContain("TBT Voucher");
+    expect(groups).toContain("Evoucher On Demand");
 
-    fireEvent.click(screen.getByRole("button", { name: /Legacy Voucher/i }));
-    const titles = screen.getAllByTestId("table-title").map((el) => el.textContent);
-    expect(titles.some((t) => t?.includes("Legacy Voucher"))).toBe(true);
+    expect(screen.getByRole("button", { name: /^Legacy Voucher$/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^TBT Voucher$/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^Evoucher On Demand$/i })).toBeDefined();
   });
 });

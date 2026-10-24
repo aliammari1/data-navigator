@@ -25,13 +25,13 @@ function AccessSection() {
   const [nameDraft, setNameDraft] = useState(username);
 
   return (
-    <Section title="Access & Identity" icon={ShieldCheck}>
+    <Section title="Accès & Identité" icon={ShieldCheck}>
       <SettingRow
-        label="Display name"
-        description="Shown to teammates in collaboration, comments, and audit history"
+        label="Nom d'affichage"
+        description="Visible par vos collaborateurs dans les commentaires, sessions et audits"
       >
         <input
-          aria-label="Display name"
+          aria-label="Nom d'affichage"
           value={nameDraft}
           onChange={(e) => setNameDraft(e.target.value)}
           onBlur={() => {
@@ -45,10 +45,10 @@ function AccessSection() {
           className="w-48 max-w-[42vw] rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         />
       </SettingRow>
-      <SettingRow label="Role" description="Your access level on this device.">
+      <SettingRow label="Rôle" description="Votre niveau d'accès sur cet appareil.">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
           <ShieldCheck className="size-3.5" />
-          Administrator
+          Administrateur
         </span>
       </SettingRow>
     </Section>
@@ -117,7 +117,7 @@ function ChangePasswordForm() {
       <form.Field name="next">
         {(field) => (
           <div className="space-y-1">
-            <Label htmlFor={field.name}>New password</Label>
+            <Label htmlFor={field.name}>Nouveau mot de passe</Label>
             <Input
               id={field.name}
               name={field.name}
@@ -135,7 +135,7 @@ function ChangePasswordForm() {
       <form.Field name="confirm">
         {(field) => (
           <div className="space-y-1">
-            <Label htmlFor={field.name}>Confirm new password</Label>
+            <Label htmlFor={field.name}>Confirmer le nouveau mot de passe</Label>
             <Input
               id={field.name}
               name={field.name}
@@ -154,7 +154,7 @@ function ChangePasswordForm() {
         {([canSubmit, isSubmitting]) => (
           <Button type="submit" size="sm" disabled={!canSubmit || isSubmitting}>
             <KeyRound className="w-3.5 h-3.5" />
-            {isSubmitting ? "Updating…" : "Update password"}
+            {isSubmitting ? "Mise à jour…" : "Mettre à jour le mot de passe"}
           </Button>
         )}
       </form.Subscribe>
@@ -192,8 +192,8 @@ export function AccountPanel() {
     return (
       <>
         <AccessSection />
-        <Section title="Account" icon={User}>
-          <p className="text-sm text-muted-foreground">Loading session…</p>
+        <Section title="Compte" icon={User}>
+          <p className="text-sm text-muted-foreground">Chargement de la session…</p>
         </Section>
       </>
     );
@@ -203,17 +203,17 @@ export function AccountPanel() {
     return (
       <>
         <AccessSection />
-        <Section title="Account" icon={User}>
+        <Section title="Compte" icon={User}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-sm">
-              <div className="text-sm font-medium text-foreground">You’re not signed in</div>
+              <div className="text-sm font-medium text-foreground">Vous n'êtes pas connecté</div>
               <div className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Sign in to manage your account and change your password.
+                Connectez-vous pour gérer votre compte et modifier votre mot de passe.
               </div>
             </div>
             <Button asChild size="sm">
               <Link href="/login?redirect=/dashboard/settings">
-                <LogIn className="w-3.5 h-3.5" /> Sign in
+                <LogIn className="w-3.5 h-3.5" /> Se connecter
               </Link>
             </Button>
           </div>
@@ -227,16 +227,19 @@ export function AccountPanel() {
   return (
     <>
       <AccessSection />
-      <Section title="Account" icon={User}>
-        <SettingRow label="Signed in as">
+      <Section title="Compte" icon={User}>
+        <SettingRow label="Connecté en tant que">
           <span className="text-sm text-foreground font-mono">{user.email}</span>
         </SettingRow>
         {user.name && (
-          <SettingRow label="Name">
+          <SettingRow label="Nom">
             <span className="text-sm text-foreground">{user.name}</span>
           </SettingRow>
         )}
-        <SettingRow label="Session" description="Sign out to end your session on this device.">
+        <SettingRow
+          label="Session"
+          description="Déconnectez-vous pour clore votre session sur cet appareil."
+        >
           <Button
             type="button"
             size="sm"
@@ -247,22 +250,22 @@ export function AccountPanel() {
               setSigningOut(true);
               try {
                 await logoutIpc();
-                toast.success("Signed out");
+                toast.success("Session clôturée");
                 router.replace("/login");
                 router.refresh();
               } catch {
-                toast.error("Could not sign out");
+                toast.error("Impossible de se déconnecter");
                 setSigningOut(false);
               }
             }}
           >
             <LogOut className="w-3.5 h-3.5" />
-            {signingOut ? "Signing out…" : "Sign out"}
+            {signingOut ? "Déconnexion…" : "Se déconnecter"}
           </Button>
         </SettingRow>
         <SettingRow
-          label="Lock workspace"
-          description="Require your password to reopen the app. Your session stays active until midnight."
+          label="Verrouiller l'espace"
+          description="Exige votre mot de passe pour rouvrir l'application. Votre session reste active jusqu'à minuit."
         >
           <Button
             type="button"
@@ -273,17 +276,17 @@ export function AccountPanel() {
                 await lockAppIpc();
                 router.replace("/login?reason=locked");
               } catch {
-                toast.error("Could not lock the workspace");
+                toast.error("Impossible de verrouiller l'espace");
               }
             }}
           >
             <Lock className="w-3.5 h-3.5" />
-            Lock workspace
+            Verrouiller l'espace
           </Button>
         </SettingRow>
       </Section>
 
-      <Section title="Change Password" icon={KeyRound}>
+      <Section title="Changer le mot de passe" icon={KeyRound}>
         <ChangePasswordForm />
       </Section>
     </>

@@ -71,7 +71,7 @@ export function ChatClarificationDock() {
     const list: PendingQuestion[] = [];
     for (const m of messages) {
       if (m.role === "assistant") {
-        m.parts.forEach((p, idx) => {
+        (m.parts ?? []).forEach((p, idx) => {
           if (p.kind === "clarification" && !p.answer) {
             list.push({ messageId: m.id, part: p, partIndex: idx });
           }

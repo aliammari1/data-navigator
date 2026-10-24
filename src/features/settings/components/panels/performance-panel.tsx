@@ -36,13 +36,16 @@ export function PerformancePanel() {
     <>
       <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
         <Info className="mt-0.5 size-4 flex-none text-amber-700 dark:text-amber-400" />
-        <span>Changes to worker threads and memory take effect when you reopen the app.</span>
+        <span>
+          Les modifications des threads et de la limite de mémoire prennent effet au redémarrage de
+          l'application.
+        </span>
       </div>
 
-      <Section title="DuckDB Engine" icon={Zap}>
+      <Section title="Moteur DuckDB" icon={Zap}>
         <SettingRow
-          label="Worker threads"
-          description="More threads can speed up larger queries. Takes effect when you reopen the app."
+          label="Threads d'exécution"
+          description="Davantage de threads accélèrent les requêtes volumineuses. Effectif après redémarrage."
         >
           <SliderSetting
             field="duckdbWorkers"
@@ -51,62 +54,62 @@ export function PerformancePanel() {
             min={1}
             max={8}
             step={1}
-            ariaLabel="DuckDB worker threads"
+            ariaLabel="Threads d'exécution DuckDB"
           />
         </SettingRow>
-        <SettingRow label="Memory limit">
+        <SettingRow label="Limite de mémoire">
           <SettingSelect<string>
             value={String(maxMemoryMB)}
             onChange={(v) => setPerformance({ maxMemoryMB: Number(v) })}
-            ariaLabel="Memory limit"
+            ariaLabel="Limite de mémoire"
             options={[
-              { value: "256", label: "256 MB" },
-              { value: "512", label: "512 MB" },
-              { value: "1024", label: "1 GB" },
-              { value: "2048", label: "2 GB" },
-              { value: "4096", label: "4 GB" },
+              { value: "256", label: "256 Mo" },
+              { value: "512", label: "512 Mo" },
+              { value: "1024", label: "1 Go" },
+              { value: "2048", label: "2 Go" },
+              { value: "4096", label: "4 Go" },
             ]}
           />
         </SettingRow>
         <Toggle
           checked={enableWASMStreaming}
           onChange={(v) => setPerformance({ enableWASMStreaming: v })}
-          label="Faster startup in the browser"
-          description="Load the query engine while its files download. Applies to the web app."
+          label="Démarrage rapide dans le navigateur"
+          description="Charge le moteur analytique pendant le téléchargement des fichiers. Concerne la version web."
         />
         <Toggle
           checked={cacheQueries}
           onChange={(v) => setPerformance({ cacheQueries: v })}
-          label="Cache query results"
-          description="Reuse results when you run the same query again."
+          label="Mise en cache des requêtes"
+          description="Réutilise les résultats immédiats lors de l'exécution d'une même requête."
         />
       </Section>
 
-      <Section title="Rendering" icon={Sliders}>
+      <Section title="Rendu & Virtualisation" icon={Sliders}>
         <SettingRow
-          label="Optimize large tables after"
-          description="Use virtual scrolling when a table exceeds this number of rows."
+          label="Virtualisation des grandes tables"
+          description="Active le défilement virtuel lorsque le nombre de lignes dépasse ce seuil."
         >
           <NumberSetting
             field="virtualizeThreshold"
-            ariaLabel="Virtualize tables at row count"
+            ariaLabel="Seuil de lignes pour virtualisation"
             value={virtualizeThreshold}
             onCommit={(v) => setPerformance({ virtualizeThreshold: v })}
-            suffix="rows"
+            suffix="lignes"
             className="w-20"
           />
         </SettingRow>
         <SettingRow
-          label="Cache profile"
-          description="Low memory clears cached results more often to reduce memory use."
+          label="Stratégie de cache"
+          description="Le profil basse consommation libère la mémoire plus fréquemment pour préserver les ressources."
         >
           <SettingSelect<"balanced" | "low-memory">
             value={cacheMode}
             onChange={(v) => setPerformance({ cacheMode: v })}
-            ariaLabel="Cache profile"
+            ariaLabel="Stratégie de cache"
             options={[
-              { value: "balanced", label: "Balanced" },
-              { value: "low-memory", label: "Low memory" },
+              { value: "balanced", label: "Équilibré" },
+              { value: "low-memory", label: "Économie de mémoire" },
             ]}
           />
         </SettingRow>

@@ -14,7 +14,10 @@ const meta = {
   title: "Src/Features/Settings/Screens/SettingsScreen",
   component: SettingsScreen,
   tags: ["autodocs"],
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    viewport: { defaultViewport: "desktop" },
+  },
   decorators: [
     (Story) => (
       <div className="flex h-screen w-full bg-background">
@@ -31,19 +34,35 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const PerformanceTab: Story = {
+  parameters: {
+    nextjs: {
+      navigation: {
+        query: { tab: "performance" },
+      },
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /performance/i }));
-    // The lazily-loaded panel surfaces the reload notice.
-    await expect(await canvas.findByText(/applies on reload/i)).toBeVisible();
+    await expect(await canvas.findByRole("heading", { name: /^Performance$/i })).toBeVisible();
+    await expect(
+      await canvas.findByText(/take effect when you reopen the app/i),
+    ).toBeInTheDocument();
   },
 };
 
 export const StorageTab: Story = {
+  parameters: {
+    nextjs: {
+      navigation: {
+        query: { tab: "storage" },
+      },
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /^storage$/i }));
-    await expect(await canvas.findByText(/device storage/i)).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: /device storage/i }),
+    ).toBeInTheDocument();
   },
 };
 

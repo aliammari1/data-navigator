@@ -1,9 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JoinRequestDialog } from "@/features/collaboration/components/JoinRequestDialog";
 
 let mockLANStatus = "off";
 const mockSubscribers = new Set<() => void>();
+
+vi.mock("@/platform/auth/dashboard-access", () => ({
+  useDashboardAccess: () => ({
+    sessionRole: "host" as const,
+    permissions: { canManageUsers: true },
+  }),
+}));
 
 vi.mock("@/platform/lan/lan-collab", () => ({
   getLANStatus: () => mockLANStatus,
@@ -101,5 +108,53 @@ describe("JoinRequestDialog polling behavior", () => {
     });
     // Count should still be 2
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not approve when picking a role; approve sends role + permissions", async () => {
+    vi.useRealTimers();
+    const fetchSpy = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          guests: [
+            {
+              id: "guest-1",
+              name: "Alice",
+              role: "viewer",
+              requestedAt: Date.now(),
+            },
+          ],
+        }),
+      })
+      .mockResolvedValue({
+        ok: true,
+        json: async () => ({ guests: [] }),
+      });
+    globalThis.fetch = fetchSpy;
+
+    render(<JoinRequestDialog />);
+
+    await act(async () => {
+      mockLANStatus = "connected";
+      for (const sub of mockSubscribers) sub();
+    });
+
+    await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "editor" }));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /Approve as editor/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+
+    const approveCall = fetchSpy.mock.calls.find(
+      (call) => call[0] === "/api/guest/approve" && call[1]?.method === "POST",
+    );
+    expect(approveCall).toBeTruthy();
+    const body = JSON.parse(String(approveCall?.[1]?.body));
+    expect(body.role).toBe("editor");
+    expect(body.permissions).toContain("viewReports");
+    expect(body.permissions).toContain("uploadData");
   });
 });

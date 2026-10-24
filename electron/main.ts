@@ -33,6 +33,7 @@ import {
   systemPreferences,
 } from "electron";
 import type { startServer as StartServerFn } from "next/dist/server/lib/start-server";
+import { getAuthDatabasesDirectory } from "@/platform/auth/auth-database";
 import { isAuthDbEncryptionRequested } from "@/platform/auth/auth-db-encryption";
 import { BETTER_AUTH_BASE_URL, ELECTRON_AUTH_PROTOCOL } from "@/platform/auth/electron-options";
 import { clearApprovedLanIps, lanProxyHeaders, mayRequestLanPath } from "@/server/approved-lan-ips";
@@ -82,6 +83,7 @@ import {
 import * as collabHubService from "./collab-hub-service";
 import * as duckdbService from "./duckdb-service";
 import * as embeddingService from "./embedding-service";
+import { installCollabLanCertificateTrust } from "./install-collab-cert-trust";
 import { createConcurrencyLimiter, runBounded } from "./ipc-concurrency";
 import {
   ChatAppendMessageSchema,
@@ -124,6 +126,7 @@ import {
 } from "./ipc-validation";
 import * as llamaService from "./llama-service";
 import * as modelDownloadService from "./model-download-service";
+import { setWorkspaceRuntimeMode, type WorkspaceRuntimeMode } from "./runtime-workspace-mode";
 import { ensureAuthDbKeyEnv } from "./secure-store";
 import {
   assertLoopbackHostname,
@@ -237,7 +240,8 @@ bootLog(`main.js loaded; isPackaged=${app.isPackaged}`);
 
 const isDev = !app.isPackaged;
 let mainWindow: BrowserWindow | null = null;
-let runtimeMode: "offline" | "online" = "offline";
+let runtimeMode: WorkspaceRuntimeMode = "offline";
+setWorkspaceRuntimeMode(runtimeMode);
 let lanNextProxies: http.Server[] = [];
 
 async function startLanNextProxy(addresses: string[]): Promise<void> {
@@ -301,6 +305,7 @@ ipcMain.handle("runtime:setMode", (event, mode: "offline" | "online") =>
     if (mode !== "offline" && mode !== "online") throw new Error("Invalid launch mode.");
     if (mode === "offline") {
       runtimeMode = "offline";
+      setWorkspaceRuntimeMode(runtimeMode);
       for (const controller of activeModelDownloads) controller.abort();
       await pyodideDownloader.cancelPyodideDownload();
       stopLanNextProxy();
@@ -308,6 +313,7 @@ ipcMain.handle("runtime:setMode", (event, mode: "offline" | "online") =>
       return mode;
     }
     runtimeMode = "online";
+    setWorkspaceRuntimeMode(runtimeMode);
     return mode;
   }),
 );
@@ -460,13 +466,14 @@ if (app.isPackaged) {
 
 const DATA_DIR = path.join(app.getPath("userData"), "data-navigator");
 
-// Directory holding the per-domain settings/analytics SQLite files owned by the
-// main process (the IPC replacement for /api/settings).
-const DATABASES_DIR = app.isPackaged
-  ? path.join(app.getPath("userData"), "databases")
-  : process.env.APP_USER_DATA
-    ? path.join(process.env.APP_USER_DATA, "databases")
-    : path.join(process.cwd(), ".data");
+// Directory holding per-domain SQLite files (auth, settings, chat). Must match
+// `getAuthDatabasesDirectory()` used by the embedded Next.js server.
+function getDatabasesDir(): string {
+  return getAuthDatabasesDirectory({
+    appUserData: app.isPackaged ? app.getPath("userData") : process.env.APP_USER_DATA,
+    cwd: process.cwd(),
+  });
+}
 
 // Single source of truth for filesystem allowlisting. The pure logic lives in
 // ./security and is exhaustively unit-tested (see tests/security).
@@ -644,10 +651,10 @@ function signCookieValue(value: string, secret: string): string {
   return `${value}.${signature}`;
 }
 
-async function syncSessionCookie(token: string | null, expiresAtMs?: number): Promise<void> {
+async function syncSessionCookie(token: string | null, expiresAtMs?: number): Promise<boolean> {
   try {
     const defaultSession = session.defaultSession;
-    if (!defaultSession) return;
+    if (!defaultSession) return false;
     const targetUrls = new Set<string>();
     if (currentAppOrigin) targetUrls.add(currentAppOrigin);
     if (BETTER_AUTH_BASE_URL) targetUrls.add(BETTER_AUTH_BASE_URL);
@@ -660,29 +667,59 @@ async function syncSessionCookie(token: string | null, expiresAtMs?: number): Pr
       ? Math.floor(expiresAtMs / 1000)
       : Math.floor(getNextLocalMidnight().getTime() / 1000);
 
-    const cookieNames = ["better-auth.session_token", "__Secure-better-auth.session_token"];
+    const sessionCookieNames = [
+      "better-auth.session_token",
+      "__Secure-better-auth.session_token",
+    ] as const;
 
     for (const url of targetUrls) {
-      for (const name of cookieNames) {
-        if (token) {
-          await defaultSession.cookies.set({
-            url,
-            name,
-            value: token,
-            path: "/",
-            httpOnly: true,
-            secure: false,
-            sameSite: "lax",
-            expirationDate,
-          });
-        } else {
+      if (!token) {
+        for (const name of sessionCookieNames) {
           await defaultSession.cookies.remove(url, name);
         }
+        continue;
+      }
+
+      const secureOrigin = url.startsWith("https://");
+      const cookieVariants = secureOrigin
+        ? [
+            { name: sessionCookieNames[0], secure: true },
+            { name: sessionCookieNames[1], secure: true },
+          ]
+        : [{ name: sessionCookieNames[0], secure: false }];
+
+      for (const { name, secure } of cookieVariants) {
+        await defaultSession.cookies.set({
+          url,
+          name,
+          value: token,
+          path: "/",
+          httpOnly: true,
+          secure,
+          sameSite: "lax",
+          expirationDate,
+        });
       }
     }
     await defaultSession.cookies.flushStore();
+
+    if (!token) return true;
+
+    const verifyUrl = currentAppOrigin ?? `http://127.0.0.1:${currentServerPort}`;
+    const stored = await defaultSession.cookies.get({
+      url: verifyUrl,
+      name: sessionCookieNames[0],
+    });
+    const raw = stored[0]?.value;
+    if (!raw) {
+      console.warn("[electron] syncSessionCookie: cookie missing after set for", verifyUrl);
+      return false;
+    }
+    const normalized = decodeURIComponent(raw).split(".")[0];
+    return normalized === token;
   } catch (error) {
     console.warn("[electron] syncSessionCookie error:", error);
+    return false;
   }
 }
 
@@ -793,7 +830,13 @@ ipcMain.handle(
       if (result?.session?.token) {
         currentActiveToken = result.session.token;
         const expiresAtMs = new Date(result.session.expiresAt).getTime();
-        await syncSessionCookie(result.session.token, expiresAtMs);
+        const cookieOk = await syncSessionCookie(result.session.token, expiresAtMs);
+        if (!cookieOk) {
+          currentActiveToken = null;
+          throw new Error(
+            "Could not establish a session for this app window. Restart the app and try again.",
+          );
+        }
         scheduleMidnightExpiration(result.session.expiresAt);
       }
       return sanitizeSessionResult(result);
@@ -806,7 +849,13 @@ ipcMain.handle("auth:login", async (event, input: { email: string; password: str
     if (result?.session?.token) {
       currentActiveToken = result.session.token;
       const expiresAtMs = new Date(result.session.expiresAt).getTime();
-      await syncSessionCookie(result.session.token, expiresAtMs);
+      const cookieOk = await syncSessionCookie(result.session.token, expiresAtMs);
+      if (!cookieOk) {
+        currentActiveToken = null;
+        throw new Error(
+          "Could not establish a session for this app window. Restart the app and try again.",
+        );
+      }
       scheduleMidnightExpiration(result.session.expiresAt);
     }
     return sanitizeSessionResult(result);
@@ -881,7 +930,10 @@ ipcMain.handle(
       isCached?: boolean;
       error?: string | null;
     },
-  ) => withTrustedSender(event, () => recordQueryAnalytics(input)),
+  ) =>
+    withTrustedSender(event, () => {
+      recordQueryAnalytics(input);
+    }),
 );
 
 ipcMain.handle("analytics:getQueryAnalytics", async (event, limit?: number) =>
@@ -1886,7 +1938,7 @@ async function createWindow(): Promise<void> {
   if (isDev) {
     const devPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
     currentAppOrigin = `http://localhost:${devPort}`;
-    await mainWindow.loadURL(`http://localhost:${devPort}/dashboard`);
+    await mainWindow.loadURL(`http://localhost:${devPort}/login`);
     if (!process.env.PLAYWRIGHT_TEST && process.env.NODE_ENV !== "test") {
       mainWindow.webContents.openDevTools();
     }
@@ -1950,9 +2002,8 @@ async function createWindow(): Promise<void> {
         }
       }
 
-      // Boot straight into the product, not the marketing landing (blueprint §7).
-      const dashboardUrl = new URL("/dashboard", origin).toString();
-      await mainWindow.loadURL(dashboardUrl).catch((loadErr) => {
+      const loginUrl = new URL("/login", origin).toString();
+      await mainWindow.loadURL(loginUrl).catch((loadErr) => {
         console.warn(
           "[electron] initial mainWindow.loadURL rejected:",
           loadErr?.message ?? loadErr,
@@ -2133,11 +2184,28 @@ app
     // In dev mode, if .data/auth.db does not exist yet but Electron's userData/databases/auth.db exists,
     // seamlessly copy it over so developer accounts and sessions are preserved.
     if (!app.isPackaged) {
-      const devAuthDb = path.join(DATABASES_DIR, "auth.db");
+      const databasesDir = getDatabasesDir();
+      const devAuthDb = path.join(databasesDir, "auth.db");
+      const legacyFlatDevAuthDb = path.join(process.cwd(), ".data", "auth.db");
       const legacyUserDataAuthDb = path.join(app.getPath("userData"), "databases", "auth.db");
+      if (!existsSync(devAuthDb) && existsSync(legacyFlatDevAuthDb)) {
+        try {
+          mkdirSync(databasesDir, { recursive: true });
+          copyFileSync(legacyFlatDevAuthDb, devAuthDb);
+          if (existsSync(`${legacyFlatDevAuthDb}-wal`)) {
+            copyFileSync(`${legacyFlatDevAuthDb}-wal`, `${devAuthDb}-wal`);
+          }
+          if (existsSync(`${legacyFlatDevAuthDb}-shm`)) {
+            copyFileSync(`${legacyFlatDevAuthDb}-shm`, `${devAuthDb}-shm`);
+          }
+          bootLog(`auth-store: migrated legacy flat auth.db to ${devAuthDb}`);
+        } catch (err) {
+          bootLog(`auth-store: failed to migrate flat auth.db: ${err}`);
+        }
+      }
       if (!existsSync(devAuthDb) && existsSync(legacyUserDataAuthDb)) {
         try {
-          mkdirSync(DATABASES_DIR, { recursive: true });
+          mkdirSync(databasesDir, { recursive: true });
           copyFileSync(legacyUserDataAuthDb, devAuthDb);
           if (existsSync(`${legacyUserDataAuthDb}-wal`)) {
             copyFileSync(`${legacyUserDataAuthDb}-wal`, `${devAuthDb}-wal`);
@@ -2159,9 +2227,10 @@ app
     // the renderer (which talks to them over the settings: IPC channels). Done here
     // rather than in startNextJSServer so it also runs in dev, where the renderer is
     // served by an external `next dev` and startNextJSServer never runs.
-    configureSettingsStore(DATABASES_DIR);
-    configureChatStore(DATABASES_DIR);
-    configureAuthStore(DATABASES_DIR);
+    const databasesDir = getDatabasesDir();
+    configureSettingsStore(databasesDir);
+    configureChatStore(databasesDir);
+    configureAuthStore(databasesDir);
     // The packaged app's cwd is the install root (read-only on macOS/Linux), so the
     // drizzle migrations must be resolved out of the asar. The DEFAULT_MIGRATIONS_FOLDER
     // in each store is `<cwd>/drizzle/...` which works for `pnpm dev`; the packaged
@@ -2201,10 +2270,10 @@ app
 
     try {
       const legacyPath = path.join(app.getPath("userData"), "data", "data-navigator-auth.sqlite");
-      const currentPath = path.join(DATABASES_DIR, "auth.db");
+      const currentPath = path.join(databasesDir, "auth.db");
       const authDbPath = existsSync(legacyPath) ? legacyPath : currentPath;
       const { migrated } = migrateLegacyAppSettings(authDbPath);
-      bootLog(`settings-store: ready at ${DATABASES_DIR}; settings lift migrated ${migrated} rows`);
+      bootLog(`settings-store: ready at ${databasesDir}; settings lift migrated ${migrated} rows`);
     } catch (error) {
       bootLog(
         `settings-store: init/migration error: ${error instanceof Error ? error.message : String(error)}`,
@@ -2266,6 +2335,7 @@ app
     }
 
     installMediaPermissionHandlers();
+    installCollabLanCertificateTrust(session.defaultSession, app.getPath("userData"));
 
     session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
       callback({

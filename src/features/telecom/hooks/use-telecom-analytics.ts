@@ -40,8 +40,10 @@ export interface UseTelecomAnalyticsParams {
   firstLoad: React.RefObject<boolean>;
   /** Ref so the notification/broadcast can read the file name without stale closure */
   fileNameRef: React.RefObject<string>;
-  /** Called when new status codes are auto-discovered so page.tsx can update its state */
+  /** Codes that need manual classification (semantic could not be inferred). */
   onStatusMappingAdditions: (additions: Types.StatusMapping[]) => void;
+  /** Codes auto-classified with high confidence — merged without blocking the UI. */
+  onStatusMappingAutoMerge?: (additions: Types.StatusMapping[]) => void;
 }
 
 export interface UseTelecomAnalyticsReturn {
@@ -61,7 +63,9 @@ export interface UseTelecomAnalyticsReturn {
   setRawStatuses: (v: Types.RawStatusRow[]) => void;
   leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
   setLeafStats: (v: Record<string, Types.DeepHierarchyLeafStats> | undefined) => void;
+  executionTimeMs?: number;
   isFetching: boolean;
+  error: Error | null;
   refresh: () => Promise<void>;
   runAnalytics: (m: Types.ColumnMapping, sm: Types.StatusMapping[]) => Promise<void>;
 }
@@ -75,6 +79,7 @@ interface TelecomAnalyticsPayload {
   operators: Types.OperatorRow[];
   regions: Types.RegionRow[];
   rawStatuses: Types.RawStatusRow[];
+  executionTimeMs?: number;
 }
 
 const EMPTY_ANALYTICS: TelecomAnalyticsPayload = {
@@ -86,6 +91,7 @@ const EMPTY_ANALYTICS: TelecomAnalyticsPayload = {
   operators: [],
   regions: [],
   rawStatuses: [],
+  executionTimeMs: undefined,
 };
 
 function stableHash(value: unknown) {
@@ -110,6 +116,7 @@ export function useTelecomAnalytics({
   firstLoad,
   fileNameRef,
   onStatusMappingAdditions,
+  onStatusMappingAutoMerge,
 }: UseTelecomAnalyticsParams): UseTelecomAnalyticsReturn {
   const queryClient = useQueryClient();
   const tableName = getTableName();
@@ -137,15 +144,9 @@ export function useTelecomAnalytics({
       }
 
       try {
+        const startTime = performance.now();
         await ensureTelecomEnrichedView(table, m, sm);
 
-        const [kpiResult, hourlyResult, statusResult] = await Promise.all([
-          _fetchKPI(table, m, sm),
-          _fetchHourly(table, m, sm),
-          _fetchStatusBreakdown(table, m, sm),
-        ]);
-
-        const total = kpiResult?.totalTransactions ?? 0;
         const availableCols = await detectAvailableColumns(table);
         const colSet = new Set(
           Array.isArray(availableCols)
@@ -156,6 +157,14 @@ export function useTelecomAnalytics({
                 )
               : [],
         );
+
+        const [kpiResult, hourlyResult, statusResult] = await Promise.all([
+          _fetchKPI(table, m, sm, colSet),
+          _fetchHourly(table, m, sm),
+          _fetchStatusBreakdown(table, m, sm),
+        ]);
+
+        const total = kpiResult?.totalTransactions ?? 0;
         const [rawCanalsResult, leafStatsResult, operatorsResult, regionsResult] =
           await Promise.all([
             fetchRawCanalSummaries(table, m, total, sm, colSet),
@@ -187,8 +196,21 @@ export function useTelecomAnalytics({
                 badgeClass: opt.badgeClass,
               };
             });
-          if (additions.length > 0) onStatusMappingAdditions(additions);
+          if (additions.length > 0) {
+            const confident = additions.filter((a) => a.semantic !== "other");
+            const ambiguous = additions.filter((a) => a.semantic === "other");
+            if (confident.length > 0) {
+              if (onStatusMappingAutoMerge) {
+                onStatusMappingAutoMerge(confident);
+              } else {
+                onStatusMappingAdditions(confident);
+              }
+            }
+            if (ambiguous.length > 0) onStatusMappingAdditions(ambiguous);
+          }
         }
+
+        const executionTimeMs = Math.round(performance.now() - startTime);
 
         const payload: TelecomAnalyticsPayload = {
           kpi: kpiResult,
@@ -199,6 +221,7 @@ export function useTelecomAnalytics({
           operators: operatorsResult,
           regions: regionsResult,
           rawStatuses,
+          executionTimeMs,
         };
 
         // Local-only desktop notification. Fully optional: degrade silently
@@ -235,7 +258,14 @@ export function useTelecomAnalytics({
         return EMPTY_ANALYTICS;
       }
     },
-    [analyticsQueryKey, fileNameRef, firstLoad, onStatusMappingAdditions, queryClient],
+    [
+      analyticsQueryKey,
+      fileNameRef,
+      firstLoad,
+      onStatusMappingAdditions,
+      onStatusMappingAutoMerge,
+      queryClient,
+    ],
   );
 
   const query = useQuery({
@@ -244,7 +274,8 @@ export function useTelecomAnalytics({
     enabled: loaded && Boolean(tableName),
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === tableName ? previous : undefined,
   });
 
   const data = query.data ?? EMPTY_ANALYTICS;
@@ -291,7 +322,9 @@ export function useTelecomAnalytics({
     setRawStatuses: (rawStatuses) => patchAnalytics({ rawStatuses }),
     leafStats: data.leafStats,
     setLeafStats: (leafStats) => patchAnalytics({ leafStats }),
+    executionTimeMs: data.executionTimeMs,
     isFetching: query.isFetching,
+    error: query.error,
     refresh,
     runAnalytics,
   };

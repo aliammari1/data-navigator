@@ -545,22 +545,8 @@ export function recordQueryAnalytics(entry: {
   isCached?: boolean;
   error?: string | null;
 }): void {
-  try {
-    const { db } = openDomain("analytics");
-    db.insert(settingsSchema.queryAnalytics)
-      .values({
-        datasetId: entry.datasetId,
-        sqlQuery: entry.sqlQuery,
-        rowCount: entry.rowCount,
-        executionTimeMs: entry.executionTimeMs,
-        isCached: entry.isCached ?? false,
-        error: entry.error ?? null,
-        timestamp: new Date(),
-      })
-      .run();
-  } catch (error) {
-    console.warn("[settings-store] Failed to record query analytics:", error);
-  }
+  // Product policy: no query telemetry (see src/platform/telemetry.ts).
+  void entry;
 }
 
 /**

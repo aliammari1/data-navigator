@@ -1,5 +1,6 @@
 import { inflateRawSync } from "node:zlib";
 import ExcelJS from "exceljs";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateExecutivePresentation } from "@/features/data-formulator/core/presentation/deck-generator";
 import { buildHierarchicalCanalCsv, buildKpiCsv } from "@/features/telecom/export/csv";
@@ -89,6 +90,17 @@ const mockCanals: Types.CanalSummary[] = [
     share: 37.25,
   },
 ];
+
+const vfpCanal: Types.CanalSummary = {
+  ...mockCanals[0],
+  key: "voucher_for_payment",
+  label: "Voucher For Payment",
+  total: 40,
+  success: 30,
+  refund: 5,
+  annulationGeneration: 3,
+  annulationRedemption: 2,
+};
 
 const mockHourly: Types.HourlyRow[] = [
   {
@@ -246,6 +258,43 @@ describe("Export Structural Validation", () => {
       expect(layoutWarnings.mock.calls.flat().join(" ")).not.toContain("could not fit page");
       layoutWarnings.mockRestore();
     });
+
+    it("includes both VFP cancellation reasons with their counts", async () => {
+      await exportTelecomPdf({
+        kpi: mockKpi,
+        kpiRows: [],
+        reportDate: "2026-06-11",
+        fileName: "vfp.csv",
+        deckBrief: null,
+        insights: [],
+        includeAssistantDataset: false,
+        revenueGroupRows: [],
+        hasOverviewSection: () => false,
+        canals: [vfpCanal],
+        includeCanalDataset: true,
+        statusData: [],
+        includeStatusDataset: false,
+        operators: [],
+        inclOperators: false,
+        regions: [],
+        inclRegions: false,
+        hourly: [],
+        includeHourlyDataset: false,
+        dailyTrend: [],
+      });
+      const loadingTask = getDocument({ data: new Uint8Array(savedFiles[0].bytes) });
+      const pdf = await loadingTask.promise;
+      const pageText = await Promise.all(
+        Array.from({ length: pdf.numPages }, async (_, i) => {
+          const page = await pdf.getPage(i + 1);
+          const content = await page.getTextContent();
+          return content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+        }),
+      );
+      expect(pageText.join(" ")).toContain("Annulation suite génération");
+      expect(pageText.join(" ")).toContain("Annulation suite Redemption");
+      await loadingTask.destroy();
+    });
   });
 
   describe("Excel (.xlsx) Export", () => {
@@ -303,6 +352,39 @@ describe("Export Structural Validation", () => {
       const canalSheet = wb.getWorksheet("Canaux");
       expect(canalSheet).toBeDefined();
       expect(canalSheet!.rowCount).toBeGreaterThanOrEqual(mockCanals.length + 1);
+    });
+
+    it("keeps VFP cancellation reasons as separate numeric columns", async () => {
+      await exportTelecomExcel({
+        kpi: mockKpi,
+        kpiRows: [],
+        reportDate: "2026-06-11",
+        deckBrief: null,
+        insights: [],
+        includeAssistantDataset: false,
+        revenueGroupRows: [],
+        hasOverviewSection: () => false,
+        canals: [mockCanals[0], vfpCanal],
+        includeCanalDataset: true,
+        statusData: [],
+        includeStatusDataset: false,
+        operators: [],
+        inclOperators: false,
+        regions: [],
+        inclRegions: false,
+        hourly: [],
+        includeHourlyDataset: false,
+        dailyTrend: [],
+      });
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(savedFiles[0].bytes);
+      const sheet = wb.getWorksheet("Canaux");
+      if (!sheet) throw new Error("Canaux sheet missing");
+      expect(sheet.getRow(1).getCell(11).value).toBe("Annulation suite génération");
+      expect(sheet.getRow(1).getCell(12).value).toBe("Annulation suite Redemption");
+      expect(sheet.getRow(2).getCell(11).value).toBeNull();
+      expect(sheet.getRow(3).getCell(11).value).toBe(3);
+      expect(sheet.getRow(3).getCell(12).value).toBe(2);
     });
   });
 
@@ -362,6 +444,27 @@ describe("Export Structural Validation", () => {
       expect(slides).toContain("Activité horaire");
       expect(openXmlEntry(savedFiles[0].bytes, "ppt/presentation.xml")).toContain("p:sldId");
     });
+
+    it("includes both VFP cancellation reasons in DOCX and PPTX", async () => {
+      const vfpOptions = { ...options, canals: [vfpCanal], statusData: [] };
+      const { exportTelecomDocx } = await import("@/features/telecom/export/docx-export");
+      await exportTelecomDocx(vfpOptions);
+      const docXml = openXmlEntry(savedFiles[0].bytes, "word/document.xml");
+      expect(docXml).toContain("Annulation suite génération");
+      expect(docXml).toContain("Annulation suite Redemption");
+
+      const { exportTelecomPptx } = await import("@/features/telecom/export/pptx-export");
+      await exportTelecomPptx(vfpOptions);
+      const slides = Array.from({ length: 12 }, (_, i) => {
+        try {
+          return openXmlEntry(savedFiles[1].bytes, `ppt/slides/slide${i + 1}.xml`);
+        } catch {
+          return "";
+        }
+      }).join("\n");
+      expect(slides).toContain("Annulation suite génération");
+      expect(slides).toContain("Annulation suite Redemption");
+    });
   });
 
   describe("CSV Export", () => {
@@ -378,13 +481,13 @@ describe("Export Structural Validation", () => {
       }
     });
 
-    it("generates hierarchical canal CSV with matching 15-column headers and rows", () => {
+    it("generates hierarchical canal CSV with matching 17-column headers and rows", () => {
       const csv = buildHierarchicalCanalCsv(mockCanals);
       const lines = csv.trim().split("\n");
 
       const header = lines[0];
       const expectedHeader =
-        "Catégorie de produits,Type de produits,Lignes bénéficiaires,Produits,Canal,Total,Réussie,Échec,Instance,Annulation,Confirmé,TauxRéussite%,MontantTotal_TND,MontantMoyen_TND,Part%";
+        "Catégorie de produits,Type de produits,Lignes bénéficiaires,Produits,Canal,Total,Réussie,Échec,Instance,Annulation,Annulation suite génération,Annulation suite Redemption,Confirmé,TauxRéussite%,MontantTotal_TND,MontantMoyen_TND,Part%";
       expect(header).toBe(expectedHeader);
       expect(lines.length).toBe(mockCanals.length + 1);
 
@@ -394,6 +497,13 @@ describe("Export Structural Validation", () => {
         // Each canal row has numeric values and hierarchy strings
         expect(row).toContain(mockCanals[i - 1].label);
       }
+    });
+
+    it("exports both Voucher For Payment cancellation counts without assigning them to other products", () => {
+      const [header, other, vfp] = buildHierarchicalCanalCsv([mockCanals[0], vfpCanal]).split("\n");
+      expect(header).toContain("Annulation suite génération,Annulation suite Redemption");
+      expect(other.split(",").slice(10, 12)).toEqual(["", ""]);
+      expect(vfp.split(",").slice(10, 12)).toEqual(["3", "2"]);
     });
   });
 

@@ -33,6 +33,7 @@ function GuestWaitingContent() {
         body: JSON.stringify({ pendingId }),
       });
       if (r.ok) {
+        setError(null);
         // Persist LAN settings and establish the WebSocket connection so the
         // guest lands on the dashboard already synchronized with the host.
         const acceptData = (await r.json().catch(() => ({}))) as {
@@ -65,11 +66,11 @@ function GuestWaitingContent() {
         window.location.replace("/dashboard/collaborative");
       } else {
         activatedRef.current = false;
-        setError(`Accept failed: ${r.status}`);
+        setError(`Connexion impossible (${r.status}). Réessayez.`);
       }
     } catch (err) {
       activatedRef.current = false;
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(err instanceof Error ? err.message : "Erreur réseau. Réessayez.");
     }
   }, []);
 
@@ -127,48 +128,56 @@ function GuestWaitingContent() {
   }, [id, activate]);
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "1.5rem",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
-      }}
-    >
-      <div style={{ maxWidth: "28rem", textAlign: "center" }}>
-        <h1 style={{ fontSize: "1.1rem", marginBottom: ".5rem" }}>
-          {status === "approved" ? "Joining session..." : null}
-          {status === "pending" ? "Waiting for the host" : null}
-          {status === "denied" ? "Request denied" : null}
-          {status === "expired" ? "This invite has expired" : null}
-          {status === "missing" ? "Missing invite id" : null}
-          {status === "loading" ? "Connecting..." : null}
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-lg sm:p-8">
+        <h1 className="mb-2 text-lg font-bold text-foreground">
+          {status === "approved"
+            ? error
+              ? "Connexion impossible"
+              : "Connexion à la session…"
+            : null}
+          {status === "pending" ? "En attente de l'hôte" : null}
+          {status === "denied" ? "Demande refusée" : null}
+          {status === "expired" ? "Cette invitation a expiré" : null}
+          {status === "missing" ? "Identifiant d'invitation manquant" : null}
+          {status === "loading" ? "Connexion en cours…" : null}
         </h1>
         {status === "pending" ? (
-          <p style={{ color: "#6b7280", lineHeight: 1.5 }}>
-            {name ? <strong>{name}</strong> : "The guest"} asked to join the host's session. The
-            host will see a notification and can approve or decline. This page will redirect
-            automatically once approved.
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {name ? <strong className="text-foreground">{name}</strong> : "L'invité"} a demandé à
+            rejoindre la session de l'hôte. L'hôte recevra une notification et pourra approuver ou
+            refuser. Cette page sera automatiquement redirigée dès acceptation.
           </p>
         ) : null}
-        {status === "approved" ? (
-          <p style={{ color: "#6b7280", lineHeight: 1.5 }}>
-            Approved. Redirecting to the dashboard...
+        {status === "approved" && !error ? (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Demande approuvée. Redirection vers le tableau de bord…
           </p>
         ) : null}
         {status === "denied" ? (
-          <p style={{ color: "#6b7280", lineHeight: 1.5 }}>
-            The host declined your request. Ask the host to send a new invite.
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            L'hôte a refusé votre demande. Demandez à l'hôte de vous envoyer une nouvelle
+            invitation.
           </p>
         ) : null}
         {status === "expired" ? (
-          <p style={{ color: "#6b7280", lineHeight: 1.5 }}>
-            Ask the host to send a new invite link.
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Demandez à l'hôte de vous envoyer un nouveau lien d'invitation.
           </p>
         ) : null}
-        {error ? <p style={{ color: "#b91c1c", fontSize: ".75rem" }}>{error}</p> : null}
+        {error ? <p className="mt-3 text-xs text-destructive">{error}</p> : null}
+        {status === "approved" && error && id ? (
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              void activate(id);
+            }}
+            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Réessayer la connexion
+          </button>
+        ) : null}
       </div>
     </div>
   );

@@ -311,7 +311,19 @@ export function DesktopIcons() {
       } else if (d.kind === "dataset" && d.dataset) {
         setSelection({ kind: "dataset", id: d.dataset.id, label: d.dataset.name });
       } else if (d.kind === "file" && d.file) {
-        setSelection({ kind: "file", id: d.file.id, label: d.file.name });
+        setSelection({
+          kind: "file",
+          id: d.file.id,
+          label: d.file.name,
+          meta: {
+            fileId: d.file.id,
+            file: d.file,
+            kind: d.file.kind,
+            size: d.file.size,
+            dataUrl: d.file.dataUrl,
+            metadata: d.file.metadata,
+          },
+        });
       } else {
         clearSelection();
       }
@@ -511,6 +523,12 @@ export function DesktopIcons() {
             },
           },
         ),
+        {
+          label: "Aperçu rapide (Espace)",
+          onClick: () => {
+            window.dispatchEvent(new CustomEvent("desktop:quick-look-open"));
+          },
+        },
         { separator: true },
         {
           label: "Renommer",
@@ -538,6 +556,12 @@ export function DesktopIcons() {
       const file = d.file;
       items = [
         { label: "Ouvrir", onClick: () => openIcon(d) },
+        {
+          label: "Aperçu rapide (Espace)",
+          onClick: () => {
+            window.dispatchEvent(new CustomEvent("desktop:quick-look-open"));
+          },
+        },
         ...(file.kind === "pdf"
           ? [
               {
@@ -861,6 +885,21 @@ export function DesktopIcons() {
             <span className="line-clamp-2 text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
               {d.label}
             </span>
+            {d.kind === "file" && d.file?.tags && d.file.tags.length > 0 && (
+              <div
+                className="mt-0.5 flex flex-wrap items-center justify-center gap-1 max-w-[80px]"
+                data-testid={`desktop-icon-tags-${d.file.id}`}
+              >
+                {d.file.tags.slice(0, 2).map((t) => (
+                  <span
+                    key={t}
+                    className="rounded bg-black/60 px-1 py-0.5 font-mono text-[8px] font-semibold text-white/90 shadow-2xs backdrop-blur-xs"
+                  >
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}

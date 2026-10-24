@@ -2,7 +2,7 @@
 
 import { Activity, AlertCircle, Clock, Signal, TrendingUp, Zap } from "lucide-react";
 import { motion } from "motion/react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo } from "react";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -19,15 +19,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { type CanalNode, DEEP_CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
-import { clamp, fmtAmount, fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
+import { useAnalysisAccountRanking } from "@/features/telecom/hooks/use-analysis-account-ranking";
+import { useAnalysisTab } from "@/features/telecom/hooks/use-analysis-tab";
+import { fmtAmount, fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
-import { REVENUE_GROUPS } from "@/features/telecom/lib/revenue-groups";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 import { AnimCounter } from "./anim-counter";
 import { HourlyChart } from "./hourly-chart";
 import { KPICard } from "./kpi-card";
+import { RegionTreemap } from "./region-treemap";
 import { Section } from "./section";
 
 // ─── AnalysisTab ──────────────────────────────────────────────────────────────
@@ -36,6 +37,7 @@ export const AnalysisTab = memo(function AnalysisTab({
   hourly,
   kpi,
   m,
+  regions,
   fetchOperatorsForGroup,
   fetchDestinationsForGroup,
 }: {
@@ -62,165 +64,46 @@ export const AnalysisTab = memo(function AnalysisTab({
   ) => Promise<Types.RegionRow[]>;
   fetchCanalHourlyMatrix: (m: Types.ColumnMapping) => Promise<Types.CanalHourCell[]>;
 }) {
-  const groupNames = Object.keys(REVENUE_GROUPS) as string[];
-  const [top50View, setTop50View] = useState<"source" | "destination">("source");
-  const [selectedGroup, setSelectedGroup] = useState<string>(groupNames[0]);
-  const [selectedL3, setSelectedL3] = useState<string>("all");
-  const [selectedL4, setSelectedL4] = useState<string>("all");
-  const [selectedL5, setSelectedL5] = useState<string>("all");
-  const [selectedDetail, setSelectedDetail] = useState<number | null>(null);
+  const {
+    revenueGroups,
+    groupNames,
+    top50View,
+    setTop50View,
+    selectedGroup,
+    setSelectedGroup,
+    selectedL3,
+    setSelectedL3,
+    selectedL4,
+    setSelectedL4,
+    selectedL5,
+    setSelectedL5,
+    selectedDetail,
+    setSelectedDetail,
+    topLimit,
+    setTopLimit,
+    hourlyStats,
+    group,
+    l3Children,
+    l4Children,
+    l5Children,
+    nodeL3,
+    nodeL4,
+    nodeL5,
+    activeNode,
+    detailChannels,
+    subchannels,
+  } = useAnalysisTab(hourly, kpi);
 
-  const selectedSection = DEEP_CANAL_HIERARCHY.find((section) => section.label === selectedGroup);
-  const l3Children = selectedSection?.children ?? [];
-  const nodeL3 =
-    selectedL3 === "all" ? undefined : l3Children.find((child) => child.id === selectedL3);
-  const l4Children = nodeL3?.children ?? [];
-  const nodeL4 =
-    selectedL4 === "all" ? undefined : l4Children.find((child) => child.id === selectedL4);
-  const l5Children = nodeL4?.children ?? [];
-  const nodeL5 =
-    selectedL5 === "all" ? undefined : l5Children.find((child) => child.id === selectedL5);
-
-  const activeNode: CanalNode | undefined = nodeL5 ?? nodeL4 ?? nodeL3 ?? selectedSection;
-  const detailChannels =
-    activeNode &&
-    activeNode.channels.length > 1 &&
-    (!activeNode.children || activeNode.children.length === 0)
-      ? activeNode.channels
-      : undefined;
-
-  const subchannels = useMemo(() => {
-    if (selectedDetail !== null && detailChannels && detailChannels[selectedDetail]) {
-      return [detailChannels[selectedDetail]];
-    }
-    if (activeNode && activeNode !== selectedSection) {
-      return activeNode.channels;
-    }
-    return undefined;
-  }, [selectedDetail, detailChannels, activeNode, selectedSection]);
-
-  const [topLimit, setTopLimit] = useState(50);
-  const [top50Rows, setTop50Rows] = useState<
-    Array<{ name: string; accountName?: string; total: number; success: number; amount: number }>
-  >([]);
-  const [top50Loading, setTop50Loading] = useState(false);
-  const [sortBy, setSortBy] = useState<
-    "name" | "accountName" | "total" | "success" | "failures" | "rate" | "amount"
-  >("total");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const onSort = (key: typeof sortBy) => {
-    if (sortBy === key) setSortDir((current) => (current === "desc" ? "asc" : "desc"));
-    else {
-      setSortBy(key);
-      setSortDir("desc");
-    }
-  };
-  const sortedTop50 = useMemo(
-    () =>
-      [...top50Rows]
-        .sort((a, b) => {
-          const value = (row: typeof a) =>
-            sortBy === "failures"
-              ? row.total - row.success
-              : sortBy === "rate"
-                ? row.total
-                  ? row.success / row.total
-                  : 0
-                : (row[sortBy] ?? "");
-          const x = value(a);
-          const y = value(b);
-          const order =
-            typeof x === "number" && typeof y === "number"
-              ? x - y
-              : String(x).localeCompare(String(y), "fr", { numeric: true });
-          return sortDir === "asc" ? order : -order;
-        })
-        .slice(0, topLimit),
-    [top50Rows, sortBy, sortDir, topLimit],
-  );
-  useEffect(() => {
-    const group = REVENUE_GROUPS[selectedGroup];
-    if (!group) return;
-    let active = true;
-    setTop50Loading(true);
-    (top50View === "source"
-      ? fetchOperatorsForGroup(m, group.keys, subchannels).then((rows) =>
-          rows.map((r) => ({
-            name: r.operator,
-            accountName: r.accountName,
-            total: r.total,
-            success: r.success,
-            amount: r.amount,
-          })),
-        )
-      : fetchDestinationsForGroup(m, group.keys, subchannels).then((rows) =>
-          rows.map((r) => ({
-            name: r.operator,
-            total: r.total,
-            success: r.success,
-            amount: r.amount,
-          })),
-        )
-    )
-      .then((rows) => {
-        if (active) setTop50Rows(rows);
-      })
-      .catch(() => {
-        if (active) setTop50Rows([]);
-      })
-      .finally(() => {
-        if (active) setTop50Loading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [top50View, selectedGroup, subchannels, m, fetchOperatorsForGroup, fetchDestinationsForGroup]);
-
-  const { peakRow, quietRow, worstRow } = useMemo(() => {
-    const peak = hourly.reduce(
-      (b, r) => (r.total > b.total ? r : b),
-      hourly[0] ?? { hour: 0, total: 0, success: 0, declined: 0, amount: 0 },
+  const { top50Rows, top50Loading, sortBy, sortDir, onSort, sortedTop50 } =
+    useAnalysisAccountRanking(
+      m,
+      group,
+      subchannels,
+      top50View,
+      fetchOperatorsForGroup,
+      fetchDestinationsForGroup,
+      topLimit,
     );
-    const quiet = hourly
-      .filter((r) => r.total > 0)
-      .reduce((b, r) => (r.total < b.total ? r : b), peak);
-    const worst = hourly.reduce((b, r) => {
-      const ar = r.total > 0 ? r.declined / r.total : 0;
-      const ab = b.total > 0 ? b.declined / b.total : 0;
-      return ar > ab ? r : b;
-    }, hourly[0] ?? { hour: 0, total: 0, success: 0, declined: 0, amount: 0 });
-    return { peakRow: peak, quietRow: quiet, worstRow: worst };
-  }, [hourly]);
-
-  const hourlyStats = useMemo(
-    () => [
-      {
-        label: "Heure de Pointe",
-        val: `${peakRow.hour.toString().padStart(2, "0")}:00`,
-        sub: `${fmtN(peakRow.total)} tx · ${fmtPct((peakRow.total / Math.max(1, kpi.totalTransactions)) * 100)} du quotidien`,
-        color:
-          "border-indigo-200 bg-indigo-50 text-indigo-600 dark:border-indigo-500/20 dark:bg-indigo-500/5 dark:text-indigo-400",
-      },
-      {
-        label: "Heure Calme",
-        val: `${quietRow.hour.toString().padStart(2, "0")}:00`,
-        sub: `${fmtN(quietRow.total)} tx`,
-        color:
-          "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-500/20 dark:bg-emerald-500/5 dark:text-emerald-400",
-      },
-      {
-        label: "Pire Heure d'Échec",
-        val: `${worstRow.hour.toString().padStart(2, "0")}:00`,
-        sub:
-          worstRow.total > 0
-            ? `${fmtPct((worstRow.declined / worstRow.total) * 100)} taux d'échec`
-            : "—",
-        color:
-          "border-red-200 bg-red-50 text-red-600 dark:border-red-500/20 dark:bg-red-500/5 dark:text-red-400",
-      },
-    ],
-    [peakRow, quietRow, worstRow, kpi.totalTransactions],
-  );
 
   return (
     <div className="space-y-6">
@@ -432,7 +315,7 @@ export const AnalysisTab = memo(function AnalysisTab({
               <span className="w-48 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 Catégorie de produits
               </span>
-              {Object.entries(REVENUE_GROUPS).map(([name, { color }]) => (
+              {Object.entries(revenueGroups).map(([name, { color }]) => (
                 <button
                   key={name}
                   type="button"
@@ -717,7 +600,6 @@ export const AnalysisTab = memo(function AnalysisTab({
                   </TableRow>
                 ) : (
                   sortedTop50.map((row, idx) => {
-                    const rate = row.total > 0 ? (row.success / row.total) * 100 : 0;
                     return (
                       <TableRow
                         key={row.name}
@@ -741,26 +623,19 @@ export const AnalysisTab = memo(function AnalysisTab({
                           {fmtN(row.success)}
                         </TableCell>
                         <TableCell className="px-3 py-2.5 text-red-600 dark:text-red-400 tabular-nums">
-                          {fmtN(row.total - row.success)}
+                          {fmtN(row.failures)}
                         </TableCell>
                         <TableCell className="px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <span
-                              className={cn(
-                                "font-bold tabular-nums w-12",
-                                rate >= 95
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : rate >= 80
-                                    ? "text-amber-600 dark:text-amber-400"
-                                    : "text-red-600 dark:text-red-400",
-                              )}
+                              className={cn("font-bold tabular-nums w-12", row.successRateClass)}
                             >
-                              {row.total > 0 ? fmtPct(rate) : "—"}
+                              {row.total > 0 ? fmtPct(row.rate) : "—"}
                             </span>
                             <div className="w-16">
                               <Progress
                                 aria-label="Taux de réussite"
-                                value={clamp(rate, 0, 100)}
+                                value={row.progressValue}
                                 className="h-1.5"
                               />
                             </div>
@@ -778,6 +653,9 @@ export const AnalysisTab = memo(function AnalysisTab({
           </div>
         </Section>
       </div>
+
+      {/* Cartographie Régionale & Treemap de Défaillances */}
+      {regions && regions.length > 0 && <RegionTreemap regions={regions} />}
 
       {/* Performance metrics */}
       <Section

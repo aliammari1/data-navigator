@@ -23,7 +23,7 @@ const mapping = (overrides: Partial<ColumnMapping> = {}): ColumnMapping =>
     transactionDate: "TRANSACTION_DATE",
     transactionTime: "",
     canal: "CHANNEL",
-    serviceCode: "",
+    serviceCode: "SERVICE_CLASS_NAME",
     serviceName: "",
     transactionType: "",
     subscriberType: "",
@@ -562,10 +562,20 @@ describe("canalCaseExpr — canal classification CASE", () => {
     expect(ctIdx).toBeLessThan(bpIdx);
   });
 
-  it("casts BRAND_D / transactionType column to VARCHAR to prevent INT64 conversion errors", () => {
+  it("keeps PFE BRAND_D channel predicates and adds SERVICE_CLASS_NAME coarse fallbacks", () => {
     const sql = canalCaseExpr(mapping());
-    expect(sql).toContain("CAST(\"BRAND_D\" AS VARCHAR) = 'Transfert de Solde'");
-    expect(sql).toContain("CAST(\"BRAND_D\" AS VARCHAR) = 'Facture Mobile Postpayé'");
+    expect(sql).not.toContain("Transfert de Solde");
+    expect(sql).not.toContain("Facture Mobile Postpayé");
+    expect(sql).not.toContain("LIKE '%BORNE%'");
+    expect(sql).toContain("TRY_CAST(BRAND_D AS INT) = 39");
+    expect(sql).toContain("MOBILE_TTCASH");
+    expect(sql).toContain("INTERNET_SADIA");
+    expect(sql).toContain("BILL_PAYMENT%");
+  });
+
+  it("omits SERVICE_CLASS fallbacks when service code column is unmapped", () => {
+    const sql = canalCaseExpr(mapping({ serviceCode: "" }));
+    expect(sql).not.toContain("MOBILE_TTCASH");
   });
 });
 
@@ -576,11 +586,12 @@ describe("voucherSubtypeCaseExpr (PFE V4.0 p. 14 length identification)", () => 
     expect(sql).toMatch(/END$/);
   });
 
-  it("contains all 4 standard voucher subtype labels matching spec", () => {
+  it("contains voucher subtype labels matching spec (incl. code 13 vs TBT batch)", () => {
     const sql = voucherSubtypeCaseExpr();
     expect(sql).toContain("'Evoucher de Paiement'");
     expect(sql).toContain("'Evoucher On Demand'");
     expect(sql).toContain("'Legacy Voucher'");
+    expect(sql).toContain("'Voucher code 13'");
     expect(sql).toContain("'TBT Voucher'");
     expect(sql).toContain("ELSE 'Autre'");
   });
@@ -628,7 +639,7 @@ describe("statusNorm — constant OTHER literal (line 104)", () => {
       transactionDate: "TRANSACTION_DATE",
       transactionTime: "",
       canal: "CHANNEL",
-      serviceCode: "",
+      serviceCode: "SERVICE_CLASS_NAME",
       serviceName: "",
       transactionType: "",
       subscriberType: "",

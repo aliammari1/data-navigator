@@ -5,6 +5,7 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ArrowLeftRight,
   ArrowUpDown,
   Banknote,
   BarChart3,
@@ -20,6 +21,7 @@ import {
   FileSpreadsheet,
   FileText,
   Filter,
+  History,
   Italic,
   LineChart,
   MessageSquare,
@@ -29,13 +31,17 @@ import {
   Printer,
   Redo2,
   RefreshCw,
+  Replace,
+  RotateCcw,
   Save,
+  Search,
   Send,
   Sigma,
   SlidersHorizontal,
   Snowflake,
   Sparkles,
   Timer,
+  Trash2,
   Undo2,
   X,
   XCircle,
@@ -55,6 +61,26 @@ import PowerPointEditingWorkspace from "@/features/desktop/screens/PowerPointEdi
 import WordEditingWorkspace from "@/features/desktop/screens/WordEditingWorkspace";
 import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { readLocalFile, writeLocalFile } from "@/platform/electron/electron-fs";
+
+export type CellComment = {
+  id: string;
+  sheetName: string;
+  address: string;
+  author: string;
+  text: string;
+  createdAt: string;
+  resolved?: boolean;
+};
+
+export type ConditionalFormattingRule = {
+  id: string;
+  sheetName: string;
+  type: "greaterThan" | "lessThan" | "equalTo" | "textContains" | "colorScale";
+  value?: string;
+  bg?: string;
+  color?: string;
+  label?: string;
+};
 
 type OfficeKind = "xlsx" | "docx" | "pptx" | "csv";
 type OfficeFile = Pick<DesktopFile, "name" | "path" | "dataUrl"> & {
@@ -1544,7 +1570,19 @@ export default function OfficeFileEditor({
     return frontmost?.id === windowContext.windowId;
   });
   const updateDesktopFileContent = useDesktopStore((state) => state.updateDesktopFileContent);
-  const canEdit = Boolean(file.path || (file.id && file.dataUrl));
+  const addDesktopFileVersion = useDesktopStore((state) => state.addDesktopFileVersion);
+  const restoreDesktopFileVersion = useDesktopStore((state) => state.restoreDesktopFileVersion);
+  const desktopFile = useDesktopStore((state) =>
+    file.id
+      ? state.desktopFiles.find((f) => f.id === file.id)
+      : file.name
+        ? state.desktopFiles.find((f) => f.name === file.name)
+        : undefined,
+  );
+  const targetFileId = desktopFile?.id ?? file.id;
+  const versions = desktopFile?.versionHistory ?? [];
+  const activeDataUrl = desktopFile?.dataUrl ?? file.dataUrl;
+  const canEdit = Boolean(file.path || (file.id && (file.dataUrl || activeDataUrl)));
   const [workbook, setWorkbook] = useState<import("exceljs").Workbook | null>(null);
   const [entries, setEntries] = useState<ZipEntry[] | null>(null);
   const [blocks, setBlocks] = useState<TextBlock[]>([]);
@@ -1587,6 +1625,435 @@ export default function OfficeFileEditor({
   // ── Excel 1, 2, 3 (Freeze, Column Filter, Cell Style) ──
   const [freezeHeader, setFreezeHeader] = useState(true);
   const [columnFilter, setColumnFilter] = useState<{ column: number; query: string } | null>(null);
+
+  // ── Column Selection & Statistics / Auto-fit ──
+  const [selectedColumn, setSelectedColumn] = useState<number | null>(null);
+  const [columnWidths, setColumnWidths] = useState<Record<number, number>>({});
+
+  const selectedColumnStats = useMemo(() => {
+    if (!selectedColumn || !workbook) return null;
+    const currentSheet = workbook.worksheets.find(
+      (s) => s.id === (activeSheetId ?? workbook.worksheets[0]?.id),
+    );
+    if (!currentSheet) return null;
+
+    let count = 0;
+    let numericCount = 0;
+    let sum = 0;
+    let min = Infinity;
+    let max = -Infinity;
+    const colLetter = columnName(selectedColumn);
+    const rowCount = currentSheet.rowCount;
+
+    for (let r = 1; r <= rowCount; r++) {
+      const cell = currentSheet.getRow(r).getCell(selectedColumn);
+      const val = cell.value;
+      if (val !== null && val !== undefined && val !== "") {
+        count++;
+        let numVal: number | null = null;
+        if (typeof val === "number") {
+          numVal = val;
+        } else if (typeof val === "string" && val.trim() !== "" && !Number.isNaN(Number(val))) {
+          numVal = Number(val);
+        } else if (
+          typeof val === "object" &&
+          val != null &&
+          "result" in val &&
+          typeof val.result === "number"
+        ) {
+          numVal = val.result;
+        }
+        if (numVal !== null) {
+          numericCount++;
+          sum += numVal;
+          if (numVal < min) min = numVal;
+          if (numVal > max) max = numVal;
+        }
+      }
+    }
+
+    const avg = numericCount > 0 ? sum / numericCount : 0;
+    return {
+      colLetter,
+      colIndex: selectedColumn,
+      count,
+      numericCount,
+      sum: numericCount > 0 ? sum : null,
+      avg: numericCount > 0 ? avg : null,
+      min: numericCount > 0 && min !== Infinity ? min : null,
+      max: numericCount > 0 && max !== -Infinity ? max : null,
+    };
+  }, [selectedColumn, workbook, activeSheetId]);
+
+  const autoFitColumns = () => {
+    if (!workbook) return;
+    const currentSheet = workbook.worksheets.find(
+      (s) => s.id === (activeSheetId ?? workbook.worksheets[0]?.id),
+    );
+    if (!currentSheet) return;
+
+    const newWidths: Record<number, number> = {};
+    const colCount = Math.max(currentSheet.columnCount, 10);
+    const rowCount = Math.min(currentSheet.rowCount, 500);
+
+    for (let c = 1; c <= colCount; c++) {
+      let maxLen = columnName(c).length;
+      for (let r = 1; r <= rowCount; r++) {
+        const cell = currentSheet.getRow(r).getCell(c);
+        const val = cellInputValue(cell);
+        if (val && val.length > maxLen) {
+          maxLen = val.length;
+        }
+      }
+      newWidths[c] = Math.min(360, Math.max(72, maxLen * 9 + 28));
+    }
+    setColumnWidths((prev) => ({ ...prev, ...newWidths }));
+  };
+
+  // ── Cell Comments & Annotations ──
+  const commentsStorageKey = `data-navigator:excel-comments:${file.path || file.name}`;
+  const [cellComments, setCellComments] = useState<CellComment[]>(() => {
+    try {
+      const raw = localStorage.getItem(`data-navigator:excel-comments:${file.path || file.name}`);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [showCommentsDrawer, setShowCommentsDrawer] = useState(false);
+  const [newCommentText, setNewCommentText] = useState("");
+  const [commentsFilter, setCommentsFilter] = useState<"all" | "active" | "resolved">("all");
+
+  const saveComments = (updater: (prev: CellComment[]) => CellComment[]) => {
+    setCellComments((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(commentsStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleAddComment = (text: string) => {
+    if (!text.trim() || !activeCell) return;
+    const newComment: CellComment = {
+      id: `comm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sheetName: activeCell.sheetName,
+      address: activeCell.address,
+      author: "Utilisateur",
+      text: text.trim(),
+      createdAt: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+      resolved: false,
+    };
+    saveComments((prev) => [newComment, ...prev]);
+    setNewCommentText("");
+  };
+
+  const handleToggleResolveComment = (id: string) => {
+    saveComments((prev) => prev.map((c) => (c.id === id ? { ...c, resolved: !c.resolved } : c)));
+  };
+
+  const handleDeleteComment = (id: string) => {
+    saveComments((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const filteredComments = useMemo(() => {
+    return cellComments.filter((c) => {
+      if (commentsFilter === "active") return !c.resolved;
+      if (commentsFilter === "resolved") return !!c.resolved;
+      return true;
+    });
+  }, [cellComments, commentsFilter]);
+
+  // ── Excel Find & Replace (Ctrl+F / Ctrl+H) ──
+  const [showFindReplace, setShowFindReplace] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+  const [replaceQuery, setReplaceQuery] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
+  const [entireCell, setEntireCell] = useState(false);
+  const [activeFindIndex, setActiveFindIndex] = useState(0);
+  const [replaceFeedback, setReplaceFeedback] = useState<string | null>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
+
+  const findMatches = useMemo(() => {
+    if (!findQuery.trim() || !workbook) return [];
+    const matches: Array<{
+      sheetName: string;
+      sheetId: number;
+      address: string;
+      row: number;
+      col: number;
+      value: string;
+    }> = [];
+
+    const sheetsToSearch = workbook.worksheets;
+    for (const s of sheetsToSearch) {
+      const rowCount = s.rowCount;
+      const colCount = Math.min(s.columnCount, 30);
+      for (let r = 1; r <= rowCount; r++) {
+        const row = s.getRow(r);
+        for (let c = 1; c <= colCount; c++) {
+          const cell = row.getCell(c);
+          const text = cellInputValue(cell);
+          if (!text) continue;
+          let isMatch = false;
+          if (entireCell) {
+            isMatch = matchCase
+              ? text === findQuery
+              : text.toLowerCase() === findQuery.toLowerCase();
+          } else {
+            isMatch = matchCase
+              ? text.includes(findQuery)
+              : text.toLowerCase().includes(findQuery.toLowerCase());
+          }
+          if (isMatch) {
+            matches.push({
+              sheetName: s.name,
+              sheetId: s.id,
+              address: cell.address,
+              row: r,
+              col: c,
+              value: text,
+            });
+          }
+        }
+      }
+    }
+    return matches;
+  }, [findQuery, matchCase, entireCell, workbook, revision]);
+
+  const navigateToMatch = (index: number) => {
+    if (findMatches.length === 0) return;
+    const match = findMatches[index];
+    if (!match) return;
+    setActiveSheetId(match.sheetId);
+    setActiveCell({
+      sheetName: match.sheetName,
+      address: match.address,
+      value: match.value,
+    });
+  };
+
+  const handleNextFind = () => {
+    if (findMatches.length === 0) return;
+    const nextIdx = (activeFindIndex + 1) % findMatches.length;
+    setActiveFindIndex(nextIdx);
+    navigateToMatch(nextIdx);
+  };
+
+  const handlePrevFind = () => {
+    if (findMatches.length === 0) return;
+    const prevIdx = (activeFindIndex - 1 + findMatches.length) % findMatches.length;
+    setActiveFindIndex(prevIdx);
+    navigateToMatch(prevIdx);
+  };
+
+  const handleReplaceCell = () => {
+    if (!canEdit || findMatches.length === 0 || !workbook) return;
+    const match = findMatches[activeFindIndex];
+    if (!match) return;
+
+    const targetSheet = workbook.worksheets.find((s) => s.id === match.sheetId);
+    if (!targetSheet) return;
+    const cell = targetSheet.getCell(match.address);
+    const curVal = cellInputValue(cell);
+
+    recordExcelUndo(cell, targetSheet.name);
+
+    let newVal: string;
+    if (entireCell) {
+      newVal = replaceQuery;
+    } else {
+      if (matchCase) {
+        newVal = curVal.replaceAll(findQuery, replaceQuery);
+      } else {
+        const regex = new RegExp(findQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+        newVal = curVal.replace(regex, replaceQuery);
+      }
+    }
+
+    setCellInput(cell, newVal, true);
+    markDirty();
+    setReplaceFeedback(`1 remplacement effectué dans ${match.address}`);
+    setTimeout(() => setReplaceFeedback(null), 3000);
+  };
+
+  const handleReplaceAllCells = () => {
+    if (!canEdit || findMatches.length === 0 || !workbook) return;
+    let count = 0;
+
+    for (const match of findMatches) {
+      const targetSheet = workbook.worksheets.find((s) => s.id === match.sheetId);
+      if (!targetSheet) continue;
+      const cell = targetSheet.getCell(match.address);
+      const curVal = cellInputValue(cell);
+
+      recordExcelUndo(cell, targetSheet.name);
+
+      let newVal: string;
+      if (entireCell) {
+        newVal = replaceQuery;
+      } else {
+        if (matchCase) {
+          newVal = curVal.replaceAll(findQuery, replaceQuery);
+        } else {
+          const regex = new RegExp(findQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+          newVal = curVal.replace(regex, replaceQuery);
+        }
+      }
+      setCellInput(cell, newVal, true);
+      count++;
+    }
+
+    markDirty();
+    setReplaceFeedback(`${count} remplacements effectués`);
+    setTimeout(() => setReplaceFeedback(null), 3000);
+  };
+
+  // ── Excel Conditional Formatting (Highlight Rules, Data Bars & Color Scales) ──
+  const [showConditionalFormatting, setShowConditionalFormatting] = useState(false);
+  const [conditionalRules, setConditionalRules] = useState<ConditionalFormattingRule[]>([]);
+  const [cfRuleType, setCfRuleType] = useState<
+    "greaterThan" | "lessThan" | "equalTo" | "textContains" | "colorScale"
+  >("greaterThan");
+  const [cfRuleValue, setCfRuleValue] = useState("0");
+  const [cfStylePreset, setCfStylePreset] = useState<"green" | "red" | "yellow" | "blue">("green");
+
+  const CF_STYLE_PRESETS: Record<
+    "green" | "red" | "yellow" | "blue",
+    { bg: string; color: string; label: string }
+  > = {
+    green: { bg: "#dcfce7", color: "#15803d", label: "Vert clair / texte vert foncé" },
+    red: { bg: "#fee2e2", color: "#b91c1c", label: "Rouge clair / texte rouge foncé" },
+    yellow: { bg: "#fef9c3", color: "#a16207", label: "Jaune clair / texte jaune foncé" },
+    blue: { bg: "#dbeafe", color: "#1d4ed8", label: "Bleu clair / texte bleu foncé" },
+  };
+
+  const handleAddConditionalRule = () => {
+    if (!currentActiveSheet) return;
+    const preset = CF_STYLE_PRESETS[cfStylePreset];
+    const newRule: ConditionalFormattingRule = {
+      id: `rule-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      sheetName: currentActiveSheet.name,
+      type: cfRuleType,
+      value: cfRuleType === "colorScale" ? undefined : cfRuleValue,
+      bg: preset.bg,
+      color: preset.color,
+      label:
+        cfRuleType === "greaterThan"
+          ? `> ${cfRuleValue}`
+          : cfRuleType === "lessThan"
+            ? `< ${cfRuleValue}`
+            : cfRuleType === "equalTo"
+              ? `= "${cfRuleValue}"`
+              : cfRuleType === "textContains"
+                ? `Contient "${cfRuleValue}"`
+                : "Échelle 3 couleurs",
+    };
+    setConditionalRules((prev) => [...prev, newRule]);
+  };
+
+  const handleDeleteConditionalRule = (id: string) => {
+    setConditionalRules((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const handleApplyPresetPositiveNegative = () => {
+    if (!currentActiveSheet) return;
+    const sheetName = currentActiveSheet.name;
+    const rulePos: ConditionalFormattingRule = {
+      id: `rule-${Date.now()}-pos`,
+      sheetName,
+      type: "greaterThan",
+      value: "0",
+      bg: "#dcfce7",
+      color: "#15803d",
+      label: "> 0 (Positif)",
+    };
+    const ruleNeg: ConditionalFormattingRule = {
+      id: `rule-${Date.now()}-neg`,
+      sheetName,
+      type: "lessThan",
+      value: "0",
+      bg: "#fee2e2",
+      color: "#b91c1c",
+      label: "< 0 (Négatif)",
+    };
+    setConditionalRules((prev) => [
+      ...prev.filter((r) => r.sheetName !== sheetName),
+      rulePos,
+      ruleNeg,
+    ]);
+  };
+
+  const handleApplyPresetErrors = () => {
+    if (!currentActiveSheet) return;
+    const sheetName = currentActiveSheet.name;
+    const ruleErr: ConditionalFormattingRule = {
+      id: `rule-${Date.now()}-err`,
+      sheetName,
+      type: "textContains",
+      value: "ERR",
+      bg: "#fee2e2",
+      color: "#b91c1c",
+      label: 'Contient "ERR"',
+    };
+    const ruleDcl: ConditionalFormattingRule = {
+      id: `rule-${Date.now()}-dcl`,
+      sheetName,
+      type: "textContains",
+      value: "DCL",
+      bg: "#fee2e2",
+      color: "#b91c1c",
+      label: 'Contient "DCL"',
+    };
+    setConditionalRules((prev) => [
+      ...prev.filter((r) => r.sheetName !== sheetName),
+      ruleErr,
+      ruleDcl,
+    ]);
+  };
+
+  const handleApplyPresetColorScale = () => {
+    if (!currentActiveSheet) return;
+    const sheetName = currentActiveSheet.name;
+    const ruleScale: ConditionalFormattingRule = {
+      id: `rule-${Date.now()}-scale`,
+      sheetName,
+      type: "colorScale",
+      label: "Échelle 3 couleurs (Min-Méd-Max)",
+    };
+    setConditionalRules((prev) => [...prev.filter((r) => r.sheetName !== sheetName), ruleScale]);
+  };
+
+  const handleClearAllConditionalRules = () => {
+    if (!currentActiveSheet) return;
+    setConditionalRules((prev) => prev.filter((r) => r.sheetName !== currentActiveSheet.name));
+  };
+
+  const sheetMinMax = useMemo(() => {
+    if (!workbook) return {};
+    const result: Record<number, { min: number; max: number }> = {};
+    for (const s of workbook.worksheets) {
+      let min = Infinity;
+      let max = -Infinity;
+      s.eachRow((row) => {
+        row.eachCell((cell) => {
+          const val = cell.value;
+          const num = typeof val === "number" ? val : Number(cellInputValue(cell));
+          if (!Number.isNaN(num) && Number.isFinite(num)) {
+            if (num < min) min = num;
+            if (num > max) max = num;
+          }
+        });
+      });
+      if (min !== Infinity && max !== -Infinity) {
+        result[s.id] = { min, max };
+      }
+    }
+    return result;
+  }, [workbook, revision]);
 
   // ── Lot D: Undo / Redo Stack ──
   const [undoStack, setUndoStack] = useState<
@@ -1649,6 +2116,27 @@ export default function OfficeFileEditor({
     },
   ]);
 
+  // ── Milestone 16: Version History State ──
+  const [showHistory, setShowHistory] = useState(false);
+  const [checkpointLabel, setCheckpointLabel] = useState("");
+
+  const handleRestoreVersion = (versionId: string) => {
+    if (!targetFileId) return;
+    const ok = restoreDesktopFileVersion(targetFileId, versionId);
+    if (ok) {
+      setDirty(false);
+      setUndoStack([]);
+      setRedoStack([]);
+      setRevision((r) => r + 1);
+    }
+  };
+
+  const handleCreateCheckpoint = () => {
+    if (!targetFileId) return;
+    addDesktopFileVersion(targetFileId, checkpointLabel.trim() || undefined);
+    setCheckpointLabel("");
+  };
+
   useEffect(() => {
     onDirtyChangeRef.current?.(dirty);
   }, [dirty]);
@@ -1679,10 +2167,11 @@ export default function OfficeFileEditor({
     setCanalFilter(null);
     setDirty(false);
     setError(null);
-    void readBytes(file.path, file.dataUrl)
+    void readBytes(file.path, activeDataUrl)
       .then(async (bytes) => {
         if (file.kind === "xlsx" || file.kind === "csv") {
-          const ExcelJS = await import("exceljs");
+          const excelMod = await import("exceljs");
+          const ExcelJS = (excelMod as any).default || excelMod;
           const next = new ExcelJS.Workbook();
           if (file.kind === "csv") {
             const text = new TextDecoder().decode(bytes);
@@ -1740,7 +2229,7 @@ export default function OfficeFileEditor({
     return () => {
       active = false;
     };
-  }, [file.path, file.dataUrl, file.kind, file.name]);
+  }, [file.path, activeDataUrl, file.kind, file.name]);
 
   useEffect(() => {
     const preventLoss = (event: BeforeUnloadEvent) => {
@@ -1837,6 +2326,25 @@ export default function OfficeFileEditor({
     return () => window.removeEventListener("keydown", saveOnShortcut);
   });
 
+  useEffect(() => {
+    const handleFindReplaceShortcut = (event: KeyboardEvent) => {
+      if (!isActiveWindow) return;
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        (event.key.toLowerCase() === "f" || event.key.toLowerCase() === "h") &&
+        (file.kind === "xlsx" || file.kind === "csv")
+      ) {
+        event.preventDefault();
+        setShowFindReplace(true);
+        setTimeout(() => findInputRef.current?.focus(), 50);
+      } else if (event.key === "Escape" && showFindReplace) {
+        setShowFindReplace(false);
+      }
+    };
+    window.addEventListener("keydown", handleFindReplaceShortcut);
+    return () => window.removeEventListener("keydown", handleFindReplaceShortcut);
+  }, [isActiveWindow, showFindReplace, file.kind]);
+
   const markDirty = () => {
     editRevision.current += 1;
     setRevision((n) => n + 1);
@@ -1881,7 +2389,23 @@ export default function OfficeFileEditor({
     const column = activeCell.address.match(/^[A-Z]+/)?.[0];
     if (!column) return;
     recordExcelUndo(cell, sheet.name);
-    const range = `${column}1:${column}${row - 1}`;
+
+    // Smart auto-range: scan upwards to detect contiguous numeric cells, avoiding headers
+    let startRow = row - 1;
+    while (startRow > 1) {
+      const prevCell = sheet.getCell(`${column}${startRow - 1}`);
+      const val = prevCell.value;
+      const isNumeric =
+        typeof val === "number" ||
+        (typeof val === "string" && val.trim() !== "" && !Number.isNaN(Number(val))) ||
+        (typeof val === "object" && val != null && "formula" in val);
+      if (!isNumeric) {
+        break;
+      }
+      startRow--;
+    }
+
+    const range = `${column}${startRow}:${column}${row - 1}`;
     const formula = `${name}(${range})`;
     cell.value = { formula };
     setActiveCell({ ...activeCell, value: `=${formula}` });
@@ -2448,6 +2972,25 @@ export default function OfficeFileEditor({
               Moudir
             </Button>
 
+            {/* ── Milestone 16: Version History ── */}
+            <Button
+              size="sm"
+              variant={showHistory ? "default" : "outline"}
+              className={`h-8 gap-1.5 text-xs ${showHistory ? "" : "text-muted-foreground"}`}
+              title="Historique des versions et restaurations"
+              aria-label="Historique des versions"
+              data-testid="file-version-history-btn"
+              onClick={() => setShowHistory((v) => !v)}
+            >
+              <History className="size-3.5" />
+              Historique
+              {versions.length > 0 && (
+                <span className="ml-0.5 rounded-full bg-primary/20 px-1.5 py-0.2 text-[10px] font-semibold">
+                  {versions.length}
+                </span>
+              )}
+            </Button>
+
             {canEdit && (
               <Button
                 size="sm"
@@ -2735,8 +3278,29 @@ export default function OfficeFileEditor({
                             className="h-6 px-1.5 text-[11px]"
                             disabled={!canEdit || file.kind === "csv" || !activeCell}
                             onClick={() => formatActiveCell('#,##0.000 "TND"')}
+                            title="Format Monétaire Dinars Tunisiens (TND)"
                           >
-                            Devise TND
+                            TND
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 px-1.5 text-[11px]"
+                            disabled={!canEdit || file.kind === "csv" || !activeCell}
+                            onClick={() => formatActiveCell('#,##0.00 "€"')}
+                            title="Format Monétaire Euros (€)"
+                          >
+                            EUR €
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 px-1.5 text-[11px]"
+                            disabled={!canEdit || file.kind === "csv" || !activeCell}
+                            onClick={() => formatActiveCell('"$"#,##0.00')}
+                            title="Format Monétaire Dollars ($)"
+                          >
+                            USD $
                           </Button>
                           <Button
                             size="sm"
@@ -2744,6 +3308,7 @@ export default function OfficeFileEditor({
                             className="h-6 px-1.5 text-[11px]"
                             disabled={!canEdit || file.kind === "csv" || !activeCell}
                             onClick={() => formatActiveCell("0.0%")}
+                            title="Pourcentage"
                           >
                             %
                           </Button>
@@ -2752,9 +3317,10 @@ export default function OfficeFileEditor({
                             variant="outline"
                             className="h-6 px-1.5 text-[11px]"
                             disabled={!canEdit || file.kind === "csv" || !activeCell}
-                            onClick={() => formatActiveCell("yyyy-mm-dd")}
+                            onClick={() => formatActiveCell("#,##0")}
+                            title="Nombre entier"
                           >
-                            Date
+                            123
                           </Button>
                           <Button
                             size="sm"
@@ -2762,6 +3328,7 @@ export default function OfficeFileEditor({
                             className="h-6 px-1.5 text-[11px]"
                             disabled={!canEdit || file.kind === "csv" || !activeCell}
                             onClick={() => formatActiveCell("#,##0.00")}
+                            title="Nombre décimal (2 décimales)"
                           >
                             .00
                           </Button>
@@ -2770,40 +3337,182 @@ export default function OfficeFileEditor({
                             variant="outline"
                             className="h-6 px-1.5 text-[11px]"
                             disabled={!canEdit || file.kind === "csv" || !activeCell}
+                            onClick={() => formatActiveCell("yyyy-mm-dd")}
+                            title="Format Date ISO"
+                          >
+                            Date
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 px-1.5 text-[11px]"
+                            disabled={!canEdit || file.kind === "csv" || !activeCell}
                             onClick={() => formatActiveCell("@")}
+                            title="Format Texte brut"
                           >
                             Texte
                           </Button>
                         </div>
 
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-6 gap-1 px-2 text-xs font-mono"
-                          disabled={
-                            !canEdit ||
-                            file.kind === "csv" ||
-                            !activeCell ||
-                            Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
-                          }
-                          onClick={() => applyFormula("SUM")}
-                        >
-                          <Sigma className="size-3" />∑ Somme
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-6 gap-1 px-2 text-xs font-mono"
-                          disabled={
-                            !canEdit ||
-                            file.kind === "csv" ||
-                            !activeCell ||
-                            Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
-                          }
-                          onClick={() => applyFormula("AVERAGE")}
-                        >
-                          x̄ Moyenne
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 gap-1 px-2 text-xs font-mono"
+                            disabled={
+                              !canEdit ||
+                              file.kind === "csv" ||
+                              !activeCell ||
+                              Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
+                            }
+                            onClick={() => applyFormula("SUM")}
+                            title="Somme automatique de la colonne"
+                          >
+                            <Sigma className="size-3" />∑ Somme
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 gap-1 px-2 text-xs font-mono"
+                            disabled={
+                              !canEdit ||
+                              file.kind === "csv" ||
+                              !activeCell ||
+                              Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
+                            }
+                            onClick={() => applyFormula("AVERAGE")}
+                            title="Moyenne automatique de la colonne"
+                          >
+                            x̄ Moyenne
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 gap-1 px-1.5 text-xs font-mono"
+                            disabled={
+                              !canEdit ||
+                              file.kind === "csv" ||
+                              !activeCell ||
+                              Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
+                            }
+                            onClick={() => applyFormula("MAX")}
+                            title="Maximum de la colonne"
+                          >
+                            Max
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 gap-1 px-1.5 text-xs font-mono"
+                            disabled={
+                              !canEdit ||
+                              file.kind === "csv" ||
+                              !activeCell ||
+                              Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
+                            }
+                            onClick={() => applyFormula("MIN")}
+                            title="Minimum de la colonne"
+                          >
+                            Min
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 gap-1 px-1.5 text-xs font-mono"
+                            disabled={
+                              !canEdit ||
+                              file.kind === "csv" ||
+                              !activeCell ||
+                              Number(activeCell.address.match(/\d+$/)?.[0]) <= 1
+                            }
+                            onClick={() => applyFormula("COUNT")}
+                            title="Compte des valeurs de la colonne"
+                          >
+                            Nb
+                          </Button>
+                        </div>
+
+                        <div className="h-4 w-px bg-border mx-1" />
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            data-testid="autofit-columns-btn"
+                            className="h-6 gap-1 px-2 text-xs"
+                            onClick={autoFitColumns}
+                            title="Ajuster automatiquement la largeur des colonnes au contenu"
+                          >
+                            <ArrowLeftRight className="size-3" />
+                            Ajuster colonnes
+                          </Button>
+                        </div>
+
+                        <div className="h-4 w-px bg-border mx-1" />
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant={showCommentsDrawer ? "default" : "outline"}
+                            data-testid="toggle-comments-drawer-btn"
+                            className="h-6 gap-1 px-2 text-xs"
+                            onClick={() => setShowCommentsDrawer((v) => !v)}
+                            title="Afficher/masquer le volet de commentaires de cellules"
+                          >
+                            <MessageSquare className="size-3 text-amber-500" />
+                            Commentaires
+                            {cellComments.length > 0 && (
+                              <span className="ml-1 rounded-full bg-amber-500/20 px-1 py-0.2 text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                                {cellComments.filter((c) => !c.resolved).length}
+                              </span>
+                            )}
+                          </Button>
+                        </div>
+
+                        <div className="h-4 w-px bg-border mx-1" />
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant={showFindReplace ? "default" : "outline"}
+                            data-testid="open-find-replace-btn"
+                            className="h-6 gap-1 px-2 text-xs"
+                            onClick={() => {
+                              setShowFindReplace((v) => !v);
+                              setTimeout(() => findInputRef.current?.focus(), 50);
+                            }}
+                            title="Rechercher & Remplacer dans la feuille (Ctrl+F)"
+                          >
+                            <Search className="size-3 text-emerald-600 dark:text-emerald-400" />
+                            Rechercher (Ctrl+F)
+                          </Button>
+                        </div>
+
+                        <div className="h-4 w-px bg-border mx-1" />
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant={showConditionalFormatting ? "default" : "outline"}
+                            data-testid="open-conditional-formatting-btn"
+                            className="h-6 gap-1 px-2 text-xs"
+                            onClick={() => setShowConditionalFormatting((v) => !v)}
+                            title="Mise en forme conditionnelle (règles de surbrillance, nuances)"
+                          >
+                            <SlidersHorizontal className="size-3 text-emerald-600 dark:text-emerald-400" />
+                            Format conditionnel
+                            {conditionalRules.filter(
+                              (r) => r.sheetName === currentActiveSheet?.name,
+                            ).length > 0 && (
+                              <span
+                                data-testid="cf-active-rules-badge"
+                                className="ml-1 rounded-full bg-emerald-500/20 px-1 py-0.2 text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
+                              >
+                                {
+                                  conditionalRules.filter(
+                                    (r) => r.sheetName === currentActiveSheet?.name,
+                                  ).length
+                                }
+                              </span>
+                            )}
+                          </Button>
+                        </div>
                       </div>
                     )}
 
@@ -2864,6 +3573,24 @@ export default function OfficeFileEditor({
                             Masquer graphique
                           </Button>
                         )}
+
+                        <div className="h-4 w-px bg-border/60 mx-1" />
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase mr-1">
+                          Annotations :
+                        </span>
+                        <Button
+                          size="sm"
+                          variant={showCommentsDrawer ? "default" : "outline"}
+                          className="h-6 gap-1 px-2 text-xs"
+                          data-testid="add-cell-comment-btn"
+                          disabled={!activeCell}
+                          onClick={() => {
+                            setShowCommentsDrawer(true);
+                          }}
+                        >
+                          <MessageSquare className="size-3 text-amber-500" />
+                          Commenter ({activeCell ? activeCell.address : "Sélectionner"})
+                        </Button>
                       </div>
                     )}
 
@@ -3277,320 +4004,1035 @@ export default function OfficeFileEditor({
                   )}
                 </section>
               )}
-              <div
-                className={`min-h-0 flex-1 bg-muted/20 p-3 ${showAllSheets ? "space-y-4 overflow-auto" : "overflow-hidden"}`}
-              >
-                {displayedSheets.map((sheet) => {
-                  const page = sheetPages[sheet.id] ?? { row: 0, column: 0 };
-                  const rowCount = Math.max(sheet.rowCount, 1);
-                  const columnCount = Math.max(sheet.columnCount, 1);
-                  const rowStart = page.row * ROWS_PER_PAGE;
-                  const columnStart = page.column * COLUMNS_PER_PAGE;
-                  const columns = domainColumns(sheet);
-                  const filterThisSheet = sheet.id === currentActiveSheet?.id;
-                  const rowNumbers = Array.from({ length: rowCount }, (_, index) => index + 1);
-                  const dataRows = rowNumbers.slice(1).filter((rowNumber) => {
-                    if (!filterThisSheet) return true;
-                    if (columnFilter && columnFilter.query.trim()) {
-                      const cellVal = cellInputValue(
-                        sheet.getRow(rowNumber).getCell(columnFilter.column),
-                      ).toLowerCase();
-                      if (!cellVal.includes(columnFilter.query.toLowerCase())) return false;
-                    }
-                    const statusValue =
-                      columns.status === null
-                        ? ""
-                        : cellInputValue(
-                            sheet.getRow(rowNumber).getCell(columns.status),
-                          ).toLowerCase();
-                    const canalValue =
-                      columns.canal === null
-                        ? ""
-                        : cellInputValue(
-                            sheet.getRow(rowNumber).getCell(columns.canal),
-                          ).toLowerCase();
-                    return (
-                      (!statusFilter ||
-                        columns.status === null ||
-                        statusValue === statusFilter.toLowerCase()) &&
-                      (!canalFilter ||
-                        columns.canal === null ||
-                        canalValue === canalFilter.toLowerCase())
-                    );
-                  });
-                  if (sort?.sheetId === sheet.id) {
-                    dataRows.sort((a, b) => {
-                      const left = sheet.getRow(a).getCell(sort.column).value;
-                      const right = sheet.getRow(b).getCell(sort.column).value;
-                      const aValue =
-                        typeof left === "number"
-                          ? left
-                          : cellInputValue(sheet.getRow(a).getCell(sort.column));
-                      const bValue =
-                        typeof right === "number"
-                          ? right
-                          : cellInputValue(sheet.getRow(b).getCell(sort.column));
-                      const order =
-                        typeof aValue === "number" && typeof bValue === "number"
-                          ? aValue - bValue
-                          : String(aValue).localeCompare(String(bValue), "fr", { numeric: true });
-                      return (sort.direction === "asc" ? order : -order) || a - b;
-                    });
-                  }
-                  const viewRows = [1, ...dataRows];
-                  const viewRowCount = viewRows.length;
-                  const visibleRows = viewRows.slice(rowStart, rowStart + ROWS_PER_PAGE);
-                  if (freezeHeader && rowStart > 0) visibleRows.unshift(1);
-                  const frozenRowTop = `${Math.round(sheetZoom * 0.14 + 13)}px`;
-                  return (
-                    <section
-                      key={sheet.id}
-                      aria-label={sheet.name}
-                      className={showAllSheets ? "space-y-2" : "flex h-full min-h-0 flex-col gap-2"}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-sm font-semibold">{sheet.name}</h2>
-                          <span className="text-[11px] tabular-nums text-muted-foreground">
-                            {sheet.rowCount} lig. × {sheet.columnCount} col.
-                          </span>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 gap-1.5 text-xs text-emerald-700 dark:text-emerald-400"
-                          onClick={() => {
-                            if (showSheetChart && sheet.id === currentActiveSheet?.id) {
-                              setShowSheetChart(false);
-                            } else {
-                              setActiveSheetId(sheet.id);
-                              setShowSheetChart(true);
-                            }
-                          }}
-                        >
-                          <BarChart3 className="size-3.5" />
-                          {showSheetChart && sheet.id === currentActiveSheet?.id
-                            ? "Masquer le graphique"
-                            : "Visualiser la feuille"}
-                        </Button>
+              <div className="flex-1 min-h-0 flex overflow-hidden relative">
+                {showFindReplace && (
+                  <div
+                    data-testid="spreadsheet-find-replace-modal"
+                    className="absolute top-4 right-4 z-40 w-80 rounded-xl border border-border/80 bg-background/95 p-3.5 shadow-xl backdrop-blur-xs space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <Search className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span>Rechercher & Remplacer</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5 text-[11px] text-muted-foreground">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          aria-label={`Lignes précédentes ${sheet.name}`}
-                          disabled={page.row === 0}
-                          onClick={() => setSheetPage(sheet.id, "row", page.row - 1)}
-                        >
-                          ← Lignes
-                        </Button>
-                        <span className="min-w-28 text-center tabular-nums">
-                          Lignes {rowStart + 1}–{Math.min(rowStart + ROWS_PER_PAGE, viewRowCount)}{" "}
-                          sur {viewRowCount}
-                        </span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          aria-label={`Lignes suivantes ${sheet.name}`}
-                          disabled={rowStart + ROWS_PER_PAGE >= viewRowCount}
-                          onClick={() => setSheetPage(sheet.id, "row", page.row + 1)}
-                        >
-                          Lignes →
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          aria-label={`Colonnes précédentes ${sheet.name}`}
-                          disabled={page.column === 0}
-                          onClick={() => setSheetPage(sheet.id, "column", page.column - 1)}
-                        >
-                          ← Colonnes
-                        </Button>
-                        <span className="min-w-28 text-center tabular-nums">
-                          Colonnes {columnStart + 1}–
-                          {Math.min(columnStart + COLUMNS_PER_PAGE, columnCount)} sur {columnCount}
-                        </span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          aria-label={`Colonnes suivantes ${sheet.name}`}
-                          disabled={columnStart + COLUMNS_PER_PAGE >= columnCount}
-                          onClick={() => setSheetPage(sheet.id, "column", page.column + 1)}
-                        >
-                          Colonnes →
-                        </Button>
-                      </div>
-                      <div
-                        key={`${page.row}-${page.column}`}
-                        role="region"
-                        aria-label={`Grille de ${sheet.name}`}
-                        className={`${showAllSheets ? "min-h-64" : "min-h-0 flex-1"} overflow-auto border border-border bg-background`}
-                        style={{ maxHeight: "min(60vh, 36rem)" }}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-6 text-muted-foreground hover:text-foreground"
+                        data-testid="close-find-replace-btn"
+                        onClick={() => setShowFindReplace(false)}
                       >
-                        <table
-                          className="w-max min-w-full border-collapse"
-                          style={{ fontSize: `${sheetZoom * 0.14}px` }}
-                        >
-                          <thead>
-                            <tr>
-                              <th
-                                aria-label="Numéro de ligne"
-                                className="sticky left-0 top-0 z-20 min-w-12 border border-border bg-muted/80 px-2 py-1.5"
-                              />
-                              {Array.from(
-                                { length: Math.min(columnCount - columnStart, COLUMNS_PER_PAGE) },
-                                (_, col) => (
-                                  <th
-                                    key={col}
-                                    scope="col"
-                                    className="sticky top-0 border border-border bg-muted/80 px-2 py-1.5 font-medium text-center select-none"
-                                  >
-                                    {columnName(columnStart + col + 1)}
-                                  </th>
-                                ),
-                              )}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {visibleRows.map((rowNumber) => {
-                              const isFreezeRow = rowNumber === 1 && freezeHeader;
-                              return (
-                                <tr
-                                  key={rowNumber}
-                                  className={
-                                    isFreezeRow ? "bg-muted/95 font-semibold shadow-xs" : ""
-                                  }
-                                >
-                                  <th
-                                    scope="row"
-                                    className={`sticky left-0 border border-border px-2 py-1 text-right font-medium tabular-nums select-none ${
-                                      isFreezeRow ? "top-7 z-20 bg-muted" : "bg-muted/80"
-                                    }`}
-                                    style={isFreezeRow ? { top: frozenRowTop } : undefined}
-                                  >
-                                    {rowNumber}
-                                  </th>
-                                  {Array.from(
-                                    {
-                                      length: Math.min(columnCount - columnStart, COLUMNS_PER_PAGE),
-                                    },
-                                    (_, col) => {
-                                      const cell = sheet
-                                        .getRow(rowNumber)
-                                        .getCell(columnStart + col + 1);
-                                      const address = `${sheet.name} ${cell.address}`;
-                                      const cellVal = cellInputValue(cell);
-                                      const isSelected =
-                                        activeCell?.address === cell.address &&
-                                        activeCell?.sheetName === sheet.name;
-                                      const isStatus =
-                                        highlightStatuses &&
-                                        columns.status === columnStart + col + 1
-                                          ? getStatusBadge(cellVal)
-                                          : null;
-                                      const customStyle = getCellStyle(cell);
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
 
-                                      return (
-                                        <td
-                                          key={col}
-                                          className={`border border-border/70 p-0 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 ${
-                                            isFreezeRow ? "sticky z-10 bg-muted/95" : "relative"
-                                          } ${
-                                            isSelected
-                                              ? "z-10 ring-2 ring-emerald-700 ring-inset"
-                                              : ""
-                                          } ${isStatus ? isStatus.bg : ""}`}
-                                          style={{
-                                            backgroundColor: customStyle.backgroundColor,
-                                            top: isFreezeRow ? frozenRowTop : undefined,
-                                          }}
-                                        >
-                                          <div className="relative flex items-center">
-                                            {isStatus && (
-                                              <span
-                                                title={isStatus.label}
-                                                className={`ml-1 size-1.5 shrink-0 rounded-full ${isStatus.dot}`}
-                                              />
-                                            )}
-                                            <input
-                                              aria-label={address}
-                                              className={`min-w-28 bg-transparent px-2 py-1.5 outline-none ${
-                                                isStatus ? `${isStatus.text} font-medium` : ""
-                                              }`}
-                                              style={{
-                                                fontSize: "inherit",
-                                                minWidth: `${(7 * sheetZoom) / 100}rem`,
-                                                fontWeight: customStyle.fontWeight,
-                                                fontStyle: customStyle.fontStyle,
-                                                textAlign: customStyle.textAlign,
-                                                color: customStyle.color,
-                                              }}
-                                              value={cellVal}
-                                              readOnly={!canEdit}
-                                              onFocus={() => {
-                                                setActiveCell({
-                                                  sheetName: sheet.name,
-                                                  address: cell.address,
-                                                  value: cellVal,
-                                                });
-                                              }}
-                                              onChange={(event) => {
-                                                if (!canEdit) return;
-                                                const prevVal = cellVal;
-                                                const curFont = cell.font
-                                                  ? { ...cell.font }
-                                                  : undefined;
-                                                const curAlign = cell.alignment
-                                                  ? { ...cell.alignment }
-                                                  : undefined;
-                                                const curFill = cell.fill
-                                                  ? JSON.parse(JSON.stringify(cell.fill))
-                                                  : undefined;
-                                                setUndoStack((prev) => [
-                                                  ...prev,
-                                                  {
-                                                    type: "excel",
+                    <div className="space-y-2 text-xs">
+                      <div className="space-y-1">
+                        <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+                          Rechercher :
+                        </span>
+                        <div className="flex items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1">
+                          <Search className="size-3 text-muted-foreground" />
+                          <input
+                            ref={findInputRef}
+                            data-testid="find-cell-input"
+                            value={findQuery}
+                            onChange={(e) => {
+                              setFindQuery(e.target.value);
+                              setActiveFindIndex(0);
+                            }}
+                            placeholder="Texte ou valeur à trouver…"
+                            className="w-full bg-transparent text-xs outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+                          Remplacer par :
+                        </span>
+                        <div className="flex items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1">
+                          <Replace className="size-3 text-muted-foreground" />
+                          <input
+                            data-testid="replace-cell-input"
+                            value={replaceQuery}
+                            onChange={(e) => setReplaceQuery(e.target.value)}
+                            placeholder="Nouvelle valeur…"
+                            className="w-full bg-transparent text-xs outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1 text-[11px]">
+                        <label className="flex items-center gap-1.5 cursor-pointer text-muted-foreground hover:text-foreground">
+                          <input
+                            type="checkbox"
+                            data-testid="match-case-toggle"
+                            checked={matchCase}
+                            onChange={(e) => setMatchCase(e.target.checked)}
+                            className="rounded border-input text-primary"
+                          />
+                          <span>Casse exacte</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer text-muted-foreground hover:text-foreground">
+                          <input
+                            type="checkbox"
+                            data-testid="entire-cell-toggle"
+                            checked={entireCell}
+                            onChange={(e) => setEntireCell(e.target.checked)}
+                            className="rounded border-input text-primary"
+                          />
+                          <span>Cellule entière</span>
+                        </label>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1 border-t border-border/40">
+                        <span
+                          data-testid="find-matches-counter"
+                          className="text-[10px] font-mono text-muted-foreground"
+                        >
+                          {findMatches.length > 0
+                            ? `${activeFindIndex + 1} sur ${findMatches.length}`
+                            : findQuery
+                              ? "0 résultat"
+                              : "—"}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="size-6"
+                            data-testid="find-prev-btn"
+                            disabled={!findMatches.length}
+                            onClick={handlePrevFind}
+                            title="Précédent"
+                          >
+                            <ChevronUp className="size-3" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="size-6"
+                            data-testid="find-next-btn"
+                            disabled={!findMatches.length}
+                            onClick={handleNextFind}
+                            title="Suivant"
+                          >
+                            <ChevronDown className="size-3" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {canEdit && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs"
+                            data-testid="replace-cell-btn"
+                            disabled={!findMatches.length}
+                            onClick={handleReplaceCell}
+                          >
+                            Remplacer
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="h-7 text-xs"
+                            data-testid="replace-all-cells-btn"
+                            disabled={!findMatches.length}
+                            onClick={handleReplaceAllCells}
+                          >
+                            Tout remplacer
+                          </Button>
+                        </div>
+                      )}
+
+                      {replaceFeedback && (
+                        <div
+                          data-testid="replace-feedback-banner"
+                          className="rounded bg-emerald-500/10 px-2 py-1 text-center text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+                        >
+                          {replaceFeedback}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {showConditionalFormatting && (
+                  <div
+                    data-testid="conditional-formatting-modal"
+                    className="absolute top-4 right-4 z-40 w-96 rounded-xl border border-border/80 bg-background/95 p-3.5 shadow-xl backdrop-blur-xs space-y-3"
+                  >
+                    <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <SlidersHorizontal className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span>Mise en forme conditionnelle</span>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-6 text-muted-foreground hover:text-foreground"
+                        data-testid="close-conditional-formatting-btn"
+                        onClick={() => setShowConditionalFormatting(false)}
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
+
+                    <div className="space-y-2.5 text-xs">
+                      {/* Quick Presets */}
+                      <div className="space-y-1">
+                        <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+                          Règles rapides :
+                        </span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 text-[11px] justify-start px-2 font-normal truncate"
+                            data-testid="cf-preset-positive-negative"
+                            onClick={handleApplyPresetPositiveNegative}
+                          >
+                            <span className="size-2 rounded-full bg-emerald-500 mr-1 shrink-0" />
+                            Positif & Négatif
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 text-[11px] justify-start px-2 font-normal truncate"
+                            data-testid="cf-preset-errors"
+                            onClick={handleApplyPresetErrors}
+                          >
+                            <span className="size-2 rounded-full bg-rose-500 mr-1 shrink-0" />
+                            Erreurs & Échecs
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 text-[11px] justify-start px-2 font-normal truncate col-span-2"
+                            data-testid="cf-preset-color-scale"
+                            onClick={handleApplyPresetColorScale}
+                          >
+                            <span className="size-2 rounded-full bg-amber-500 mr-1 shrink-0" />
+                            Échelle 3 couleurs (Min-Méd-Max)
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Custom Rule Builder */}
+                      <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5 space-y-2">
+                        <div className="text-[10px] uppercase font-semibold text-muted-foreground">
+                          Ajouter une règle personnalisée :
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[11px] text-muted-foreground">
+                              Type :
+                            </span>
+                            <select
+                              data-testid="cf-rule-type-select"
+                              value={cfRuleType}
+                              onChange={(e) => setCfRuleType(e.target.value as any)}
+                              className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs outline-none"
+                            >
+                              <option value="greaterThan">Supérieur à (&gt;)</option>
+                              <option value="lessThan">Inférieur à (&lt;)</option>
+                              <option value="equalTo">Égal à (=)</option>
+                              <option value="textContains">Le texte contient</option>
+                              <option value="colorScale">Échelle 3 couleurs</option>
+                            </select>
+                          </div>
+
+                          {cfRuleType !== "colorScale" && (
+                            <div className="flex items-center gap-2">
+                              <span className="w-16 shrink-0 text-[11px] text-muted-foreground">
+                                Valeur :
+                              </span>
+                              <input
+                                data-testid="cf-rule-value-input"
+                                value={cfRuleValue}
+                                onChange={(e) => setCfRuleValue(e.target.value)}
+                                placeholder="Valeur ou texte…"
+                                className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs outline-none"
+                              />
+                            </div>
+                          )}
+
+                          {cfRuleType !== "colorScale" && (
+                            <div className="flex items-center gap-2">
+                              <span className="w-16 shrink-0 text-[11px] text-muted-foreground">
+                                Style :
+                              </span>
+                              <select
+                                data-testid="cf-style-preset-select"
+                                value={cfStylePreset}
+                                onChange={(e) => setCfStylePreset(e.target.value as any)}
+                                className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs outline-none"
+                              >
+                                <option value="green">Vert clair / texte vert foncé</option>
+                                <option value="red">Rouge clair / texte rouge foncé</option>
+                                <option value="yellow">Jaune clair / texte jaune foncé</option>
+                                <option value="blue">Bleu clair / texte bleu foncé</option>
+                              </select>
+                            </div>
+                          )}
+
+                          <Button
+                            size="sm"
+                            className="w-full h-7 text-xs gap-1 mt-1"
+                            data-testid="cf-add-rule-btn"
+                            onClick={handleAddConditionalRule}
+                          >
+                            <Plus className="size-3" />
+                            Appliquer la règle
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Active Rules List */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+                            Règles actives (
+                            {
+                              conditionalRules.filter(
+                                (r) => r.sheetName === currentActiveSheet?.name,
+                              ).length
+                            }
+                            ) :
+                          </span>
+                          {conditionalRules.some(
+                            (r) => r.sheetName === currentActiveSheet?.name,
+                          ) && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-5 text-[10px] text-destructive hover:text-destructive px-1"
+                              data-testid="cf-clear-all-rules-btn"
+                              onClick={handleClearAllConditionalRules}
+                            >
+                              Effacer tout
+                            </Button>
+                          )}
+                        </div>
+
+                        <div
+                          data-testid="cf-active-rules-list"
+                          className="max-h-36 overflow-y-auto space-y-1 rounded-md border border-border/40 p-1"
+                        >
+                          {conditionalRules.filter((r) => r.sheetName === currentActiveSheet?.name)
+                            .length === 0 ? (
+                            <div className="py-2 text-center text-[11px] text-muted-foreground">
+                              Aucune règle sur cette feuille
+                            </div>
+                          ) : (
+                            conditionalRules
+                              .filter((r) => r.sheetName === currentActiveSheet?.name)
+                              .map((rule) => (
+                                <div
+                                  key={rule.id}
+                                  data-testid={`cf-rule-item-${rule.id}`}
+                                  className="flex items-center justify-between rounded bg-muted/40 px-2 py-1 text-[11px]"
+                                >
+                                  <div className="flex items-center gap-1.5 truncate">
+                                    <span
+                                      className="size-2.5 rounded-xs shrink-0 border border-black/10"
+                                      style={{ backgroundColor: rule.bg ?? "#e2e8f0" }}
+                                    />
+                                    <span className="font-medium truncate">{rule.label}</span>
+                                  </div>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-5 text-muted-foreground hover:text-destructive shrink-0"
+                                    data-testid={`cf-delete-rule-btn-${rule.id}`}
+                                    onClick={() => handleDeleteConditionalRule(rule.id)}
+                                  >
+                                    <Trash2 className="size-3" />
+                                  </Button>
+                                </div>
+                              ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div
+                  className={`min-h-0 flex-1 bg-muted/20 p-3 ${showAllSheets ? "space-y-4 overflow-auto" : "overflow-hidden"}`}
+                >
+                  {displayedSheets.map((sheet) => {
+                    const page = sheetPages[sheet.id] ?? { row: 0, column: 0 };
+                    const rowCount = Math.max(sheet.rowCount, 1);
+                    const columnCount = Math.max(sheet.columnCount, 1);
+                    const rowStart = page.row * ROWS_PER_PAGE;
+                    const columnStart = page.column * COLUMNS_PER_PAGE;
+                    const columns = domainColumns(sheet);
+                    const filterThisSheet = sheet.id === currentActiveSheet?.id;
+                    const rowNumbers = Array.from({ length: rowCount }, (_, index) => index + 1);
+                    const dataRows = rowNumbers.slice(1).filter((rowNumber) => {
+                      if (!filterThisSheet) return true;
+                      if (columnFilter && columnFilter.query.trim()) {
+                        const cellVal = cellInputValue(
+                          sheet.getRow(rowNumber).getCell(columnFilter.column),
+                        ).toLowerCase();
+                        if (!cellVal.includes(columnFilter.query.toLowerCase())) return false;
+                      }
+                      const statusValue =
+                        columns.status === null
+                          ? ""
+                          : cellInputValue(
+                              sheet.getRow(rowNumber).getCell(columns.status),
+                            ).toLowerCase();
+                      const canalValue =
+                        columns.canal === null
+                          ? ""
+                          : cellInputValue(
+                              sheet.getRow(rowNumber).getCell(columns.canal),
+                            ).toLowerCase();
+                      return (
+                        (!statusFilter ||
+                          columns.status === null ||
+                          statusValue === statusFilter.toLowerCase()) &&
+                        (!canalFilter ||
+                          columns.canal === null ||
+                          canalValue === canalFilter.toLowerCase())
+                      );
+                    });
+                    if (sort?.sheetId === sheet.id) {
+                      dataRows.sort((a, b) => {
+                        const left = sheet.getRow(a).getCell(sort.column).value;
+                        const right = sheet.getRow(b).getCell(sort.column).value;
+                        const aValue =
+                          typeof left === "number"
+                            ? left
+                            : cellInputValue(sheet.getRow(a).getCell(sort.column));
+                        const bValue =
+                          typeof right === "number"
+                            ? right
+                            : cellInputValue(sheet.getRow(b).getCell(sort.column));
+                        const order =
+                          typeof aValue === "number" && typeof bValue === "number"
+                            ? aValue - bValue
+                            : String(aValue).localeCompare(String(bValue), "fr", { numeric: true });
+                        return (sort.direction === "asc" ? order : -order) || a - b;
+                      });
+                    }
+                    const viewRows = [1, ...dataRows];
+                    const viewRowCount = viewRows.length;
+                    const visibleRows = viewRows.slice(rowStart, rowStart + ROWS_PER_PAGE);
+                    if (freezeHeader && rowStart > 0) visibleRows.unshift(1);
+                    const frozenRowTop = `${Math.round(sheetZoom * 0.14 + 13)}px`;
+                    return (
+                      <section
+                        key={sheet.id}
+                        aria-label={sheet.name}
+                        className={
+                          showAllSheets ? "space-y-2" : "flex h-full min-h-0 flex-col gap-2"
+                        }
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-semibold">{sheet.name}</h2>
+                            <span className="text-[11px] tabular-nums text-muted-foreground">
+                              {sheet.rowCount} lig. × {sheet.columnCount} col.
+                            </span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 gap-1.5 text-xs text-emerald-700 dark:text-emerald-400"
+                            onClick={() => {
+                              if (showSheetChart && sheet.id === currentActiveSheet?.id) {
+                                setShowSheetChart(false);
+                              } else {
+                                setActiveSheetId(sheet.id);
+                                setShowSheetChart(true);
+                              }
+                            }}
+                          >
+                            <BarChart3 className="size-3.5" />
+                            {showSheetChart && sheet.id === currentActiveSheet?.id
+                              ? "Masquer le graphique"
+                              : "Visualiser la feuille"}
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5 text-[11px] text-muted-foreground">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            aria-label={`Lignes précédentes ${sheet.name}`}
+                            disabled={page.row === 0}
+                            onClick={() => setSheetPage(sheet.id, "row", page.row - 1)}
+                          >
+                            ← Lignes
+                          </Button>
+                          <span className="min-w-28 text-center tabular-nums">
+                            Lignes {rowStart + 1}–{Math.min(rowStart + ROWS_PER_PAGE, viewRowCount)}{" "}
+                            sur {viewRowCount}
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            aria-label={`Lignes suivantes ${sheet.name}`}
+                            disabled={rowStart + ROWS_PER_PAGE >= viewRowCount}
+                            onClick={() => setSheetPage(sheet.id, "row", page.row + 1)}
+                          >
+                            Lignes →
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            aria-label={`Colonnes précédentes ${sheet.name}`}
+                            disabled={page.column === 0}
+                            onClick={() => setSheetPage(sheet.id, "column", page.column - 1)}
+                          >
+                            ← Colonnes
+                          </Button>
+                          <span className="min-w-28 text-center tabular-nums">
+                            Colonnes {columnStart + 1}–
+                            {Math.min(columnStart + COLUMNS_PER_PAGE, columnCount)} sur{" "}
+                            {columnCount}
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            aria-label={`Colonnes suivantes ${sheet.name}`}
+                            disabled={columnStart + COLUMNS_PER_PAGE >= columnCount}
+                            onClick={() => setSheetPage(sheet.id, "column", page.column + 1)}
+                          >
+                            Colonnes →
+                          </Button>
+                        </div>
+                        <div
+                          key={`${page.row}-${page.column}`}
+                          role="region"
+                          aria-label={`Grille de ${sheet.name}`}
+                          className={`${showAllSheets ? "min-h-64" : "min-h-0 flex-1"} overflow-auto border border-border bg-background`}
+                          style={{ maxHeight: "min(60vh, 36rem)" }}
+                        >
+                          <table
+                            className="w-max min-w-full border-collapse"
+                            style={{ fontSize: `${sheetZoom * 0.14}px` }}
+                          >
+                            <thead>
+                              <tr>
+                                <th
+                                  aria-label="Numéro de ligne"
+                                  className="sticky left-0 top-0 z-20 min-w-12 border border-border bg-muted/80 px-2 py-1.5"
+                                />
+                                {Array.from(
+                                  { length: Math.min(columnCount - columnStart, COLUMNS_PER_PAGE) },
+                                  (_, col) => {
+                                    const colIdx = columnStart + col + 1;
+                                    const colName = columnName(colIdx);
+                                    const isColSelected = selectedColumn === colIdx;
+                                    const colWidth = columnWidths[colIdx];
+                                    return (
+                                      <th
+                                        key={col}
+                                        scope="col"
+                                        data-testid={`column-header-${colName}`}
+                                        aria-selected={isColSelected}
+                                        onClick={() =>
+                                          setSelectedColumn(isColSelected ? null : colIdx)
+                                        }
+                                        onDoubleClick={autoFitColumns}
+                                        style={
+                                          colWidth
+                                            ? { width: `${colWidth}px`, minWidth: `${colWidth}px` }
+                                            : undefined
+                                        }
+                                        className={`sticky top-0 border border-border px-2 py-1.5 font-medium text-center select-none cursor-pointer transition-colors ${
+                                          isColSelected
+                                            ? "bg-emerald-100 text-emerald-900 border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200"
+                                            : "bg-muted/80 hover:bg-muted text-foreground"
+                                        }`}
+                                        title={`Colonne ${colName} (Cliquer pour voir les statistiques, double-cliquer pour ajuster)`}
+                                      >
+                                        {colName}
+                                      </th>
+                                    );
+                                  },
+                                )}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {visibleRows.map((rowNumber) => {
+                                const isFreezeRow = rowNumber === 1 && freezeHeader;
+                                return (
+                                  <tr
+                                    key={rowNumber}
+                                    className={
+                                      isFreezeRow ? "bg-muted/95 font-semibold shadow-xs" : ""
+                                    }
+                                  >
+                                    <th
+                                      scope="row"
+                                      className={`sticky left-0 border border-border px-2 py-1 text-right font-medium tabular-nums select-none ${
+                                        isFreezeRow ? "top-7 z-20 bg-muted" : "bg-muted/80"
+                                      }`}
+                                      style={isFreezeRow ? { top: frozenRowTop } : undefined}
+                                    >
+                                      {rowNumber}
+                                    </th>
+                                    {Array.from(
+                                      {
+                                        length: Math.min(
+                                          columnCount - columnStart,
+                                          COLUMNS_PER_PAGE,
+                                        ),
+                                      },
+                                      (_, col) => {
+                                        const colIdx = columnStart + col + 1;
+                                        const isColSelected = selectedColumn === colIdx;
+                                        const colWidth = columnWidths[colIdx];
+                                        const cell = sheet.getRow(rowNumber).getCell(colIdx);
+                                        const address = `${sheet.name} ${cell.address}`;
+                                        const cellVal = cellInputValue(cell);
+                                        const isSelected =
+                                          activeCell?.address === cell.address &&
+                                          activeCell?.sheetName === sheet.name;
+                                        const isStatus =
+                                          highlightStatuses && columns.status === colIdx
+                                            ? getStatusBadge(cellVal)
+                                            : null;
+                                        const customStyle = getCellStyle(cell);
+
+                                        // ── Conditional Formatting evaluation ──
+                                        const applicableRules = conditionalRules.filter(
+                                          (r) => r.sheetName === sheet.name,
+                                        );
+                                        let cfBg: string | undefined;
+                                        let cfColor: string | undefined;
+                                        let matchedRuleId: string | undefined;
+
+                                        if (applicableRules.length > 0) {
+                                          const rawNum =
+                                            typeof cell.value === "number"
+                                              ? cell.value
+                                              : Number(cellVal.trim());
+                                          const isNumeric =
+                                            !Number.isNaN(rawNum) && cellVal.trim() !== "";
+
+                                          for (const rule of applicableRules) {
+                                            if (
+                                              rule.type === "greaterThan" &&
+                                              isNumeric &&
+                                              rule.value !== undefined
+                                            ) {
+                                              const threshold = Number(rule.value);
+                                              if (!Number.isNaN(threshold) && rawNum > threshold) {
+                                                cfBg = rule.bg;
+                                                cfColor = rule.color;
+                                                matchedRuleId = rule.id;
+                                                break;
+                                              }
+                                            } else if (
+                                              rule.type === "lessThan" &&
+                                              isNumeric &&
+                                              rule.value !== undefined
+                                            ) {
+                                              const threshold = Number(rule.value);
+                                              if (!Number.isNaN(threshold) && rawNum < threshold) {
+                                                cfBg = rule.bg;
+                                                cfColor = rule.color;
+                                                matchedRuleId = rule.id;
+                                                break;
+                                              }
+                                            } else if (
+                                              rule.type === "equalTo" &&
+                                              rule.value !== undefined
+                                            ) {
+                                              if (
+                                                cellVal.trim().toLowerCase() ===
+                                                String(rule.value).trim().toLowerCase()
+                                              ) {
+                                                cfBg = rule.bg;
+                                                cfColor = rule.color;
+                                                matchedRuleId = rule.id;
+                                                break;
+                                              }
+                                            } else if (rule.type === "textContains" && rule.value) {
+                                              if (
+                                                cellVal
+                                                  .toLowerCase()
+                                                  .includes(String(rule.value).toLowerCase())
+                                              ) {
+                                                cfBg = rule.bg;
+                                                cfColor = rule.color;
+                                                matchedRuleId = rule.id;
+                                                break;
+                                              }
+                                            } else if (rule.type === "colorScale" && isNumeric) {
+                                              const minVal = sheetMinMax[sheet.id]?.min ?? 0;
+                                              const maxVal = sheetMinMax[sheet.id]?.max ?? 100;
+                                              if (maxVal > minVal) {
+                                                const ratio = Math.max(
+                                                  0,
+                                                  Math.min(
+                                                    1,
+                                                    (rawNum - minVal) / (maxVal - minVal),
+                                                  ),
+                                                );
+                                                if (ratio <= 0.5) {
+                                                  const t = ratio * 2;
+                                                  const r = 254;
+                                                  const g = Math.round(226 + (249 - 226) * t);
+                                                  const b = Math.round(226 + (195 - 226) * t);
+                                                  cfBg = `rgb(${r}, ${g}, ${b})`;
+                                                } else {
+                                                  const t = (ratio - 0.5) * 2;
+                                                  const r = Math.round(254 + (220 - 254) * t);
+                                                  const g = Math.round(249 + (252 - 249) * t);
+                                                  const b = Math.round(195 + (231 - 195) * t);
+                                                  cfBg = `rgb(${r}, ${g}, ${b})`;
+                                                }
+                                                cfColor = "#0f172a";
+                                                matchedRuleId = rule.id;
+                                                break;
+                                              }
+                                            }
+                                          }
+                                        }
+
+                                        const cellCommentsForThis = cellComments.filter(
+                                          (c) =>
+                                            c.sheetName === sheet.name &&
+                                            c.address === cell.address,
+                                        );
+                                        const hasActiveComment = cellCommentsForThis.some(
+                                          (c) => !c.resolved,
+                                        );
+
+                                        return (
+                                          <td
+                                            key={col}
+                                            data-testid={`cell-td-${cell.address}`}
+                                            data-cf-matched={matchedRuleId}
+                                            className={`border border-border/70 p-0 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 ${
+                                              isFreezeRow ? "sticky z-10 bg-muted/95" : "relative"
+                                            } ${
+                                              isSelected
+                                                ? "z-10 ring-2 ring-emerald-700 ring-inset"
+                                                : isColSelected
+                                                  ? "bg-emerald-50/20 dark:bg-emerald-950/10"
+                                                  : ""
+                                            } ${isStatus ? isStatus.bg : ""}`}
+                                            style={{
+                                              backgroundColor:
+                                                cfBg ??
+                                                (isColSelected && !customStyle.backgroundColor
+                                                  ? "rgba(16, 185, 129, 0.05)"
+                                                  : customStyle.backgroundColor),
+                                              top: isFreezeRow ? frozenRowTop : undefined,
+                                              width: colWidth ? `${colWidth}px` : undefined,
+                                              minWidth: colWidth ? `${colWidth}px` : undefined,
+                                            }}
+                                          >
+                                            <div className="relative flex items-center">
+                                              {cellCommentsForThis.length > 0 && (
+                                                <span
+                                                  data-testid={`cell-comment-indicator-${cell.address}`}
+                                                  title={`${cellCommentsForThis.length} commentaire(s)${hasActiveComment ? " (non résolu)" : " (résolu)"}`}
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setActiveCell({
+                                                      sheetName: sheet.name,
+                                                      address: cell.address,
+                                                      value: cellVal,
+                                                    });
+                                                    setShowCommentsDrawer(true);
+                                                  }}
+                                                  className={`absolute top-0 right-0 size-0 border-t-[8px] border-l-[8px] border-l-transparent cursor-pointer z-20 ${
+                                                    hasActiveComment
+                                                      ? "border-t-amber-500"
+                                                      : "border-t-emerald-500"
+                                                  }`}
+                                                />
+                                              )}
+                                              {isStatus && (
+                                                <span
+                                                  title={isStatus.label}
+                                                  className={`ml-1 size-1.5 shrink-0 rounded-full ${isStatus.dot}`}
+                                                />
+                                              )}
+                                              <input
+                                                aria-label={address}
+                                                className={`min-w-28 bg-transparent px-2 py-1.5 outline-none ${
+                                                  isStatus ? `${isStatus.text} font-medium` : ""
+                                                }`}
+                                                style={{
+                                                  fontSize: "inherit",
+                                                  minWidth: colWidth
+                                                    ? `${colWidth - 16}px`
+                                                    : `${(7 * sheetZoom) / 100}rem`,
+                                                  fontWeight: customStyle.fontWeight,
+                                                  fontStyle: customStyle.fontStyle,
+                                                  textAlign: customStyle.textAlign,
+                                                  color: cfColor ?? customStyle.color,
+                                                }}
+                                                value={cellVal}
+                                                readOnly={!canEdit}
+                                                onFocus={() => {
+                                                  setActiveCell({
                                                     sheetName: sheet.name,
                                                     address: cell.address,
-                                                    prevValue: prevVal,
-                                                    prevNumFmt: cell.numFmt,
-                                                    prevFont: curFont,
-                                                    prevAlign: curAlign,
-                                                    prevFill: curFill,
-                                                  },
-                                                ]);
-                                                setRedoStack([]);
-                                                setCellInput(
-                                                  cell,
-                                                  event.target.value,
-                                                  file.kind !== "csv",
-                                                );
-                                                setActiveCell({
-                                                  sheetName: sheet.name,
-                                                  address: cell.address,
-                                                  value: event.target.value,
-                                                });
-                                                markDirty();
-                                              }}
-                                            />
-                                          </div>
-                                        </td>
-                                      );
-                                    },
-                                  )}
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
+                                                    value: cellVal,
+                                                  });
+                                                }}
+                                                onChange={(event) => {
+                                                  if (!canEdit) return;
+                                                  const prevVal = cellVal;
+                                                  const curFont = cell.font
+                                                    ? { ...cell.font }
+                                                    : undefined;
+                                                  const curAlign = cell.alignment
+                                                    ? { ...cell.alignment }
+                                                    : undefined;
+                                                  const curFill = cell.fill
+                                                    ? JSON.parse(JSON.stringify(cell.fill))
+                                                    : undefined;
+                                                  setUndoStack((prev) => [
+                                                    ...prev,
+                                                    {
+                                                      type: "excel",
+                                                      sheetName: sheet.name,
+                                                      address: cell.address,
+                                                      prevValue: prevVal,
+                                                      prevNumFmt: cell.numFmt,
+                                                      prevFont: curFont,
+                                                      prevAlign: curAlign,
+                                                      prevFill: curFill,
+                                                    },
+                                                  ]);
+                                                  setRedoStack([]);
+                                                  setCellInput(
+                                                    cell,
+                                                    event.target.value,
+                                                    file.kind !== "csv",
+                                                  );
+                                                  setActiveCell({
+                                                    sheetName: sheet.name,
+                                                    address: cell.address,
+                                                    value: event.target.value,
+                                                  });
+                                                  markDirty();
+                                                }}
+                                              />
+                                            </div>
+                                          </td>
+                                        );
+                                      },
+                                    )}
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+
+                {showCommentsDrawer && (
+                  <aside
+                    data-testid="spreadsheet-comments-drawer"
+                    className="w-80 border-l border-border bg-card flex flex-col shrink-0 overflow-hidden shadow-xs"
+                  >
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-border p-3">
+                      <div className="flex items-center gap-2">
+                        <MessageSquare className="size-4 text-amber-500" />
+                        <span className="text-xs font-semibold text-foreground">
+                          Commentaires & Notes
+                        </span>
+                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                          {cellComments.length}
+                        </span>
                       </div>
-                    </section>
-                  );
-                })}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                        data-testid="comments-drawer-close-btn"
+                        onClick={() => setShowCommentsDrawer(false)}
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
+
+                    {/* Filter tabs */}
+                    <div className="flex items-center gap-1 border-b border-border/60 bg-muted/30 px-3 py-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        data-testid="comments-filter-all"
+                        onClick={() => setCommentsFilter("all")}
+                        className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                          commentsFilter === "all"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Tous ({cellComments.length})
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="comments-filter-active"
+                        onClick={() => setCommentsFilter("active")}
+                        className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                          commentsFilter === "active"
+                            ? "bg-background text-amber-600 dark:text-amber-400 shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Actifs ({cellComments.filter((c) => !c.resolved).length})
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="comments-filter-resolved"
+                        onClick={() => setCommentsFilter("resolved")}
+                        className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                          commentsFilter === "resolved"
+                            ? "bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Résolus ({cellComments.filter((c) => c.resolved).length})
+                      </button>
+                    </div>
+
+                    {/* Add Comment Input */}
+                    <div className="border-b border-border/80 bg-background p-3 space-y-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-muted-foreground">
+                          {activeCell
+                            ? `${activeCell.sheetName} · Cellule ${activeCell.address}`
+                            : "Sélectionnez une cellule"}
+                        </span>
+                        {activeCell && (
+                          <span className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">
+                            {activeCell.value || "(vide)"}
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        data-testid="new-cell-comment-input"
+                        rows={2}
+                        value={newCommentText}
+                        onChange={(e) => setNewCommentText(e.target.value)}
+                        placeholder={
+                          activeCell
+                            ? `Ajouter une remarque pour ${activeCell.address}…`
+                            : "Cliquez d'abord sur une cellule…"
+                        }
+                        disabled={!activeCell}
+                        className="w-full resize-none rounded border border-border/80 bg-background p-2 text-xs placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                      />
+                      <Button
+                        size="sm"
+                        data-testid="submit-cell-comment-btn"
+                        disabled={!activeCell || !newCommentText.trim()}
+                        onClick={() => handleAddComment(newCommentText)}
+                        className="w-full h-7 text-xs gap-1.5"
+                      >
+                        <Plus className="size-3.5" />
+                        <span>Ajouter le commentaire</span>
+                      </Button>
+                    </div>
+
+                    {/* Comments list */}
+                    <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                      {filteredComments.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-muted-foreground">
+                          <MessageSquare className="mx-auto mb-2 size-6 text-muted-foreground/40" />
+                          <p>Aucun commentaire dans cette vue.</p>
+                          <p className="mt-1 text-[11px] text-muted-foreground/70">
+                            Sélectionnez une cellule pour lui associer une note d'équipe.
+                          </p>
+                        </div>
+                      ) : (
+                        filteredComments.map((comment) => (
+                          <div
+                            key={comment.id}
+                            data-testid={`cell-comment-item-${comment.id}`}
+                            className={`rounded-lg border p-2.5 text-xs transition-colors space-y-1.5 ${
+                              comment.resolved
+                                ? "border-border/50 bg-muted/20 opacity-75"
+                                : "border-border/80 bg-card shadow-2xs"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const targetSheet = workbook.worksheets.find(
+                                    (s) => s.name === comment.sheetName,
+                                  );
+                                  if (targetSheet) {
+                                    setActiveSheetId(targetSheet.id);
+                                    const cell = targetSheet.getCell(comment.address);
+                                    setActiveCell({
+                                      sheetName: comment.sheetName,
+                                      address: comment.address,
+                                      value: cellInputValue(cell),
+                                    });
+                                  }
+                                }}
+                                className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                              >
+                                <span className="font-mono bg-emerald-500/10 px-1 py-0.5 rounded text-[10px]">
+                                  {comment.sheetName}!{comment.address}
+                                </span>
+                              </button>
+                              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                                <span>{comment.author}</span>
+                                <span>·</span>
+                                <span>{comment.createdAt}</span>
+                              </div>
+                            </div>
+
+                            <p className="text-foreground whitespace-pre-wrap leading-relaxed text-xs">
+                              {comment.text}
+                            </p>
+
+                            <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px]">
+                              <button
+                                type="button"
+                                data-testid={`toggle-resolve-comment-${comment.id}`}
+                                onClick={() => handleToggleResolveComment(comment.id)}
+                                className={`flex items-center gap-1 font-medium ${
+                                  comment.resolved
+                                    ? "text-muted-foreground hover:text-foreground"
+                                    : "text-emerald-600 dark:text-emerald-400 hover:text-emerald-700"
+                                }`}
+                              >
+                                <CheckCircle2 className="size-3" />
+                                {comment.resolved ? "Rouvrir" : "Résoudre"}
+                              </button>
+
+                              <button
+                                type="button"
+                                data-testid={`delete-comment-${comment.id}`}
+                                onClick={() => handleDeleteComment(comment.id)}
+                                className="text-muted-foreground hover:text-rose-600 p-0.5 rounded transition-colors"
+                                title="Supprimer le commentaire"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </aside>
+                )}
               </div>
 
               {/* ── Sheet Tabs Strip & Status Bar ── */}
@@ -3675,6 +5117,56 @@ export default function OfficeFileEditor({
 
                 {/* Status info & active cell coordinates */}
                 <div className="flex items-center gap-3 py-2 text-[11px] text-muted-foreground">
+                  {selectedColumnStats && (
+                    <div
+                      data-testid="spreadsheet-column-stats-bar"
+                      className="flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-emerald-800 dark:text-emerald-300 font-mono text-[10px]"
+                    >
+                      <span className="font-bold">Col {selectedColumnStats.colLetter}</span>
+                      <span>·</span>
+                      <span>Nb : {selectedColumnStats.count}</span>
+                      {selectedColumnStats.numericCount > 0 && (
+                        <>
+                          <span>·</span>
+                          <span>
+                            Somme :{" "}
+                            {selectedColumnStats.sum?.toLocaleString("fr-FR", {
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            Moy :{" "}
+                            {selectedColumnStats.avg?.toLocaleString("fr-FR", {
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            Min :{" "}
+                            {selectedColumnStats.min?.toLocaleString("fr-FR", {
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            Max :{" "}
+                            {selectedColumnStats.max?.toLocaleString("fr-FR", {
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedColumn(null)}
+                        className="ml-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                        aria-label="Fermer les statistiques de colonne"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
                   {activeCell && (
                     <span className="font-mono">
                       Sélection : <strong className="text-foreground">{activeCell.address}</strong>
@@ -3823,6 +5315,7 @@ export default function OfficeFileEditor({
                 <PowerPointEditingWorkspace
                   blocks={blocks}
                   images={images}
+                  fileName={file.name}
                   pageCount={
                     entries.filter(
                       (entry) =>
@@ -3913,6 +5406,43 @@ export default function OfficeFileEditor({
                       current
                         .filter((b) => b.page !== page)
                         .map((b) => (b.page > page ? { ...b, page: b.page - 1 } : b)),
+                    );
+                    markDirty();
+                  }}
+                  onMoveSlide={(page, direction) => {
+                    recordPowerPointUndo();
+                    const sortedPages = Array.from(new Set(blocks.map((b) => b.page))).sort(
+                      (a, b) => a - b,
+                    );
+                    const idx = sortedPages.indexOf(page);
+                    if (idx === -1) return;
+                    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+                    if (targetIdx < 0 || targetIdx >= sortedPages.length) return;
+                    const targetPage = sortedPages[targetIdx];
+                    setBlocks((current) =>
+                      current.map((b) => {
+                        if (b.page === page) {
+                          return {
+                            ...b,
+                            page: targetPage,
+                            label: b.label.replace(
+                              `Diapositive ${page}`,
+                              `Diapositive ${targetPage}`,
+                            ),
+                          };
+                        }
+                        if (b.page === targetPage) {
+                          return {
+                            ...b,
+                            page,
+                            label: b.label.replace(
+                              `Diapositive ${targetPage}`,
+                              `Diapositive ${page}`,
+                            ),
+                          };
+                        }
+                        return b;
+                      }),
                     );
                     markDirty();
                   }}
@@ -4092,6 +5622,122 @@ export default function OfficeFileEditor({
                 <Send className="size-3.5" />
               </Button>
             </form>
+          </aside>
+        )}
+
+        {/* ── Milestone 16: Version History Drawer ── */}
+        {showHistory && (
+          <aside
+            data-testid="file-version-history-drawer"
+            className="w-84 shrink-0 border-l border-border bg-card flex flex-col shadow-lg z-30 print:hidden"
+          >
+            <div className="flex items-center justify-between border-b border-border/80 px-3 py-2.5 bg-muted/30">
+              <div className="flex items-center gap-2">
+                <div className="flex size-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
+                  <History className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-semibold text-foreground">Historique des versions</h3>
+                  <p className="text-[10px] text-muted-foreground truncate max-w-[170px]">
+                    {file.name}
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                className="size-6 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowHistory(false)}
+                title="Fermer l'historique"
+              >
+                <X className="size-3.5" />
+              </Button>
+            </div>
+
+            {/* Manual Checkpoint creation form */}
+            <div className="p-3 border-b border-border/60 bg-muted/20 space-y-2">
+              <label
+                htmlFor="checkpoint-label-input"
+                className="text-[11px] font-medium text-foreground block"
+              >
+                Créer un point de sauvegarde
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  id="checkpoint-label-input"
+                  type="text"
+                  placeholder="Nom de la version (optionnel)…"
+                  value={checkpointLabel}
+                  onChange={(e) => setCheckpointLabel(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleCreateCheckpoint();
+                    }
+                  }}
+                  className="flex-1 h-7 rounded-md border border-input bg-background px-2 text-xs outline-none focus:border-blue-600"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid="create-checkpoint-btn"
+                  className="h-7 text-xs px-2.5 bg-background hover:bg-muted font-medium"
+                  onClick={handleCreateCheckpoint}
+                  disabled={!targetFileId}
+                >
+                  Sauvegarder
+                </Button>
+              </div>
+            </div>
+
+            {/* Version items list */}
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+              {versions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
+                  <Clock className="size-8 stroke-[1.5] text-muted-foreground/50 mb-2" />
+                  <p className="text-xs font-medium text-foreground">Aucune version archivée</p>
+                  <p className="text-[11px] mt-1 max-w-[200px] text-muted-foreground">
+                    Une version est automatiquement archivée à chaque enregistrement de ce document.
+                  </p>
+                </div>
+              ) : (
+                versions.map((ver, idx) => (
+                  <div
+                    key={ver.id}
+                    className="p-2.5 rounded-lg border border-border/70 bg-background hover:border-border transition-colors space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-foreground text-xs block truncate">
+                          {ver.label || `Version #${versions.length - idx}`}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground block">
+                          {new Date(ver.timestamp).toLocaleString("fr-FR", {
+                            dateStyle: "short",
+                            timeStyle: "medium",
+                          })}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-muted-foreground shrink-0 rounded bg-muted/60 px-1 py-0.5 font-mono">
+                        {(ver.size / 1024).toFixed(1)} Ko
+                      </span>
+                    </div>
+                    <div className="pt-1 flex justify-end">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        data-testid={`restore-version-${ver.id}`}
+                        className="h-6 text-[11px] gap-1 px-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                        onClick={() => handleRestoreVersion(ver.id)}
+                      >
+                        <RotateCcw className="size-3" />
+                        Restaurer
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </aside>
         )}
       </div>

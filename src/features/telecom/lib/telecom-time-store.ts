@@ -374,8 +374,6 @@ export function deriveEffectiveTemporalData({
   const effRefund = Math.round(kpi.refundCount * ratio);
   const effSubmitted = Math.round(kpi.submittedCount * ratio);
   const effInstance = Math.max(0, effTotal - effSuccess - effDeclined - effRefund - effSubmitted);
-  const effUnique = Math.max(1, Math.round(kpi.uniqueCustomers * ratio));
-
   const nextKpi: Types.KPISummary = {
     ...kpi,
     totalTransactions: effTotal,
@@ -387,7 +385,8 @@ export function deriveEffectiveTemporalData({
     totalAmount: effAmount,
     successRate: effRate,
     avgAmount: effAvgAmount,
-    uniqueCustomers: effUnique,
+    // Distinct subscribers cannot be estimated from an hourly volume ratio.
+    uniqueCustomers: kpi.uniqueCustomers,
     peakHour: kpi.peakHour,
   };
 

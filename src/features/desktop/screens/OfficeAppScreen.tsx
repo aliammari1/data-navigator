@@ -22,7 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import { createBlankOfficeFile } from "@/features/desktop/lib/blank-office-file";
+import {
+  createBlankOfficeFile,
+  OFFICE_TEMPLATES,
+  type OfficeTemplate,
+} from "@/features/desktop/lib/blank-office-file";
 import {
   createDateReport,
   type MatchedDateFile,
@@ -101,6 +105,7 @@ export default function OfficeAppScreen({ kind }: { kind: OfficeKind }) {
       : kind === "docx"
         ? "Nouveau document"
         : "Nouvelle présentation";
+  const templates = OFFICE_TEMPLATES[kind] ?? [];
   const files = useDesktopFiles();
   const { addDesktopFile } = useDesktopActions();
   const exportsList = useFoldersStore((s) => s.catalogExports);
@@ -210,6 +215,43 @@ export default function OfficeAppScreen({ kind }: { kind: OfficeKind }) {
       toast.success(`${name} créé`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Impossible de créer le fichier.";
+      setImportError(message);
+      toast.error(message);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleCreateTemplate = async (template: OfficeTemplate) => {
+    setCreating(true);
+    setImportError(null);
+    try {
+      const result = await template.generate();
+      const baseName = result.name.slice(0, -(kind.length + 1));
+      const existingNames = new Set([
+        ...files.map((file) => file.name),
+        ...exportsList.map((file) => file.name),
+      ]);
+      let name = result.name;
+      for (let copy = 2; existingNames.has(name); copy++) name = `${baseName} (${copy}).${kind}`;
+      const newId = addDesktopFile({
+        name,
+        kind,
+        size: result.bytes.byteLength,
+        dataUrl: result.dataUrl,
+      });
+      setUnsaved(false);
+      setPicked({
+        key: `f:${newId}`,
+        name,
+        size: result.bytes.byteLength,
+        createdAt: Date.now(),
+        source: "bureau",
+        fileId: newId,
+      });
+      toast.success(`Modèle « ${template.title} » créé`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Impossible de créer le modèle.";
       setImportError(message);
       toast.error(message);
     } finally {
@@ -390,6 +432,55 @@ export default function OfficeAppScreen({ kind }: { kind: OfficeKind }) {
             {importError}
           </div>
         )}
+
+        {/* Templates Gallery */}
+        {templates.length > 0 && (
+          <section aria-labelledby="templates-heading" className="mb-7">
+            <div className="flex items-center justify-between mb-3">
+              <h2
+                id="templates-heading"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                Modèles prêts à l'emploi
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  disabled={creating}
+                  onClick={() => void handleCreateTemplate(tpl)}
+                  className="group relative flex flex-col justify-between rounded-lg border border-border/80 bg-background p-4 text-left transition hover:border-primary/50 hover:bg-muted/40 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span
+                        className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold ${surface} ${accent}`}
+                      >
+                        {tpl.badge ?? "Modèle"}
+                      </span>
+                      <Plus className="size-3.5 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
+                      {tpl.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      {tpl.description}
+                    </p>
+                  </div>
+                  <div className="mt-3.5 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground group-hover:text-foreground">
+                    <span className="underline-offset-4 group-hover:underline">
+                      Créer ce document
+                    </span>
+                    <ArrowUpRight className="size-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold tracking-tight">Fichiers {label}</h2>

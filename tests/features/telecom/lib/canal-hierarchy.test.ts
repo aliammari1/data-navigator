@@ -25,12 +25,7 @@ vi.mock("@/features/telecom/lib/queries", () => ({
 
 // ─── Module under test ────────────────────────────────────────────────────────
 // Import AFTER vi.mock() calls so Vitest hoists the mocks correctly.
-import {
-  ALL_VOICE_FIXED,
-  ALL_VOICE_MOBILE,
-  VOUCHER_FOR_PAYMENT_GENERATION,
-  VOUCHER_FOR_PAYMENT_REDEMPTION,
-} from "@/features/telecom/lib/canal-groups";
+import { ALL_VOICE_FIXED, ALL_VOICE_MOBILE } from "@/features/telecom/lib/canal-groups";
 import {
   ALL_CANAL_CHANNELS,
   aggregateCanalStatuses,
@@ -46,6 +41,7 @@ import {
   VOUCHER_CONVERGENT_CARTE_ACTIVATION,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
 } from "@/features/telecom/lib/report-engine";
+import { SPEC_REFUND_FILTER, SPEC_SUCCESS_FILTER } from "@/features/telecom/lib/status-definitions";
 
 function byId(id: string) {
   return CANAL_HIERARCHY.find((s) => s.id === id);
@@ -63,14 +59,65 @@ describe("aggregateCanalStatuses", () => {
     const indexedRows = new Map([[first, rows[0]] as const, [second, rows[1]] as const]);
     const { canal: _firstLabel, ...firstStatus } = rows[0];
     const { canal: _secondLabel, ...secondStatus } = rows[1];
-    expect(aggregateCanalStatuses([first], indexedRows)).toEqual(firstStatus);
-    expect(aggregateCanalStatuses([second], indexedRows)).toEqual(secondStatus);
+    expect(aggregateCanalStatuses([first], indexedRows)).toEqual({
+      ...firstStatus,
+      annulationGeneration: 0,
+      annulationRedemption: 0,
+    });
+    expect(aggregateCanalStatuses([second], indexedRows)).toEqual({
+      ...secondStatus,
+      annulationGeneration: 0,
+      annulationRedemption: 0,
+    });
     expect(aggregateCanalStatuses([first, second], indexedRows)).toEqual({
       réussie: 11,
       instance: 1,
       annulation: 1,
+      annulationGeneration: 0,
+      annulationRedemption: 0,
       échec: 1,
       total: 14,
+    });
+  });
+
+  it("sums the two VFP cancellation classes without changing total annulment", () => {
+    const channels = CANAL_HIERARCHY.find((section) => section.id === "vfp")?.channels ?? [];
+    const rows = new Map([
+      [
+        channels[1],
+        {
+          canal: "Annulation suite génération",
+          réussie: 0,
+          instance: 0,
+          annulation: 3,
+          échec: 0,
+          total: 3,
+          annulationGeneration: 3,
+          annulationRedemption: 0,
+        },
+      ],
+      [
+        channels[3],
+        {
+          canal: "Annulation suite Redemption",
+          réussie: 0,
+          instance: 0,
+          annulation: 2,
+          échec: 0,
+          total: 2,
+          annulationGeneration: 0,
+          annulationRedemption: 2,
+        },
+      ],
+    ]);
+    expect(aggregateCanalStatuses(channels, rows)).toEqual({
+      réussie: 0,
+      instance: 0,
+      annulation: 5,
+      échec: 0,
+      total: 5,
+      annulationGeneration: 3,
+      annulationRedemption: 2,
     });
   });
 });
@@ -167,21 +214,34 @@ describe("CANAL_HIERARCHY — recharge section", () => {
 describe("CANAL_HIERARCHY — vfp (Voucher For Payment) section", () => {
   const vfp = byId("vfp");
 
-  it("has the 2 expected sub-section ids in order", () => {
-    expect(vfp?.children?.map((c) => c.id)).toEqual(["vfp:gen", "vfp:red"]);
-  });
-
-  it("wires Génération and Rédemption to the matching canal-groups arrays", () => {
-    const children = vfp?.children ?? [];
-    expect(children[0]?.channels).toBe(VOUCHER_FOR_PAYMENT_GENERATION);
-    expect(children[1]?.channels).toBe(VOUCHER_FOR_PAYMENT_REDEMPTION);
-  });
-
-  it("aggregates its top-level channels as generation + redemption, in order", () => {
-    expect(vfp?.channels).toEqual([
-      ...VOUCHER_FOR_PAYMENT_GENERATION,
-      ...VOUCHER_FOR_PAYMENT_REDEMPTION,
+  it("shows both V4.1 cancellation categories as separate slices", () => {
+    expect(vfp?.children?.map((c) => [c.id, c.label])).toEqual([
+      ["vfp:gen", "Génération"],
+      ["vfp:annul-gen", "Annulation suite génération"],
+      ["vfp:red", "Rédemption"],
+      ["vfp:annul-red", "Annulation suite Redemption"],
+      ["vfp:other", "Autres statuts Redemption"],
     ]);
+  });
+
+  it("partitions Brand 98 and Brand 100 by status without dropping other statuses", () => {
+    const children = vfp?.children ?? [];
+    expect(children.map((c) => c.channels)).toEqual(vfp?.channels.map((channel) => [channel]));
+    expect(children[0]?.channels[0].condition).toContain("= 98");
+    expect(children[1]?.channels[0].condition).toContain("= 98");
+    expect(children[1]?.channels[0].condition).toContain(SPEC_REFUND_FILTER);
+    expect(children[2]?.channels[0].condition).toContain("= 99");
+    expect(children[3]?.channels[0].condition).toContain("= 100");
+    expect(children[3]?.channels[0].condition).toContain(SPEC_SUCCESS_FILTER);
+    expect(children[4]?.channels[0].condition).toContain("= 100");
+    expect(children[4]?.channels[0].condition).toContain("NOT");
+  });
+
+  it("includes each disjoint leaf in the matrix query and id lookup", () => {
+    expect(ALL_CANAL_CHANNELS).toEqual(expect.arrayContaining(vfp?.channels ?? []));
+    for (const child of vfp?.children ?? []) {
+      expect(CANAL_NODE_BY_ID.get(child.id)).toBe(child);
+    }
   });
 });
 

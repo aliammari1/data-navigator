@@ -14,7 +14,7 @@
  */
 
 import { Bot, Code2, Download, Info, Loader2, RotateCcw } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSettingsStore } from "@/core/stores/settings-store";
 import {
@@ -24,7 +24,11 @@ import {
   onPyodideDownloadProgress,
   type PyodideStatus,
 } from "@/platform/pyodide/pyodide-client";
-import { getAppSettingRemote, putAppSettingRemote } from "@/platform/settings/settings-client";
+import {
+  canUseSettingsApi,
+  getAppSettingRemote,
+  putAppSettingRemote,
+} from "@/platform/settings/settings-client";
 import { cn } from "@/shared/utils";
 import { Section, Toggle } from "../controls";
 
@@ -57,20 +61,59 @@ export function MoudirPanel(props: MoudirPanelProps = {}) {
   const [draft, setDraft] = useState<string>(DEFAULT_PROMPT);
   const [hydrated, setHydrated] = useState(false);
   const [count, setCount] = useState(Math.min(DEFAULT_PROMPT.length, MAX_PROMPT_CHARS));
+  const [saveStatus, setSaveStatus] = useState<"loading" | "ready" | "saving" | "saved" | "error">(
+    "loading",
+  );
   const promptId = useId();
   const writeTimer = useRef<number | null>(null);
+  const pendingDraft = useRef<string | null>(null);
+  const writeChain = useRef<Promise<void>>(Promise.resolve());
+  const mounted = useRef(false);
+
+  const savePrompt = useCallback((value: string) => {
+    setSaveStatus("saving");
+    writeChain.current = writeChain.current.then(async () => {
+      try {
+        const updatedAt = await putAppSettingRemote(NS, SYSTEM_PROMPT_KEY, value);
+        if (updatedAt === null) throw new Error("Le stockage local est indisponible.");
+        if (mounted.current) {
+          setPrompt(value);
+          setSaveStatus("saved");
+        }
+      } catch {
+        if (mounted.current) setSaveStatus("error");
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (writeTimer.current !== null) window.clearTimeout(writeTimer.current);
+      if (pendingDraft.current !== null) savePrompt(pendingDraft.current);
+      pendingDraft.current = null;
+    };
+  }, [savePrompt]);
 
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const promptSetting = await getAppSettingRemote<string>(NS, SYSTEM_PROMPT_KEY);
-      if (!alive) return;
-      const nextPrompt =
-        typeof promptSetting.value === "string" ? promptSetting.value : DEFAULT_PROMPT;
-      setPrompt(nextPrompt);
-      setDraft(nextPrompt);
-      setCount(Math.min(nextPrompt.length, MAX_PROMPT_CHARS));
-      setHydrated(true);
+      try {
+        if (!canUseSettingsApi()) throw new Error("Le stockage local est indisponible.");
+        const promptSetting = await getAppSettingRemote<string>(NS, SYSTEM_PROMPT_KEY);
+        if (!alive) return;
+        const nextPrompt =
+          typeof promptSetting.value === "string" ? promptSetting.value : DEFAULT_PROMPT;
+        setPrompt(nextPrompt);
+        setDraft(nextPrompt);
+        setCount(Math.min(nextPrompt.length, MAX_PROMPT_CHARS));
+        setSaveStatus("ready");
+      } catch {
+        if (alive) setSaveStatus("error");
+      } finally {
+        if (alive) setHydrated(true);
+      }
     })();
     return () => {
       alive = false;
@@ -79,38 +122,44 @@ export function MoudirPanel(props: MoudirPanelProps = {}) {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (draft === prompt) return;
+    if (draft === prompt || pendingDraft.current === null) return;
     if (writeTimer.current !== null) window.clearTimeout(writeTimer.current);
     writeTimer.current = window.setTimeout(() => {
-      void putAppSettingRemote(NS, SYSTEM_PROMPT_KEY, draft).then(() => {
-        setPrompt(draft);
-      });
+      writeTimer.current = null;
+      const value = pendingDraft.current;
+      pendingDraft.current = null;
+      if (value !== null) savePrompt(value);
     }, DEBOUNCE_MS);
-    return () => {
-      if (writeTimer.current !== null) window.clearTimeout(writeTimer.current);
-    };
-  }, [draft, prompt, hydrated]);
+  }, [draft, prompt, hydrated, savePrompt]);
 
   const reset = () => {
+    if (writeTimer.current !== null) window.clearTimeout(writeTimer.current);
+    writeTimer.current = null;
+    pendingDraft.current = null;
     setDraft(DEFAULT_PROMPT);
-    setPrompt(DEFAULT_PROMPT);
     setCount(DEFAULT_PROMPT.length);
-    void putAppSettingRemote(NS, SYSTEM_PROMPT_KEY, DEFAULT_PROMPT).then(() => {
-      toast.success("Prompt Moudir réinitialisé");
-    });
+    savePrompt(DEFAULT_PROMPT);
   };
 
   const handleChange = (value: string) => {
     const clamped = value.slice(0, MAX_PROMPT_CHARS);
+    pendingDraft.current = clamped;
     setDraft(clamped);
     setCount(clamped.length);
+    setSaveStatus("saving");
   };
 
   const handleSandboxChange = (next: boolean) => {
     setEnableSandbox(next);
-    void putAppSettingRemote(NS, "enableSandbox", next).then(() => {
-      toast.success(next ? "Sandbox Moudir activé" : "Sandbox Moudir désactivé");
-    });
+    void putAppSettingRemote(NS, "enableSandbox", next)
+      .then((updatedAt) => {
+        if (updatedAt === null) throw new Error("Le stockage local est indisponible.");
+        toast.success(next ? "Sandbox Moudir activé" : "Sandbox Moudir désactivé");
+      })
+      .catch(() => {
+        setEnableSandbox(!next);
+        toast.error("Impossible d’enregistrer le réglage du sandbox.");
+      });
   };
 
   return (
@@ -153,10 +202,20 @@ export function MoudirPanel(props: MoudirPanelProps = {}) {
               {count.toLocaleString("fr-FR")} / {MAX_PROMPT_CHARS.toLocaleString("fr-FR")}{" "}
               caractères
             </span>
-            {draft !== prompt ? (
+            {saveStatus === "error" ? (
+              <button
+                type="button"
+                onClick={() => savePrompt(draft)}
+                className="text-destructive underline underline-offset-2"
+              >
+                Échec de l’enregistrement · Réessayer
+              </button>
+            ) : draft !== prompt || saveStatus === "saving" ? (
               <span className="text-amber-600 dark:text-amber-400">Enregistrement…</span>
-            ) : (
+            ) : saveStatus === "saved" ? (
               <span className="text-emerald-700 dark:text-emerald-400">Enregistré</span>
+            ) : (
+              <span>Prêt</span>
             )}
           </div>
         </div>

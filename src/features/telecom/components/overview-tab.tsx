@@ -2,307 +2,33 @@
 
 import {
   Activity,
-  BarChart2,
   CheckCircle2,
   Clock,
-  Layers,
   LayoutGrid,
   Network,
-  Pin,
   RefreshCw,
   Table2,
-  TrendingUp,
   XCircle,
   Zap,
 } from "lucide-react";
 import { motion } from "motion/react";
-import dynamic from "next/dynamic";
-import { memo, useEffect, useMemo, useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { useDashboardHistoryStore } from "@/core/stores/dashboard-history-store";
-import { buildOption } from "@/features/data-formulator/core/chart-options";
-import { useWidgetRegistry } from "@/features/data-formulator/core/widget-registry";
-import { type DesktopWidget, useWidgets } from "@/features/desktop/store/desktop-store";
-import { CANAL_CONFIG, STATUS_COLORS } from "@/features/telecom/lib/canal-config";
+import { memo } from "react";
+import { useOptionalTelecomReportRuntime } from "@/features/telecom/hooks/telecom-report-runtime-context";
+import { useOverviewTabCardOrder } from "@/features/telecom/hooks/use-overview-tab-card-order";
+import { useOverviewTabDefaultCards } from "@/features/telecom/hooks/use-overview-tab-default-cards";
+import { useOverviewTabDisplayMode } from "@/features/telecom/hooks/use-overview-tab-display-mode";
+import { useOverviewTabPresentation } from "@/features/telecom/hooks/use-overview-tab-presentation";
+import { useOverviewTabWidgetCards } from "@/features/telecom/hooks/use-overview-tab-widget-cards";
 import { fmtAmount, fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { REVENUE_GROUPS } from "@/features/telecom/lib/revenue-groups";
-import { aggregateMetrics, calculateSuccessRate } from "@/features/telecom/lib/telecom-math";
-import { useTelecomTimeStore } from "@/features/telecom/lib/telecom-time-store";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 import { AlertBanner } from "./alert-banner";
 import { AnimCounter } from "./anim-counter";
-import { type DashboardCardItem, DraggableAutoGrid } from "./draggable-auto-grid";
-import { KPICard, type KPICardProps } from "./kpi-card";
+import { DraggableAutoGrid } from "./draggable-auto-grid";
 import { OverviewFlow } from "./overview-flow";
 import { OverviewScorecard } from "./overview-scorecard";
-import { Section } from "./section";
-
-// Custom data-formulator widgets render through the shared telecom EChart
-// surface (OffscreenCanvas worker + tree-shaken core, with an echarts-for-react
-// fallback). Lazy-loaded so the chart code stays out of the initial route JS.
-const ReactEChartsWidget = dynamic(() => import("./echart").then((m) => ({ default: m.EChart })), {
-  ssr: false,
-});
-
-const ChartSkeleton = ({ h = "h-48" }: { h?: string }) => (
-  <div className={`${h} rounded-xl bg-muted/40 animate-pulse`} />
-);
-
-const AmountPieChart = dynamic(
-  () => import("./amount-pie-chart").then((m) => ({ default: m.AmountPieChart })),
-  { ssr: false, loading: () => <ChartSkeleton /> },
-);
-
-const CanalShareChart = dynamic(
-  () => import("./canal-share-chart").then((m) => ({ default: m.CanalShareChart })),
-  { ssr: false, loading: () => <ChartSkeleton /> },
-);
-
-const DailyTrendChart = dynamic(
-  () => import("./daily-trend-chart").then((m) => ({ default: m.DailyTrendChart })),
-  { ssr: false, loading: () => <ChartSkeleton /> },
-);
-
-const HourlyChart = dynamic(
-  () => import("./hourly-chart").then((m) => ({ default: m.HourlyChart })),
-  { ssr: false, loading: () => <ChartSkeleton h="h-56" /> },
-);
-
-const StatusDonut = dynamic(
-  () => import("./status-donut").then((m) => ({ default: m.StatusDonut })),
-  { ssr: false, loading: () => <ChartSkeleton h="h-32" /> },
-);
-
-const SuccessRateTrendChart = dynamic(
-  () =>
-    import("./success-rate-trend-chart").then((m) => ({
-      default: m.SuccessRateTrendChart,
-    })),
-  { ssr: false, loading: () => <ChartSkeleton /> },
-);
-
-const OVERVIEW_CARD_ORDER_KEY = "telecom-overview-card-order-v1";
-
-function sortCardsBySavedOrder(
-  cards: DashboardCardItem[],
-  savedOrder: string[],
-): DashboardCardItem[] {
-  const byId = new Map(cards.map((card) => [card.id, card]));
-
-  const ordered = savedOrder.map((id) => byId.get(id)).filter(Boolean) as DashboardCardItem[];
-
-  const missing = cards.filter((card) => !savedOrder.includes(card.id));
-
-  return [...ordered, ...missing];
-}
-
-function readSavedCardOrder(): string[] {
-  if (typeof localStorage === "undefined") return [];
-
-  try {
-    const saved = localStorage.getItem(OVERVIEW_CARD_ORDER_KEY);
-    return saved ? (JSON.parse(saved) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveCardOrder(order: string[]) {
-  try {
-    localStorage.setItem(OVERVIEW_CARD_ORDER_KEY, JSON.stringify(order));
-  } catch {}
-}
-
-function PinChartButton({
-  widgetId,
-  title,
-  isPinned,
-}: {
-  widgetId: string;
-  title: string;
-  isPinned: boolean;
-}) {
-  const doPinFormulatorWidget = useDashboardHistoryStore((s) => s.doPinFormulatorWidget);
-  const doUnpinFormulatorWidget = useDashboardHistoryStore((s) => s.doUnpinFormulatorWidget);
-
-  return (
-    <button
-      type="button"
-      aria-label={
-        isPinned
-          ? `Désépingler ${title} du tableau de bord`
-          : `Épingler ${title} au tableau de bord`
-      }
-      onClick={() =>
-        isPinned ? doUnpinFormulatorWidget(widgetId, title) : doPinFormulatorWidget(widgetId, title)
-      }
-      title={isPinned ? "Désépingler du tableau de bord" : "Épingler au tableau de bord"}
-      className={`absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-lg border transition-all ${
-        isPinned
-          ? "border-[hsl(var(--win-accent))/30] bg-[hsl(var(--win-accent))/10] text-[hsl(var(--win-accent))] opacity-100"
-          : "border-border bg-background/80 text-muted-foreground opacity-0 group-hover:opacity-100"
-      } hover:border-[hsl(var(--win-accent))/30] hover:bg-[hsl(var(--win-accent))/10] hover:text-[hsl(var(--win-accent))]`}
-    >
-      <Pin className={`size-3.5 ${isPinned ? "fill-current" : ""}`} />
-    </button>
-  );
-}
-
-/**
- * Generic "pin to desktop" toggle. Pin state is derived from the desktop store
- * (a widget matching `match`), so the button reflects reality and toggles
- * correctly. Removal flows through the dashboard history so it lands in the
- * undo/redo lineage like every other pin action.
- */
-function usePinToDesktop(opts: {
-  type: DesktopWidget["type"];
-  config: Record<string, unknown>;
-  match: (w: DesktopWidget) => boolean;
-  label: string;
-}) {
-  const widgets = useWidgets();
-  const doPinWidget = useDashboardHistoryStore((s) => s.doPinWidget);
-  const doRemoveWidget = useDashboardHistoryStore((s) => s.doRemoveWidget);
-  const existing = widgets.find(opts.match);
-
-  return {
-    pinned: Boolean(existing),
-    toggle: () => {
-      if (existing) {
-        doRemoveWidget(
-          existing.id,
-          existing.type,
-          existing.config,
-          existing.x,
-          existing.y,
-          opts.label,
-        );
-      } else {
-        const offset = 20 + widgets.length * 16;
-        doPinWidget(opts.type, opts.config, offset, offset, opts.label);
-      }
-    },
-  };
-}
-
-/** Pin/unpin a built-in KPI card to the desktop as a live `kpi` widget. */
-function useKpiPin(metric: string, label: string) {
-  return usePinToDesktop({
-    type: "kpi",
-    config: { metric },
-    match: (w) => w.type === "kpi" && w.config.metric === metric,
-    label: `Indicateur (${label})`,
-  });
-}
-
-/** Pin/unpin a built-in chart card to the desktop as its compact widget. */
-function useChartPin(type: DesktopWidget["type"], label: string) {
-  return usePinToDesktop({
-    type,
-    config: {},
-    match: (w) => w.type === type,
-    label,
-  });
-}
-
-/** Compact pin button for a built-in chart card's Section action slot. */
-function ChartPinButton({ type, label }: { type: DesktopWidget["type"]; label: string }) {
-  const { pinned, toggle } = useChartPin(type, label);
-  return (
-    <button
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation();
-        toggle();
-      }}
-      title={pinned ? "Retirer du bureau" : "Épingler au bureau"}
-      aria-label={pinned ? "Retirer du bureau" : "Épingler au bureau"}
-      aria-pressed={pinned}
-      className={cn(
-        "grid size-7 place-items-center rounded-lg border transition-colors",
-        pinned
-          ? "border-primary/30 bg-primary/10 text-primary"
-          : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-primary",
-      )}
-    >
-      <Pin className={cn("size-3.5", pinned && "fill-current")} />
-    </button>
-  );
-}
-
-/** Alias for the presentational card so the wrapper can render it by another name. */
-const KpiCardBase = KPICard;
-
-/**
- * KPICard wrapper that adds the desktop pin button for KPIs carrying a
- * `kpiKey`. Cards without a `kpiKey` render unchanged.
- */
-function PinnableKpiCard(props: KPICardProps) {
-  const metric = props.kpiKey ? String(props.kpiKey) : "";
-  const label = typeof props.label === "string" ? props.label : metric;
-  const { pinned, toggle } = useKpiPin(metric, label);
-  if (!metric) return <KpiCardBase {...props} />;
-  return <KpiCardBase {...props} pinned={pinned} onPin={toggle} />;
-}
-
-function ExportToggle({
-  checked,
-  onToggle,
-  label = "Exporter",
-  ariaLabel,
-}: {
-  checked: boolean;
-  onToggle: () => void;
-  label?: string;
-  ariaLabel?: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={ariaLabel ?? (label || "Exporter")}
-      onClick={(event) => {
-        event.stopPropagation();
-        onToggle();
-      }}
-      className={cn(
-        "flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-semibold transition-colors",
-        checked
-          ? "border-primary/30 bg-primary/10 text-primary"
-          : "border-border bg-background text-muted-foreground hover:bg-muted",
-      )}
-      aria-pressed={checked}
-    >
-      <span
-        className={cn(
-          "flex h-3.5 w-3.5 items-center justify-center rounded border",
-          checked ? "border-primary bg-primary" : "border-border",
-        )}
-      >
-        {checked && (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 10 10"
-            className="h-2.5 w-2.5 text-white"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <polyline points="1.5,5 4,7.5 8.5,2.5" />
-          </svg>
-        )}
-      </span>
-      {label}
-    </button>
-  );
-}
+import { ExportToggle, PinnableKpiCard } from "./overview-tab-dashboard-parts";
+import { OverviewFlowShimmer, OverviewScorecardShimmer } from "./overview-tab-shimmer";
 
 export const OverviewTab = memo(function OverviewTab({
   kpi,
@@ -316,6 +42,7 @@ export const OverviewTab = memo(function OverviewTab({
   toggleOverviewSection,
   fetchDailyTrend,
   leafStats,
+  loading,
 }: {
   kpi: Types.KPISummary | null;
   canals: Types.CanalSummary[];
@@ -328,345 +55,40 @@ export const OverviewTab = memo(function OverviewTab({
   toggleOverviewSection: (key: Types.OverviewExportSectionKey) => void;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
   leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
+  loading?: boolean;
 }) {
-  const displayMode = useTelecomTimeStore((s) => s.displayMode);
-  const setDisplayMode = useTelecomTimeStore((s) => s.setDisplayMode);
-  const restoreDisplayMode = useTelecomTimeStore((s) => s.restoreDisplayMode);
+  const runtime = useOptionalTelecomReportRuntime();
+  const isLoading =
+    loading ??
+    (runtime
+      ? runtime.replayLoading || !runtime.dashboardLoaded || runtime.overviewAnalyticsLoading
+      : false);
 
-  const [cardOrder, setCardOrder] = useState<string[]>(readSavedCardOrder);
-
-  useEffect(() => restoreDisplayMode(), [restoreDisplayMode]);
+  const { displayMode, setDisplayMode } = useOverviewTabDisplayMode();
 
   const effectiveKpi = kpi;
   const effectiveCanals = canals;
   const effectiveStatusData = statusData;
 
-  const revenueGroupData = useMemo(() => {
-    return Object.entries(REVENUE_GROUPS).map(([name, { keys, color }]) => {
-      const matching = effectiveCanals.filter((c) => keys.includes(c.key));
-      const m = aggregateMetrics(matching);
-      const rate = calculateSuccessRate(m.success, m.total);
-      return { name, color, total: m.total, success: m.success, amount: m.amount, rate };
-    });
-  }, [effectiveCanals]);
+  const { revenueGroupData, statusLegendRows, canalTableRows, declinedShareLabel } =
+    useOverviewTabPresentation(effectiveKpi, effectiveCanals, effectiveStatusData);
 
-  const defaultCards = useMemo<DashboardCardItem[]>(
-    () => [
-      {
-        id: "status",
-        size: "sm",
-        node: (
-          <Section
-            title="Répartition des Statuts"
-            icon={<Activity className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="status-donut" label="Répartition des statuts" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("status")}
-                  onToggle={() => toggleOverviewSection("status")}
-                />
-              </>
-            }
-          >
-            <StatusDonut data={effectiveStatusData} total={effectiveKpi?.totalTransactions ?? 0} />
+  const defaultCards = useOverviewTabDefaultCards({
+    statusLegendRows,
+    effectiveKpi,
+    effectiveCanals,
+    effectiveStatusData,
+    selectedOverviewSections,
+    toggleOverviewSection,
+    hourly,
+    canalTableRows,
+    declinedShareLabel,
+    fetchDailyTrend,
+    m,
+  });
 
-            <div className="mt-3 space-y-1.5">
-              {effectiveStatusData.map((s) => (
-                <div key={s.status} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full flex-none"
-                      style={{
-                        background: STATUS_COLORS[s.status] ?? "#6b7280",
-                      }}
-                    />
-                    <span className="text-xs text-muted-foreground">{s.status}</span>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="text-muted-foreground tabular-nums">{fmtN(s.count)}</span>
-                    <span className="text-muted-foreground tabular-nums w-12 text-right">
-                      {fmtPct((s.count / (effectiveKpi?.totalTransactions || 1)) * 100)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Section>
-        ),
-      },
-      {
-        id: "hourly",
-        size: "lg",
-        node: (
-          <Section
-            title="Distribution Horaire des Transactions"
-            icon={<Clock className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="hourly-bar" label="Distribution horaire" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("hourly")}
-                  onToggle={() => toggleOverviewSection("hourly")}
-                />
-              </>
-            }
-          >
-            <HourlyChart data={hourly} />
-          </Section>
-        ),
-      },
-      {
-        id: "canal-share",
-        size: "md",
-        node: (
-          <Section
-            title="Part des Transactions par Groupe"
-            icon={<Layers className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="channels" label="Part par groupe" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("canalShare")}
-                  onToggle={() => toggleOverviewSection("canalShare")}
-                />
-              </>
-            }
-          >
-            <CanalShareChart canals={effectiveCanals} />
-          </Section>
-        ),
-      },
-      {
-        id: "canal-amount",
-        size: "md",
-        node: (
-          <Section
-            title="Montant par groupe"
-            icon={<TrendingUp className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="revenue-group" label="Revenu par groupe" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("canalAmount")}
-                  onToggle={() => toggleOverviewSection("canalAmount")}
-                />
-              </>
-            }
-          >
-            <AmountPieChart canals={effectiveCanals} />
-          </Section>
-        ),
-      },
-      {
-        id: "success-rate",
-        size: "full",
-        node: (
-          <Section
-            title="Taux de Réussite par Groupe"
-            icon={<CheckCircle2 className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="success-rate" label="Taux de réussite par groupe" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("successRate")}
-                  onToggle={() => toggleOverviewSection("successRate")}
-                />
-              </>
-            }
-          >
-            <SuccessRateTrendChart canals={effectiveCanals} />
-          </Section>
-        ),
-      },
-      {
-        id: "canal-table",
-        size: "full",
-        node: (
-          <Section
-            title="Indicateurs par produit"
-            icon={<BarChart2 className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="mini-report" label="Résumé par produit" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("canalTable")}
-                  onToggle={() => toggleOverviewSection("canalTable")}
-                />
-              </>
-            }
-          >
-            <div className="overflow-x-auto">
-              <Table className="text-xs">
-                <TableHeader>
-                  <TableRow className="border-b border-border">
-                    {[
-                      "Product",
-                      "Total",
-                      "Réussie",
-                      "Échec",
-                      "Instance",
-                      "Annulation",
-                      "Confirmé",
-                      "Taux",
-                      "Montant (TND)",
-                      "Moy (TND)",
-                      "Part",
-                    ].map((h) => (
-                      <TableHead
-                        key={h}
-                        className="px-3 py-2.5 text-left text-[10px] uppercase tracking-wide text-muted-foreground font-semibold whitespace-nowrap"
-                      >
-                        {h}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-
-                <TableBody>
-                  {effectiveCanals.map((c) => {
-                    const cfg = CANAL_CONFIG[c.key];
-                    const Icon = cfg.icon;
-
-                    return (
-                      <TableRow
-                        key={c.key}
-                        className="border-b border-border hover:bg-muted/40 transition-colors"
-                      >
-                        <TableCell className="px-3 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <Icon className={cn("w-3.5 h-3.5 flex-none", cfg.color)} />
-                            <span className="text-foreground font-medium whitespace-nowrap">
-                              {cfg.shortLabel}
-                            </span>
-                          </div>
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-foreground font-semibold tabular-nums">
-                          {fmtN(c.total)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          {fmtN(c.success)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-red-600 dark:text-red-400 tabular-nums">
-                          {fmtN(c.declined)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-amber-600 dark:text-amber-400 tabular-nums">
-                          {fmtN(c.instance)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-violet-600 dark:text-violet-400 tabular-nums">
-                          {fmtN(c.refund)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-blue-600 dark:text-blue-400 tabular-nums">
-                          {fmtN(c.submitted)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5">
-                          <span
-                            className={cn(
-                              "font-bold tabular-nums",
-                              c.successRate >= 95
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : c.successRate >= 80
-                                  ? "text-amber-600 dark:text-amber-400"
-                                  : "text-red-600 dark:text-red-400",
-                            )}
-                          >
-                            {fmtPct(c.successRate)}
-                          </span>
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-foreground tabular-nums">
-                          {fmtAmount(c.amount)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-muted-foreground tabular-nums">
-                          {fmtAmount(c.avgAmount)}
-                        </TableCell>
-
-                        <TableCell className="px-3 py-2.5 text-muted-foreground tabular-nums">
-                          {fmtPct(c.share)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </Section>
-        ),
-      },
-      {
-        id: "daily-trend",
-        size: "full",
-        node: (
-          <Section
-            title="Évolution quotidienne"
-            icon={<TrendingUp className="w-4 h-4" />}
-            action={
-              <>
-                <ChartPinButton type="daily-trend" label="Tendance journalière" />
-                <ExportToggle
-                  checked={selectedOverviewSections.has("dailyTrend")}
-                  onToggle={() => toggleOverviewSection("dailyTrend")}
-                />
-              </>
-            }
-          >
-            <DailyTrendChart fetchDailyTrend={fetchDailyTrend} m={m} />
-          </Section>
-        ),
-      },
-    ],
-    [
-      effectiveStatusData,
-      effectiveKpi,
-      selectedOverviewSections,
-      toggleOverviewSection,
-      hourly,
-      effectiveCanals,
-      fetchDailyTrend,
-      m,
-    ],
-  );
-
-  const { getWidgetsForPage } = useWidgetRegistry();
-  const widgets = getWidgetsForPage("telecom-overview");
-
-  const widgetCards: DashboardCardItem[] = useMemo(() => {
-    return widgets.map((w) => ({
-      id: w.id,
-      size: w.size,
-      node: (
-        <div className="group relative">
-          <Section title={w.title} icon={<BarChart2 className="w-4 h-4" />}>
-            {w.result && w.result.data.length > 0 ? (
-              <ReactEChartsWidget
-                option={buildOption(w.chartSpec, w.result.data) ?? {}}
-                height={240}
-              />
-            ) : (
-              <div className="h-48 flex items-center justify-center text-muted-foreground text-xs">
-                Aucune donnée à afficher pour ce graphique.
-              </div>
-            )}
-          </Section>
-          <PinChartButton widgetId={w.id} title={w.title} isPinned={Boolean(w.pinnedAt)} />
-        </div>
-      ),
-    }));
-  }, [widgets]);
-
-  const cards = useMemo(
-    () => sortCardsBySavedOrder([...defaultCards, ...widgetCards], cardOrder),
-    [defaultCards, widgetCards, cardOrder],
-  );
+  const widgetCards = useOverviewTabWidgetCards();
+  const { cards, persistCardOrder } = useOverviewTabCardOrder(defaultCards, widgetCards);
 
   return (
     <div className="space-y-6">
@@ -732,7 +154,22 @@ export const OverviewTab = memo(function OverviewTab({
         </div>
       </div>
 
-      {displayMode === "scorecard" ? (
+      {isLoading ? (
+        displayMode === "flow" ? (
+          <OverviewFlowShimmer />
+        ) : displayMode === "scorecard" ? (
+          <OverviewScorecardShimmer />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-40 animate-pulse rounded-2xl border border-border/60 bg-muted/30"
+              />
+            ))}
+          </div>
+        )
+      ) : displayMode === "scorecard" ? (
         <OverviewScorecard
           kpi={effectiveKpi}
           canals={effectiveCanals}
@@ -790,7 +227,7 @@ export const OverviewTab = memo(function OverviewTab({
                 label="Échec (Refusé)"
                 delay={0.12}
                 value={<AnimCounter value={effectiveKpi.declinedCount} />}
-                sub={`${fmtPct(effectiveKpi.totalTransactions > 0 ? (effectiveKpi.declinedCount / effectiveKpi.totalTransactions) * 100 : 0)} du total`}
+                sub={`${declinedShareLabel} du total`}
                 icon={<XCircle className="w-4 h-4 text-red-500 dark:text-red-400" />}
                 color="border-red-200 dark:border-red-500/30 bg-linear-to-br from-red-50 to-white dark:from-red-500/10 dark:to-transparent"
                 size="lg"
@@ -909,76 +346,72 @@ export const OverviewTab = memo(function OverviewTab({
                 },
               }}
             >
-              {revenueGroupData.map(({ name, color, total, amount, rate }) => (
-                <motion.div
-                  key={name}
-                  variants={{
-                    hidden: { opacity: 0, y: 14 },
-                    visible: {
-                      opacity: 1,
-                      y: 0,
-                      transition: { type: "spring", stiffness: 320, damping: 24 },
-                    },
-                  }}
-                  whileHover={{ y: -2, scale: 1.02 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 22 }}
-                  className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3 hover:shadow-md transition-shadow"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-foreground truncate leading-tight">
-                      {name}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <ExportToggle
-                        checked={selectedOverviewSections.has("revenueGroups")}
-                        onToggle={() => toggleOverviewSection("revenueGroups")}
-                        label=""
-                        ariaLabel={`Exporter le groupe ${name}`}
-                      />
-                      <span
-                        className="w-3 h-3 rounded-full flex-none shadow-sm ring-2 ring-border"
-                        style={{ background: color }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="text-2xl font-black text-foreground tabular-nums leading-none">
-                    {fmtN(total)}
-                  </div>
-
-                  <div className="space-y-1.5 mt-auto">
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="text-muted-foreground">{fmtAmount(amount)} TND</span>
-                      <span
-                        className={cn(
-                          "font-semibold",
-                          rate >= 90
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : rate >= 70
-                              ? "text-amber-600 dark:text-amber-400"
-                              : "text-red-600 dark:text-red-400",
-                        )}
-                      >
-                        {fmtPct(rate)}
+              {revenueGroupData.map(
+                ({
+                  name,
+                  color,
+                  total,
+                  amount,
+                  rate,
+                  rateTextClass,
+                  rateBarClass,
+                  barWidthPct,
+                }) => (
+                  <motion.div
+                    key={name}
+                    variants={{
+                      hidden: { opacity: 0, y: 14 },
+                      visible: {
+                        opacity: 1,
+                        y: 0,
+                        transition: { type: "spring", stiffness: 320, damping: 24 },
+                      },
+                    }}
+                    whileHover={{ y: -2, scale: 1.02 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                    className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3 hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground truncate leading-tight">
+                        {name}
                       </span>
+                      <div className="flex items-center gap-2">
+                        <ExportToggle
+                          checked={selectedOverviewSections.has("revenueGroups")}
+                          onToggle={() => toggleOverviewSection("revenueGroups")}
+                          label=""
+                          ariaLabel={`Exporter le groupe ${name}`}
+                        />
+                        <span
+                          className="w-3 h-3 rounded-full flex-none shadow-sm ring-2 ring-border"
+                          style={{ background: color }}
+                        />
+                      </div>
                     </div>
 
-                    <div className="h-1 rounded-full bg-muted overflow-hidden">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all duration-700",
-                          rate >= 90
-                            ? "bg-emerald-500"
-                            : rate >= 70
-                              ? "bg-amber-500"
-                              : "bg-red-500",
-                        )}
-                        style={{ width: `${Math.min(rate, 100)}%` }}
-                      />
+                    <div className="text-2xl font-black text-foreground tabular-nums leading-none">
+                      {fmtN(total)}
                     </div>
-                  </div>
-                </motion.div>
-              ))}
+
+                    <div className="space-y-1.5 mt-auto">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="text-muted-foreground">{fmtAmount(amount)} TND</span>
+                        <span className={cn("font-semibold", rateTextClass)}>{fmtPct(rate)}</span>
+                      </div>
+
+                      <div className="h-1 rounded-full bg-muted overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all duration-700",
+                            rateBarClass,
+                          )}
+                          style={{ width: `${barWidthPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </motion.div>
+                ),
+              )}
             </motion.div>
           )}
 
@@ -986,8 +419,7 @@ export const OverviewTab = memo(function OverviewTab({
             items={cards}
             onChange={(nextCards) => {
               const nextOrder = nextCards.map((card) => card.id);
-              setCardOrder(nextOrder);
-              saveCardOrder(nextOrder);
+              persistCardOrder(nextOrder);
             }}
           />
         </>

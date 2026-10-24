@@ -11,9 +11,10 @@ import { Section } from "../controls";
  */
 export function ShortcutsPanel() {
   return (
-    <Section title="Keyboard Shortcuts" icon={Keyboard}>
+    <Section title="Raccourcis clavier" icon={Keyboard}>
       <p className="text-sm text-muted-foreground">
-        Use these shortcuts to move through the workspace more quickly.
+        Utilisez ces raccourcis clavier pour naviguer et agir plus rapidement dans l'espace de
+        travail.
       </p>
       <div className="divide-y divide-border">
         {APP_SHORTCUTS.map((shortcut) => (

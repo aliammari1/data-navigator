@@ -9,12 +9,15 @@
 
 import { TELECOM_TABLE_BASE } from "@/features/telecom/lib/names";
 import {
+  RAW_TRANSACTION_STATUS_EXPR,
   REPORT_DOUBT_STATUS_CODES,
   REPORT_HOLD_STATUS_CODES,
   REPORT_INSTANCE_STATUS_CODES,
   SPEC_STATUS_CODES,
   sqlStatusInList,
+  voucherPaymentStatusPredicates,
 } from "@/features/telecom/lib/status-definitions";
+
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
 import { registerLocalDatasetFile } from "@/platform/duckdb/duckdb-fs";
 import { localDataPath, writeLocalFile } from "@/platform/electron/electron-fs";
@@ -121,17 +124,17 @@ export const BILL_PAYMENT_CHANNELS: ChannelDef[] = [
   {
     name: "IZIPAY",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 39 AND (TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619444555' OR UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%IZIPAY%')",
+      "TRY_CAST(BRAND_D AS INT) = 39 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619444555'",
   },
   {
     name: "SMT",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 39 AND (TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619777888' OR UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%SMT%')",
+      "TRY_CAST(BRAND_D AS INT) = 39 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619777888'",
   },
   {
     name: "ENDATAO",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 39 AND (TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692507919' OR UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%ENDATAO%')",
+      "TRY_CAST(BRAND_D AS INT) = 39 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692507919'",
   },
   {
     name: "ATB",
@@ -141,7 +144,7 @@ export const BILL_PAYMENT_CHANNELS: ChannelDef[] = [
   {
     name: "KASHY",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 39 AND (TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '2160000111222' OR UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%KASH%')",
+      "TRY_CAST(BRAND_D AS INT) = 39 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '2160000111222'",
   },
 ];
 
@@ -217,7 +220,7 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
   {
     name: "USSD 123",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 108 AND (UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%123%' OR (ACCOUNT_LAYER_ID IS NOT NULL AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) != 6))",
+      "TRY_CAST(BRAND_D AS INT) = 108 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '2160123456789'",
   },
   {
     name: "USSD 170",
@@ -234,8 +237,8 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
  * - Evoucher de Paiement:             LENGTH(VOUCHER_CODE) = 16 AND LENGTH(SERIAL_NUMBER) = 14
  * - Evoucher For Recharge on demand:  LENGTH(VOUCHER_CODE) = 12 AND LENGTH(SERIAL_NUMBER) = 15
  * - Legacy Voucher Mobile or Fixed:   LENGTH(VOUCHER_CODE) = 14 AND LENGTH(SERIAL_NUMBER) = 11
- * - TBT Voucher Convergent Management Par Batch: LENGTH(VOUCHER_CODE) = 13 AND LENGTH(SERIAL_NUMBER) IN (8, 9, 10, 11, 12)
- * - TBT Voucher Carte (Ligne 5):      LENGTH(VOUCHER_CODE) = 15 AND LENGTH(SERIAL_NUMBER) = 13
+ * - Code length 13 + serial 8–12 (spec p.14)
+ * - TBT Voucher Convergent Par Batch: code 15, serial 13
  */
 export const VOUCHER_LEN_CONDITIONS = {
   payment:
@@ -244,7 +247,10 @@ export const VOUCHER_LEN_CONDITIONS = {
     "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 12 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 15",
   legacy:
     "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 14 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 11",
-  tbt: "((LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 13 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) IN (8, 9, 10, 11, 12)) OR (LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 15 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 13))",
+  code13Serial8to12:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 13 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) IN (8, 9, 10, 11, 12)",
+  tbtBatch:
+    "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 15 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 13",
 } as const;
 
 function withVoucherSubtype(channels: ChannelDef[], subtypeCond: string): ChannelDef[] {
@@ -266,10 +272,16 @@ export const RECHARGE_VOICE_FIXED_VOUCHER_LEGACY: ChannelDef[] = withVoucherSubt
   VOUCHER_LEN_CONDITIONS.legacy,
 );
 
-/** (1.1.1.2.3) Lignes Fixes — Par TBT Voucher (Longueur code: 13/15, série: 8-12/13) */
+/** (1.1.1.2.3) Lignes Fixes — Par TBT Voucher Convergent (code 15, série 13) */
 export const RECHARGE_VOICE_FIXED_VOUCHER_TBT: ChannelDef[] = withVoucherSubtype(
   RECHARGE_VOICE_FIXED_VOUCHER,
-  VOUCHER_LEN_CONDITIONS.tbt,
+  VOUCHER_LEN_CONDITIONS.tbtBatch,
+);
+
+/** Lignes Fixes — voucher code length 13 (serial 8–12), spec p.14 */
+export const RECHARGE_VOICE_FIXED_VOUCHER_CODE13: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.code13Serial8to12,
 );
 
 export const RECHARGE_VOICE_MOBILE_TTCASH: ChannelDef[] = [
@@ -362,7 +374,7 @@ export const RECHARGE_VOICE_MOBILE_VOUCHER: ChannelDef[] = [
   {
     name: "USSD 123",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 109 AND (UPPER(CAST(CHANNEL AS VARCHAR)) LIKE '%123%' OR (ACCOUNT_LAYER_ID IS NOT NULL AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) != 6))",
+      "TRY_CAST(BRAND_D AS INT) = 109 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '2160123456789'",
   },
   {
     name: "USSD 170",
@@ -380,10 +392,15 @@ export const RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY: ChannelDef[] = withVoucherSub
   VOUCHER_LEN_CONDITIONS.legacy,
 );
 
-/** (1.1.2.3) Lignes Mobiles — Par TBT Voucher (Longueur code: 13/15, série: 8-12/13) */
+/** (1.1.2.3) Lignes Mobiles — Par TBT Voucher Convergent (code 15, série 13) */
 export const RECHARGE_VOICE_MOBILE_VOUCHER_TBT: ChannelDef[] = withVoucherSubtype(
   RECHARGE_VOICE_MOBILE_VOUCHER,
-  VOUCHER_LEN_CONDITIONS.tbt,
+  VOUCHER_LEN_CONDITIONS.tbtBatch,
+);
+
+export const RECHARGE_VOICE_MOBILE_VOUCHER_CODE13: ChannelDef[] = withVoucherSubtype(
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  VOUCHER_LEN_CONDITIONS.code13Serial8to12,
 );
 
 /** Lignes Mobiles — Par Evoucher On Demand (Longueur code: 12, série: 15) */
@@ -467,6 +484,31 @@ export const VOUCHER_FOR_PAYMENT: ChannelDef[] = [
   {
     name: "REFUND OF VOUCHER REDEEMED",
     condition: "TRY_CAST(BRAND_D AS INT) = 100",
+  },
+];
+
+const voucherPaymentOperations = voucherPaymentStatusPredicates(
+  `${RAW_TRANSACTION_STATUS_EXPR} IN (${sqlStatusInList(SPEC_STATUS_CODES.success)})`,
+  `${RAW_TRANSACTION_STATUS_EXPR} IN (${sqlStatusInList(SPEC_STATUS_CODES.refund)})`,
+);
+
+/** PFE §4.b — montants par type avec statut explicite (Réussie / Refund). */
+export const VOUCHER_FOR_PAYMENT_TYPE_ROWS: ChannelDef[] = [
+  {
+    name: "Voucher For Payment Generation",
+    condition: voucherPaymentOperations.generationSuccess,
+  },
+  {
+    name: "Voucher For Payment refund after Generation",
+    condition: voucherPaymentOperations.annulationGeneration,
+  },
+  {
+    name: "Voucher For Payment Redemption",
+    condition: voucherPaymentOperations.redemptionSuccess,
+  },
+  {
+    name: "Voucher For Payment Refund after Redemption",
+    condition: voucherPaymentOperations.annulationRedemption,
   },
 ];
 

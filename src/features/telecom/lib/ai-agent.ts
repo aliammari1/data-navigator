@@ -21,12 +21,17 @@
 import * as ss from "simple-statistics";
 import { type ZodType, z } from "zod";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import type {
-  PeriodKPI,
-  RowAnomaly,
-  SubStatusRow,
-  TopAccountRow,
+import {
+  fetchAnomalies,
+  fetchPeriodKPI,
+  fetchSubStatusBreakdown,
+  fetchTopAccounts,
+  type PeriodKPI,
+  type RowAnomaly,
+  type SubStatusRow,
+  type TopAccountRow,
 } from "@/features/telecom/lib/period-queries";
+import type { ColumnMapping } from "@/features/telecom/types";
 
 export interface AgentInsight {
   id: string;
@@ -339,4 +344,34 @@ export async function generateNarrative(
     const ins = computeRuleInsights(ctx);
     return ins.map((i) => `• ${i.title} — ${i.body}`).join("\n");
   }
+}
+
+export async function loadAgentContext(
+  table: string,
+  mapping: ColumnMapping,
+  dateFrom: string,
+  dateTo: string,
+): Promise<AgentContext | null> {
+  if (!table || !dateFrom || !dateTo) return null;
+  const [kpi, subStatus, topAccounts, anomalies] = await Promise.all([
+    fetchPeriodKPI(table, mapping, dateFrom, dateTo),
+    fetchSubStatusBreakdown(table, mapping, dateFrom, dateTo),
+    fetchTopAccounts(table, mapping, dateFrom, dateTo, 10, "amount"),
+    fetchAnomalies(table, mapping, dateFrom, dateTo),
+  ]);
+  return { dateFrom, dateTo, kpi, subStatus, topAccounts, anomalies };
+}
+
+const AGENT_INSIGHT_SEVERITY_CLASS: Record<AgentInsight["severity"], string> = {
+  critical:
+    "border-red-300 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300",
+  warning:
+    "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300",
+  positive:
+    "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300",
+  info: "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300",
+};
+
+export function agentInsightSeverityClass(severity: AgentInsight["severity"]): string {
+  return AGENT_INSIGHT_SEVERITY_CLASS[severity];
 }

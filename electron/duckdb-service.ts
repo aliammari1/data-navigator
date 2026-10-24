@@ -389,6 +389,88 @@ function datasetViewName(datasetId: string): string {
 
 type CsvEncoding = "utf-8" | "utf-16" | "latin-1";
 
+/**
+ * Sniffs the delimiter of a delimited text sample by analyzing candidate separators.
+ * Supported candidates: pipe (|), tab (\t), semicolon (;), comma (,).
+ * This ensures files like pipe-delimited datasets (e.g. telecom daily transactions)
+ * are properly parsed with all columns rather than falling back to DuckDB's
+ * default comma/tab auto-detection which fails on pipe-separated files.
+ */
+export function sniffDelimiterFromText(sampleText: string): string | undefined {
+  const lines = sampleText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .slice(0, 20);
+
+  if (lines.length === 0) return undefined;
+
+  const candidates = [",", "\t", "|", ";"];
+  let bestCandidate: string | undefined;
+  let bestScore = -1;
+
+  for (const candidate of candidates) {
+    const lineCounts = lines.map((line) => {
+      let count = 0;
+      let pos = 0;
+      while ((pos = line.indexOf(candidate, pos)) !== -1) {
+        count++;
+        pos += candidate.length;
+      }
+      return count;
+    });
+
+    const sorted = [...lineCounts].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+    if (median === 0) continue;
+
+    if (lines.length === 1) {
+      if (median > bestScore) {
+        bestScore = median;
+        bestCandidate = candidate;
+      }
+      continue;
+    }
+
+    const allowedDelta = Math.max(1, Math.floor(median * 0.15));
+    const matchingLines = lineCounts.filter((cnt) => Math.abs(cnt - median) <= allowedDelta).length;
+    const consistency = matchingLines / lineCounts.length;
+
+    // A valid delimiter must be consistent across rows (at least 70% matching count within tolerance)
+    if (consistency >= 0.7) {
+      const score = median * consistency;
+      if (score > bestScore) {
+        bestScore = score;
+        bestCandidate = candidate;
+      }
+    }
+  }
+
+  return bestCandidate;
+}
+
+/**
+ * Sniffs delimiter from the first 64KB chunk of a local file.
+ */
+export async function sniffCsvDelimiter(filePath: string): Promise<string | undefined> {
+  let fileHandle: fs.FileHandle | null = null;
+  try {
+    fileHandle = await fs.open(filePath, "r");
+    const buffer = Buffer.alloc(64 * 1024);
+    const { bytesRead } = await fileHandle.read(buffer, 0, buffer.length, 0);
+    if (bytesRead === 0) return undefined;
+
+    const sample = buffer.toString("utf8", 0, bytesRead);
+    return sniffDelimiterFromText(sample);
+  } catch {
+    return undefined;
+  } finally {
+    if (fileHandle) {
+      await fileHandle.close().catch(() => {});
+    }
+  }
+}
+
 function buildCsvOptions(options: {
   hasHeader?: boolean;
   delimiter?: string;
@@ -602,7 +684,8 @@ function stripSqlWrapping(sql: string): string {
   return s;
 }
 
-function assertReadOnlySql(sql: string): string {
+/** Shared read-only guard for full statements and WHERE fragments (IPC). */
+export function assertReadOnlySqlFragment(sql: string): string {
   const trimmed = stripSqlWrapping(sql);
 
   // Comments can separate a file-reading function from its opening parenthesis,
@@ -611,6 +694,35 @@ function assertReadOnlySql(sql: string): string {
   if (/\/\*|\*\/|--/.test(withoutStringLiterals)) {
     throw new Error("Unsafe SQL: comments are not allowed.");
   }
+
+  const blocked =
+    /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA)\b/i;
+
+  if (blocked.test(trimmed)) {
+    throw new Error("Unsafe SQL statement blocked.");
+  }
+
+  const blockedFunctions =
+    /\b(read_csv(_auto)?|read_parquet|parquet_scan|parquet_metadata|parquet_schema|parquet_file_metadata|parquet_kv_metadata|read_json(_auto|_objects)?|read_ndjson(_auto)?|read_text|read_blob|sniff_csv|glob|getenv)\s*\(/i;
+  if (blockedFunctions.test(trimmed)) {
+    throw new Error("Unsafe SQL function blocked (file/IO/env access).");
+  }
+
+  const fromStringLiteral = /\b(FROM|JOIN)\s+'/i;
+  if (fromStringLiteral.test(trimmed)) {
+    throw new Error("Unsafe SQL: string-literal table source blocked.");
+  }
+
+  const setConfig = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*=/i;
+  if (setConfig.test(trimmed)) {
+    throw new Error("Unsafe SQL: SET configuration blocked.");
+  }
+
+  return trimmed;
+}
+
+function assertReadOnlySql(sql: string): string {
+  const trimmed = assertReadOnlySqlFragment(sql);
   const upper = trimmed.toUpperCase();
 
   const allowed =
@@ -621,7 +733,6 @@ function assertReadOnlySql(sql: string): string {
     upper.startsWith("DESC ") ||
     upper.startsWith("SUMMARIZE") ||
     upper.startsWith("EXPLAIN") ||
-    // DuckDB read-only shorthands the 1.5B model sometimes emits.
     upper.startsWith("FROM") ||
     upper.startsWith("TABLE") ||
     upper.startsWith("VALUES") ||
@@ -633,37 +744,6 @@ function assertReadOnlySql(sql: string): string {
     throw new Error(
       `Only read-only DuckDB queries are allowed from renderer. Got: ${preview || "<empty>"}`,
     );
-  }
-
-  const blocked =
-    /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA)\b/i;
-
-  if (blocked.test(trimmed)) {
-    throw new Error("Unsafe SQL statement blocked.");
-  }
-
-  // Block file / IO / env table-functions that read arbitrary paths or env even
-  // inside a SELECT (e.g. `SELECT * FROM read_csv('/etc/passwd')`). Legit
-  // renderer queries reference registered VIEW identifiers, never these.
-  const blockedFunctions =
-    /\b(read_csv(_auto)?|read_parquet|parquet_scan|parquet_metadata|parquet_schema|parquet_file_metadata|parquet_kv_metadata|read_json(_auto|_objects)?|read_ndjson(_auto)?|read_text|read_blob|sniff_csv|glob|getenv)\s*\(/i;
-  if (blockedFunctions.test(trimmed)) {
-    throw new Error("Unsafe SQL function blocked (file/IO/env access).");
-  }
-
-  // Block the DuckDB replacement-scan file-read vector: a string literal used
-  // directly as a table source (`FROM 'x.parquet'` / `JOIN '...'`) resolves to a
-  // file read. Renderer queries always use identifiers, never string tables.
-  const fromStringLiteral = /\b(FROM|JOIN)\s+'/i;
-  if (fromStringLiteral.test(trimmed)) {
-    throw new Error("Unsafe SQL: string-literal table source blocked.");
-  }
-
-  // Block SET config assignment in a chained statement (e.g. re-enabling
-  // external access). Targeted so a column named "set" is not a false positive.
-  const setConfig = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*=/i;
-  if (setConfig.test(trimmed)) {
-    throw new Error("Unsafe SQL: SET configuration blocked.");
   }
 
   return trimmed;
@@ -853,9 +933,11 @@ export async function registerCSVPathDataset(
     const displayName = input.displayName ?? path.basename(sourcePath);
     const cachePath = path.join(datasetsDir, `${id}.parquet`);
 
+    const delimiter = input.delimiter ?? (await sniffCsvDelimiter(sourcePath));
+
     const csvOptions = buildCsvOptions({
       hasHeader: input.hasHeader,
-      delimiter: input.delimiter,
+      delimiter,
       sampleSize: input.sampleSize,
       encoding: input.encoding,
       storeRejects: input.storeRejects,
@@ -923,7 +1005,7 @@ export async function registerCSVPathDataset(
             JSON.stringify({
               auto_detect: true,
               header: input.hasHeader ?? true,
-              delimiter: input.delimiter ?? null,
+              delimiter: delimiter ?? null,
               sample_size: input.sampleSize ?? DEFAULT_CSV_SAMPLE_SIZE,
             }),
           )},
@@ -1511,7 +1593,7 @@ function invalidateCountCache(viewName: string): void {
 export async function countRows(rawInput: unknown): Promise<number> {
   const input = CountRowsSchema.parse(rawInput);
   const viewName = datasetViewName(input.datasetId);
-  const where = input.where?.trim();
+  const where = input.where?.trim() ? assertReadOnlySqlFragment(input.where.trim()) : undefined;
   const key = countKey(viewName, where);
 
   if (!input.force) {
@@ -1639,7 +1721,7 @@ function buildKeysetPage(
 
   const filters: string[] = [];
   if (input.where?.trim()) {
-    filters.push(`(${input.where})`);
+    filters.push(`(${assertReadOnlySqlFragment(input.where.trim())})`);
   }
 
   const params: unknown[] = [];
@@ -1737,7 +1819,7 @@ export async function close(): Promise<void> {
   activeDatasetsDir = null;
 }
 
-app.on("quit", () => {
+app?.on?.("quit", () => {
   close().catch((error) => {
     console.error("[duckdb-service] cleanup error:", error);
   });

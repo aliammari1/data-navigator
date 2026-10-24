@@ -10,7 +10,8 @@ import { BrandingForm } from "../branding-form";
  * per-report setting.
  */
 export function BrandingPanel() {
-  const { branding, loaded, update, setLogoFromFile, clearLogo } = useBranding();
+  const { branding, loaded, saveStatus, update, retrySave, setLogoFromFile, clearLogo } =
+    useBranding();
 
   if (!loaded) {
     return (
@@ -18,7 +19,7 @@ export function BrandingPanel() {
         role="status"
         className="flex items-center gap-2 px-1 py-8 text-sm text-muted-foreground"
       >
-        <Loader2 className="size-4 animate-spin" /> Loading export branding…
+        <Loader2 className="size-4 animate-spin" /> Chargement de l'image de marque…
       </div>
     );
   }
@@ -26,7 +27,9 @@ export function BrandingPanel() {
   return (
     <BrandingForm
       branding={branding}
+      saveStatus={saveStatus}
       update={update}
+      retrySave={retrySave}
       setLogoFromFile={setLogoFromFile}
       clearLogo={clearLogo}
     />

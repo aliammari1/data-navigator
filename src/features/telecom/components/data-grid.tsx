@@ -1,27 +1,16 @@
 "use client";
 
-import {
-  type ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  type SortingState,
-  useReactTable,
-  type VisibilityState,
-} from "@tanstack/react-table";
+import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronDown, ChevronsUpDown, ChevronUp, Columns3 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DATA_GRID_ROW_HEIGHT, useDataGrid } from "@/features/telecom/hooks/use-data-grid";
+import { useDataGridColumns } from "@/features/telecom/hooks/use-data-grid-columns";
+import { useDataGridInfiniteScroll } from "@/features/telecom/hooks/use-data-grid-infinite-scroll";
 import { fmtN } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
-import { StatusBadge } from "./status-badge";
 
-// Server "window" size. We fetch large pages and window the DOM with
-// @tanstack/react-virtual instead of rendering N*cols nodes synchronously.
-const WINDOW_SIZE = 500;
-// Estimated row height (px) for the virtualizer.
-const ROW_HEIGHT = 34;
 const SKELETON_KEYS = ["sk0", "sk1", "sk2", "sk3", "sk4", "sk5", "sk6", "sk7"];
 
 export function DataGrid({
@@ -61,221 +50,37 @@ export function DataGrid({
     sortDir: Types.SortDir,
   ) => Promise<Types.RawRow[]>;
 }) {
-  const [rows, setRows] = useState<Types.RawRow[]>([]);
-  const [total, setTotal] = useState(0);
-  // How many rows of the (filtered, sorted) result are loaded into `rows`.
-  const [loadedCount, setLoadedCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [fetchingMore, setFetchingMore] = useState(false);
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [visDropOpen, setVisDropOpen] = useState(false);
-  const visDropRef = useRef<HTMLDivElement>(null);
-  const parentRef = useRef<HTMLDivElement>(null);
-
-  const sortCol = sorting[0]?.id ?? "";
-  const sortDir: Types.SortDir = sorting[0]?.desc ? "desc" : "asc";
-
-  // Whether the split count/page fetchers are available (real runtime).
-  const hasSplitFetchers = Boolean(fetchFilteredCount && fetchFilteredPage);
-
-  // ── Count query: depends ONLY on the filter, not page/sort. ───────────────
-  // Re-runs only when the filter changes — never on scroll or sort.
-  useEffect(() => {
-    if (!hasSplitFetchers || !fetchFilteredCount) return;
-    let cancelled = false;
-    fetchFilteredCount(m, filters, statusMapping)
-      .then((t) => {
-        if (!cancelled) setTotal(t);
-      })
-      .catch((err) => {
-        console.error("[DataGrid] count failed:", err);
-        if (!cancelled) setTotal(0);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [m, filters, statusMapping, hasSplitFetchers, fetchFilteredCount]);
-
-  // ── First window: reload whenever filter/sort changes. ────────────────────
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    parentRef.current?.scrollTo({ top: 0 });
-
-    const load = async () => {
-      if (hasSplitFetchers && fetchFilteredPage) {
-        const r = await fetchFilteredPage(
-          m,
-          filters,
-          statusMapping,
-          WINDOW_SIZE,
-          0,
-          sortCol,
-          sortDir,
-        );
-        if (cancelled) return;
-        setRows(r);
-        setLoadedCount(r.length);
-      } else {
-        const { rows: r, total: t } = await fetchFiltered(
-          m,
-          filters,
-          statusMapping,
-          WINDOW_SIZE,
-          0,
-          sortCol,
-          sortDir,
-        );
-        if (cancelled) return;
-        setRows(r);
-        setTotal(t);
-        setLoadedCount(r.length);
-      }
-    };
-
-    load()
-      .catch((err) => {
-        console.error("[DataGrid] Failed to fetch data:", err);
-        if (!cancelled) {
-          setRows([]);
-          setTotal(0);
-          setLoadedCount(0);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    m,
-    filters,
-    statusMapping,
-    sortCol,
-    sortDir,
-    hasSplitFetchers,
-    fetchFiltered,
-    fetchFilteredPage,
-  ]);
-
-  // ── Incrementally load the next window when scrolling near the bottom. ────
-  const loadMore = useCallback(async () => {
-    if (fetchingMore) return;
-    if (rows.length >= total && total > 0) return;
-    if (rows.length === 0) return;
-    setFetchingMore(true);
-    try {
-      const offset = rows.length;
-      let next: Types.RawRow[];
-      if (hasSplitFetchers && fetchFilteredPage) {
-        next = await fetchFilteredPage(
-          m,
-          filters,
-          statusMapping,
-          WINDOW_SIZE,
-          offset,
-          sortCol,
-          sortDir,
-        );
-      } else {
-        const res = await fetchFiltered(
-          m,
-          filters,
-          statusMapping,
-          WINDOW_SIZE,
-          offset,
-          sortCol,
-          sortDir,
-        );
-        next = res.rows;
-      }
-      if (next.length > 0) {
-        setRows((prev) => {
-          const merged = [...prev, ...next];
-          setLoadedCount(merged.length);
-          return merged;
-        });
-      }
-    } catch (err) {
-      console.error("[DataGrid] loadMore failed:", err);
-    } finally {
-      setFetchingMore(false);
-    }
-  }, [
-    fetchingMore,
-    rows.length,
+  const {
+    rows,
     total,
-    hasSplitFetchers,
-    fetchFilteredPage,
-    fetchFiltered,
+    loadedCount,
+    loading,
+    fetchingMore,
+    sorting,
+    setSorting,
+    columnVisibility,
+    setColumnVisibility,
+    visDropOpen,
+    setVisDropOpen,
+    visDropRef,
+    parentRef,
+    displayCols,
+    loadMore,
+  } = useDataGrid({
     m,
     filters,
     statusMapping,
-    sortCol,
-    sortDir,
-  ]);
+    fetchFiltered,
+    fetchFilteredCount,
+    fetchFilteredPage,
+  });
 
-  // Close visibility dropdown on outside click
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (visDropRef.current && !visDropRef.current.contains(e.target as Node)) {
-        setVisDropOpen(false);
-      }
-    }
-    if (visDropOpen) document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [visDropOpen]);
-
-  const displayCols = useMemo(() => {
-    if (rows.length === 0) return [];
-    const all = Object.keys(rows[0]);
-    const priority = [
-      m.transactionDate,
-      m.transactionTime,
-      m.msisdn,
-      m.canal,
-      m.serviceName,
-      m.transactionType,
-      m.amount,
-      m.status,
-      m.errorCode,
-      m.operator,
-      m.region,
-    ];
-    return [
-      ...priority.filter((c) => all.includes(c)),
-      ...all.filter((c) => !priority.includes(c)),
-    ].slice(0, 13);
-  }, [rows, m]);
-
-  const columns = useMemo<ColumnDef<Types.RawRow>[]>(
-    () =>
-      displayCols.map((c) => ({
-        id: c,
-        accessorKey: c,
-        header: c,
-        enableSorting: true,
-        cell: ({ getValue }) => {
-          const v = String(getValue() ?? "");
-          if (c === m.status) return <StatusBadge status={v} mapping={statusMapping} />;
-          if (c === m.msisdn && onMsisdnClick && v)
-            return (
-              <button
-                type="button"
-                onClick={() => onMsisdnClick(v)}
-                className="font-mono text-[11px] text-primary hover:text-primary/80 hover:underline transition-colors"
-              >
-                {v}
-              </button>
-            );
-          return <span className="text-muted-foreground font-mono text-[11px]">{v}</span>;
-        },
-      })),
-    [displayCols, m, onMsisdnClick, statusMapping],
-  );
+  const columns = useDataGridColumns({
+    displayCols,
+    m,
+    statusMapping,
+    onMsisdnClick,
+  });
 
   const table = useReactTable({
     data: rows,
@@ -295,21 +100,13 @@ export function DataGrid({
   const rowVirtualizer = useVirtualizer({
     count: tableRows.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => DATA_GRID_ROW_HEIGHT,
     overscan: 12,
   });
 
   const virtualItems = rowVirtualizer.getVirtualItems();
 
-  // Trigger an incremental load when the last virtual row approaches the
-  // end of what's currently loaded.
-  useEffect(() => {
-    const last = virtualItems[virtualItems.length - 1];
-    if (!last) return;
-    if (last.index >= loadedCount - 1 && loadedCount < total) {
-      loadMore();
-    }
-  }, [virtualItems, loadedCount, total, loadMore]);
+  useDataGridInfiniteScroll({ virtualItems, loadedCount, total, loadMore });
 
   const colCount = table.getVisibleLeafColumns().length || displayCols.length;
 
@@ -408,10 +205,21 @@ export function DataGrid({
                         return (
                           <th
                             key={header.id}
-                            className="px-3 py-2.5 text-left text-[10px] uppercase tracking-wide text-muted-foreground font-semibold whitespace-nowrap cursor-pointer hover:text-foreground select-none group"
-                            onClick={header.column.getToggleSortingHandler()}
+                            aria-sort={
+                              sorted === "asc"
+                                ? "ascending"
+                                : sorted === "desc"
+                                  ? "descending"
+                                  : "none"
+                            }
+                            className="px-3 py-2.5 text-left text-[10px] uppercase tracking-wide text-muted-foreground font-semibold whitespace-nowrap select-none group"
                           >
-                            <span className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={!header.column.getCanSort()}
+                              onClick={header.column.getToggleSortingHandler()}
+                              className="flex items-center gap-1 hover:text-foreground disabled:cursor-default"
+                            >
                               {flexRender(header.column.columnDef.header, header.getContext())}
                               {sorted === "asc" ? (
                                 <ChevronUp className="w-3 h-3 text-primary" />
@@ -420,7 +228,7 @@ export function DataGrid({
                               ) : (
                                 <ChevronsUpDown className="w-3 h-3 opacity-0 group-hover:opacity-40 transition-opacity" />
                               )}
-                            </span>
+                            </button>
                           </th>
                         );
                       })}

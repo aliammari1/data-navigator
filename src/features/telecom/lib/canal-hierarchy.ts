@@ -9,12 +9,7 @@
  * re-deriving which channels belong to it.
  */
 
-import {
-  ALL_VOICE_FIXED,
-  ALL_VOICE_MOBILE,
-  VOUCHER_FOR_PAYMENT_GENERATION,
-  VOUCHER_FOR_PAYMENT_REDEMPTION,
-} from "@/features/telecom/lib/canal-groups";
+import { ALL_VOICE_FIXED, ALL_VOICE_MOBILE } from "@/features/telecom/lib/canal-groups";
 import type { SpecChStatusRow } from "@/features/telecom/lib/queries";
 import {
   BILL_PAYMENT_CHANNELS,
@@ -41,6 +36,12 @@ import {
   VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
 } from "@/features/telecom/lib/report-engine";
+import {
+  SPEC_REFUND_FILTER,
+  SPEC_SUCCESS_FILTER,
+  VOUCHER_PAYMENT_STATUS_LABELS,
+  voucherPaymentStatusPredicates,
+} from "@/features/telecom/lib/status-definitions";
 
 export interface CanalNode {
   /** Stable id used for selection + lookup. */
@@ -59,6 +60,43 @@ const leafNode = (id: string, label: string, color: string, channels: ChannelDef
   color,
   channels,
 });
+
+// The V4.1 cancellation slices are status-specific. Keep all source statuses in
+// one of these disjoint channels so the sunburst total still matches VFP volume.
+const vfpRefund = `COALESCE(${SPEC_REFUND_FILTER}, FALSE)`;
+const vfpSuccess = `COALESCE(${SPEC_SUCCESS_FILTER}, FALSE)`;
+const voucherStatus = voucherPaymentStatusPredicates(vfpSuccess, vfpRefund);
+export const VFP_STATUS_CHANNELS: ChannelDef[] = [
+  {
+    name: "Voucher For Payment Génération",
+    condition: `${VOUCHER_FOR_PAYMENT[0].condition} AND NOT (${vfpRefund})`,
+  },
+  {
+    name: VOUCHER_PAYMENT_STATUS_LABELS.annulationGeneration,
+    condition: voucherStatus.annulationGeneration,
+  },
+  VOUCHER_FOR_PAYMENT[1],
+  {
+    name: VOUCHER_PAYMENT_STATUS_LABELS.annulationRedemption,
+    condition: voucherStatus.annulationRedemption,
+  },
+  {
+    name: "Autres statuts Redemption",
+    condition: `${VOUCHER_FOR_PAYMENT[2].condition} AND NOT (${vfpSuccess})`,
+  },
+];
+
+const VFP_STATUS_LEAVES = [
+  leafNode("vfp:gen", "Génération", "#22d3ee", [VFP_STATUS_CHANNELS[0]]),
+  leafNode("vfp:annul-gen", VOUCHER_PAYMENT_STATUS_LABELS.annulationGeneration, "#38bdf8", [
+    VFP_STATUS_CHANNELS[1],
+  ]),
+  leafNode("vfp:red", "Rédemption", "#a5f3fc", [VFP_STATUS_CHANNELS[2]]),
+  leafNode("vfp:annul-red", VOUCHER_PAYMENT_STATUS_LABELS.annulationRedemption, "#cffafe", [
+    VFP_STATUS_CHANNELS[3],
+  ]),
+  leafNode("vfp:other", "Autres statuts Redemption", "#e0faff", [VFP_STATUS_CHANNELS[4]]),
+];
 
 /** Build a flat section (no sub-groups) whose outer ring is its individual canals. */
 function flatSection(
@@ -100,11 +138,8 @@ export const CANAL_HIERARCHY: CanalNode[] = [
     id: "vfp",
     label: "Voucher For Payment",
     color: "#06b6d4",
-    channels: [...VOUCHER_FOR_PAYMENT_GENERATION, ...VOUCHER_FOR_PAYMENT_REDEMPTION],
-    children: [
-      leafNode("vfp:gen", "Génération", "#22d3ee", VOUCHER_FOR_PAYMENT_GENERATION),
-      leafNode("vfp:red", "Rédemption & Remb.", "#67e8f9", VOUCHER_FOR_PAYMENT_REDEMPTION),
-    ],
+    channels: VFP_STATUS_CHANNELS,
+    children: VFP_STATUS_LEAVES,
   },
   flatSection("credit", "Credit Transfer", "#f97316", "#fdba74", CREDIT_TRANSFER),
   {
@@ -142,7 +177,15 @@ export function aggregateCanalStatuses(
   channels: ChannelDef[],
   statusByChannel: ReadonlyMap<ChannelDef, SpecChStatusRow>,
 ) {
-  const total = { réussie: 0, instance: 0, annulation: 0, échec: 0, total: 0 };
+  const total = {
+    réussie: 0,
+    instance: 0,
+    annulation: 0,
+    annulationGeneration: 0,
+    annulationRedemption: 0,
+    échec: 0,
+    total: 0,
+  };
   for (const channel of channels) {
     const row = statusByChannel.get(channel);
     if (!row) continue;
@@ -151,6 +194,8 @@ export function aggregateCanalStatuses(
     total.annulation += row.annulation;
     total.échec += row.échec;
     total.total += row.total;
+    total.annulationGeneration += row.annulationGeneration ?? 0;
+    total.annulationRedemption += row.annulationRedemption ?? 0;
   }
   return total;
 }
@@ -289,18 +334,21 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
     id: "vfp",
     label: "Voucher For Payment",
     color: "#06b6d4",
-    channels: [...VOUCHER_FOR_PAYMENT_GENERATION, ...VOUCHER_FOR_PAYMENT_REDEMPTION],
+    channels: VFP_STATUS_CHANNELS,
     children: [
-      leafNode("vfp:gen", "Génération", "#22d3ee", VOUCHER_FOR_PAYMENT_GENERATION),
+      {
+        id: "vfp:generation",
+        label: "Génération et annulation",
+        color: "#22d3ee",
+        channels: VFP_STATUS_CHANNELS.slice(0, 2),
+        children: VFP_STATUS_LEAVES.slice(0, 2),
+      },
       {
         id: "vfp:red-remb",
-        label: "Rédemption & Remboursement",
+        label: "Rédemption et annulation",
         color: "#67e8f9",
-        channels: VOUCHER_FOR_PAYMENT_REDEMPTION,
-        children: [
-          leafNode("vfp:red", "Rédemption", "#a5f3fc", [VOUCHER_FOR_PAYMENT[1]]),
-          leafNode("vfp:remb", "Remboursement (Refund)", "#cffafe", [VOUCHER_FOR_PAYMENT[2]]),
-        ],
+        channels: VFP_STATUS_CHANNELS.slice(2),
+        children: VFP_STATUS_LEAVES.slice(2),
       },
     ],
   },

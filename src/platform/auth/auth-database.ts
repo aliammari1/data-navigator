@@ -29,13 +29,17 @@ type AuthDatabaseOptions = {
   migrationsFolder?: string;
 };
 
-function getAuthDatabasePath(options: AuthDatabaseOptions = {}) {
+/** Directory containing `auth.db` — must match Electron `configureAuthStore()`. */
+export function getAuthDatabasesDirectory(options: AuthDatabaseOptions = {}): string {
   const appUserData = options.appUserData ?? process.env.APP_USER_DATA;
-  const runtimeDataDir = appUserData
-    ? path.join(appUserData, "databases")
-    : path.join(options.cwd ?? process.cwd(), ".data");
+  if (appUserData) {
+    return path.join(appUserData, "databases");
+  }
+  return path.join(options.cwd ?? process.cwd(), ".data", "databases");
+}
 
-  return path.join(runtimeDataDir, AUTH_DB_FILE);
+function getAuthDatabasePath(options: AuthDatabaseOptions = {}) {
+  return path.join(getAuthDatabasesDirectory(options), AUTH_DB_FILE);
 }
 
 /**

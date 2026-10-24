@@ -42,6 +42,14 @@ export const GLASS_PALETTES = [
 export type GlassPaletteId = (typeof GLASS_PALETTES)[number]["id"];
 
 /** A virtual desktop file placed directly on the virtual workspace (e.g. exported PDF reports). */
+export interface DesktopFileVersion {
+  id: string;
+  timestamp: number;
+  label: string;
+  size: number;
+  dataUrl?: string;
+}
+
 export interface DesktopFile {
   id: string;
   name: string;
@@ -54,6 +62,10 @@ export interface DesktopFile {
   exportId?: string;
   /** Base64 data URL (e.g. data:application/pdf;base64,...) */
   dataUrl?: string;
+  /** Snapshot version history for reversible document revisions */
+  versionHistory?: DesktopFileVersion[];
+  /** Organizational tags for quick categorisation & filtering (e.g. "Finance", "Télécom") */
+  tags?: string[];
   /** Structured report metadata for instant executive summaries & DuckDB fact checking */
   metadata?: {
     reportDate?: string;
@@ -62,6 +74,7 @@ export interface DesktopFile {
     successRate?: number;
     datasetId?: string;
     summary?: string;
+    pageCount?: number;
     kpis?: Array<{ label: string; value: string | number }>;
     findings?: Array<{
       title: string;
@@ -135,6 +148,16 @@ interface RecycleItem {
   payload: Record<string, unknown>;
 }
 
+export interface StickyNoteItem {
+  id: string;
+  title: string;
+  content: string;
+  color: "yellow" | "rose" | "emerald" | "cyan" | "violet" | "orange";
+  mode?: "text" | "checklist";
+  createdAt: number;
+  updatedAt: number;
+}
+
 interface DesktopState {
   windows: DesktopWindow[];
   zCounter: number;
@@ -157,12 +180,27 @@ interface DesktopState {
     file: Omit<DesktopFile, "id" | "createdAt"> & Partial<Pick<DesktopFile, "id" | "createdAt">>,
   ) => string;
   removeDesktopFile: (id: string) => void;
+  moveToTrash: (id: string) => void;
   renameDesktopFile: (id: string, name: string) => void;
   updateDesktopFileContent: (id: string, dataUrl: string, size: number) => void;
   updateDesktopFileMetadata: (
     id: string,
     metadata: Partial<NonNullable<DesktopFile["metadata"]>>,
   ) => void;
+  addDesktopFileVersion: (fileId: string, label?: string) => void;
+  restoreDesktopFileVersion: (fileId: string, versionId: string) => boolean;
+  addFileTag: (fileId: string, tag: string) => void;
+  removeFileTag: (fileId: string, tag: string) => void;
+  setFileTags: (fileId: string, tags: string[]) => void;
+  renameTagGlobally: (oldTag: string, newTag: string) => void;
+  deleteTagGlobally: (tag: string) => void;
+  batchSetFileTags: (fileIds: string[], tags: string[]) => void;
+
+  /** Sticky notes on the desktop (durable). */
+  stickyNotes: StickyNoteItem[];
+  addStickyNote: (note?: Partial<Omit<StickyNoteItem, "id" | "createdAt" | "updatedAt">>) => string;
+  updateStickyNote: (id: string, patch: Partial<Omit<StickyNoteItem, "id" | "createdAt">>) => void;
+  removeStickyNote: (id: string) => void;
 
   /** Pinned snapshot tiles on the desktop canvas (durable). */
   snapshots: DesktopSnapshot[];
@@ -206,6 +244,15 @@ interface DesktopState {
   setGlassPalette: (id: GlassPaletteId) => void;
   closeAll: () => void;
   cascadeArrange: (parent: { w: number; h: number }) => void;
+  tileLayout: (
+    preset: "split-horizontal" | "split-vertical" | "quad" | "thirds",
+    parent?: { w: number; h: number },
+  ) => void;
+  autoTile: (parent?: { w: number; h: number }) => void;
+  showDesktopMinimizedIds: string[];
+  minimizeAll: () => void;
+  restoreAll: () => void;
+  toggleShowDesktop: () => void;
   /** Refit every window to the live canvas after a viewport resize / on mount. */
   reflowWindows: (canvas?: CanvasBox) => void;
 
@@ -236,8 +283,9 @@ interface DesktopState {
   restoreWorkspace: (id: string) => void;
   deleteWorkspace: (id: string) => void;
 
-  // Always-on-top
+  // Always-on-top & Mini-mode
   togglePinOnTop: (id: string) => void;
+  toggleMiniMode: (id: string) => void;
 
   // Dock progress
   setDockProgress: (appId: string, value: number | null) => void;
@@ -275,6 +323,17 @@ export const useDesktopStore = create<DesktopState>()(
       iconPositions: {},
       recycleBin: [],
       desktopFiles: [],
+      stickyNotes: [
+        {
+          id: "note-welcome",
+          title: "Bienvenue sur Data Navigator",
+          content:
+            "💡 Astuces rapides :\n• Utilisez Ctrl+K pour basculer instantanément entre fenêtres et fichiers.\n• Utilisez Alt+Flèches pour ancrer les fenêtres à gauche ou à droite.\n• Cliquez sur Copilot Moudir pour analyser les 1M de transactions télécom.",
+          color: "yellow",
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        },
+      ],
       snapshots: [],
       widgets: [],
       workspaces: [],
@@ -283,6 +342,7 @@ export const useDesktopStore = create<DesktopState>()(
       widgetDate: null,
       inspectorDockSide: "left",
       inspectorOpen: false,
+      showDesktopMinimizedIds: [],
 
       openApp: (appId, opts) => {
         const app = getApp(appId);
@@ -462,20 +522,222 @@ export const useDesktopStore = create<DesktopState>()(
         return id;
       },
       removeDesktopFile: (id) =>
-        set((s) => ({ desktopFiles: s.desktopFiles.filter((f) => f.id !== id) })),
+        set((s) => {
+          const file = s.desktopFiles.find((f) => f.id === id);
+          if (!file) return { desktopFiles: s.desktopFiles.filter((f) => f.id !== id) };
+          const alreadyRecycled = s.recycleBin.some(
+            (r) => r.kind === "file" && (r.payload?.file as DesktopFile | undefined)?.id === id,
+          );
+          return {
+            desktopFiles: s.desktopFiles.filter((f) => f.id !== id),
+            recycleBin: alreadyRecycled
+              ? s.recycleBin
+              : [
+                  {
+                    id: `rb-file-${file.id}`,
+                    kind: "file",
+                    name: file.name,
+                    deletedAt: Date.now(),
+                    payload: { file },
+                  },
+                  ...s.recycleBin,
+                ],
+          };
+        }),
+      moveToTrash: (id) => {
+        const file = get().desktopFiles.find((f) => f.id === id);
+        if (!file) return;
+        set((s) => ({
+          desktopFiles: s.desktopFiles.filter((f) => f.id !== id),
+          recycleBin: [
+            {
+              id: `rb-file-${file.id}`,
+              kind: "file",
+              name: file.name,
+              deletedAt: Date.now(),
+              payload: { file },
+            },
+            ...s.recycleBin.filter((r) => r.id !== `rb-file-${file.id}`),
+          ],
+        }));
+      },
       renameDesktopFile: (id, name) =>
         set((s) => ({
           desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, name } : f)),
         })),
       updateDesktopFileContent: (id, dataUrl, size) =>
         set((s) => ({
-          desktopFiles: s.desktopFiles.map((f) => (f.id === id ? { ...f, dataUrl, size } : f)),
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (f.id !== id) return f;
+            const history =
+              f.dataUrl && f.dataUrl !== dataUrl
+                ? [
+                    {
+                      id: `ver-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                      timestamp: Date.now(),
+                      label: `Sauvegarde auto (${new Date().toLocaleTimeString("fr-FR")})`,
+                      size: f.size,
+                      dataUrl: f.dataUrl,
+                    },
+                    ...(f.versionHistory ?? []),
+                  ].slice(0, 20)
+                : f.versionHistory;
+            return { ...f, dataUrl, size, versionHistory: history };
+          }),
         })),
       updateDesktopFileMetadata: (id, metadata) =>
         set((s) => ({
           desktopFiles: s.desktopFiles.map((f) =>
             f.id === id ? { ...f, metadata: { ...f.metadata, ...metadata } } : f,
           ),
+        })),
+      addDesktopFileVersion: (fileId, label) =>
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (f.id !== fileId) return f;
+            const newVer: DesktopFileVersion = {
+              id: `ver-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+              timestamp: Date.now(),
+              label: label || `Version du ${new Date().toLocaleTimeString("fr-FR")}`,
+              size: f.size,
+              dataUrl: f.dataUrl,
+            };
+            const history = [newVer, ...(f.versionHistory ?? [])].slice(0, 20);
+            return { ...f, versionHistory: history };
+          }),
+        })),
+      restoreDesktopFileVersion: (fileId, versionId) => {
+        let restored = false;
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (f.id !== fileId) return f;
+            const target = f.versionHistory?.find((v) => v.id === versionId);
+            if (!target || !target.dataUrl) return f;
+            restored = true;
+            return {
+              ...f,
+              dataUrl: target.dataUrl,
+              size: target.size,
+            };
+          }),
+        }));
+        return restored;
+      },
+      addFileTag: (fileId, rawTag) => {
+        const clean = rawTag.trim().replace(/^#+/, "");
+        if (!clean) return;
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (f.id !== fileId) return f;
+            const currentTags = f.tags ?? [];
+            if (currentTags.some((t) => t.toLowerCase() === clean.toLowerCase())) return f;
+            return { ...f, tags: [...currentTags, clean] };
+          }),
+        }));
+      },
+      removeFileTag: (fileId, tagToRemove) => {
+        const cleanTarget = tagToRemove.trim().replace(/^#+/, "").toLowerCase();
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (f.id !== fileId) return f;
+            return {
+              ...f,
+              tags: (f.tags ?? []).filter(
+                (t) => t.trim().replace(/^#+/, "").toLowerCase() !== cleanTarget,
+              ),
+            };
+          }),
+        }));
+      },
+      setFileTags: (fileId, tags) => {
+        const seen = new Set<string>();
+        const cleanTags: string[] = [];
+        for (const raw of tags) {
+          const clean = raw.trim().replace(/^#+/, "");
+          if (clean && !seen.has(clean.toLowerCase())) {
+            seen.add(clean.toLowerCase());
+            cleanTags.push(clean);
+          }
+        }
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) =>
+            f.id === fileId ? { ...f, tags: cleanTags } : f,
+          ),
+        }));
+      },
+      renameTagGlobally: (oldTag, newTag) => {
+        const cleanOld = oldTag.trim().replace(/^#+/, "").toLowerCase();
+        const cleanNew = newTag.trim().replace(/^#+/, "");
+        if (!cleanOld || !cleanNew) return;
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (!f.tags || !f.tags.some((t) => t.toLowerCase() === cleanOld)) return f;
+            const updated = f.tags.map((t) => (t.toLowerCase() === cleanOld ? cleanNew : t));
+            const seen = new Set<string>();
+            const cleanTags: string[] = [];
+            for (const t of updated) {
+              if (!seen.has(t.toLowerCase())) {
+                seen.add(t.toLowerCase());
+                cleanTags.push(t);
+              }
+            }
+            return { ...f, tags: cleanTags };
+          }),
+        }));
+      },
+      deleteTagGlobally: (tagToDelete) => {
+        const cleanTarget = tagToDelete.trim().replace(/^#+/, "").toLowerCase();
+        if (!cleanTarget) return;
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) => {
+            if (!f.tags) return f;
+            return {
+              ...f,
+              tags: f.tags.filter((t) => t.trim().replace(/^#+/, "").toLowerCase() !== cleanTarget),
+            };
+          }),
+        }));
+      },
+      batchSetFileTags: (fileIds, rawTags) => {
+        const seen = new Set<string>();
+        const cleanTags: string[] = [];
+        for (const raw of rawTags) {
+          const clean = raw.trim().replace(/^#+/, "");
+          if (clean && !seen.has(clean.toLowerCase())) {
+            seen.add(clean.toLowerCase());
+            cleanTags.push(clean);
+          }
+        }
+        set((s) => ({
+          desktopFiles: s.desktopFiles.map((f) =>
+            fileIds.includes(f.id) ? { ...f, tags: cleanTags } : f,
+          ),
+        }));
+      },
+
+      // Sticky notes
+      addStickyNote: (note) => {
+        const id = `note-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        const full: StickyNoteItem = {
+          id,
+          title: note?.title ?? "Pense-bête",
+          content: note?.content ?? "",
+          color: note?.color ?? "yellow",
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+        set((s) => ({ stickyNotes: [full, ...(s.stickyNotes ?? [])] }));
+        return id;
+      },
+      updateStickyNote: (id, patch) =>
+        set((s) => ({
+          stickyNotes: (s.stickyNotes ?? []).map((n) =>
+            n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n,
+          ),
+        })),
+      removeStickyNote: (id) =>
+        set((s) => ({
+          stickyNotes: (s.stickyNotes ?? []).filter((n) => n.id !== id),
         })),
 
       // Recycle bin
@@ -578,6 +840,47 @@ export const useDesktopStore = create<DesktopState>()(
             : [...s.pinnedOnTop, id],
         })),
 
+      toggleMiniMode: (id) =>
+        set((s) => {
+          const target = s.windows.find((w) => w.id === id);
+          if (!target) return s;
+
+          const isMini = Boolean(target.miniMode);
+          if (isMini) {
+            const restored = target.preMiniRect || { x: target.x, y: target.y, w: 720, h: 480 };
+            return {
+              windows: s.windows.map((w) =>
+                w.id === id
+                  ? {
+                      ...w,
+                      ...restored,
+                      miniMode: false,
+                      preMiniRect: undefined,
+                    }
+                  : w,
+              ),
+            };
+          } else {
+            const preMiniRect = { x: target.x, y: target.y, w: target.w, h: target.h };
+            const nextPinned = s.pinnedOnTop.includes(id) ? s.pinnedOnTop : [...s.pinnedOnTop, id];
+            return {
+              pinnedOnTop: nextPinned,
+              windows: s.windows.map((w) =>
+                w.id === id
+                  ? {
+                      ...w,
+                      w: 320,
+                      h: 240,
+                      maximized: false,
+                      miniMode: true,
+                      preMiniRect,
+                    }
+                  : w,
+              ),
+            };
+          }
+        }),
+
       setDockProgress: (appId, value) =>
         set((s) => {
           const next = { ...s.dockProgress };
@@ -642,6 +945,182 @@ export const useDesktopStore = create<DesktopState>()(
           });
           return { windows, zCounter: z };
         }),
+
+      tileLayout: (preset, parent) =>
+        set((s) => {
+          const visible = s.windows.filter((w) => !w.minimized);
+          if (visible.length === 0) return s;
+          const canvas = parent ?? getDesktopCanvas();
+          const pw = canvas.w ?? (typeof window !== "undefined" ? window.innerWidth : 1280);
+          const ph =
+            (canvas as any).usableH ??
+            canvas.h ??
+            (typeof window !== "undefined" ? window.innerHeight : 800);
+          const pad = 8;
+          let z = s.zCounter;
+
+          const windows = s.windows.map((w) => {
+            const idx = visible.findIndex((v) => v.id === w.id);
+            if (idx === -1) return w;
+            z += 1;
+
+            if (preset === "split-horizontal") {
+              const halfW = Math.floor((pw - pad * 3) / 2);
+              const isLeft = idx % 2 === 0;
+              return {
+                ...w,
+                maximized: false,
+                x: isLeft ? pad : pad * 2 + halfW,
+                y: pad,
+                w: halfW,
+                h: ph - pad * 2,
+                z,
+              };
+            }
+
+            if (preset === "split-vertical") {
+              const halfH = Math.floor((ph - pad * 3) / 2);
+              const isTop = idx % 2 === 0;
+              return {
+                ...w,
+                maximized: false,
+                x: pad,
+                y: isTop ? pad : pad * 2 + halfH,
+                w: pw - pad * 2,
+                h: halfH,
+                z,
+              };
+            }
+
+            if (preset === "quad") {
+              const halfW = Math.floor((pw - pad * 3) / 2);
+              const halfH = Math.floor((ph - pad * 3) / 2);
+              const quadIdx = idx % 4;
+              const isLeft = quadIdx === 0 || quadIdx === 2;
+              const isTop = quadIdx === 0 || quadIdx === 1;
+              return {
+                ...w,
+                maximized: false,
+                x: isLeft ? pad : pad * 2 + halfW,
+                y: isTop ? pad : pad * 2 + halfH,
+                w: halfW,
+                h: halfH,
+                z,
+              };
+            }
+
+            if (preset === "thirds") {
+              const thirdW = Math.floor((pw - pad * 4) / 3);
+              const colIdx = idx % 3;
+              return {
+                ...w,
+                maximized: false,
+                x: pad + colIdx * (thirdW + pad),
+                y: pad,
+                w: thirdW,
+                h: ph - pad * 2,
+                z,
+              };
+            }
+
+            return w;
+          });
+
+          return { windows, zCounter: z };
+        }),
+
+      autoTile: (parent) =>
+        set((s) => {
+          const visible = s.windows.filter((w) => !w.minimized);
+          if (visible.length === 0) return s;
+          const canvas = parent ?? getDesktopCanvas();
+          const pw = canvas.w ?? (typeof window !== "undefined" ? window.innerWidth : 1280);
+          const ph =
+            (canvas as any).usableH ??
+            canvas.h ??
+            (typeof window !== "undefined" ? window.innerHeight : 800);
+          const pad = 8;
+          let z = s.zCounter;
+
+          const n = visible.length;
+          let cols = 1;
+          let rows = 1;
+          if (n === 2) {
+            cols = 2;
+            rows = 1;
+          } else if (n === 3) {
+            cols = 3;
+            rows = 1;
+          } else if (n === 4) {
+            cols = 2;
+            rows = 2;
+          } else if (n <= 6) {
+            cols = 3;
+            rows = 2;
+          } else {
+            cols = Math.ceil(Math.sqrt(n));
+            rows = Math.ceil(n / cols);
+          }
+
+          const cellW = Math.floor((pw - pad * (cols + 1)) / cols);
+          const cellH = Math.floor((ph - pad * (rows + 1)) / rows);
+
+          const windows = s.windows.map((w) => {
+            const idx = visible.findIndex((v) => v.id === w.id);
+            if (idx === -1) return w;
+            z += 1;
+            const c = idx % cols;
+            const r = Math.floor(idx / cols);
+
+            return {
+              ...w,
+              maximized: false,
+              miniMode: false,
+              x: pad + c * (cellW + pad),
+              y: pad + r * (cellH + pad),
+              w: cellW,
+              h: cellH,
+              z,
+            };
+          });
+
+          return { windows, zCounter: z };
+        }),
+
+      minimizeAll: () =>
+        set((s) => {
+          const visibleIds = s.windows.filter((w) => !w.minimized).map((w) => w.id);
+          if (visibleIds.length === 0) return s;
+          return {
+            showDesktopMinimizedIds: visibleIds,
+            windows: s.windows.map((w) => ({ ...w, minimized: true })),
+          };
+        }),
+
+      restoreAll: () =>
+        set((s) => {
+          const toRestore = s.showDesktopMinimizedIds?.length
+            ? new Set(s.showDesktopMinimizedIds)
+            : null;
+          return {
+            showDesktopMinimizedIds: [],
+            windows: s.windows.map((w) => {
+              if (!w.minimized) return w;
+              if (toRestore && !toRestore.has(w.id)) return w;
+              return { ...w, minimized: false };
+            }),
+          };
+        }),
+
+      toggleShowDesktop: () => {
+        const state = get();
+        const hasVisible = state.windows.some((w) => !w.minimized);
+        if (hasVisible) {
+          state.minimizeAll();
+        } else {
+          state.restoreAll();
+        }
+      },
     }),
     {
       name: STORAGE_KEYS.desktop,
@@ -656,6 +1135,7 @@ export const useDesktopStore = create<DesktopState>()(
         iconPositions: s.iconPositions,
         recycleBin: s.recycleBin,
         desktopFiles: s.desktopFiles,
+        stickyNotes: s.stickyNotes,
         snapshots: s.snapshots,
         widgets: s.widgets,
         workspaces: s.workspaces,
@@ -674,6 +1154,7 @@ export const useWallpaper = () => useDesktopStore((s) => s.wallpaper);
 export const useGlassPalette = () => useDesktopStore((s) => s.glassPalette);
 export const useRecycleBin = () => useDesktopStore((s) => s.recycleBin);
 export const useDesktopFiles = () => useDesktopStore((s) => s.desktopFiles);
+export const useStickyNotes = () => useDesktopStore((s) => s.stickyNotes ?? []);
 export const useIconPositions = () => useDesktopStore((s) => s.iconPositions);
 export const useSnapshots = () => useDesktopStore((s) => s.snapshots);
 export const useWidgets = () => useDesktopStore((s) => s.widgets);
@@ -703,6 +1184,11 @@ export const useDesktopActions = () =>
       setGlassPalette: s.setGlassPalette,
       closeAll: s.closeAll,
       cascadeArrange: s.cascadeArrange,
+      tileLayout: s.tileLayout,
+      autoTile: s.autoTile,
+      minimizeAll: s.minimizeAll,
+      restoreAll: s.restoreAll,
+      toggleShowDesktop: s.toggleShowDesktop,
       reflowWindows: s.reflowWindows,
       // Inspector
       setInspectorDockSide: s.setInspectorDockSide,
@@ -714,9 +1200,22 @@ export const useDesktopActions = () =>
       realignIcons: s.realignIcons,
       addDesktopFile: s.addDesktopFile,
       removeDesktopFile: s.removeDesktopFile,
+      moveToTrash: s.moveToTrash,
       renameDesktopFile: s.renameDesktopFile,
       updateDesktopFileContent: s.updateDesktopFileContent,
       updateDesktopFileMetadata: s.updateDesktopFileMetadata,
+      addDesktopFileVersion: s.addDesktopFileVersion,
+      restoreDesktopFileVersion: s.restoreDesktopFileVersion,
+      addFileTag: s.addFileTag,
+      removeFileTag: s.removeFileTag,
+      setFileTags: s.setFileTags,
+      renameTagGlobally: s.renameTagGlobally,
+      deleteTagGlobally: s.deleteTagGlobally,
+      batchSetFileTags: s.batchSetFileTags,
+      // Sticky notes
+      addStickyNote: s.addStickyNote,
+      updateStickyNote: s.updateStickyNote,
+      removeStickyNote: s.removeStickyNote,
       // Recycle bin
       recycle: s.recycle,
       restoreFromBin: s.restoreFromBin,
@@ -734,8 +1233,9 @@ export const useDesktopActions = () =>
       saveWorkspace: s.saveWorkspace,
       restoreWorkspace: s.restoreWorkspace,
       deleteWorkspace: s.deleteWorkspace,
-      // Always-on-top
+      // Always-on-top & Mini-mode
       togglePinOnTop: s.togglePinOnTop,
+      toggleMiniMode: s.toggleMiniMode,
       // Dock progress
       setDockProgress: s.setDockProgress,
       // Widget date filter + config

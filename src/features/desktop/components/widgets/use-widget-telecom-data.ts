@@ -2,14 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTelecomSessionStore } from "@/core/stores/app-session-store";
 import { useDataStore } from "@/core/stores/data-store";
 import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 import { useTelecomAnalytics } from "@/features/telecom/hooks/use-telecom-analytics";
 import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
 import { isTelecomDataset } from "@/features/telecom/lib/dataset-detection";
 import { fetchDailyTrend, transactionDateExpr } from "@/features/telecom/lib/queries";
-import { canalCaseExpr, hourExpr, statusNorm } from "@/features/telecom/lib/sql";
-import { DEFAULT_MAPPING } from "@/features/telecom/store";
+import { canalCaseExpr, colExpr, hourExpr, statusNorm } from "@/features/telecom/lib/sql";
+import { inferColumnMapping, useTelecomStore } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
 
@@ -28,6 +29,13 @@ import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
 export interface WidgetTelecomData {
   /** Whether a telecom dataset is loaded and its KPIs are available. */
   ready: boolean;
+  /** State of the active report, including the optional date filter. */
+  status: "loading" | "error" | "empty" | "ready";
+  /** Short user-facing explanation when status is not ready. */
+  message: string;
+  /** Whole-dataset trend has its own loading state; the selected day does not filter it. */
+  dailyStatus: "loading" | "error" | "empty" | "ready";
+  dailyMessage: string;
   /** Name of the active telecom report (for labels). Empty when none. */
   fileName: string;
   kpi: Types.KPISummary | null;
@@ -47,10 +55,11 @@ export function useWidgetTelecomData(): WidgetTelecomData {
 
   const firstLoad = useRef(true);
   const fileNameRef = useRef("");
-  const tableNameRef = useRef("");
-
-  const [tableReady, setTableReady] = useState(false);
-  const [statusMapping, setStatusMapping] = useState<Types.StatusMapping[]>([]);
+  const [discoveredStatuses, setDiscoveredStatuses] = useState<Types.StatusMapping[]>([]);
+  const storedMapping = useTelecomStore((s) => s.columnMapping);
+  const storedStatusMapping = useTelecomStore((s) => s.statusMapping);
+  const storedFileName = useTelecomStore((s) => s.fileName);
+  const reportTableName = useTelecomSessionStore((s) => s.tableName);
 
   const telecomDatasets = useMemo(
     () =>
@@ -66,43 +75,78 @@ export function useWidgetTelecomData(): WidgetTelecomData {
     return telecomDatasets[0] ?? null;
   }, [datasets, activeDatasetId, telecomDatasets]);
 
-  const getTableName = useCallback(() => tableNameRef.current, []);
+  const tableName = activeTelecomDataset?.viewName || activeTelecomDataset?.tableName || "";
+  const tableReady = Boolean(tableName);
+  fileNameRef.current = activeTelecomDataset?.name ?? "";
+
+  // The report publishes its effective mapping to the telecom store. When the
+  // desktop shows another dataset, use the same inference as report bootstrap.
+  const isReportMappingCurrent = Boolean(
+    activeTelecomDataset &&
+      reportTableName === tableName &&
+      storedFileName === activeTelecomDataset.name,
+  );
+  const mapping = useMemo(
+    () =>
+      isReportMappingCurrent
+        ? storedMapping
+        : inferColumnMapping(activeTelecomDataset?.columns?.map((c) => c.name) ?? []),
+    [activeTelecomDataset, isReportMappingCurrent, storedMapping],
+  );
+  const statusMapping = useMemo(() => {
+    const saved = isReportMappingCurrent ? storedStatusMapping : [];
+    const byCode = new Map(saved.map((entry) => [entry.rawCode, entry]));
+    for (const entry of discoveredStatuses) {
+      if (!byCode.has(entry.rawCode)) byCode.set(entry.rawCode, entry);
+    }
+    return [...byCode.values()];
+  }, [discoveredStatuses, isReportMappingCurrent, storedStatusMapping]);
+
+  const getTableName = useCallback(() => tableName, [tableName]);
 
   const analytics = useTelecomAnalytics({
     getTableName,
-    mapping: DEFAULT_MAPPING,
+    mapping,
     loaded: tableReady,
     statusMapping,
     firstLoad,
     fileNameRef,
     onStatusMappingAdditions: (additions) => {
-      setStatusMapping((prev) => [...prev, ...additions]);
+      setDiscoveredStatuses((prev) => [...prev, ...additions]);
+    },
+    onStatusMappingAutoMerge: (additions) => {
+      setDiscoveredStatuses((prev) => [...prev, ...additions]);
     },
   });
 
   const dateQuery = useQuery({
-    queryKey: ["widget-date-kpi", tableNameRef.current, widgetDate],
+    queryKey: [
+      "widget-date-kpi",
+      tableName,
+      widgetDate,
+      JSON.stringify(mapping),
+      JSON.stringify(statusMapping),
+    ],
     queryFn: async (): Promise<{
       kpi: Types.KPISummary;
       hourly: Types.HourlyRow[];
       canals: Types.CanalSummary[];
     } | null> => {
-      const table = tableNameRef.current;
+      const table = tableName;
       if (!widgetDate || !table) return null;
-      const m = DEFAULT_MAPPING;
+      const m = mapping;
       const dateExpr = transactionDateExpr(m.transactionDate);
       const sn = statusNorm(m, statusMapping);
       const hr = hourExpr(m);
       const canal = canalCaseExpr(m);
-      try {
-        const [kpiRows, hourlyRows, canalRows] = await Promise.all([
-          runReadOnlyQuery(`
+      const [kpiRows, hourlyRows, canalRows] = await Promise.all([
+        runReadOnlyQuery(`
           WITH base AS (
             SELECT
               ${sn} AS _status,
-              TRY_CAST("${m.amount}" AS DOUBLE) AS _amt,
-              CAST("${m.msisdn}" AS VARCHAR) AS _id,
-              TRY_CAST("${m.processingTimeMs || "TRANSACTION_PROCESSING_TIME"}" AS DOUBLE) AS _proc
+              TRY_CAST(${colExpr(m.amount)} AS DOUBLE) AS _amt,
+              CAST(${colExpr(m.msisdn)} AS VARCHAR) AS _id,
+              TRY_CAST(${colExpr(m.processingTimeMs)} AS DOUBLE) AS _proc
             FROM "${table}"
             WHERE CAST(${dateExpr} AS DATE) = CAST('${widgetDate}' AS DATE)
           )
@@ -119,11 +163,11 @@ export function useWidgetTelecomData(): WidgetTelecomData {
             ROUND(AVG(_proc), 0) AS avg_proc_ms
           FROM base
         `),
-          runReadOnlyQuery(`
+        runReadOnlyQuery(`
           WITH base AS (
             SELECT
               ${sn} AS _status,
-              TRY_CAST("${m.amount}" AS DOUBLE) AS _amt,
+              TRY_CAST(${colExpr(m.amount)} AS DOUBLE) AS _amt,
               ${hr} AS _hour
             FROM "${table}"
             WHERE CAST(${dateExpr} AS DATE) = CAST('${widgetDate}' AS DATE)
@@ -139,12 +183,12 @@ export function useWidgetTelecomData(): WidgetTelecomData {
           GROUP BY 1
           ORDER BY 1
         `),
-          runReadOnlyQuery(`
+        runReadOnlyQuery(`
           WITH base AS (
             SELECT
               ${canal} AS _canal,
               ${sn} AS _status,
-              TRY_CAST("${m.amount}" AS DOUBLE) AS _amt
+              TRY_CAST(${colExpr(m.amount)} AS DOUBLE) AS _amt
             FROM "${table}"
             WHERE CAST(${dateExpr} AS DATE) = CAST('${widgetDate}' AS DATE)
           )
@@ -161,127 +205,148 @@ export function useWidgetTelecomData(): WidgetTelecomData {
           GROUP BY 1
           ORDER BY 2 DESC
         `),
-        ]);
-        const r = kpiRows[0];
-        if (!r || Number(r.total) === 0) return null;
-        const totalAmount = Number(r.total_amount) || 0;
-        const successCount = Number(r.success_count) || 0;
-        const kpi: Types.KPISummary = {
-          totalTransactions: Number(r.total),
-          successCount,
-          declinedCount: Number(r.declined_count),
-          refundCount: Number(r.refund_count),
-          instanceCount: Number(r.instance_count),
-          submittedCount: Number(r.submitted_count),
-          successRate: Number(r.success_rate),
-          totalAmount,
-          avgAmount: successCount > 0 ? Math.round((totalAmount / successCount) * 100) / 100 : 0,
-          avgProcessingMs: Number(r.avg_proc_ms) || 0,
-          uniqueCustomers: Number(r.unique_customers),
-          peakHour: hourlyRows.reduce<{ hour: number; total: number }>(
-            (max, h) =>
-              Number(h.total) > max.total ? { hour: Number(h.hour), total: Number(h.total) } : max,
-            { hour: 0, total: 0 },
-          ).hour,
-          topErrorCode: "",
-        };
-        const hourly: Types.HourlyRow[] = hourlyRows
-          .filter((h) => h.hour !== null)
-          .map((h) => ({
-            hour: Number(h.hour),
-            total: Number(h.total),
-            success: Number(h.success),
-            declined: Number(h.declined),
-            amount: Number(h.amount),
-          }));
-        if (hourly.length > 0) {
-          kpi.peakHour = hourly.reduce((max, h) => (h.total > max.total ? h : max), hourly[0]).hour;
-        }
-
-        const grandTotal = Number(r.total) || 1;
-        const canals: Types.CanalSummary[] = canalRows.map((cr) => {
-          const cTotal = Number(cr.total) || 0;
-          const cSuccess = Number(cr.success) || 0;
-          const cDeclined = Number(cr.declined) || 0;
-          const cInstance = Number(cr.instance) || 0;
-          const cRefund = Number(cr.refund) || 0;
-          const cSubmitted = Number(cr.submitted) || 0;
-          const cAmount = Number(cr.amount) || 0;
-          const key = (Object.keys(CANAL_CONFIG).find(
-            (k) => CANAL_CONFIG[k as Types.CanalKey].label === cr.canal || k === cr.canal,
-          ) ?? "bill_payment") as Types.CanalKey;
-          const cfg = CANAL_CONFIG[key];
-          return {
-            key,
-            canal: String(cr.canal || cfg.label),
-            label: cfg.label,
-            shortLabel: cfg.shortLabel,
-            total: cTotal,
-            success: cSuccess,
-            declined: cDeclined,
-            instance: cInstance,
-            refund: cRefund,
-            submitted: cSubmitted,
-            amount: cAmount,
-            successRate: cTotal > 0 ? (cSuccess / cTotal) * 100 : 0,
-            avgAmount: cSuccess > 0 ? cAmount / cSuccess : 0,
-            share: (cTotal / grandTotal) * 100,
-            icon: cfg.icon,
-            color: cfg.color,
-            bgColor: cfg.bg,
-            borderColor: cfg.border,
-          };
-        });
-
-        return { kpi, hourly, canals };
-      } catch {
-        return null;
+      ]);
+      const r = kpiRows[0];
+      if (!r || Number(r.total) === 0) return null;
+      const totalAmount = Number(r.total_amount) || 0;
+      const successCount = Number(r.success_count) || 0;
+      const kpi: Types.KPISummary = {
+        totalTransactions: Number(r.total),
+        successCount,
+        declinedCount: Number(r.declined_count),
+        refundCount: Number(r.refund_count),
+        instanceCount: Number(r.instance_count),
+        submittedCount: Number(r.submitted_count),
+        successRate: Number(r.success_rate),
+        totalAmount,
+        avgAmount: successCount > 0 ? Math.round((totalAmount / successCount) * 100) / 100 : 0,
+        avgProcessingMs: Number(r.avg_proc_ms) || 0,
+        uniqueCustomers: Number(r.unique_customers),
+        peakHour: hourlyRows.reduce<{ hour: number; total: number }>(
+          (max, h) =>
+            Number(h.total) > max.total ? { hour: Number(h.hour), total: Number(h.total) } : max,
+          { hour: 0, total: 0 },
+        ).hour,
+        topErrorCode: "",
+      };
+      const hourly: Types.HourlyRow[] = hourlyRows
+        .filter((h) => h.hour !== null)
+        .map((h) => ({
+          hour: Number(h.hour),
+          total: Number(h.total),
+          success: Number(h.success),
+          declined: Number(h.declined),
+          amount: Number(h.amount),
+        }));
+      if (hourly.length > 0) {
+        kpi.peakHour = hourly.reduce((max, h) => (h.total > max.total ? h : max), hourly[0]).hour;
       }
+
+      const grandTotal = Number(r.total) || 1;
+      const canals: Types.CanalSummary[] = canalRows.map((cr) => {
+        const cTotal = Number(cr.total) || 0;
+        const cSuccess = Number(cr.success) || 0;
+        const cDeclined = Number(cr.declined) || 0;
+        const cInstance = Number(cr.instance) || 0;
+        const cRefund = Number(cr.refund) || 0;
+        const cSubmitted = Number(cr.submitted) || 0;
+        const cAmount = Number(cr.amount) || 0;
+        const key = (Object.keys(CANAL_CONFIG).find(
+          (k) => CANAL_CONFIG[k as Types.CanalKey].label === cr.canal || k === cr.canal,
+        ) ?? "bill_payment") as Types.CanalKey;
+        const cfg = CANAL_CONFIG[key];
+        return {
+          key,
+          canal: String(cr.canal || cfg.label),
+          label: cfg.label,
+          shortLabel: cfg.shortLabel,
+          total: cTotal,
+          success: cSuccess,
+          declined: cDeclined,
+          instance: cInstance,
+          refund: cRefund,
+          submitted: cSubmitted,
+          amount: cAmount,
+          successRate: cTotal > 0 ? (cSuccess / cTotal) * 100 : 0,
+          avgAmount: cSuccess > 0 ? cAmount / cSuccess : 0,
+          share: (cTotal / grandTotal) * 100,
+          icon: cfg.icon,
+          color: cfg.color,
+          bgColor: cfg.bg,
+          borderColor: cfg.border,
+        };
+      });
+
+      return { kpi, hourly, canals };
     },
-    enabled: Boolean(widgetDate) && tableReady && Boolean(tableNameRef.current),
+    enabled: Boolean(widgetDate) && tableReady,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
 
   const dailyQuery = useQuery({
-    queryKey: ["widget-daily-trend", tableNameRef.current, tableReady],
+    queryKey: ["widget-daily-trend", tableName, JSON.stringify(mapping)],
     queryFn: async (): Promise<Types.DailyTrendRow[]> => {
-      const table = tableNameRef.current;
+      const table = tableName;
       if (!table) return [];
-      return fetchDailyTrend(table, DEFAULT_MAPPING);
+      return fetchDailyTrend(table, mapping);
     },
-    enabled: needsDaily && tableReady && Boolean(tableNameRef.current),
+    enabled: needsDaily && tableReady,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
 
   useEffect(() => {
-    if (!activeTelecomDataset) {
-      setTableReady(false);
-      tableNameRef.current = "";
-      fileNameRef.current = "";
-      return;
-    }
-    const viewName = activeTelecomDataset.viewName || activeTelecomDataset.tableName;
-    if (!viewName) {
-      setTableReady(false);
-      tableNameRef.current = "";
-      fileNameRef.current = activeTelecomDataset.name;
-      return;
-    }
-    tableNameRef.current = viewName;
-    fileNameRef.current = activeTelecomDataset.name;
     firstLoad.current = true;
-    setTableReady(true);
-  }, [activeTelecomDataset]);
+    setDiscoveredStatuses([]);
+  }, [activeTelecomDataset?.id]);
 
   const dateData = dateQuery.data ?? null;
   const effectiveKpi = widgetDate ? (dateData?.kpi ?? null) : analytics.kpi;
   const effectiveHourly = widgetDate ? (dateData?.hourly ?? []) : analytics.hourly;
   const effectiveCanals = widgetDate ? (dateData?.canals ?? []) : analytics.canals;
 
+  let status: WidgetTelecomData["status"];
+  let message = "";
+  if (!tableReady) {
+    status = "empty";
+    message = "Aucun rapport télécom";
+  } else if (widgetDate ? dateQuery.isError : Boolean(analytics.error)) {
+    status = "error";
+    message = "Données indisponibles";
+  } else if (effectiveKpi) {
+    status = "ready";
+  } else if (widgetDate ? dateQuery.isPending : analytics.isFetching) {
+    status = "loading";
+    message = "Chargement…";
+  } else {
+    status = "empty";
+    message = widgetDate ? "Aucune transaction pour cette date" : "Aucune donnée";
+  }
+
+  const dailyStatus = !tableReady
+    ? "empty"
+    : dailyQuery.isError
+      ? "error"
+      : dailyQuery.isPending
+        ? "loading"
+        : dailyQuery.data?.length
+          ? "ready"
+          : "empty";
+  const dailyMessage = !tableReady
+    ? "Aucun rapport télécom"
+    : dailyStatus === "error"
+      ? "Données indisponibles"
+      : dailyStatus === "loading"
+        ? "Chargement…"
+        : "Pas assez de jours";
+
   return {
-    ready: tableReady && Boolean(widgetDate ? dateData?.kpi : analytics.kpi),
+    ready: status === "ready",
+    status,
+    message,
+    dailyStatus,
+    dailyMessage,
     fileName: activeTelecomDataset?.name ?? "",
     kpi: effectiveKpi,
     canals: effectiveCanals,

@@ -3,15 +3,18 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { publishPresence } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 
 const PUBLISH_INTERVAL_MS = 1000;
 
 export function useCurrentPage(tab?: string, sectionId?: string): void {
   const pathname = usePathname();
+  const collaborationEnabled = useCollaborationEnabled();
   const lastPublishedAt = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (!collaborationEnabled) return;
     if (typeof window === "undefined") return;
     if (!pathname) return;
 
@@ -31,5 +34,5 @@ export function useCurrentPage(tab?: string, sectionId?: string): void {
         timerRef.current = null;
       }
     };
-  }, [pathname, tab, sectionId]);
+  }, [collaborationEnabled, pathname, tab, sectionId]);
 }

@@ -1,7 +1,6 @@
 "use client";
 import { AlertCircle, ListFilter, Loader2, RefreshCw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
+import { useCanalDetector } from "@/features/telecom/hooks/use-canal-detector";
 import { fmtCompact, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
@@ -15,34 +14,8 @@ export function CanalDetectorPanel({
   m: Types.ColumnMapping;
   fetchServiceCodeRows: (m: Types.ColumnMapping) => Promise<Types.ServiceCodeRow[]>;
 }) {
-  const [rows, setRows] = useState<Types.ServiceCodeRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [rk, setRk] = useState(0);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rk triggers manual refresh
-  useEffect(() => {
-    setLoading(true);
-    fetchServiceCodeRows(m)
-      .then(setRows)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [m, rk]);
-
-  const grouped = useMemo(() => {
-    const map: Record<string, Types.ServiceCodeRow[]> = {};
-    for (const r of rows) {
-      const k = r.matchedCanal;
-      if (!map[k]) map[k] = [];
-      map[k].push(r);
-    }
-    return map;
-  }, [rows]);
-
-  const totalTx = rows.reduce((s, r) => s + r.count, 0);
-  const otherRows = grouped.Other ?? [];
-  const otherTotal = otherRows.reduce((s, r) => s + r.count, 0);
-  const matchedPct = totalTx > 0 ? ((totalTx - otherTotal) / totalTx) * 100 : 0;
-  const canalOrder = Object.keys(grouped).filter((k) => k !== "Other");
+  const { rows, loading, refresh, model } = useCanalDetector(m, fetchServiceCodeRows);
+  const { otherRows, otherTotal, matchedPct, canalSections } = model;
 
   return (
     <div className="space-y-5">
@@ -76,7 +49,7 @@ export function CanalDetectorPanel({
         </span>
         <button
           type="button"
-          onClick={() => setRk((k) => k + 1)}
+          onClick={refresh}
           className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
         >
           <RefreshCw className={cn("w-3 h-3", loading && "animate-spin")} /> Actualiser
@@ -89,57 +62,47 @@ export function CanalDetectorPanel({
         </div>
       ) : (
         <div className="space-y-3">
-          {canalOrder.map((canal) => {
-            const items = grouped[canal] ?? [];
-            const subtotal = items.reduce((s, r) => s + r.count, 0);
-            const cfg = Object.values(CANAL_CONFIG).find(
-              (c) => c.label === canal || c.label.includes(canal.split(" ")[0]),
-            );
-            return (
-              <Section
-                key={canal}
-                title={canal}
-                collapsible
-                defaultOpen={false}
-                badge={`${items.length} motifs · ${fmtN(subtotal)} tx`}
-                icon={<ListFilter className="w-4 h-4" />}
-              >
-                <div className="space-y-1.5">
-                  {items.map((r) => (
-                    <div
-                      key={`${r.serviceCode}-${r.category}`}
-                      className="flex items-center gap-3 text-xs"
+          {canalSections.map((section) => (
+            <Section
+              key={section.canal}
+              title={section.canal}
+              collapsible
+              defaultOpen={false}
+              badge={`${section.items.length} motifs · ${fmtN(section.count)} tx`}
+              icon={<ListFilter className="w-4 h-4" />}
+            >
+              <div className="space-y-1.5">
+                {section.rows.map(({ row: r, max, codeClass, barColor }) => (
+                  <div
+                    key={`${r.serviceCode}-${r.category}`}
+                    className="flex items-center gap-3 text-xs"
+                  >
+                    <code
+                      className={cn("text-[10px] font-mono flex-none w-48 truncate", codeClass)}
                     >
-                      <code
-                        className={cn(
-                          "text-[10px] font-mono flex-none w-48 truncate",
-                          cfg ? cfg.color : "text-muted-foreground",
-                        )}
-                      >
-                        {r.serviceCode}
-                      </code>
-                      <span className="text-muted-foreground text-[10px] flex-none">/</span>
-                      <span className="text-[10px] text-muted-foreground flex-none w-32 truncate">
-                        {r.category || "—"}
-                      </span>
-                      <div className="flex-1">
-                        <ProgressBar
-                          value={r.count}
-                          max={items[0]?.count ?? 1}
-                          showLabel={false}
-                          height="h-1"
-                          color={cfg ? cfg.bg.replace("/10", "/60") : "bg-muted"}
-                        />
-                      </div>
-                      <span className="text-[11px] text-muted-foreground font-mono w-12 text-right flex-none">
-                        {fmtCompact(r.count)}
-                      </span>
+                      {r.serviceCode}
+                    </code>
+                    <span className="text-muted-foreground text-[10px] flex-none">/</span>
+                    <span className="text-[10px] text-muted-foreground flex-none w-32 truncate">
+                      {r.category || "—"}
+                    </span>
+                    <div className="flex-1">
+                      <ProgressBar
+                        value={r.count}
+                        max={max}
+                        showLabel={false}
+                        height="h-1"
+                        color={barColor}
+                      />
                     </div>
-                  ))}
-                </div>
-              </Section>
-            );
-          })}
+                    <span className="text-[11px] text-muted-foreground font-mono w-12 text-right flex-none">
+                      {fmtCompact(r.count)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          ))}
 
           {otherRows.length > 0 && (
             <Section

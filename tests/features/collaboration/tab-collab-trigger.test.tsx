@@ -22,6 +22,10 @@ const mocks = vi.hoisted(() => ({
   watchers: new Set<() => void>(),
 }));
 
+vi.mock("@/platform/runtime-mode", () => ({
+  useCollaborationEnabled: () => true,
+}));
+
 vi.mock("@/platform/lan/lan-collab", () => ({
   getLANPeers: () => mocks.peers,
   readLANSettings: () => mocks.settings,
@@ -48,7 +52,7 @@ describe("TabCollabTrigger", () => {
     );
 
     const button = screen.getByRole("button", {
-      name: /collaboration et filtres pour vue d'ensemble/i,
+      name: /collaboration (et filtres )?pour vue d'ensemble/i,
     });
     expect(button).toBeInTheDocument();
     expect(screen.getByText("HU")).toBeInTheDocument(); // Host User initials
@@ -62,7 +66,7 @@ describe("TabCollabTrigger", () => {
     );
 
     const button = screen.getByRole("button", {
-      name: /collaboration et filtres pour vue d'ensemble/i,
+      name: /collaboration (et filtres )?pour vue d'ensemble/i,
     });
     fireEvent.click(button);
 

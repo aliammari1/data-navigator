@@ -16,11 +16,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useReplayDateCombobox } from "@/features/telecom/hooks/use-replay-date-combobox";
+import { useTimeTravelAppbar } from "@/features/telecom/hooks/use-time-travel-appbar";
 import { useTimeTravelPlayback } from "@/features/telecom/hooks/use-time-travel-playback";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { useTelecomTimeStore } from "@/features/telecom/lib/telecom-time-store";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
@@ -60,40 +61,8 @@ function ReplayDateCombobox({
   replayDates: string[];
   onReplayDateChange: (date: string | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    if (open) {
-      document.addEventListener("mousedown", handleClickOutside);
-      setTimeout(() => inputRef.current?.focus(), 40);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [open]);
-
-  const filteredDates = useMemo(() => {
-    if (!search.trim()) return replayDates;
-    const q = search.toLowerCase();
-    return replayDates.filter((date) => {
-      const formatted = dateOptionFormatter.format(new Date(`${date}T00:00:00Z`)).toLowerCase();
-      return date.toLowerCase().includes(q) || formatted.includes(q);
-    });
-  }, [replayDates, search]);
-
-  const selectDate = (date: string | null) => {
-    onReplayDateChange(date);
-    setOpen(false);
-    setSearch("");
-  };
+  const { open, setOpen, search, setSearch, containerRef, inputRef, filteredDates, selectDate } =
+    useReplayDateCombobox(replayDates, onReplayDateChange);
 
   return (
     <div ref={containerRef} className="relative min-w-44 max-w-56">
@@ -239,40 +208,31 @@ export const TimeTravelAppbarWidget = memo(function TimeTravelAppbarWidget({
   className,
 }: TimeTravelAppbarWidgetProps) {
   useTimeTravelPlayback();
-  const selectedHour = useTelecomTimeStore((s) => s.selectedHour);
-  const isPlayingScrubber = useTelecomTimeStore((s) => s.isPlayingScrubber);
-  const playbackSpeed = useTelecomTimeStore((s) => s.playbackSpeed);
-  const selectedCanalId = useTelecomTimeStore((s) => s.selectedCanalId);
-  const simulatedSlaMap = useTelecomTimeStore((s) => s.simulatedSlaMap);
-  const peerCount = useTelecomTimeStore((s) => s.peerCount);
-  const isCrossWindowSyncEnabled = useTelecomTimeStore((s) => s.isCrossWindowSyncEnabled);
-  const setSelectedHour = useTelecomTimeStore((s) => s.setSelectedHour);
-  const setIsPlayingScrubber = useTelecomTimeStore((s) => s.setIsPlayingScrubber);
-  const togglePlayScrubber = useTelecomTimeStore((s) => s.togglePlayScrubber);
-  const stepHour = useTelecomTimeStore((s) => s.stepHour);
-  const setPlaybackSpeed = useTelecomTimeStore((s) => s.setPlaybackSpeed);
-  const setSelectedCanalId = useTelecomTimeStore((s) => s.setSelectedCanalId);
-  const resetSimulatedSla = useTelecomTimeStore((s) => s.resetSimulatedSla);
-  const resetTimeTravel = useTelecomTimeStore((s) => s.resetTimeTravel);
-
-  const hourlyMap = useMemo(() => new Map(hourly.map((row) => [row.hour, row])), [hourly]);
-  const peak = hourly.length
-    ? hourly.reduce((best, row) => (row.total > best.total ? row : best))
-    : null;
-  const selectedRow = selectedHour === null ? null : hourlyMap.get(selectedHour);
-  const simulatedCount = Object.keys(simulatedSlaMap).length;
-  const replayUnavailable = replayLoading || Boolean(replayError) || hourly.length === 0;
-  const periodLabel =
-    selectedHour === null
-      ? "Jour complet"
-      : `${selectedHour.toString().padStart(2, "0")}:00–${selectedHour.toString().padStart(2, "0")}:59`;
-  const selectedTotal = selectedHour === null ? totalTransactions : (selectedRow?.total ?? 0);
-  const quickHours = [9, 13, ...(peak && ![9, 13, 20].includes(peak.hour) ? [peak.hour] : []), 20];
-
-  const selectHour = (hour: number | null) => {
-    setIsPlayingScrubber(false);
-    setSelectedHour(hour);
-  };
+  const {
+    selectedHour,
+    isPlayingScrubber,
+    playbackSpeed,
+    selectedCanalId,
+    simulatedSlaMap,
+    peerCount,
+    isCrossWindowSyncEnabled,
+    setSelectedHour,
+    togglePlayScrubber,
+    stepHour,
+    setPlaybackSpeed,
+    setSelectedCanalId,
+    resetSimulatedSla,
+    resetTimeTravel,
+    peak,
+    selectedRow,
+    selectedTotal,
+    quickHours,
+    periodLabel,
+    selectedSuccessRate,
+    simulatedCount,
+    replayUnavailable,
+    selectHour,
+  } = useTimeTravelAppbar(hourly, totalTransactions, replayLoading, replayError ?? null);
 
   return (
     <Popover>
@@ -363,7 +323,7 @@ export const TimeTravelAppbarWidget = memo(function TimeTravelAppbarWidget({
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
                 {selectedRow
-                  ? `${fmtAmount(selectedRow.amount)} TND · ${fmtPct(selectedRow.total ? (selectedRow.success / selectedRow.total) * 100 : 0)} de réussite`
+                  ? `${fmtAmount(selectedRow.amount)} TND · ${fmtPct(selectedSuccessRate)} de réussite`
                   : peak
                     ? `Pic réel ${peak.hour.toString().padStart(2, "0")}h · ${fmtN(peak.total)} tx`
                     : "Sélectionnez un jour pour commencer"}

@@ -24,21 +24,28 @@ export function Section({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded-2xl border border-border bg-muted/30 overflow-hidden">
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: collapsible sections toggled by button inside heading */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: intentional — section header acts as toggle */}
       <div
         className={cn(
-          "flex items-center justify-between px-5 py-3.5 border-b border-border",
-          collapsible && "cursor-pointer hover:bg-muted/40 transition-colors select-none",
+          "flex items-center justify-between border-b border-border/70 bg-muted/20 px-5 py-3.5",
+          collapsible && "cursor-pointer select-none transition-colors hover:bg-muted/40",
         )}
         onClick={() => collapsible && setOpen((v) => !v)}
       >
-        <div className="flex items-center gap-2.5">
-          <span className="text-muted-foreground">{icon}</span>
-          <span className="text-sm font-bold text-foreground">{title}</span>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="flex size-8 flex-none items-center justify-center rounded-lg bg-background/80 text-muted-foreground ring-1 ring-border/60"
+            aria-hidden
+          >
+            {icon}
+          </span>
+          <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+            {title}
+          </span>
           {badge && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
+            <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
               {badge}
             </span>
           )}
@@ -63,7 +70,7 @@ export function Section({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.22 }}
           >
-            <div className="p-5">{children}</div>
+            <div className="p-5 pt-4">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

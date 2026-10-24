@@ -25,12 +25,12 @@ afterEach(() => {
 describe("ConnectionPanel", () => {
   it("switches modes without opening a collaboration session", async () => {
     render(<ConnectionPanel />);
-    fireEvent.click(screen.getByRole("button", { name: /Online/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Invités sur le LAN/i }));
     await waitFor(() => expect(useRuntimeMode.getState().mode).toBe("online"));
     expect(runtimeWindow.electronRuntime?.setMode).toHaveBeenCalledWith("online");
     expect(disconnectLAN).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: /Offline/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Seul \(défaut\)/i }));
     await waitFor(() => expect(useRuntimeMode.getState().mode).toBe("offline"));
     expect(disconnectLAN).toHaveBeenCalledOnce();
   });

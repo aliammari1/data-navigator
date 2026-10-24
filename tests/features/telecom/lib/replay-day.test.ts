@@ -60,11 +60,14 @@ describe("calendar-day replay", () => {
   });
 
   it("filters the mapped timestamp to the selected calendar date", async () => {
-    runReadOnlyQuery.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    runReadOnlyQuery
+      .mockResolvedValueOnce([{ column_name: "ACCOUNT_MSISDN" }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     await fetchReplayDay("daily_tx", DEFAULT_MAPPING, [], "2026-04-30");
 
-    const sql = String(runReadOnlyQuery.mock.calls[0][0]);
+    const sql = String(runReadOnlyQuery.mock.calls[1][0]);
     expect(sql).toContain('"TRANSACTION_DATE"');
     expect(sql).toContain("%d/%m/%Y %H:%M:%S");
     expect(sql).toContain("DATE '2026-04-30'");
