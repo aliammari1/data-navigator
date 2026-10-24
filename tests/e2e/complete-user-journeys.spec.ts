@@ -147,7 +147,7 @@ test.describe("Complete user journey coverage", () => {
     });
 
     await expect(page.locator("body")).toContainText(
-      /duckdb|electronduckdb|erreur|error|prêt|ready/i,
+      /duckdb|electronduckdb|prêt|ready|lignes|rows/i,
     );
 
     await gotoPage(page, "/dashboard/folders", /folders|my datasets/i);
@@ -193,10 +193,17 @@ test.describe("Complete user journey coverage", () => {
     page,
   }) => {
     await page.addInitScript(() => {
+      window.sessionStorage.setItem("dn_runtime_mode", "online");
       (
-        window as Window & { electronRuntime?: { getMode: () => Promise<"online"> } }
+        window as Window & {
+          electronRuntime?: {
+            getMode: () => Promise<"offline" | "online">;
+            setMode: (mode: "offline" | "online") => Promise<"offline" | "online">;
+          };
+        }
       ).electronRuntime = {
         getMode: async () => "online",
+        setMode: async (mode: "offline" | "online") => mode,
       };
     });
     await gotoPage(page, "/dashboard/collaborative");
@@ -228,13 +235,17 @@ test.describe("Complete user journey coverage", () => {
   }) => {
     await gotoPage(page, "/dashboard/settings");
 
-    await page.getByRole("radio", { name: /light/i }).click();
-    await page.getByRole("radio", { name: /dark/i }).click();
-    await expect(page.locator("body")).toContainText(/theme|accent color|color scheme/i);
+    await page.getByRole("radio", { name: /light|clair/i }).click();
+    await page.getByRole("radio", { name: /dark|sombre/i }).click();
+    await expect(page.locator("body")).toContainText(
+      /th[eè]me|accent color|couleur d'accentuation|color scheme/i,
+    );
     await expect(page.locator('[role="switch"]').first()).toBeVisible();
 
-    await page.getByRole("button", { name: /shortcuts/i }).click();
-    await expect(page.locator("body")).toContainText(/keyboard shortcuts|command palette/i);
+    await page.getByRole("button", { name: /shortcuts|raccourcis/i }).click();
+    await expect(page.locator("body")).toContainText(
+      /keyboard shortcuts|command palette|raccourcis/i,
+    );
   });
 
   test("Moudir workspace exposes its chat and model controls", async ({ page }) => {

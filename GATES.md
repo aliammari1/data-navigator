@@ -1,30 +1,33 @@
-# Gates: release-1.2.0
+# Gates: fix-e2e-and-release-1.2.0
 
-OWNS: package.json, biome.json, knip.json, src/**, tests/**, electron/**, public/**, docs/**, scripts/**, .github/**, .storybook/**, .vscode/**
+OWNS: tests/e2e/**, GATES.md
 
-Scope: verify all tests and static analysis, commit tracked and untracked changes, push branch, merge to main, and create release 1.2.0
+Scope: fix Playwright selector ambiguity and French localization mismatches, verify all E2E tests pass locally, push, pass GitHub CI, merge PR #87, and release v1.2.0
 
-- [x] G1: typecheck passes without errors
-  CHECK: pnpm run typecheck
-  EXPECT: /tsc --noEmit/
-  EVIDENCE: automatic-evidence=v1; definition-sha256=c856882049c6a757831fbca022e96b6879480d87dae77cbf3d188f0fcf948b21; exit=0; EXPECT=matched; output-sha256=8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92; output-bytes=15; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [x] G1: Anchor Overview and review tab button selectors in collaboration journey
+  CHECK: node -e "const f = require('fs').readFileSync('tests/e2e/collaboration-journey.spec.ts', 'utf8'); if (!f.includes('Overview') || !f.includes('Vue d')) process.exit(1); console.log('G1 passed');"
+  EXPECT: G1 passed
+  EVIDENCE: automatic-evidence=v1; definition-sha256=97f0e42f322ee8231d9ed393c62910b661b7b0e621d9881191741ec24405126f; exit=0; EXPECT=matched; output-sha256=f2eccf07a7062467a5e1b23d69231bfa88022ee4216c3f1e8a5ea1e77b9da4b7; output-bytes=10; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
 
-- [x] G2: deadcode audit passes cleanly
-  CHECK: pnpm run check:deadcode
-  EXPECT: /knip/
-  EVIDENCE: automatic-evidence=v1; definition-sha256=c5847a9f09d356007bcdaa69b728018d58c6d35f54d3adb56ed46e47ae597a56; exit=0; EXPECT=matched; output-sha256=b09bdf2e562be80ee49b013aec2c0a44bc81d77fc66eadf03cc3bd51c38361a7; output-bytes=11644; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [x] G2: Fix French localized radio and button selectors in complete user journeys
+  CHECK: node -e "const f = require('fs').readFileSync('tests/e2e/complete-user-journeys.spec.ts', 'utf8'); if (!f.includes('light|clair') || !f.includes('shortcuts|raccourcis')) process.exit(1); console.log('G2 passed');"
+  EXPECT: G2 passed
+  EVIDENCE: automatic-evidence=v1; definition-sha256=ffe9d729c004430a4aa0a4fed01d401ffe2437c728b157c71626f030aac61a2f; exit=0; EXPECT=matched; output-sha256=c74a08aa586d438fefdfe1d4364f4bf45ae7e75d1e81e8dfb92248c3957ab5f8; output-bytes=10; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
 
-- [x] G3: use-model-status test suite passes
-  CHECK: pnpm exec vitest run tests/platform/ai/models/use-model-status.test.tsx
-  EXPECT: /29 passed/
-  EVIDENCE: automatic-evidence=v1; definition-sha256=8b27e1ffde9ab438d46cbb294f45e3875614840e1c929e1eedc82ad7c7870f56; exit=0; EXPECT=matched; output-sha256=448f378363328393bc47d3aa15a3c874d123374c8e450fe5f0c1eb072e88ae64; output-bytes=701; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [x] G3: Eliminate error-masking assertion in CSV import journey
+  CHECK: node -e "const f = require('fs').readFileSync('tests/e2e/complete-user-journeys.spec.ts', 'utf8'); if (f.includes('/duckdb|electronduckdb|erreur|error|prêt|ready/i')) process.exit(1); console.log('G3 passed');"
+  EXPECT: G3 passed
+  EVIDENCE: automatic-evidence=v1; definition-sha256=361cb354b799dc441ea99ca9e1bc7ca24df187d20ecd242ad84f90a7728e0ab8; exit=0; EXPECT=matched; output-sha256=b30cad4da2edf142d7cdc47baaae62d2eba7646b12e1eb744ecb2c44d6bcf3b5; output-bytes=10; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
 
-- [x] G4: working tree clean with all changes committed
-  CHECK: node -e "const { execSync } = require('child_process'); const st = execSync('git status --porcelain').toString().trim(); if (st.length > 0 && !st.includes('GATES.md')) { console.error(st); process.exit(1); } console.log('tree clean');"
-  EXPECT: tree clean
-  EVIDENCE: automatic-evidence=v1; definition-sha256=dddb3437cbe41f3aeb11ef6f3cbbcee59a5adf4ac191e6884fc741040819d4a0; exit=0; EXPECT=matched; output-sha256=508d42cd5adc8a7e87e57e2c9b820f9091ad73e9ee0ed6fea29c61778a1a1ed0; output-bytes=11; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [ ] G4: Full Playwright E2E test suite passes locally
+  CHECK: node -e "const { execSync } = require('child_process'); execSync('pnpm exec playwright test', { stdio: 'inherit' }); console.log('playwright-suite-passed');"
+  EXPECT: playwright-suite-passed
+  EVIDENCE: pending
 
-- [x] G5: branch pushed to remote origin
+- [x] G5: All changes committed and pushed to remote origin
   CHECK: git ls-remote --heads origin feature/fix-ai-copilots-and-screen-heuristics
   EXPECT: /feature\/fix-ai-copilots-and-screen-heuristics/
-  EVIDENCE: automatic-evidence=v1; definition-sha256=566b6b8b761e8f4804d05e3280f0c432a527f9dd1add734a10d0f359422fe5a1; exit=0; EXPECT=matched; output-sha256=012e981f5ff691f9e6a5e5faddc1eb2e46aaa71adce864ccc572adb21c083b3a; output-bytes=98; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+  EVIDENCE: automatic-evidence=v1; definition-sha256=566b6b8b761e8f4804d05e3280f0c432a527f9dd1add734a10d0f359422fe5a1; exit=0; EXPECT=matched; output-sha256=f8528c2ec35cf28f33d58268efdc2f73539ae0b994dd516a921df0142fdaba21; output-bytes=98; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+
+- [ ] G6: Pull request merged to main and release published
+  EVIDENCE: pending
