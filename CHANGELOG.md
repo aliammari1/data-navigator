@@ -1,5 +1,11 @@
 # data-navigator
 
+## 1.3.0
+
+### Minor Changes
+
+- 47bdffe: Release v1.2.0: AI co-pilots, collaborative desktop telemetry, and screen heuristics.
+
 ## 1.1.0
 
 ### Minor Changes
