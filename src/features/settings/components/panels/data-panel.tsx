@@ -27,47 +27,50 @@ export function DataPanel() {
 
   return (
     <>
-      <Section title="Data previews" icon={Database}>
+      <Section title="Aperçu des données" icon={Database}>
         <SettingRow
-          label="Rows to show in previews"
-          description="Choose how many rows a dataset preview can display (100–1,000,000)."
+          label="Nombre de lignes à afficher"
+          description="Nombre maximal de lignes chargées lors de la prévisualisation (100–1 000 000)."
         >
           <NumberSetting
             field="defaultRowLimit"
             value={defaultRowLimit}
             onCommit={(v) => setData({ defaultRowLimit: v })}
-            suffix="rows"
+            suffix="lignes"
           />
         </SettingRow>
-        <SettingRow label="Missing values" description="Text shown for empty values in tables.">
+        <SettingRow
+          label="Valeurs manquantes"
+          description="Texte affiché pour les cellules vides dans les tableaux."
+        >
           <NullDisplayField value={nullDisplay} onCommit={(v) => setData({ nullDisplay: v })} />
         </SettingRow>
       </Section>
 
-      <Section title="Formatting" icon={Globe}>
-        <SettingRow label="Number format region">
+      <Section title="Formatage" icon={Globe}>
+        <SettingRow label="Format régional des nombres">
           <SettingSelect<string>
             value={numberLocale}
             onChange={(v) => setData({ numberLocale: v })}
-            ariaLabel="Number locale"
+            ariaLabel="Format régional"
             options={[
-              { value: "en-US", label: "English (US)" },
-              { value: "en-GB", label: "English (UK)" },
-              { value: "de-DE", label: "German (DE)" },
-              { value: "fr-FR", label: "French (FR)" },
-              { value: "ar-SA", label: "Arabic (SA)" },
+              { value: "fr-FR", label: "Français (FR)" },
+              { value: "en-US", label: "Anglais (US)" },
+              { value: "en-GB", label: "Anglais (UK)" },
+              { value: "de-DE", label: "Allemand (DE)" },
+              { value: "ar-SA", label: "Arabe (SA)" },
             ]}
           />
         </SettingRow>
-        <SettingRow label="Date format">
+        <SettingRow label="Format des dates">
           <SettingSelect<string>
             value={defaultDateFormat}
             onChange={(v) => setData({ defaultDateFormat: v })}
-            ariaLabel="Date format"
+            ariaLabel="Format des dates"
             options={[
-              { value: "MMM d, yyyy", label: "Jan 1, 2025" },
-              { value: "yyyy-MM-dd", label: "2025-01-01" },
               { value: "dd/MM/yyyy", label: "31/12/2025" },
+              { value: "yyyy-MM-dd", label: "2025-01-01" },
+              { value: "MMM d, yyyy", label: "1 janv. 2025" },
               { value: "MM/dd/yyyy", label: "12/31/2025 (US)" },
             ]}
           />
@@ -75,8 +78,8 @@ export function DataPanel() {
         <Toggle
           checked={enableQueryHistory}
           onChange={(v) => setData({ enableQueryHistory: v })}
-          label="Save query history"
-          description="Keep previous SQL and plain-language queries so you can reuse them."
+          label="Enregistrer l'historique des requêtes"
+          description="Conserve les requêtes SQL et questions en langage naturel pour les réutiliser facilement."
         />
       </Section>
     </>

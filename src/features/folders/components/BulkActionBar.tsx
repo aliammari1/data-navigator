@@ -10,6 +10,7 @@ import { FolderInput, Sparkles, Star, Trash2, X } from "lucide-react";
 
 export interface BulkActionBarProps {
   count: number;
+  documentCount: number;
   folders: { id: string; name: string }[];
   onMove: (folderId: string | null) => void;
   onStar: () => void;
@@ -23,6 +24,7 @@ const MOVE_ROOT = "__root__";
 
 export function BulkActionBar({
   count,
+  documentCount,
   folders,
   onMove,
   onStar,
@@ -83,9 +85,14 @@ export function BulkActionBar({
       <button
         type="button"
         onClick={onRemove}
+        aria-label={
+          documentCount > 0
+            ? "Confirmer la suppression des documents sélectionnés et le retrait des jeux de données"
+            : "Confirmer le retrait de la sélection du catalogue"
+        }
         className="flex items-center gap-1.5 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/20"
       >
-        <Trash2 className="h-4 w-4" /> Retirer
+        <Trash2 className="h-4 w-4" /> {documentCount > 0 ? "Supprimer / retirer…" : "Retirer…"}
       </button>
 
       <button

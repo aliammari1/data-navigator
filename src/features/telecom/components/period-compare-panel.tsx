@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowRight, ArrowUp, Scale } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, Calendar, Scale, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,40 +11,31 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { fetchPeriodKPI, type PeriodKPI } from "@/features/telecom/lib/period-queries";
+import { usePeriodKpiCompare } from "@/features/telecom/hooks/use-period-kpi-compare";
+import {
+  previousMonthPeriod,
+  previousPeriod,
+  previousYearPeriod,
+} from "@/features/telecom/lib/period-view-model";
+import type { PeriodValue } from "@/features/telecom/lib/telecom-presentation";
 import type { ColumnMapping } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
-import { PeriodFilterBar, type PeriodValue } from "./period-filter-bar";
-
-function delta(a: number, b: number): number {
-  if (b === 0) return a === 0 ? 0 : 100;
-  return ((a - b) / b) * 100;
-}
+import { PeriodFilterBar } from "./period-filter-bar";
 
 function DeltaBadge({
-  value,
-  invert,
-  isPoints,
+  className,
+  label,
+  direction,
 }: {
-  value: number;
-  invert?: boolean;
-  isPoints?: boolean;
+  className: string;
+  label: string;
+  direction: "up" | "down" | "flat";
 }) {
-  const positive = invert ? value < 0 : value > 0;
-  const negative = invert ? value > 0 : value < 0;
-  const Icon = value > 0 ? ArrowUp : value < 0 ? ArrowDown : ArrowRight;
-  const cls = positive
-    ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25"
-    : negative
-      ? "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/25"
-      : "text-muted-foreground bg-muted border-border";
+  const Icon = direction === "up" ? ArrowUp : direction === "down" ? ArrowDown : ArrowRight;
   return (
-    <Badge variant="outline" className={cn("gap-1 font-bold text-[10px]", cls)}>
+    <Badge variant="outline" className={cn("gap-1 font-bold text-[10px]", className)}>
       <Icon className="size-3" />
-      {value > 0 ? "+" : ""}
-      {Math.abs(value).toFixed(1)}
-      {isPoints ? " pts" : "%"}
+      {label}
     </Badge>
   );
 }
@@ -60,100 +51,12 @@ export function PeriodComparePanel({
   initialA: PeriodValue;
   initialB: PeriodValue;
 }) {
-  const [a, setA] = useState(initialA);
-  const [b, setB] = useState(initialB);
-  const [kpiA, setKpiA] = useState<PeriodKPI | null>(null);
-  const [kpiB, setKpiB] = useState<PeriodKPI | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    Promise.all([
-      fetchPeriodKPI(table, mapping, a.from, a.to),
-      fetchPeriodKPI(table, mapping, b.from, b.to),
-    ]).then(([A, B]) => {
-      if (!cancelled) {
-        setKpiA(A);
-        setKpiB(B);
-        setLoading(false);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [table, mapping, a, b]);
-
-  const rows: Array<{
-    label: string;
-    A: number;
-    B: number;
-    fmt: (n: number) => string;
-    invert?: boolean;
-    isPoints?: boolean;
-  }> =
-    kpiA && kpiB
-      ? [
-          {
-            label: "Total transactions",
-            A: kpiA.total,
-            B: kpiB.total,
-            fmt: fmtN,
-          },
-          {
-            label: "Réussies",
-            A: kpiA.success,
-            B: kpiB.success,
-            fmt: fmtN,
-          },
-          {
-            label: "Échec",
-            A: kpiA.declined,
-            B: kpiB.declined,
-            fmt: fmtN,
-            invert: true,
-          },
-          {
-            label: "Annulation",
-            A: kpiA.refund,
-            B: kpiB.refund,
-            fmt: fmtN,
-            invert: true,
-          },
-          {
-            label: "Instance",
-            A: kpiA.instance,
-            B: kpiB.instance,
-            fmt: fmtN,
-            invert: true,
-          },
-          {
-            label: "Taux réussite",
-            A: kpiA.successRate,
-            B: kpiB.successRate,
-            fmt: (n) => fmtPct(n),
-            isPoints: true,
-          },
-          {
-            label: "Montant (TND)",
-            A: kpiA.amount,
-            B: kpiB.amount,
-            fmt: (n) => `${fmtAmount(n)}`,
-          },
-          {
-            label: "Montant moyen",
-            A: kpiA.avgAmount,
-            B: kpiB.avgAmount,
-            fmt: (n) => fmtAmount(n),
-          },
-          {
-            label: "Abonnés uniques",
-            A: kpiA.uniqueCustomers,
-            B: kpiB.uniqueCustomers,
-            fmt: fmtN,
-          },
-        ]
-      : [];
+  const { a, setA, b, setB, rows, executiveKpis, loading, error, refresh } = usePeriodKpiCompare(
+    table,
+    mapping,
+    initialA,
+    initialB,
+  );
 
   return (
     <div className="space-y-3">
@@ -173,12 +76,93 @@ export function PeriodComparePanel({
           <PeriodFilterBar value={a} onChange={setA} />
         </div>
         <div>
-          <div className="text-[10px] uppercase font-bold tracking-wide text-fuchsia-600 dark:text-fuchsia-400 mb-1">
-            Période B (référence)
+          <div className="flex items-center justify-between mb-1">
+            <div className="text-[10px] uppercase font-bold tracking-wide text-fuchsia-600 dark:text-fuchsia-400">
+              Période B (référence)
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="preset-prev-period-btn"
+                onClick={() => setB(previousPeriod(a))}
+                className="h-5 px-1.5 text-[9px] font-medium"
+                title="Période précédente identique (durée égale)"
+              >
+                Précédente
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="preset-prev-month-btn"
+                onClick={() => setB(previousMonthPeriod(a))}
+                className="h-5 px-1.5 text-[9px] font-medium"
+                title="Décaler de 30 jours dans le passé"
+              >
+                Mois -1
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="preset-prev-year-btn"
+                onClick={() => setB(previousYearPeriod(a))}
+                className="h-5 px-1.5 text-[9px] font-medium"
+                title="Décaler de 365 jours dans le passé"
+              >
+                Année -1
+              </Button>
+            </div>
           </div>
           <PeriodFilterBar value={b} onChange={setB} />
         </div>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <span>{error}</span>
+          <Button type="button" variant="outline" size="sm" onClick={refresh}>
+            Réessayer
+          </Button>
+        </div>
+      )}
+
+      {executiveKpis.length > 0 && (
+        <div
+          data-testid="period-compare-kpi-summary"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
+        >
+          {executiveKpis.map((kpi) => (
+            <div
+              key={kpi.key}
+              data-testid={`executive-kpi-card-${kpi.key}`}
+              className="rounded-xl border border-border bg-card p-3 shadow-2xs flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wide">
+                  {kpi.title}
+                </span>
+                <DeltaBadge
+                  className={kpi.deltaBadge.className}
+                  label={kpi.deltaBadge.label}
+                  direction={kpi.deltaBadge.direction}
+                />
+              </div>
+              <div className="text-xl font-black text-foreground tabular-nums truncate">
+                {kpi.valueA}
+              </div>
+              <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                Réf (B) : <span className="text-foreground/80 font-medium">{kpi.valueB}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
         <Table className="text-xs">
@@ -203,21 +187,21 @@ export function PeriodComparePanel({
               <TableRow key={r.label} className="border-b border-border last:border-0">
                 <TableCell className="px-3 py-2 text-foreground font-medium">{r.label}</TableCell>
                 <TableCell className="px-3 py-2 text-right tabular-nums text-foreground">
-                  {r.fmt(r.A)}
+                  {r.a}
                 </TableCell>
                 <TableCell className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                  {r.fmt(r.B)}
+                  {r.b}
                 </TableCell>
                 <TableCell className="px-3 py-2 text-right">
                   <DeltaBadge
-                    value={r.isPoints ? r.A - r.B : delta(r.A, r.B)}
-                    invert={r.invert}
-                    isPoints={r.isPoints}
+                    className={r.deltaBadge.className}
+                    label={r.deltaBadge.label}
+                    direction={r.deltaBadge.direction}
                   />
                 </TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && (
+            {rows.length === 0 && !error && (
               <TableRow>
                 <TableCell
                   colSpan={4}

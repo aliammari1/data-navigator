@@ -6,6 +6,12 @@
  * Saves via platform bridge (`saveBytes`).
  */
 
+import {
+  brandingColor,
+  brandingLogo,
+  fitBrandingLogo,
+  getExportBranding,
+} from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import { CANAL_KEY_HIERARCHY_LEVELS } from "@/features/telecom/export/csv";
 import type { TelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
@@ -69,9 +75,15 @@ export async function exportTelecomExcel(
 
   if (!kpi) return;
 
+  const branding = await getExportBranding();
+  const accent = brandingColor(branding, "1E293B");
+  const logo = brandingLogo(branding);
+
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Tableau de Bord Télécom";
+  wb.creator = branding?.companyName?.trim() || "Tableau de Bord Télécom";
+  wb.company = branding?.companyName?.trim() || "Data Navigator";
+  wb.title = `Rapport Télécom — ${reportDate}`;
   wb.created = new Date();
 
   // Sheet 1: KPI Summary (respects selection)
@@ -88,6 +100,17 @@ export async function exportTelecomExcel(
   };
   kpiSheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   for (const [metric, value] of kpiRows) kpiSheet.addRow({ metric, value });
+  if (logo) {
+    const size = await fitBrandingLogo(logo.dataUri, 160, 80);
+    const imageId = wb.addImage({
+      base64: logo.dataUri,
+      extension: logo.type === "jpg" ? "jpeg" : "png",
+    });
+    kpiSheet.addImage(imageId, {
+      tl: { col: 3, row: 0 },
+      ext: size,
+    });
+  }
 
   if (deckBrief) {
     const narrativeSheet = wb.addWorksheet("Narrative");
@@ -180,6 +203,8 @@ export async function exportTelecomExcel(
       { header: "Échec", key: "declined", width: 12 },
       { header: "Instance", key: "instance", width: 12 },
       { header: "Annulation", key: "refund", width: 12 },
+      { header: "Annulation suite génération", key: "annulationGeneration", width: 30 },
+      { header: "Annulation suite Redemption", key: "annulationRedemption", width: 30 },
       { header: "Confirmé", key: "submitted", width: 12 },
       { header: "Taux (%)", key: "rate", width: 12 },
       { header: "Montant (TND)", key: "amount", width: 16 },
@@ -211,6 +236,10 @@ export async function exportTelecomExcel(
         declined: c.declined,
         instance: c.instance,
         refund: c.refund,
+        annulationGeneration:
+          c.key === "voucher_for_payment" ? (c.annulationGeneration ?? 0) : undefined,
+        annulationRedemption:
+          c.key === "voucher_for_payment" ? (c.annulationRedemption ?? 0) : undefined,
         submitted: c.submitted,
         rate: Number(c.successRate.toFixed(2)),
         amount: Number(c.amount.toFixed(3)),
@@ -376,11 +405,14 @@ export async function exportTelecomExcel(
   }
 
   // ── Apply Professional Styling across All Worksheets ──
-  const HEADER_FILL = "FF1E293B"; // Corporate Slate-800
+  const HEADER_FILL = `FF${accent}`;
   const ZEBRA_FILL = "FFF8FAFC"; // Slate-50
   const BORDER_COLOR = "FFE2E8F0"; // Slate-200
 
   for (const sheet of wb.worksheets) {
+    if (branding?.footerText?.trim()) {
+      sheet.headerFooter.oddFooter = `&L${branding.footerText.trim().replaceAll("&", "&&")}&RPage &P / &N`;
+    }
     sheet.views = [{ state: "frozen", ySplit: 1, showGridLines: true }];
 
     // Header formatting

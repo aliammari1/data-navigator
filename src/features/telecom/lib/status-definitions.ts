@@ -67,6 +67,16 @@ export const SEMANTIC_STATUS_OPTIONS: Array<{
   }),
 );
 
+/** Short hints for status-mapping UI (unknown codes, config panel). */
+export const SEMANTIC_STATUS_HINTS: Record<StatusSemantic, string> = {
+  success: "Transaction acceptée (PST, …)",
+  declined: "Refusée ou erreur métier",
+  refund: "Annulation / remboursement",
+  instance: "En cours, hold ou doute",
+  submitted: "Soumise, en attente de traitement",
+  other: "Ne pas rattacher à la taxonomie",
+};
+
 /**
  * Authoritative status code taxonomy derived directly from the telecom specification.
  *
@@ -181,11 +191,18 @@ export const DEFAULT_STATUS_MAPPINGS: StatusMapping[] = DEFAULT_STATUS_MAPPING_D
 
 export const STATUS_AUTO_SEMANTIC_BY_CODE: Record<string, StatusSemantic> = {
   PST: "success",
+  PST1: "success",
+  PST2: "success",
+  PSB: "success",
   SUC: "success",
   OK: "success",
   SUCCESS: "success",
   POSTED: "success",
   SUCC: "success",
+  PCN: "refund",
+  PEC: "declined",
+  PIN: "instance",
+  PSU: "submitted",
   REJ: "declined",
   FAIL: "declined",
   FAILED: "declined",
@@ -229,3 +246,28 @@ export const SPEC_REFUND_FILTER = buildRawStatusFilter(SPEC_STATUS_CODES.refund)
 export const SPEC_INSTANCE_FILTER = buildRawStatusFilter(SPEC_STATUS_CODES.instance);
 export const SPEC_DECLINED_FILTER = buildRawStatusFilter(SPEC_STATUS_CODES.declined);
 export const SPEC_SUBMITTED_FILTER = buildRawStatusFilter(SPEC_STATUS_CODES.submitted);
+
+/** Business-facing Voucher For Payment status rules. Monetary operation rows
+ * remain separate: a successful Brand 100 operation is a redemption cancellation. */
+export function voucherPaymentStatusPredicates(
+  success: string,
+  refund: string,
+  brand = "TRY_CAST(BRAND_D AS INT)",
+) {
+  const annulationGeneration = `(${brand} = 98 AND (${refund}))`;
+  const annulationRedemption = `(${brand} = 100 AND (${success}))`;
+  return {
+    success: `(${brand} IN (98, 99) AND (${success}))`,
+    generationSuccess: `(${brand} = 98 AND (${success}))`,
+    redemptionSuccess: `(${brand} = 99 AND (${success}))`,
+    annulationGeneration,
+    annulationRedemption,
+    annulation: `(${annulationGeneration} OR ${annulationRedemption})`,
+  };
+}
+
+export const VOUCHER_PAYMENT_STATUS_LABELS = {
+  success: "Réussie",
+  annulationGeneration: "Annulation suite génération",
+  annulationRedemption: "Annulation suite Redemption",
+} as const;

@@ -62,10 +62,9 @@ export const WeekWindow: Story = {
 export const AddsGroupOnClick: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/2 \/ 4 sélectionnés/i)).toBeInTheDocument();
-    const buttons = canvas.getAllByRole("button");
-    // Click the third group pill to add it to the selection.
-    await userEvent.click(buttons[2]);
-    await expect(canvas.getByText(/3 \/ 4 sélectionnés/i)).toBeInTheDocument();
+    await expect(await canvas.findByText(/2 \/ 4 sélectionnés/i)).toBeInTheDocument();
+    const unselectedGroup = await canvas.findByRole("button", { name: /Internet Sabba/i });
+    await userEvent.click(unselectedGroup);
+    await expect(await canvas.findByText(/3 \/ 4 sélectionnés/i)).toBeInTheDocument();
   },
 };

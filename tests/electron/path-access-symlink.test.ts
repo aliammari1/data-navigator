@@ -61,6 +61,24 @@ describe.skipIf(!canCreateSymlinks)("PathAccessController filesystem boundaries"
     expect(() => access.assertAllowedWritePath(link)).toThrow();
   });
 
+  it("blocks a selected export sidecar that is a symlink outside the selected directory", () => {
+    const selectedDir = path.join(root, "selected");
+    fs.mkdirSync(selectedDir);
+    const exportPath = path.join(selectedDir, "report.pdf");
+    const sidecarPath = path.join(selectedDir, "report.source.json");
+    fs.symlinkSync(path.join(outsideDir, "private.txt"), sidecarPath);
+    access.rememberSavePath(exportPath);
+    expect(() => access.assertAllowedWritePath(sidecarPath)).toThrow();
+  });
+
+  it("allows the exact sidecar beside a selected export outside app data", () => {
+    const exportPath = path.join(outsideDir, "report.docx");
+    const sidecarPath = path.join(outsideDir, "report.source.json");
+    access.rememberSavePath(exportPath);
+    expect(access.assertAllowedWritePath(sidecarPath)).toBe(sidecarPath);
+    expect(() => access.assertAllowedWritePath(path.join(outsideDir, "other.json"))).toThrow();
+  });
+
   it("allows a new save target inside app data", () => {
     const target = path.join(dataDir, "new", "report.csv");
     const canonicalTarget = path.join(fs.realpathSync(dataDir), "new", "report.csv");

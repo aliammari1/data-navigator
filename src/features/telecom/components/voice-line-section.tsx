@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { SpecChRow, SpecChStatusRow } from "@/features/telecom/lib/queries";
+import { useVoiceLineSection } from "@/features/telecom/hooks/use-voice-line-section";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+import type { SpecChRow, SpecChStatusRow } from "@/features/telecom/lib/telecom-data-types";
 import { cn } from "@/shared/utils";
-import { type ChannelGroup, GroupSummaryChart } from "./group-summary-chart";
+import { GroupSummaryChart } from "./group-summary-chart";
 import { SpecChannelTable } from "./spec-channel-table";
 
 export interface VoiceLineSectionProps {
@@ -40,89 +40,21 @@ export function VoiceLineSection({
   fetchSpecChannelStats,
   fetchSpecCanalStatusMatrix,
 }: VoiceLineSectionProps) {
-  const [voucherSubtype, setVoucherSubtype] = useState<string>("all");
-
-  const summaryGroups: ChannelGroup[] = useMemo(() => {
-    if (legacyVoucher && tbtVoucher) {
-      if (lineType === "fixe" && evoucherOnDemand) {
-        return [
-          { label: "TTCASH (1.1.1.1)", channels: ttcash, color: "#89b4fa" },
-          {
-            label: "Evoucher On Demand (1.1.1.2.1)",
-            channels: evoucherOnDemand,
-            color: "#a6e3a1",
-          },
-          {
-            label: "Legacy Voucher (1.1.1.2.2)",
-            channels: legacyVoucher,
-            color: "#f9e2af",
-          },
-          {
-            label: "TBT Voucher (1.1.1.2.3)",
-            channels: tbtVoucher,
-            color: "#cba6f7",
-          },
-        ];
-      }
-      return [
-        { label: "TTCASH (1.1.2.1)", channels: ttcash, color: "#89b4fa" },
-        {
-          label: "Legacy Voucher (1.1.2.2)",
-          channels: legacyVoucher,
-          color: "#f9e2af",
-        },
-        {
-          label: "TBT Voucher (1.1.2.3)",
-          channels: tbtVoucher,
-          color: "#cba6f7",
-        },
-      ];
-    }
-    return [
-      { label: "TTCASH", channels: ttcash, color: "#89b4fa" },
-      { label: "Voucher", channels: voucher, color: "#cba6f7" },
-    ];
-  }, [ttcash, voucher, evoucherOnDemand, legacyVoucher, tbtVoucher, lineType]);
-
-  const activeVoucherChannels = useMemo(() => {
-    switch (voucherSubtype) {
-      case "evoucher":
-        return evoucherOnDemand ?? voucher;
-      case "legacy":
-        return legacyVoucher ?? voucher;
-      case "tbt":
-        return tbtVoucher ?? voucher;
-      default:
-        return voucher;
-    }
-  }, [voucherSubtype, voucher, evoucherOnDemand, legacyVoucher, tbtVoucher]);
-
-  const voucherSubtypeTitle = useMemo(() => {
-    if (lineType === "fixe") {
-      switch (voucherSubtype) {
-        case "evoucher":
-          return "(1.1.1.2.1) Evoucher On Demand (Longueur code: 12, série: 15)";
-        case "legacy":
-          return "(1.1.1.2.2) Legacy Voucher (Longueur code: 14, série: 11)";
-        case "tbt":
-          return "(1.1.1.2.3) TBT Voucher (Longueur code: 13/15, série: 8-12/13)";
-        default:
-          return "Vouchers — Vue consolidée (Tous types)";
-      }
-    }
-    switch (voucherSubtype) {
-      case "legacy":
-        return "(1.1.2.2) Legacy Voucher (Longueur code: 14, série: 11)";
-      case "tbt":
-        return "(1.1.2.3) TBT Voucher (Longueur code: 13/15, série: 8-12/13)";
-      case "evoucher":
-        return "Evoucher On Demand (Longueur code: 12, série: 15)";
-      default:
-        return "Vouchers — Vue consolidée (Tous types)";
-    }
-  }, [voucherSubtype, lineType]);
-
-  const hasSubtypes = Boolean(legacyVoucher && tbtVoucher);
+  const {
+    voucherSubtype,
+    setVoucherSubtype,
+    summaryGroups,
+    activeVoucherChannels,
+    voucherSubtypeTitle,
+    hasSubtypes,
+  } = useVoiceLineSection({
+    ttcash,
+    voucher,
+    evoucherOnDemand,
+    legacyVoucher,
+    tbtVoucher,
+    lineType,
+  });
 
   return (
     <div className="space-y-6">
@@ -169,7 +101,7 @@ export function VoiceLineSection({
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                (1.1.1.2.1) Evoucher On Demand
+                Evoucher On Demand
               </button>
             )}
             {legacyVoucher && (
@@ -183,7 +115,7 @@ export function VoiceLineSection({
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {lineType === "fixe" ? "(1.1.1.2.2)" : "(1.1.2.2)"} Legacy Voucher
+                Legacy Voucher
               </button>
             )}
             {tbtVoucher && (
@@ -197,7 +129,7 @@ export function VoiceLineSection({
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {lineType === "fixe" ? "(1.1.1.2.3)" : "(1.1.2.3)"} TBT Voucher
+                TBT Voucher
               </button>
             )}
             {lineType === "mobile" && evoucherOnDemand && (

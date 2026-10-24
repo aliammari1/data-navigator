@@ -74,8 +74,8 @@ export const Default: Story = {
 export const RulesOnlyBadge: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Before the model is loaded the panel advertises rules-only inference.
-    await expect(canvas.getByText(/rules-only/i)).toBeInTheDocument();
+    // Before the model is loaded the panel advertises rules-only inference (localized as "mode règles").
+    await expect(canvas.getByText(/mode règles|rules-only/i)).toBeInTheDocument();
   },
 };
 

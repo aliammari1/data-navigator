@@ -12,7 +12,9 @@ import {
   fetchOperators as _fetchOperators,
   fetchRegions as _fetchRegions,
   fetchStatusBreakdown as _fetchStatusBreakdown,
+  detectAvailableColumns,
   ensureTelecomEnrichedView,
+  fetchDeepHierarchyMetrics,
   fetchRawCanalSummaries,
 } from "@/features/telecom/lib/queries";
 import {
@@ -38,8 +40,10 @@ export interface UseTelecomAnalyticsParams {
   firstLoad: React.RefObject<boolean>;
   /** Ref so the notification/broadcast can read the file name without stale closure */
   fileNameRef: React.RefObject<string>;
-  /** Called when new status codes are auto-discovered so page.tsx can update its state */
+  /** Codes that need manual classification (semantic could not be inferred). */
   onStatusMappingAdditions: (additions: Types.StatusMapping[]) => void;
+  /** Codes auto-classified with high confidence — merged without blocking the UI. */
+  onStatusMappingAutoMerge?: (additions: Types.StatusMapping[]) => void;
 }
 
 export interface UseTelecomAnalyticsReturn {
@@ -57,7 +61,11 @@ export interface UseTelecomAnalyticsReturn {
   setRegions: (v: Types.RegionRow[]) => void;
   rawStatuses: Types.RawStatusRow[];
   setRawStatuses: (v: Types.RawStatusRow[]) => void;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
+  setLeafStats: (v: Record<string, Types.DeepHierarchyLeafStats> | undefined) => void;
+  executionTimeMs?: number;
   isFetching: boolean;
+  error: Error | null;
   refresh: () => Promise<void>;
   runAnalytics: (m: Types.ColumnMapping, sm: Types.StatusMapping[]) => Promise<void>;
 }
@@ -65,21 +73,25 @@ export interface UseTelecomAnalyticsReturn {
 interface TelecomAnalyticsPayload {
   kpi: Types.KPISummary | null;
   canals: Types.CanalSummary[];
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
   hourly: Types.HourlyRow[];
   statusData: Types.StatusRow[];
   operators: Types.OperatorRow[];
   regions: Types.RegionRow[];
   rawStatuses: Types.RawStatusRow[];
+  executionTimeMs?: number;
 }
 
 const EMPTY_ANALYTICS: TelecomAnalyticsPayload = {
   kpi: null,
   canals: [],
+  leafStats: undefined,
   hourly: [],
   statusData: [],
   operators: [],
   regions: [],
   rawStatuses: [],
+  executionTimeMs: undefined,
 };
 
 function stableHash(value: unknown) {
@@ -104,6 +116,7 @@ export function useTelecomAnalytics({
   firstLoad,
   fileNameRef,
   onStatusMappingAdditions,
+  onStatusMappingAutoMerge,
 }: UseTelecomAnalyticsParams): UseTelecomAnalyticsReturn {
   const queryClient = useQueryClient();
   const tableName = getTableName();
@@ -131,20 +144,34 @@ export function useTelecomAnalytics({
       }
 
       try {
+        const startTime = performance.now();
         await ensureTelecomEnrichedView(table, m, sm);
 
+        const availableCols = await detectAvailableColumns(table);
+        const colSet = new Set(
+          Array.isArray(availableCols)
+            ? availableCols.map((c) => String(c).toUpperCase())
+            : (availableCols as unknown) instanceof Set
+              ? Array.from(availableCols as unknown as Set<string>).map((c) =>
+                  String(c).toUpperCase(),
+                )
+              : [],
+        );
+
         const [kpiResult, hourlyResult, statusResult] = await Promise.all([
-          _fetchKPI(table, m, sm),
+          _fetchKPI(table, m, sm, colSet),
           _fetchHourly(table, m, sm),
           _fetchStatusBreakdown(table, m, sm),
         ]);
 
         const total = kpiResult?.totalTransactions ?? 0;
-        const [rawCanalsResult, operatorsResult, regionsResult] = await Promise.all([
-          fetchRawCanalSummaries(table, m, total, sm),
-          _fetchOperators(table, m, sm),
-          _fetchRegions(table, m, sm),
-        ]);
+        const [rawCanalsResult, leafStatsResult, operatorsResult, regionsResult] =
+          await Promise.all([
+            fetchRawCanalSummaries(table, m, total, sm, colSet),
+            fetchDeepHierarchyMetrics(table, m, sm, colSet),
+            _fetchOperators(table, m, sm),
+            _fetchRegions(table, m, sm),
+          ]);
         const canalsResult = enrichCanalSummaries(rawCanalsResult);
 
         let rawStatuses: Types.RawStatusRow[] =
@@ -169,17 +196,32 @@ export function useTelecomAnalytics({
                 badgeClass: opt.badgeClass,
               };
             });
-          if (additions.length > 0) onStatusMappingAdditions(additions);
+          if (additions.length > 0) {
+            const confident = additions.filter((a) => a.semantic !== "other");
+            const ambiguous = additions.filter((a) => a.semantic === "other");
+            if (confident.length > 0) {
+              if (onStatusMappingAutoMerge) {
+                onStatusMappingAutoMerge(confident);
+              } else {
+                onStatusMappingAdditions(confident);
+              }
+            }
+            if (ambiguous.length > 0) onStatusMappingAdditions(ambiguous);
+          }
         }
+
+        const executionTimeMs = Math.round(performance.now() - startTime);
 
         const payload: TelecomAnalyticsPayload = {
           kpi: kpiResult,
           hourly: hourlyResult,
           statusData: statusResult,
           canals: canalsResult,
+          leafStats: leafStatsResult,
           operators: operatorsResult,
           regions: regionsResult,
           rawStatuses,
+          executionTimeMs,
         };
 
         // Local-only desktop notification. Fully optional: degrade silently
@@ -216,7 +258,14 @@ export function useTelecomAnalytics({
         return EMPTY_ANALYTICS;
       }
     },
-    [analyticsQueryKey, fileNameRef, firstLoad, onStatusMappingAdditions, queryClient],
+    [
+      analyticsQueryKey,
+      fileNameRef,
+      firstLoad,
+      onStatusMappingAdditions,
+      onStatusMappingAutoMerge,
+      queryClient,
+    ],
   );
 
   const query = useQuery({
@@ -225,7 +274,8 @@ export function useTelecomAnalytics({
     enabled: loaded && Boolean(tableName),
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === tableName ? previous : undefined,
   });
 
   const data = query.data ?? EMPTY_ANALYTICS;
@@ -270,7 +320,11 @@ export function useTelecomAnalytics({
     setRegions: (regions) => patchAnalytics({ regions }),
     rawStatuses: data.rawStatuses,
     setRawStatuses: (rawStatuses) => patchAnalytics({ rawStatuses }),
+    leafStats: data.leafStats,
+    setLeafStats: (leafStats) => patchAnalytics({ leafStats }),
+    executionTimeMs: data.executionTimeMs,
     isFetching: query.isFetching,
+    error: query.error,
     refresh,
     runAnalytics,
   };

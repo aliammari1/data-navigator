@@ -83,7 +83,7 @@ export const ManyGroupsHbar: Story = {
   args: {
     groups: [
       ...groups,
-      { label: "Voucher convergent", channels: [ch("VOUCHER_CONV")], color: "#a855f7" },
+      { label: "Voucher Convergent Management", channels: [ch("VOUCHER_CONV")], color: "#a855f7" },
       { label: "E-voucher", channels: [ch("EVOUCHER_2")], color: "#ec4899" },
     ],
   },

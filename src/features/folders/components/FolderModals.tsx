@@ -1,29 +1,75 @@
 "use client";
 
 import { FolderPlus, Pencil, Trash2 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { FSNode } from "../types";
 
-function Overlay({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function FolderDialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
-        className="w-80 rounded-2xl border border-border bg-card p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+      <DialogContent
+        className="w-80 gap-4 rounded-2xl border border-border bg-card p-6 shadow-2xl"
+        showCloseButton={false}
       >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
         {children}
-      </motion.div>
-    </motion.div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Actions({
+  onClose,
+  onAction,
+  label,
+  disabled,
+  destructive = false,
+}: {
+  onClose: () => void;
+  onAction: () => void;
+  label: string;
+  disabled?: boolean;
+  destructive?: boolean;
+}) {
+  return (
+    <DialogFooter className="flex-row gap-2">
+      <Button type="button" variant="secondary" onClick={onClose} className="flex-1">
+        Annuler
+      </Button>
+      <Button
+        type="button"
+        variant={destructive ? "destructive" : "default"}
+        onClick={onAction}
+        disabled={disabled}
+        className="flex-1"
+      >
+        {label}
+      </Button>
+    </DialogFooter>
   );
 }
 
@@ -37,43 +83,28 @@ export interface RenameModalProps {
 
 export function RenameModal({ open, value, onChange, onCommit, onClose }: RenameModalProps) {
   return (
-    <AnimatePresence>
-      {open && (
-        <Overlay onClose={onClose}>
-          <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-            <Pencil className="h-5 w-5 text-amber-500" /> Renommer
-          </h3>
-          <input
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onCommit();
-              if (e.key === "Escape") onClose();
-            }}
-            autoFocus
-            className="mb-4 w-full rounded-lg border border-border bg-muted px-3 py-2 placeholder-muted-foreground focus:border-primary focus:outline-none"
-          />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-lg bg-accent py-2 text-sm transition-colors hover:bg-accent/80"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={onCommit}
-              disabled={!value.trim()}
-              className="flex-1 rounded-lg bg-primary py-2 text-sm text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-            >
-              Renommer
-            </button>
-          </div>
-        </Overlay>
-      )}
-    </AnimatePresence>
+    <FolderDialog
+      open={open}
+      onClose={onClose}
+      title={
+        <>
+          <Pencil className="h-5 w-5 text-amber-500" /> Renommer
+        </>
+      }
+      description="Saisissez le nouveau nom du dossier."
+    >
+      <input
+        type="text"
+        aria-label="Nouveau nom du dossier"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && value.trim()) onCommit();
+        }}
+        className="w-full rounded-lg border border-border bg-muted px-3 py-2 placeholder-muted-foreground focus:border-primary focus:outline-none"
+      />
+      <Actions onClose={onClose} onAction={onCommit} label="Renommer" disabled={!value.trim()} />
+    </FolderDialog>
   );
 }
 
@@ -95,47 +126,33 @@ export function NewFolderModal({
   onClose,
 }: NewFolderModalProps) {
   return (
-    <AnimatePresence>
-      {open && (
-        <Overlay onClose={onClose}>
-          <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-            <FolderPlus className="h-5 w-5 text-primary" /> Nouveau dossier
-          </h3>
-          <input
-            type="text"
-            placeholder="Nom du dossier…"
-            value={folderName}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onCreate();
-              if (e.key === "Escape") onClose();
-            }}
-            autoFocus
-            className="mb-2 w-full rounded-lg border border-border bg-muted px-3 py-2 placeholder-muted-foreground focus:border-primary focus:outline-none"
-          />
-          <p className="mb-4 text-xs text-muted-foreground">
-            Dans : <span className="text-foreground">{parentName}</span>
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-lg bg-accent py-2 text-sm transition-colors hover:bg-accent/80"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={onCreate}
-              disabled={!folderName.trim()}
-              className="flex-1 rounded-lg bg-primary py-2 text-sm text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-            >
-              Créer
-            </button>
-          </div>
-        </Overlay>
-      )}
-    </AnimatePresence>
+    <FolderDialog
+      open={open}
+      onClose={onClose}
+      title={
+        <>
+          <FolderPlus className="h-5 w-5 text-primary" /> Nouveau dossier
+        </>
+      }
+      description={
+        <>
+          Dans : <span className="text-foreground">{parentName}</span>
+        </>
+      }
+    >
+      <input
+        type="text"
+        aria-label="Nom du nouveau dossier"
+        placeholder="Nom du dossier…"
+        value={folderName}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && folderName.trim()) onCreate();
+        }}
+        className="w-full rounded-lg border border-border bg-muted px-3 py-2 placeholder-muted-foreground focus:border-primary focus:outline-none"
+      />
+      <Actions onClose={onClose} onAction={onCreate} label="Créer" disabled={!folderName.trim()} />
+    </FolderDialog>
   );
 }
 
@@ -146,47 +163,104 @@ export interface DeleteConfirmModalProps {
 }
 
 export function DeleteConfirmModal({ node, onConfirm, onClose }: DeleteConfirmModalProps) {
+  const isFolder = node?.type === "folder";
+  const isDocument = Boolean(node?.localPath);
   return (
-    <AnimatePresence>
-      {node && (
-        <Overlay onClose={onClose}>
-          <h3 className="mb-2 flex items-center gap-2 text-lg font-bold">
-            <Trash2 className="h-5 w-5 text-red-500" />
-            {node.type === "folder" ? "Supprimer le dossier" : "Retirer du catalogue"}
-          </h3>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {node.type === "folder" ? (
-              <>
-                Supprimer « <span className="text-foreground">{node.name}</span> » ? Les jeux de
-                données qu'il contient seront déplacés vers la racine (ils ne sont pas supprimés).
-              </>
-            ) : (
-              <>
-                Retirer « <span className="text-foreground">{node.name}</span> » du catalogue ?
-              </>
-            )}
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-lg bg-accent py-2 text-sm transition-colors hover:bg-accent/80"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onConfirm(node);
-                onClose();
-              }}
-              className="flex-1 rounded-lg bg-red-500 py-2 text-sm text-white transition-colors hover:bg-red-500/90"
-            >
-              {node.type === "folder" ? "Supprimer" : "Retirer"}
-            </button>
-          </div>
-        </Overlay>
-      )}
-    </AnimatePresence>
+    <FolderDialog
+      open={Boolean(node)}
+      onClose={onClose}
+      title={
+        <>
+          <Trash2 className="h-5 w-5 text-destructive" />
+          {isFolder
+            ? "Supprimer le dossier"
+            : isDocument
+              ? "Supprimer le document"
+              : "Retirer du catalogue"}
+        </>
+      }
+      description={
+        node ? (
+          isFolder ? (
+            <>
+              Supprimer « <span className="text-foreground">{node.name}</span> » ? Les jeux de
+              données qu’il contient seront déplacés vers la racine.
+            </>
+          ) : isDocument ? (
+            <>
+              Supprimer « <span className="text-foreground">{node.name}</span> » ? Le fichier local
+              et sa source modifiable associée, si elle existe, seront supprimés de cet appareil.
+              Cette action est irréversible.
+            </>
+          ) : (
+            <>
+              Retirer « <span className="text-foreground">{node.name}</span> » du catalogue ? Le
+              fichier d’origine sur cet appareil ne sera pas supprimé.
+            </>
+          )
+        ) : (
+          ""
+        )
+      }
+    >
+      <Actions
+        onClose={onClose}
+        onAction={() => {
+          if (node) onConfirm(node);
+          onClose();
+        }}
+        label={isFolder || isDocument ? "Supprimer" : "Retirer"}
+        destructive
+      />
+    </FolderDialog>
+  );
+}
+
+export function BulkRemoveConfirmModal({
+  datasetCount,
+  documentCount,
+  onConfirm,
+  onClose,
+}: {
+  datasetCount: number;
+  documentCount: number;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <FolderDialog
+      open={datasetCount + documentCount > 0}
+      onClose={onClose}
+      title={
+        <>
+          <Trash2 className="h-5 w-5 text-destructive" /> Confirmer la suppression
+        </>
+      }
+      description={
+        <>
+          {documentCount > 0 && (
+            <>
+              {documentCount} document{documentCount > 1 ? "s" : ""} local
+              {documentCount > 1 ? "aux" : ""} et leurs sources modifiables associées, si elles
+              existent, seront supprimés de cet appareil.{" "}
+            </>
+          )}
+          {datasetCount > 0 && (
+            <>
+              {datasetCount} jeu{datasetCount > 1 ? "x" : ""} de données seront retirés du catalogue
+              ; leurs fichiers d’origine ne seront pas supprimés.{" "}
+            </>
+          )}
+          {documentCount > 0 && "La suppression des documents est irréversible."}
+        </>
+      }
+    >
+      <Actions
+        onClose={onClose}
+        onAction={onConfirm}
+        label={documentCount > 0 ? "Supprimer et retirer" : "Retirer"}
+        destructive
+      />
+    </FolderDialog>
   );
 }

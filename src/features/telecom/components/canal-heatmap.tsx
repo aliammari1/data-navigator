@@ -1,9 +1,8 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { EChart } from "@/features/telecom/components/echart";
-import { buildCanalHeatmapOption } from "@/features/telecom/lib/chart-options";
+import { useCanalHeatmap } from "@/features/telecom/hooks/use-canal-heatmap";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
@@ -16,26 +15,10 @@ export function CanalHeatmap({
   m: Types.ColumnMapping;
   fetchCanalHourlyMatrix: FetchCanalHourlyMatrix;
 }) {
-  const [data, setData] = useState<Types.CanalHourCell[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<"volume" | "rate">("volume");
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: m is stable after load
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetchCanalHourlyMatrix(m)
-      .then((r) => {
-        if (!cancelled) setData(r);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { loading, data, viewMode, setViewMode, chart } = useCanalHeatmap(
+    m,
+    fetchCanalHourlyMatrix,
+  );
 
   if (loading) {
     return (
@@ -44,9 +27,7 @@ export function CanalHeatmap({
       </div>
     );
   }
-  if (!data || data.length === 0) return null;
-
-  const canalCount = new Set(data.map((c) => c.canal)).size;
+  if (!data || data.length === 0 || !chart) return null;
 
   return (
     <div className="space-y-3">
@@ -68,14 +49,13 @@ export function CanalHeatmap({
             </button>
           ))}
         </div>
-        <span className="text-[10px] text-muted-foreground">{canalCount} canaux · 24 heures</span>
+        <span className="text-[10px] text-muted-foreground">
+          {chart.canalCount} canaux · 24 heures
+        </span>
       </div>
       <div className="rounded-xl border border-border/50 bg-muted/10 overflow-x-auto">
         <div style={{ minWidth: "600px" }}>
-          <EChart
-            option={buildCanalHeatmapOption(data, viewMode)}
-            height={Math.max(canalCount * 28 + 50, 200)}
-          />
+          <EChart option={chart.option} height={chart.height} />
         </div>
       </div>
     </div>

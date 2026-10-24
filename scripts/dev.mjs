@@ -22,7 +22,7 @@ if (!/--max-old-space-size(?:=|\s)/.test(env.NODE_OPTIONS ?? "")) {
 }
 
 function run(args) {
-  const result = spawnSync(process.execPath, [packageManager, ...args], {
+  const result = spawnSync(packageManager, args, {
     stdio: "inherit",
     env,
     windowsHide: true,

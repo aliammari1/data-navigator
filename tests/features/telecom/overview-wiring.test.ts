@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildDeepHierarchy,
-  formatAverageTicket,
-  formatCurrencyDinars,
-} from "@/features/telecom/components/overview-scorecard";
+  fmtAverageTicket as formatAverageTicket,
+  fmtCurrencyDinars as formatCurrencyDinars,
+} from "@/features/telecom/lib/format";
+import { buildDeepHierarchy } from "@/features/telecom/lib/overview-model";
 import type * as Types from "@/features/telecom/types";
 
 describe("overview-scorecard calculations & wiring", () => {
@@ -172,7 +172,7 @@ describe("overview-scorecard calculations & wiring", () => {
     },
     {
       key: "voucher_convergent",
-      label: "Voucher Convergent",
+      label: "Voucher Convergent Management",
       total: 555,
       success: 530,
       declined: 18,
@@ -221,6 +221,19 @@ describe("overview-scorecard calculations & wiring", () => {
     expect(vfpNode?.total).toBe(333);
     expect(vfpNode?.success).toBe(310);
     expect(vfpNode?.amount).toBeCloseTo(16650.0, 2);
+    expect(
+      vfpNode?.children
+        ?.flatMap((child) => child.children ?? [child])
+        .map((leaf) => [leaf.id, leaf.name]),
+    ).toEqual([
+      ["vfp:gen", "Génération"],
+      ["vfp:annul-gen", "Annulation suite génération"],
+      ["vfp:red", "Rédemption"],
+      ["vfp:annul-red", "Annulation suite Redemption"],
+      ["vfp:other", "Autres statuts Redemption"],
+      ["vfp:unattributed", "Non ventilé"],
+    ]);
+    expect(vfpNode?.children?.reduce((sum, child) => sum + child.total, 0)).toBe(vfpNode?.total);
 
     // Credit Transfer
     const ctNode = roots.find((r) => r.id === "credit");
@@ -229,12 +242,57 @@ describe("overview-scorecard calculations & wiring", () => {
     expect(ctNode?.success).toBe(750);
     expect(ctNode?.amount).toBeCloseTo(3885.0, 2);
 
-    // Voucher Convergent
+    // Voucher Convergent Management
     const convNode = roots.find((r) => r.id === "conv");
     expect(convNode).toBeDefined();
     expect(convNode?.total).toBe(555);
     expect(convNode?.success).toBe(530);
     expect(convNode?.amount).toBeCloseTo(27750.0, 2);
+  });
+
+  it("carries both V4.1 cancellation counts through the selected VFP branches", () => {
+    const leaf = (
+      id: string,
+      total: number,
+      success: number,
+      refund: number,
+      annulationGeneration = 0,
+      annulationRedemption = 0,
+    ): Types.DeepHierarchyLeafStats => ({
+      id,
+      total,
+      success,
+      refund,
+      annulationGeneration,
+      annulationRedemption,
+      declined: 0,
+      instance: 0,
+      submitted: 0,
+      amount: success * 10,
+      avgAmount: success ? 10 : 0,
+      successRate: total ? (success / total) * 100 : 0,
+    });
+    const roots = buildDeepHierarchy(
+      sampleCanals.map((canal) =>
+        canal.key === "voucher_for_payment"
+          ? { ...canal, total: 23, success: 17, declined: 0, instance: 0, refund: 5, amount: 170 }
+          : canal,
+      ),
+      {
+        "vfp:gen": leaf("vfp:gen", 10, 10, 0),
+        "vfp:annul-gen": leaf("vfp:annul-gen", 3, 0, 3, 3),
+        "vfp:red": leaf("vfp:red", 7, 7, 0),
+        "vfp:annul-red": leaf("vfp:annul-red", 2, 0, 2, 0, 2),
+        "vfp:other": leaf("vfp:other", 1, 0, 0),
+      },
+    );
+    const vfp = roots.find((root) => root.id === "vfp");
+    expect(vfp?.total).toBe(23);
+    expect(vfp?.success).toBe(17);
+    expect(vfp?.refund).toBe(5);
+    expect(vfp?.annulationGeneration).toBe(3);
+    expect(vfp?.annulationRedemption).toBe(2);
+    expect(vfp?.children?.map((child) => child.total)).toEqual([13, 10]);
   });
 
   it("calculates avgAmount as amount / success, not amount / total", () => {
@@ -251,6 +309,44 @@ describe("overview-scorecard calculations & wiring", () => {
       const childExpectedAvg = child.success > 0 ? child.amount / child.success : 0;
       expect(child.avgAmount).toBeCloseTo(childExpectedAvg, 2);
     }
+  });
+
+  it("keeps canal totals unallocated when deep leaf SQL is unavailable", () => {
+    const roots = buildDeepHierarchy(sampleCanals);
+    const billNode = roots.find((r) => r.id === "bill");
+    expect(billNode?.children?.filter((child) => child.id !== "bill:unattributed")).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "bill:izipay", total: 0 })]),
+    );
+    expect(billNode?.children?.find((child) => child.id === "bill:unattributed")).toMatchObject({
+      total: 1003,
+      success: 951,
+      amount: 125345.67,
+    });
+  });
+
+  it("uses equal measured leaf rates without replacing them with fabricated distributions", () => {
+    const leafStats: Record<string, Types.DeepHierarchyLeafStats> = {};
+    for (const id of ["bill:izipay", "bill:smt", "bill:endatao", "bill:atb", "bill:kashy"]) {
+      leafStats[id] = {
+        id,
+        total: 100,
+        success: 95,
+        declined: 4,
+        instance: 1,
+        refund: 0,
+        submitted: 0,
+        amount: 950,
+        avgAmount: 10,
+        successRate: 95,
+      };
+    }
+    const bill = buildDeepHierarchy(sampleCanals, leafStats).find((root) => root.id === "bill");
+    expect(
+      bill?.children
+        ?.filter((child) => child.id !== "bill:unattributed")
+        .map((child) => child.total),
+    ).toEqual([100, 100, 100, 100, 100]);
+    expect(bill?.children?.find((child) => child.id === "bill:unattributed")?.total).toBe(503);
   });
 
   it("formatCurrencyDinars and formatAverageTicket format correctly", () => {
@@ -281,13 +377,68 @@ describe("overview-scorecard calculations & wiring", () => {
     }
 
     const billNode = roots.find((r) => r.id === "bill");
-    const webLeaf = billNode?.children?.find((c) => c.id === "bill:web");
-    const posteLeaf = billNode?.children?.find((c) => c.id === "bill:postetn");
-    expect(webLeaf).toBeDefined();
-    expect(posteLeaf).toBeDefined();
-    expect(webLeaf!.successRate).toBeLessThanOrEqual(100);
-    expect(webLeaf!.successRate).toBeGreaterThan(0);
-    expect(posteLeaf!.successRate).toBeLessThanOrEqual(100);
-    expect(posteLeaf!.successRate).toBeGreaterThan(0);
+    const kashyLeaf = billNode?.children?.find((c) => c.id === "bill:kashy");
+    expect(kashyLeaf).toBeDefined();
+    expect(kashyLeaf?.successRate).toBeLessThanOrEqual(100);
+  });
+
+  it("buildDeepHierarchy uses real leafStats when provided", () => {
+    const mockLeafStats: Record<string, Types.DeepHierarchyLeafStats> = {
+      "bill:izipay": {
+        total: 500,
+        success: 480,
+        declined: 15,
+        instance: 3,
+        refund: 2,
+        submitted: 0,
+        amount: 60000,
+        successRate: 96,
+        avgAmount: 125,
+      },
+      "bill:smt": {
+        total: 300,
+        success: 290,
+        declined: 8,
+        instance: 2,
+        refund: 0,
+        submitted: 0,
+        amount: 35000,
+        successRate: 96.67,
+        avgAmount: 120.69,
+      },
+    };
+
+    const roots = buildDeepHierarchy(sampleCanals, mockLeafStats);
+    const billNode = roots.find((r) => r.id === "bill");
+    expect(billNode).toBeDefined();
+
+    const izipayLeaf = billNode?.children?.find((c) => c.id === "bill:izipay");
+    expect(izipayLeaf).toBeDefined();
+    expect(izipayLeaf?.total).toBe(500);
+    expect(izipayLeaf?.success).toBe(480);
+    expect(izipayLeaf?.amount).toBe(60000);
+
+    const smtLeaf = billNode?.children?.find((c) => c.id === "bill:smt");
+    expect(smtLeaf).toBeDefined();
+    expect(smtLeaf?.total).toBe(300);
+    expect(smtLeaf?.success).toBe(290);
+    expect(smtLeaf?.amount).toBe(35000);
+    expect(billNode?.children?.find((child) => child.id === "bill:endatao")?.total).toBe(0);
+    expect(billNode?.children?.find((child) => child.id === "bill:unattributed")?.total).toBe(203);
+  });
+
+  it("OVERVIEW_LEAF_DEFINITIONS defines all canonical leaf keys", async () => {
+    const { OVERVIEW_LEAF_DEFINITIONS } = await import("@/features/telecom/lib/queries");
+    expect(OVERVIEW_LEAF_DEFINITIONS["bill:izipay"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["recharge:voix:fixe:ttcash"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["recharge:data:sabba"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:gen"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:annul-gen"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:red"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:annul-red"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["vfp:other"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["credit:88"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["conv:evoucher:voix"]).toBeDefined();
+    expect(OVERVIEW_LEAF_DEFINITIONS["conv:batch:gen"]).toBeDefined();
   });
 });

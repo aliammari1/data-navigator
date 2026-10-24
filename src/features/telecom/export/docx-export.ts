@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  brandingColor,
+  brandingLogo,
+  fitBrandingLogo,
+  getExportBranding,
+} from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import type { TelecomPdfExportOptions } from "@/features/telecom/export/pdf-export";
 import { saveBytes } from "@/platform/viz";
@@ -47,6 +53,12 @@ export async function exportTelecomDocx(
     TextRun,
     WidthType,
   } = await import("docx");
+
+  const branding = await getExportBranding();
+  const PRIMARY = brandingColor(branding, "4F46E5");
+  const INDIGO = PRIMARY;
+  const logo = brandingLogo(branding);
+  const logoSize = logo ? await fitBrandingLogo(logo.dataUri, 64, 38) : null;
 
   function renderChartPng(
     draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
@@ -212,6 +224,35 @@ export async function exportTelecomDocx(
             shading: { fill: NAVY },
             margins: { top: 220, bottom: 200, left: 180, right: 180 },
             children: [
+              ...(logo && logoSize
+                ? [
+                    new Paragraph({
+                      spacing: { after: 80 },
+                      children: [
+                        new ImageRun({
+                          type: logo.type,
+                          data: logo.bytes,
+                          transformation: logoSize,
+                        }),
+                      ],
+                    }),
+                  ]
+                : []),
+              ...(branding?.companyName?.trim()
+                ? [
+                    new Paragraph({
+                      spacing: { after: 70 },
+                      children: [
+                        new TextRun({
+                          text: branding.companyName.trim(),
+                          color: "FFFFFF",
+                          bold: true,
+                          size: 18,
+                        }),
+                      ],
+                    }),
+                  ]
+                : []),
               new Paragraph({
                 spacing: { after: 60 },
                 children: [
@@ -609,6 +650,19 @@ export async function exportTelecomDocx(
       [1, 2, 3, 4, 5],
       true,
     );
+
+    const vfp = options.canals.find((canal) => canal.key === "voucher_for_payment");
+    if (vfp) {
+      addTable(
+        "Voucher For Payment — Annulations",
+        ["Motif", "Occurrences"],
+        [
+          ["Annulation suite génération", formatNumber(vfp.annulationGeneration ?? 0)],
+          ["Annulation suite Redemption", formatNumber(vfp.annulationRedemption ?? 0)],
+        ],
+        [1],
+      );
+    }
   }
 
   if (options.includeStatusDataset) {
@@ -846,7 +900,7 @@ export async function exportTelecomDocx(
   );
 
   const document = new Document({
-    creator: "Data Navigator",
+    creator: branding?.companyName?.trim() || "Data Navigator",
     title: `Rapport Télécom Journalier — ${options.reportDate}`,
     styles: {
       default: {
@@ -867,7 +921,7 @@ export async function exportTelecomDocx(
                 alignment: AlignmentType.RIGHT,
                 children: [
                   new TextRun({
-                    text: `Data Navigator  ·  Rapport Télécom  ·  ${options.reportDate}`,
+                    text: `${branding?.companyName?.trim() || "Data Navigator"}  ·  Rapport Télécom  ·  ${options.reportDate}`,
                     color: MUTED,
                     size: 15,
                   }),
@@ -905,7 +959,9 @@ export async function exportTelecomDocx(
                           new Paragraph({
                             children: [
                               new TextRun({
-                                text: "Document Confidentiel — Direction des Opérations Télécom",
+                                text:
+                                  branding?.footerText?.trim() ||
+                                  "Document Confidentiel — Direction des Opérations Télécom",
                                 color: MUTED,
                                 size: 15,
                               }),

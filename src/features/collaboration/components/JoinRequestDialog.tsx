@@ -1,9 +1,10 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import {
   getActiveLANSettings,
   getLANStatus,
@@ -54,7 +55,7 @@ const PERMISSION_LABELS: Record<GuestPermission, { label: string; description: s
   },
 };
 
-const DEFAULT_PERMISSIONS_BY_ROLE: Record<Role, GuestPermission[]> = {
+export const DEFAULT_PERMISSIONS_BY_ROLE: Record<Role, GuestPermission[]> = {
   reviewer: ["viewReports", "editComments"],
   viewer: ["viewReports"],
   editor: ["viewReports", "uploadData", "exportData", "editComments"],
@@ -66,24 +67,35 @@ function elapsedLabel(ms: number): string {
   return `${Math.floor(sec / 60)}m ${sec % 60}s`;
 }
 
+function canModerateJoinRequests(
+  sessionRole: "host" | "editor" | "reviewer" | "viewer" | null,
+  canManageUsers: boolean,
+): boolean {
+  if (sessionRole === "host" || canManageUsers) return true;
+  const active = getActiveLANSettings();
+  if (active?.peer.role === "host") return true;
+  try {
+    const saved = readLANSettings();
+    return saved.peer.role === "host";
+  } catch {
+    return false;
+  }
+}
+
 export function JoinRequestDialog() {
   const lanStatus = useSyncExternalStore(subscribeLAN, getLANStatus, () => "off" as const);
+  const { sessionRole, permissions } = useDashboardAccess();
+  const isHostOrAdmin = useMemo(
+    () => canModerateJoinRequests(sessionRole, permissions.canManageUsers),
+    [sessionRole, permissions.canManageUsers],
+  );
+
   const [guests, setGuests] = useState<PendingGuest[]>([]);
   const [open, setOpen] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [grants, setGrants] = useState<Record<string, GuestPermission[]>>({});
-
-  const isHostOrAdmin = (() => {
-    const active = getActiveLANSettings();
-    if (active) return active.peer.role === "host" || active.peer.role === "editor";
-    try {
-      const saved = readLANSettings();
-      return saved.peer.role === "host" || saved.peer.role === "editor";
-    } catch {
-      return true;
-    }
-  })();
+  const [selectedRoles, setSelectedRoles] = useState<Record<string, Role>>({});
 
   const refresh = useCallback(async () => {
     try {
@@ -100,6 +112,13 @@ export function JoinRequestDialog() {
         const next: Record<string, GuestPermission[]> = { ...prev };
         for (const g of list) {
           if (!next[g.id]) next[g.id] = [...DEFAULT_PERMISSIONS_BY_ROLE[g.role]];
+        }
+        return next;
+      });
+      setSelectedRoles((prev) => {
+        const next: Record<string, Role> = { ...prev };
+        for (const g of list) {
+          if (!next[g.id]) next[g.id] = g.role;
         }
         return next;
       });
@@ -147,6 +166,10 @@ export function JoinRequestDialog() {
       setError(null);
       try {
         const permissions = grants[id] ?? DEFAULT_PERMISSIONS_BY_ROLE[role];
+        if (!permissions.includes("viewReports")) {
+          setError("viewReports is required for any guest");
+          return;
+        }
         const r = await fetch("/api/guest/approve", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -190,6 +213,11 @@ export function JoinRequestDialog() {
     [refresh],
   );
 
+  const pickRole = useCallback((guestId: string, role: Role) => {
+    setSelectedRoles((prev) => ({ ...prev, [guestId]: role }));
+    setGrants((prev) => ({ ...prev, [guestId]: [...DEFAULT_PERMISSIONS_BY_ROLE[role]] }));
+  }, []);
+
   const toggleGrant = useCallback((guestId: string, permission: GuestPermission) => {
     setGrants((prev) => {
       const current = prev[guestId] ?? [];
@@ -208,59 +236,70 @@ export function JoinRequestDialog() {
     setGrants((prev) => ({ ...prev, [guestId]: [] }));
   }, []);
 
+  if (!isHostOrAdmin) return null;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Guest join requests</DialogTitle>
+          <DialogTitle>Demandes d'accès invité</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
           {guests.length === 0 ? (
             <div className="text-xs text-muted-foreground text-center py-6">
-              No pending requests.
+              Aucune demande en attente.
             </div>
           ) : (
             guests.map((g) => {
               const busy = pendingId === g.id;
-              const granted = grants[g.id] ?? DEFAULT_PERMISSIONS_BY_ROLE[g.role];
+              const selectedRole = selectedRoles[g.id] ?? g.role;
+              const granted = grants[g.id] ?? DEFAULT_PERMISSIONS_BY_ROLE[selectedRole];
+              const canApprove = granted.includes("viewReports") && granted.length > 0;
               return (
                 <div key={g.id} className="rounded-lg border border-border bg-card p-3 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-sm font-medium text-foreground">{g.name}</div>
                       <div className="text-xs text-muted-foreground">
-                        waiting {elapsedLabel(g.requestedAt)} · wants {g.role}
+                        en attente depuis {elapsedLabel(g.requestedAt)} · rôle demandé : {g.role}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      aria-label="Refuser la demande"
+                      onClick={() => void deny(g.id)}
+                    >
+                      <X className="size-3" />
+                    </Button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-muted-foreground">
+                      Rôle de session
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {ROLES.map((r) => (
                         <Button
                           key={r}
                           type="button"
                           size="sm"
-                          variant={r === g.role ? "default" : "outline"}
+                          variant={r === selectedRole ? "default" : "outline"}
                           disabled={busy}
-                          onClick={() => void approve(g.id, r)}
+                          onClick={() => pickRole(g.id, r)}
                         >
-                          <Check className="size-3" /> {r}
+                          {r}
                         </Button>
                       ))}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy}
-                        onClick={() => void deny(g.id)}
-                      >
-                        <X className="size-3" />
-                      </Button>
                     </div>
                   </div>
 
                   <fieldset className="border-t border-border pt-2 space-y-1.5">
                     <legend className="text-xs font-semibold text-muted-foreground px-1">
-                      Capabilities ({granted.length}/{GUEST_PERMISSIONS.length})
+                      Permissions ({granted.length}/{GUEST_PERMISSIONS.length})
                     </legend>
                     <div className="flex items-center justify-end gap-1 text-xs">
                       <button
@@ -317,6 +356,22 @@ export function JoinRequestDialog() {
                       })}
                     </ul>
                   </fieldset>
+
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={busy || !canApprove}
+                    aria-label={`Approve as ${selectedRole}`}
+                    onClick={() => void approve(g.id, selectedRole)}
+                  >
+                    <Check className="size-4" />
+                    Approuver en tant que {selectedRole}
+                  </Button>
+                  {!canApprove ? (
+                    <p className="text-xs text-muted-foreground">
+                      Accordez au moins &quot;Voir les rapports&quot; avant d'approuver.
+                    </p>
+                  ) : null}
                 </div>
               );
             })

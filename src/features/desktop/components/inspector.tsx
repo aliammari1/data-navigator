@@ -17,6 +17,7 @@ import {
 import { useDesktopActions, useInspectorDockSide } from "@/features/desktop/store/desktop-store";
 import { extractTemporalInfo } from "@/features/folders/lib/date-organizer";
 import { useAI } from "@/platform/ai/provider/use-ai";
+import { copyTextToClipboard } from "@/platform/collab/copy-text";
 import {
   EmptyState,
   formatMetaValue,
@@ -202,11 +203,16 @@ export function Inspector({
     }
   }, [ai, selectionPrompt]);
 
-  const copyExplanation = useCallback(() => {
+  const copyExplanation = useCallback(async () => {
     if (!explanation) return;
-    navigator.clipboard.writeText(explanation);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await copyTextToClipboard(explanation);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setExplainError("Impossible de copier l'explication.");
+    }
   }, [explanation]);
 
   const handleExportCsv = async () => {

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const lanCollabMocks = vi.hoisted(() => ({
   getLANPeers: vi.fn(),
@@ -39,6 +39,7 @@ import { useCurrentPage } from "@/features/collaboration/hooks/use-current-page"
 import { addCursorNote, useCursorNotes } from "@/features/collaboration/hooks/use-cursor-notes";
 import { useFollowRequest } from "@/features/collaboration/hooks/use-follow-request";
 import { useRemoteCursors } from "@/features/collaboration/hooks/use-remote-cursors";
+import { useRuntimeMode } from "@/platform/runtime-mode";
 
 const PEER = {
   id: "p1",
@@ -49,6 +50,7 @@ const PEER = {
 };
 
 beforeEach(() => {
+  useRuntimeMode.getState().setMode("online");
   vi.clearAllMocks();
   collabMocks.store.clear();
   lanCollabMocks.getLANPeers.mockReturnValue([]);
@@ -58,6 +60,10 @@ beforeEach(() => {
   lanCollabMocks.readLANSettings.mockReturnValue({
     peer: { id: "me", name: "Me", color: "#00ff00" },
   });
+});
+
+afterEach(() => {
+  useRuntimeMode.getState().setMode("offline");
 });
 
 describe("useRemoteCursors", () => {

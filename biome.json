@@ -27,7 +27,8 @@
       "!!drizzle/meta",
       "!!**/*.lock",
       "!!pnpm-lock.yaml",
-      "!!**/*.svg"
+      "!!**/*.svg",
+      "!!evals"
     ]
   },
 
@@ -57,7 +58,10 @@
         "noSvgWithoutTitle": "off",
         "noAutofocus": "off",
         "useAriaPropsForRole": "off",
-        "useAriaPropsSupportedByRole": "off"
+        "useAriaPropsSupportedByRole": "off",
+        "useButtonType": "off",
+        "noStaticElementInteractions": "off",
+        "useKeyWithClickEvents": "off"
       },
 
       "complexity": {
@@ -75,7 +79,8 @@
       "suspicious": {
         "noArrayIndexKey": "off",
         "noControlCharactersInRegex": "off",
-        "noApproximativeNumericConstant": "off"
+        "noApproximativeNumericConstant": "off",
+        "noAssignInExpressions": "off"
       },
 
       "style": {
@@ -86,7 +91,8 @@
 
       "correctness": {
         "noUnusedImports": "warn",
-        "noUnusedVariables": "warn"
+        "noUnusedVariables": "warn",
+        "useExhaustiveDependencies": "warn"
       }
     }
   },

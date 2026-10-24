@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expandCollapsibleSection } from "@storybook-test/story-test-helpers";
+import { within } from "storybook/test";
 
 import { CL2 } from "@/features/telecom/components/cl2";
 
@@ -44,8 +45,7 @@ export const Default: Story = {};
 export const ExpandsOnClick: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /Recharge Voix/i }));
-    await expect(canvas.getByText(/Lignes fixes et mobiles/i)).toBeVisible();
+    await expandCollapsibleSection(canvas, /Recharge Voix/i, /Lignes fixes et mobiles/i);
   },
 };
 

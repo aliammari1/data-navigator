@@ -82,7 +82,7 @@ export const SelectableTogglesOnClick: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const checkbox = canvas.getByRole("button", { name: /sélectionner pour l'export/i });
+    const checkbox = await canvas.findByRole("checkbox", { name: /sélectionner pour l'export/i });
     await userEvent.click(checkbox);
     await expect(args.onToggle).toHaveBeenCalledTimes(1);
   },
@@ -96,9 +96,8 @@ export const SelectedState: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // When selected, the control advertises the de-select action.
     await expect(
-      canvas.getByRole("button", { name: /désélectionner pour l'export/i }),
+      await canvas.findByRole("checkbox", { name: /désélectionner pour l'export/i }),
     ).toBeInTheDocument();
   },
 };

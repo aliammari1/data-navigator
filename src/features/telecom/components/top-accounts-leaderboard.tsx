@@ -1,7 +1,6 @@
 "use client";
 
 import { Crown, TrendingUp, Users } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -11,8 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTopAccountsPresentation } from "@/features/telecom/hooks/use-top-accounts";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { fetchTopAccounts, type TopAccountRow } from "@/features/telecom/lib/period-queries";
 import type { ColumnMapping } from "@/features/telecom/types";
 
 export function TopAccountsLeaderboard({
@@ -26,25 +25,12 @@ export function TopAccountsLeaderboard({
   dateFrom: string;
   dateTo: string;
 }) {
-  const [by, setBy] = useState<"amount" | "count">("amount");
-  const [rows, setRows] = useState<TopAccountRow[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetchTopAccounts(table, mapping, dateFrom, dateTo, 25, by).then((r) => {
-      if (!cancelled) {
-        setRows(r);
-        setLoading(false);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [table, mapping, dateFrom, dateTo, by]);
-
-  const max = rows[0] ? (by === "amount" ? rows[0].amount : rows[0].total) : 1;
+  const { by, setBy, presented, loading, error, refresh, rows } = useTopAccountsPresentation(
+    table,
+    mapping,
+    dateFrom,
+    dateTo,
+  );
 
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -88,55 +74,53 @@ export function TopAccountsLeaderboard({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((r, i) => {
-              const value = by === "amount" ? r.amount : r.total;
-              const pct = max > 0 ? (value / max) * 100 : 0;
-              return (
-                <TableRow
-                  key={r.msisdn}
-                  className="border-b border-border last:border-0 hover:bg-muted/40 transition-colors"
-                >
-                  <TableCell className="px-3 py-2 text-muted-foreground tabular-nums w-8">
-                    {i + 1}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 font-mono text-foreground">{r.msisdn}</TableCell>
-                  <TableCell className="px-3 py-2 text-foreground truncate max-w-45">
-                    {r.name}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 tabular-nums text-foreground">
-                    {fmtN(r.total)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 tabular-nums">
-                    <span
-                      className={
-                        r.successRate >= 90
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : r.successRate >= 70
-                            ? "text-amber-600 dark:text-amber-400"
-                            : "text-red-600 dark:text-red-400"
-                      }
-                    >
-                      {fmtPct(r.successRate)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2 tabular-nums text-foreground">
-                    <div className="flex items-center gap-2">
-                      <span>{fmtAmount(r.amount)}</span>
-                      <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden min-w-[40px]">
-                        <div
-                          className="h-full bg-amber-500 rounded-full"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
+            {error && (
+              <TableRow>
+                <TableCell colSpan={7} className="px-3 py-6 text-center text-xs text-destructive">
+                  <div role="alert" className="flex items-center justify-center gap-3">
+                    <span>{error}</span>
+                    <Button type="button" variant="outline" size="sm" onClick={refresh}>
+                      Réessayer
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+            {presented.map((r) => (
+              <TableRow
+                key={r.msisdn}
+                className="border-b border-border last:border-0 hover:bg-muted/40 transition-colors"
+              >
+                <TableCell className="px-3 py-2 text-muted-foreground tabular-nums w-8">
+                  {r.rank}
+                </TableCell>
+                <TableCell className="px-3 py-2 font-mono text-foreground">{r.msisdn}</TableCell>
+                <TableCell className="px-3 py-2 text-foreground truncate max-w-45">
+                  {r.name}
+                </TableCell>
+                <TableCell className="px-3 py-2 tabular-nums text-foreground">
+                  {fmtN(r.total)}
+                </TableCell>
+                <TableCell className="px-3 py-2 tabular-nums">
+                  <span className={r.successRateClass}>{fmtPct(r.successRate)}</span>
+                </TableCell>
+                <TableCell className="px-3 py-2 tabular-nums text-foreground">
+                  <div className="flex items-center gap-2">
+                    <span>{fmtAmount(r.amount)}</span>
+                    <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden min-w-[40px]">
+                      <div
+                        className="h-full bg-amber-500 rounded-full"
+                        style={{ width: `${r.barWidthPct}%` }}
+                      />
                     </div>
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-muted-foreground text-[10px] truncate max-w-[140px]">
-                    {r.favCanal}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {rows.length === 0 && !loading && (
+                  </div>
+                </TableCell>
+                <TableCell className="px-3 py-2 text-muted-foreground text-[10px] truncate max-w-[140px]">
+                  {r.favCanal}
+                </TableCell>
+              </TableRow>
+            ))}
+            {rows.length === 0 && !loading && !error && (
               <TableRow>
                 <TableCell
                   colSpan={7}

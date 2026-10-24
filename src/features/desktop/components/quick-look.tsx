@@ -3,9 +3,12 @@
 import {
   Calendar,
   Database,
+  ExternalLink,
+  FileText,
   Folder as FolderIcon,
   Hash,
   Layers,
+  Sparkles,
   Table as TableIcon,
   ToggleLeft,
   Type as TypeIcon,
@@ -16,6 +19,7 @@ import { useTablePreview } from "@/core/queries/duckdb";
 import { type ColMeta, type ColType, type Dataset, useDataStore } from "@/core/stores/data-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
 import { useContextBusActions, useSelection } from "@/features/desktop/core/context-bus";
+import { useDesktopFiles, useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 /**
  * QuickLook — a macOS-style "press Space to preview" overlay for the desktop.
@@ -351,6 +355,226 @@ function FolderPreview({ folderId, label }: { folderId: string; label?: string }
   );
 }
 
+function formatBytes(bytes?: number): string {
+  if (typeof bytes !== "number" || bytes <= 0) return "—";
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
+// ─── File preview ───────────────────────────────────────────────────────────
+
+function FilePreview({
+  fileId,
+  label,
+  onClose,
+}: {
+  fileId: string;
+  label?: string;
+  onClose: () => void;
+}) {
+  const desktopFiles = useDesktopFiles();
+  const openApp = useDesktopStore((s) => s.openApp);
+  const file = desktopFiles.find((f) => f.id === fileId);
+
+  const name = file?.name ?? label ?? "Fichier";
+  const kind = (file?.kind ?? "pdf").toUpperCase();
+  const sizeFormatted = formatBytes(file?.size);
+  const dateFormatted = file?.createdAt
+    ? new Date(file.createdAt).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
+
+  const handleOpen = () => {
+    onClose();
+    if (!file) return;
+    if (file.kind === "pdf") {
+      openApp("pdf-viewer", { title: file.name, props: { fileId: file.id, file } });
+    } else {
+      openApp("document-editor", {
+        title: file.name,
+        props: { exportId: file.exportId, fileId: file.id, file },
+      });
+    }
+  };
+
+  const handleAskMoudir = () => {
+    onClose();
+    if (!file) return;
+    openApp("moudir-chat", {
+      props: {
+        initialPrompt: `Analyse le document « ${file.name} » et synthétise les points critiques, métriques et recommandations.`,
+      },
+    });
+  };
+
+  return (
+    <div className="flex max-h-[75vh] flex-col">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--glass-hairline)] px-5 pb-4 pt-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="grid size-12 shrink-0 place-items-center rounded-xl"
+            style={{
+              background: "hsl(var(--glass-accent) / 0.16)",
+              color: "hsl(var(--glass-accent))",
+            }}
+          >
+            <FileText className="size-6" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2
+                className="truncate text-[17px] font-semibold leading-tight"
+                style={{ color: "var(--glass-text)" }}
+                title={name}
+              >
+                {name}
+              </h2>
+              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                {kind}
+              </span>
+            </div>
+            <p
+              className="mt-1 flex items-center gap-2 text-[11px]"
+              style={{ color: "var(--glass-text-dim)" }}
+            >
+              <span>{sizeFormatted}</span>
+              <span>•</span>
+              <span>{dateFormatted}</span>
+            </p>
+            {file?.tags && file.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5" data-testid="quicklook-file-tags">
+                {file.tags.map((t) => (
+                  <span
+                    key={t}
+                    data-testid={`quicklook-tag-${t}`}
+                    className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary border border-primary/20"
+                  >
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAskMoudir}
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--glass-hairline)] px-3 py-1.5 text-xs font-medium transition hover:bg-white/10"
+            style={{ color: "var(--glass-text)" }}
+            title="Analyser avec Moudir"
+          >
+            <Sparkles className="size-3.5 text-amber-500" />
+            <span>Moudir</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpen}
+            className="flex items-center gap-1.5 rounded-lg bg-[hsl(var(--glass-accent))] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90"
+          >
+            <ExternalLink className="size-3.5" />
+            <span>Ouvrir</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Body content / summary */}
+      <div className="min-h-0 flex-1 space-y-4 overflow-auto px-5 py-4">
+        {file?.metadata?.summary ? (
+          <div>
+            <SectionLabel>Synthèse Exécutive</SectionLabel>
+            <p
+              className="rounded-xl border border-[var(--glass-hairline)] p-3 text-xs leading-relaxed"
+              style={{ background: "var(--glass-bg)", color: "var(--glass-text)" }}
+            >
+              {file.metadata.summary}
+            </p>
+          </div>
+        ) : null}
+
+        {file?.metadata?.kpis && file.metadata.kpis.length > 0 ? (
+          <div>
+            <SectionLabel>Indicateurs Clés</SectionLabel>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {file.metadata.kpis.map((kpi, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-[var(--glass-hairline)] p-2.5"
+                  style={{ background: "var(--glass-bg)" }}
+                >
+                  <span
+                    className="block text-[10px] font-medium"
+                    style={{ color: "var(--glass-text-dim)" }}
+                  >
+                    {kpi.label}
+                  </span>
+                  <span
+                    className="mt-0.5 block text-sm font-bold tabular-nums"
+                    style={{ color: "var(--glass-text)" }}
+                  >
+                    {kpi.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {file?.metadata?.findings && file.metadata.findings.length > 0 ? (
+          <div>
+            <SectionLabel>Constats & Recommandations</SectionLabel>
+            <div className="space-y-2">
+              {file.metadata.findings.map((finding, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-[var(--glass-hairline)] p-3 text-xs"
+                  style={{ background: "var(--glass-bg)" }}
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="font-semibold" style={{ color: "var(--glass-text)" }}>
+                      {finding.title}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        finding.risk === "high"
+                          ? "bg-red-500/20 text-red-600 dark:text-red-400"
+                          : finding.risk === "medium"
+                            ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                            : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                      }`}
+                    >
+                      Risque {finding.risk}
+                    </span>
+                  </div>
+                  <p className="text-[11px]" style={{ color: "var(--glass-text-dim)" }}>
+                    {finding.summary}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {!file?.metadata?.summary && (!file?.metadata?.kpis || file.metadata.kpis.length === 0) && (
+          <EmptyHint>
+            Ce document est prêt à être consulté ou édité. Cliquez sur &quot;Ouvrir&quot; pour
+            lancer l&apos;application associée.
+          </EmptyHint>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Small shared bits ──────────────────────────────────────────────────────
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Hash; label: string; value: string }) {
@@ -414,7 +638,7 @@ function SkeletonTable({ cols }: { cols: number }) {
 
 /**
  * QuickLook — mount once inside the desktop. Renders nothing until the user
- * presses Space on a dataset/folder selection in the context-bus.
+ * presses Space on a dataset/folder/file selection in the context-bus.
  *
  * Props: none.
  */
@@ -423,8 +647,11 @@ export function QuickLook() {
   const getDatasetById = useDataStore((s) => s.getDatasetById);
   const [open, setOpen] = useState(false);
 
-  // Open on Space when a previewable selection exists; close on Escape.
+  // Open on Space when a previewable selection exists; close on Escape; listen to desktop:quick-look-open.
   useEffect(() => {
+    const handleQuickLookOpen = () => setOpen(true);
+    window.addEventListener("desktop:quick-look-open", handleQuickLookOpen);
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && open) {
         e.preventDefault();
@@ -433,20 +660,26 @@ export function QuickLook() {
       }
       if (e.code !== "Space" && e.key !== " ") return;
       if (isTypingTarget(e.target)) return;
-      const previewable = selection.kind === "dataset" || selection.kind === "folder";
+      const previewable =
+        selection.kind === "dataset" || selection.kind === "folder" || selection.kind === "file";
       if (!previewable || !selection.id) return;
       // Space would otherwise scroll the page / toggle buttons.
       e.preventDefault();
       setOpen((prev) => !prev);
     };
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("desktop:quick-look-open", handleQuickLookOpen);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [selection.kind, selection.id, open]);
 
   // If selection becomes non-previewable while open, close.
   useEffect(() => {
     if (!open) return;
-    const previewable = selection.kind === "dataset" || selection.kind === "folder";
+    const previewable =
+      selection.kind === "dataset" || selection.kind === "folder" || selection.kind === "file";
     if (!previewable || !selection.id) setOpen(false);
   }, [open, selection.kind, selection.id]);
 
@@ -454,9 +687,10 @@ export function QuickLook() {
     open && selection.kind === "dataset" && selection.id ? getDatasetById(selection.id) : undefined;
 
   const showFolder = open && selection.kind === "folder" && Boolean(selection.id);
+  const showFile = open && selection.kind === "file" && Boolean(selection.id);
 
   // Nothing valid to show.
-  const hasContent = Boolean(dataset) || showFolder;
+  const hasContent = Boolean(dataset) || showFolder || showFile;
 
   return (
     <AnimatePresence>
@@ -495,6 +729,12 @@ export function QuickLook() {
               <DatasetPreview dataset={dataset} />
             ) : showFolder && selection.id ? (
               <FolderPreview folderId={selection.id} label={selection.label} />
+            ) : showFile && selection.id ? (
+              <FilePreview
+                fileId={selection.id}
+                label={selection.label}
+                onClose={() => setOpen(false)}
+              />
             ) : null}
           </motion.div>
         </motion.div>

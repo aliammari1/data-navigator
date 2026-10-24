@@ -1314,7 +1314,7 @@ export default function OfficeReadingView({
                   ref={slidePreviewRef}
                   role="dialog"
                   aria-label={`Aperçu de la diapositive ${hoveredSlide + 1}`}
-                  className="pointer-events-none fixed z-[9999] w-[min(20rem,calc(100vw-1.5rem))] border border-border bg-white p-3 text-slate-900 shadow-xl"
+                  className="pointer-events-none fixed z-[var(--z-popover)] w-[min(20rem,calc(100vw-1.5rem))] border border-border bg-white p-3 text-slate-900 shadow-xl"
                   style={{ visibility: "hidden" }}
                 >
                   <div className="mb-2 text-xs font-semibold">Diapositive {hoveredSlide + 1}</div>

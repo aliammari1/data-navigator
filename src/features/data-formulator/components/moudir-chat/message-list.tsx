@@ -23,6 +23,7 @@ import {
 import { basenameModel, humanizeModel } from "@/components/moudir-chat/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useActiveDatasetId, useDatasets } from "@/core/stores/data-store";
 import { cn } from "@/shared/utils";
 import { useMoudirChatStore } from "../../store/moudir-chat-store";
 import { MoudirMessageBubble } from "./message-bubble";
@@ -85,22 +86,104 @@ const CAPABILITY_CARDS = [
   },
 ] as const;
 
+const TELECOM_CAPABILITY_CARDS = [
+  {
+    icon: Database,
+    title: "Audit Statuts & Taux de Succès",
+    desc: "Analyse des transactions réussies, refusées, réconciliations et remboursements.",
+    prompt:
+      "Analyse la distribution des statuts de transaction et calcule le taux de succès global.",
+  },
+  {
+    icon: Brain,
+    title: "Performance des Canaux Télécom",
+    desc: "Volumes, chiffre d'affaires et tickets moyens par canal (Convergent, Solde, Factures).",
+    prompt:
+      "Quels sont les canaux générant le plus de chiffre d'affaires et quel est leur ticket moyen ?",
+  },
+  {
+    icon: BarChart3,
+    title: "Profil Horaire & Heure de Pointe",
+    desc: "Évolution temporelle, volume de trafic par heure et saturation des flux.",
+    prompt: "Génère une analyse du profil horaire des transactions et identifie l'heure de pointe.",
+  },
+  {
+    icon: FileSpreadsheet,
+    title: "Codes d'Erreurs & Anomalies",
+    desc: "Topologie des échecs, motifs de refus et latence moyenne de traitement.",
+    prompt:
+      "Quels sont les codes d'erreur les plus fréquents et quelles sont les anomalies détectées ?",
+  },
+] as const;
+
+const TELECOM_EXAMPLE_QUESTIONS = [
+  "Synthèse des transactions du jour",
+  "Top 5 des erreurs et anomalies",
+  "Volume par canal et taux de succès",
+  "Heure de pointe et profil de charge",
+] as const;
+
 function EmptyState({ onAsk }: { onAsk: (question: string) => void }) {
+  const activeDatasetId = useActiveDatasetId();
+  const datasets = useDatasets();
+  const activeDataset = useMemo(
+    () => datasets.find((d) => d.id === activeDatasetId) ?? null,
+    [datasets, activeDatasetId],
+  );
+
+  const isTelecom = useMemo(() => {
+    if (!activeDataset) return false;
+    const name = (activeDataset.name || "").toLowerCase();
+    const cols = (activeDataset.columns || []).map((c) => c.name.toLowerCase());
+    return (
+      name.includes("telecom") ||
+      name.includes("dailytransaction") ||
+      name.includes("transaction") ||
+      cols.some((c) => c.includes("transaction") || c.includes("canal") || c.includes("operator"))
+    );
+  }, [activeDataset]);
+
+  const cards = isTelecom ? TELECOM_CAPABILITY_CARDS : CAPABILITY_CARDS;
+  const questions = useMemo(() => {
+    if (isTelecom) return TELECOM_EXAMPLE_QUESTIONS;
+    if (activeDataset) {
+      return [
+        `Colonnes et types de « ${activeDataset.name} »`,
+        "Valeurs manquantes ou aberrantes ?",
+        "Facteurs et corrélations clés",
+        "Répartition des valeurs numériques",
+      ];
+    }
+    return EXAMPLE_QUESTIONS;
+  }, [isTelecom, activeDataset]);
+
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-7 px-6 py-8 text-center animate-in fade-in duration-300">
-      <div className="space-y-2">
+      <div className="space-y-2 flex flex-col items-center">
+        {activeDataset && (
+          <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            <Database className="size-3.5" />
+            <span className="max-w-[200px] truncate">Jeu actif : {activeDataset.name}</span>
+            {isTelecom && (
+              <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[9px] uppercase">
+                Télécom
+              </Badge>
+            )}
+          </div>
+        )}
         <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl font-display">
           Que souhaitez-vous explorer ?
         </h2>
         <p className="max-w-md text-sm text-muted-foreground leading-relaxed">
-          Posez une question sur vos données, explorez des tendances ou effectuez des analyses SQL
-          DuckDB en langage naturel.
+          {activeDataset
+            ? `Posez vos questions sur « ${activeDataset.name} », demandez des calculs d'indicateurs ou visualisez les distributions en langage naturel.`
+            : "Posez une question sur vos données, explorez des tendances ou effectuez des analyses SQL DuckDB en langage naturel."}
         </p>
       </div>
 
       {/* Claude-style prompt suggestion cards */}
       <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-        {CAPABILITY_CARDS.map((card) => {
+        {cards.map((card) => {
           const Icon = card.icon;
           return (
             <button
@@ -125,7 +208,7 @@ function EmptyState({ onAsk }: { onAsk: (question: string) => void }) {
 
       {/* Quick suggested prompt pills */}
       <div className="flex flex-wrap justify-center gap-2 pt-1">
-        {EXAMPLE_QUESTIONS.map((question) => (
+        {questions.map((question) => (
           <Button
             className="h-7 rounded-full text-xs font-normal border-border/70 bg-background/50 hover:bg-muted/80 hover:border-border transition-colors text-muted-foreground hover:text-foreground"
             key={question}

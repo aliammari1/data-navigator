@@ -1,23 +1,12 @@
 "use client";
 
 import { AlertTriangle, Brain, Cpu, MessageSquare, Send, Sparkles, WifiOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useAiAgentPanel } from "@/features/telecom/hooks/use-ai-agent-panel";
 import {
-  type AgentContext,
-  type AgentInsight,
   type AgentIntent,
-  askAgent,
-  computeRuleInsights,
-  generateNarrative,
-} from "@/features/telecom/lib/ai-agent";
-import {
-  fetchAnomalies,
-  fetchPeriodKPI,
-  fetchSubStatusBreakdown,
-  fetchTopAccounts,
-} from "@/features/telecom/lib/period-queries";
+  agentInsightSeverityClass,
+} from "@/features/telecom/lib/telecom-presentation";
 import type { ColumnMapping } from "@/features/telecom/types";
-import { useAI } from "@/platform/ai/provider";
 
 export function AiAgentPanel({
   table,
@@ -32,102 +21,24 @@ export function AiAgentPanel({
   dateTo: string;
   onIntent?: (intent: AgentIntent) => void;
 }>) {
-  const ai = useAI();
-  const [ctx, setCtx] = useState<AgentContext | null>(null);
-  const [insights, setInsights] = useState<AgentInsight[]>([]);
-  const [narrative, setNarrative] = useState<string>("");
-  const [busy, setBusy] = useState(false);
-  // Derived model state from the unified provider runtime (warms on first use).
-  const model = {
-    loading: ai.progress.status === "loading",
-    progress: ai.progress.status === "loading" ? (ai.progress.progress ?? 0) / 100 : 1,
-    text: ai.progress.message ?? "",
-    ready: ai.progress.status === "ready" || ai.progress.status === "inferring",
-  };
-  const [q, setQ] = useState("");
-  const [answer, setAnswer] = useState<{
-    text: string;
-    intent: AgentIntent | null;
-  } | null>(null);
-  const [chatBusy, setChatBusy] = useState(false);
-
-  const buildContext = async (): Promise<AgentContext | null> => {
-    if (!table || !dateFrom || !dateTo) return null;
-    setBusy(true);
-    try {
-      const [kpi, sub, top, anom] = await Promise.all([
-        fetchPeriodKPI(table, mapping, dateFrom, dateTo),
-        fetchSubStatusBreakdown(table, mapping, dateFrom, dateTo),
-        fetchTopAccounts(table, mapping, dateFrom, dateTo, 10, "amount"),
-        fetchAnomalies(table, mapping, dateFrom, dateTo),
-      ]);
-      const next: AgentContext = {
-        dateFrom,
-        dateTo,
-        kpi,
-        subStatus: sub,
-        topAccounts: top,
-        anomalies: anom,
-      };
-      setCtx(next);
-      setInsights(computeRuleInsights(next));
-      return next;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset generated agent context when the selected table/date window changes
-  useEffect(() => {
-    setCtx(null);
-    setInsights([]);
-    setNarrative("");
-    setAnswer(null);
-  }, [table, dateFrom, dateTo]);
-
-  const loadModel = async () => {
-    try {
-      // Warm the selected offline model; progress flows through ai.progress.
-      await ai.ensureReady();
-    } catch (e) {
-      console.error("[TelecomAgent] model warm failed", e);
-    }
-  };
-
-  const runNarrative = async () => {
-    const final = ctx ?? (await buildContext());
-    if (!final) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const txt = await generateNarrative(final, model.ready ? ai.generate : undefined);
-      setNarrative(txt);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submitQuestion = async (e: React.SubmitEvent) => {
-    e.preventDefault();
-    if (!q.trim()) return;
-    const c = ctx ?? (await buildContext());
-    if (!c) return;
-    setChatBusy(true);
-    const ans = await askAgent(q.trim(), c, model.ready ? ai.generateStructured : undefined);
-    setAnswer(ans);
-    if (ans.intent) onIntent?.(ans.intent);
-    setChatBusy(false);
-  };
-
-  const sevColor = (s: AgentInsight["severity"]) =>
-    s === "critical"
-      ? "border-red-300 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
-      : s === "warning"
-        ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
-        : s === "positive"
-          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
-          : "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300";
+  const {
+    ctx,
+    insights,
+    narrative,
+    busy,
+    model,
+    q,
+    setQ,
+    answer,
+    chatBusy,
+    error,
+    buildContext,
+    loadModel,
+    runNarrative,
+    submitQuestion,
+    dateFrom: fromLabel,
+    dateTo: toLabel,
+  } = useAiAgentPanel(table, mapping, dateFrom, dateTo, onIntent);
 
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -146,7 +57,7 @@ export function AiAgentPanel({
             }`}
           >
             <Cpu className="w-3 h-3" />
-            {model.ready ? "modèle prêt" : "rules-only"}
+            {model.ready ? "modèle prêt" : "mode règles"}
           </span>
           {!model.ready && (
             <button
@@ -174,6 +85,14 @@ export function AiAgentPanel({
       )}
 
       <div className="p-3 space-y-3">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            {error}
+          </p>
+        )}
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
@@ -193,7 +112,7 @@ export function AiAgentPanel({
           </button>
           <span className="text-[10px] text-muted-foreground ml-auto">
             {ctx
-              ? `Contexte: ${dateFrom} → ${dateTo}`
+              ? `Contexte: ${fromLabel} → ${toLabel}`
               : "Cliquez analyser pour charger le contexte"}
           </span>
         </div>
@@ -201,7 +120,10 @@ export function AiAgentPanel({
         {insights.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {insights.map((ins) => (
-              <div key={ins.id} className={`rounded-xl border px-3 py-2 ${sevColor(ins.severity)}`}>
+              <div
+                key={ins.id}
+                className={`rounded-xl border px-3 py-2 ${agentInsightSeverityClass(ins.severity)}`}
+              >
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <AlertTriangle className="w-3 h-3" />
                   <div className="text-[11px] font-semibold leading-tight">{ins.title}</div>

@@ -1,11 +1,22 @@
 "use client";
 
+import { motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useDataStore } from "@/core/stores/data-store";
+import { useSettingsStore } from "@/core/stores/settings-store";
+import { useDataCatalogBootstrap } from "@/core/stores/use-data-catalog-bootstrap";
 import { CommandPalette } from "@/features/dashboard-shell/command/command-palette";
+import { WorkspaceRevealController } from "@/features/dashboard-shell/components/workspace-reveal-controller";
 import { AppSidebar } from "@/features/dashboard-shell/nav/app-sidebar";
 import type { DashboardUser } from "@/features/dashboard-shell/nav/nav-config";
+import {
+  computeChromeHiddenForFirstImport,
+  DASHBOARD_UPLOAD_PATH,
+  isDashboardUploadPath,
+  JOURNEY_EASE,
+} from "@/features/dashboard-shell/shell/first-import-journey";
 import { useShellActions, useShellStore } from "@/features/dashboard-shell/shell/shell-store";
 import { useShellShortcuts } from "@/features/dashboard-shell/shell/use-shell-shortcuts";
 import { Topbar } from "@/features/dashboard-shell/topbar/topbar";
@@ -16,6 +27,9 @@ import {
   onSessionExpired,
   onSessionExpiringSoon,
 } from "@/platform/auth/auth-ipc-client";
+import { useDashboardAccess } from "@/platform/auth/dashboard-access";
+import { defaultGuestDashboardPath, guestMayAccessPath } from "@/platform/auth/guest-route-guard";
+import { cn } from "@/shared/utils";
 
 /**
  * Dashboard composition root.
@@ -37,7 +51,12 @@ export function DashboardLayout({
 }) {
   const collapsed = useShellStore((s) => s.sidebarCollapsed);
   const desktopMode = useShellStore((s) => s.desktopMode);
+  const workspaceReveal = useShellStore((s) => s.workspaceReveal);
   const { toggleSidebar, setDesktopMode } = useShellActions();
+  const datasetCount = useDataStore((s) => s.datasets.length);
+  const catalogBootstrapped = useDataCatalogBootstrap();
+  const animationsEnabled = useSettingsStore((s) => s.animationsEnabled);
+  const { permissions } = useDashboardAccess();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [framed, setFramed] = useState(false);
   const pathname = usePathname();
@@ -99,6 +118,46 @@ export function DashboardLayout({
 
   useShellShortcuts(shortcutActions);
 
+  useEffect(() => {
+    if (!user?.isGuest || !user.permissions?.length) return;
+    if (guestMayAccessPath(pathname, user.permissions)) return;
+    router.replace(defaultGuestDashboardPath(user.permissions));
+  }, [pathname, router, user?.isGuest, user?.permissions]);
+
+  const desktopActive = desktopMode && pathname === "/dashboard";
+  const canRunFirstImportJourney = permissions.canUpload;
+
+  const chromeHiddenForFirstImport =
+    isDashboardUploadPath(pathname) &&
+    computeChromeHiddenForFirstImport({
+      canUpload: canRunFirstImportJourney,
+      framed,
+      desktopActive,
+      catalogBootstrapped,
+      datasetCount,
+      workspaceRevealPhase: workspaceReveal?.phase,
+    });
+
+  const chromeRevealing =
+    workspaceReveal?.phase === "revealing" || workspaceReveal?.phase === "settled";
+
+  useEffect(() => {
+    if (!canRunFirstImportJourney || framed || desktopActive || !catalogBootstrapped) return;
+    if (workspaceReveal) return;
+    if (datasetCount > 0) return;
+    if (pathname !== "/dashboard" && pathname !== "/dashboard/") return;
+    router.replace(DASHBOARD_UPLOAD_PATH);
+  }, [
+    canRunFirstImportJourney,
+    catalogBootstrapped,
+    datasetCount,
+    desktopActive,
+    framed,
+    pathname,
+    router,
+    workspaceReveal,
+  ]);
+
   // 1. Framed: bare content only.
   if (framed) {
     return (
@@ -110,8 +169,6 @@ export function DashboardLayout({
       </main>
     );
   }
-
-  const desktopActive = desktopMode && pathname === "/dashboard";
 
   // 2. Desktop mode on home.
   if (desktopActive) {
@@ -126,23 +183,67 @@ export function DashboardLayout({
     );
   }
 
+  const sidebarMotion =
+    chromeRevealing && animationsEnabled
+      ? {
+          initial: { x: -300, opacity: 0 },
+          animate: { x: 0, opacity: 1 },
+          transition: { duration: 1.15, ease: JOURNEY_EASE },
+        }
+      : { initial: false, animate: { x: 0, opacity: 1 } };
+
+  const topbarMotion =
+    chromeRevealing && animationsEnabled
+      ? {
+          initial: { y: -64, opacity: 0 },
+          animate: { y: 0, opacity: 1 },
+          transition: { duration: 1.05, ease: JOURNEY_EASE, delay: 0.12 },
+        }
+      : { initial: false, animate: { y: 0, opacity: 1 } };
+
+  const contentMotion =
+    chromeRevealing && animationsEnabled
+      ? {
+          initial: { opacity: 0.72, scale: 0.992, filter: "blur(6px)" },
+          animate: { opacity: 1, scale: 1, filter: "blur(0px)" },
+          transition: { duration: 1.2, ease: JOURNEY_EASE, delay: 0.06 },
+        }
+      : { initial: false, animate: { opacity: 1, scale: 1, filter: "blur(0px)" } };
+
   // 3. Classic shell.
   return (
     <div className="flex h-screen w-full overflow-hidden text-foreground">
+      <WorkspaceRevealController />
       <a
         href="#main-content"
         className="sr-only z-[var(--z-toast)] focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-[var(--shadow-2)] focus:outline-none focus:ring-2 focus:ring-ring"
       >
         Aller au contenu principal
       </a>
-      <AppSidebar collapsed={collapsed} onToggle={toggleSidebar} user={user} />
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <Topbar onCmdPalette={() => setCmdOpen(true)} user={user} />
-        <main id="main-content" className="relative min-w-0 flex-1 overflow-auto">
+      {!chromeHiddenForFirstImport ? (
+        <motion.div className="flex h-full flex-none" {...sidebarMotion}>
+          <AppSidebar collapsed={collapsed} onToggle={toggleSidebar} user={user} />
+        </motion.div>
+      ) : null}
+      <motion.div className="flex min-w-0 flex-1 flex-col overflow-hidden" {...contentMotion}>
+        {!chromeHiddenForFirstImport ? (
+          <motion.div className="flex-none" {...topbarMotion}>
+            <Topbar onCmdPalette={() => setCmdOpen(true)} user={user} />
+          </motion.div>
+        ) : null}
+        <main
+          id="main-content"
+          className={cn(
+            "relative min-w-0 flex-1 overflow-auto",
+            chromeHiddenForFirstImport && "flex flex-col",
+          )}
+        >
           {children}
         </main>
-      </div>
-      <CommandPalette open={cmdOpen} onClose={closePalette} />
+      </motion.div>
+      {!chromeHiddenForFirstImport ? (
+        <CommandPalette open={cmdOpen} onClose={closePalette} user={user} />
+      ) : null}
     </div>
   );
 }

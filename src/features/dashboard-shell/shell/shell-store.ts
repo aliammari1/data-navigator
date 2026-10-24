@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
+import type { WorkspaceRevealState } from "@/features/dashboard-shell/shell/first-import-journey";
 import { createDrizzleStorage, STORAGE_KEYS } from "@/platform/storage";
 
 /**
@@ -23,11 +24,16 @@ interface ShellState {
    * workspace (the default). Toggling off restores the classic sidebar shell.
    */
   desktopMode: boolean;
+  /** Ephemeral first-import journey — not persisted. */
+  workspaceReveal: WorkspaceRevealState | null;
 
   setSidebarCollapsed: (value: boolean) => void;
   toggleSidebar: () => void;
   setDesktopMode: (value: boolean) => void;
   toggleDesktopMode: () => void;
+  beginWorkspaceReveal: (destinationPath: string) => void;
+  setWorkspaceRevealPhase: (phase: WorkspaceRevealState["phase"]) => void;
+  clearWorkspaceReveal: () => void;
 }
 
 export const useShellStore = create<ShellState>()(
@@ -35,11 +41,17 @@ export const useShellStore = create<ShellState>()(
     (set) => ({
       sidebarCollapsed: false,
       desktopMode: true,
+      workspaceReveal: null,
 
       setSidebarCollapsed: (value) => set({ sidebarCollapsed: value }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setDesktopMode: (value) => set({ desktopMode: value }),
       toggleDesktopMode: () => set((s) => ({ desktopMode: !s.desktopMode })),
+      beginWorkspaceReveal: (destinationPath) =>
+        set({ workspaceReveal: { phase: "celebrating", destinationPath } }),
+      setWorkspaceRevealPhase: (phase) =>
+        set((s) => (s.workspaceReveal ? { workspaceReveal: { ...s.workspaceReveal, phase } } : {})),
+      clearWorkspaceReveal: () => set({ workspaceReveal: null }),
     }),
     {
       name: STORAGE_KEYS.shell,
@@ -60,5 +72,7 @@ export const useShellActions = () =>
       toggleSidebar: s.toggleSidebar,
       setDesktopMode: s.setDesktopMode,
       toggleDesktopMode: s.toggleDesktopMode,
+      beginWorkspaceReveal: s.beginWorkspaceReveal,
+      clearWorkspaceReveal: s.clearWorkspaceReveal,
     })),
   );

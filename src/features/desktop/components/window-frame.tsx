@@ -1,9 +1,10 @@
 "use client";
 
-import { Camera, Pin, PinOff } from "lucide-react";
+import { Camera, Maximize2, Minimize2, Pin, PinOff } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Rnd } from "react-rnd";
+import { ScreenLoading } from "@/features/dashboard-shell/components/screen-state";
 import { SnapLayoutsMenu } from "@/features/desktop/components/snap-layouts-menu";
 import { SnapOverlay } from "@/features/desktop/components/snap-overlay";
 import { captureSnapshot } from "@/features/desktop/components/snapshots-layer";
@@ -62,6 +63,7 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
     toggleMaximize,
     setRect,
     togglePinOnTop,
+    toggleMiniMode,
     setWindowGroup,
   } = useDesktopActions();
   const app = getApp(win.appId);
@@ -97,6 +99,7 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
   // (what the store stores, since Rnd bounds="parent").
   const rndRef = useRef<Rnd | null>(null);
   const [snapZone, setSnapZone] = useState<SnapZoneName | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [layoutsOpen, setLayoutsOpen] = useState(false);
   const [isDropOver, setIsDropOver] = useState(false);
   const dropDepth = useRef(0);
@@ -168,6 +171,50 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
     [toParentRect, setRect, win.id, win.maximized, win.restore],
   );
 
+  // --- Keyboard snap shortcuts for the focused top window ---------------------
+  useEffect(() => {
+    if (!isTop) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput = Boolean(
+        target?.closest?.("input, textarea, select, [contenteditable='true'], [role='textbox']") ||
+          target?.isContentEditable,
+      );
+
+      // Support Alt + Arrow (when not editing text) or Mod + Alt + Arrow (everywhere)
+      const isModAlt = (e.metaKey || e.ctrlKey) && e.altKey;
+      const isPlainAlt = e.altKey && !e.metaKey && !e.ctrlKey && !isInput;
+
+      if (!isModAlt && !isPlainAlt) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const rect = rectForZone("left", viewport());
+        if (rect) applyViewportRect(rect);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const rect = rectForZone("right", viewport());
+        if (rect) applyViewportRect(rect);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!win.maximized) {
+          toggleMaximize(win.id);
+        }
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (win.maximized) {
+          toggleMaximize(win.id);
+        } else {
+          minimizeWindow(win.id);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isTop, viewport, applyViewportRect, win.id, win.maximized, toggleMaximize, minimizeWindow]);
+
   // --- Live snap during drag -------------------------------------------------
   const onDrag = useCallback(
     (e: unknown) => {
@@ -180,8 +227,14 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
     [viewport],
   );
 
+  const onDragStartSnap = useCallback(() => {
+    onFocus();
+    setIsDragging(true);
+  }, [onFocus]);
+
   const onDragStopSnap = useCallback(
     (_e: unknown, d: { x: number; y: number }) => {
+      setIsDragging(false);
       const zone = snapZone;
       setSnapZone(null);
       if (zone) {
@@ -284,13 +337,13 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
         position={{ x: win.x, y: win.y }}
         bounds="parent"
         dragHandleClassName="dn-win-titlebar"
-        minWidth={420}
-        minHeight={280}
+        minWidth={win.miniMode ? 240 : 420}
+        minHeight={win.miniMode ? 140 : 280}
         style={{ zIndex: win.z, display: win.minimized ? "none" : undefined }}
         disableDragging={win.maximized}
         enableResizing={!win.maximized}
         onMouseDown={onFocus}
-        onDragStart={onFocus}
+        onDragStart={onDragStartSnap}
         onDrag={onDrag}
         onDragStop={onDragStopSnap}
         onResizeStop={(_e, _dir, ref, _delta, pos) =>
@@ -301,7 +354,7 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
             y: pos.y,
           })
         }
-        className="dn-window"
+        className={`dn-window ${win.miniMode ? "dn-window-mini" : ""}`}
       >
         <div
           data-window-id={win.id}
@@ -324,6 +377,24 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
             <Icon className="size-3.5 shrink-0" style={{ color: `hsl(${app.hue} 55% 45%)` }} />
             <span className="truncate text-xs font-medium text-foreground/80">{win.title}</span>
             <div className="ml-auto flex h-full items-stretch">
+              {/* Mini-mode floating toggle */}
+              <button
+                type="button"
+                data-testid={`window-mini-mode-btn-${win.id}`}
+                aria-label={win.miniMode ? "Quitter le mini-mode" : "Mode mini-fenêtre flottante"}
+                aria-pressed={Boolean(win.miniMode)}
+                onClick={() => toggleMiniMode(win.id)}
+                className={`grid w-9 place-items-center transition-colors hover:bg-foreground/10 ${
+                  win.miniMode ? "text-[hsl(var(--win-accent))]" : "text-foreground/70"
+                }`}
+                title={win.miniMode ? "Quitter le mini-mode" : "Mode mini-fenêtre flottante"}
+              >
+                {win.miniMode ? (
+                  <Maximize2 className="size-3.5" />
+                ) : (
+                  <Minimize2 className="size-3.5" />
+                )}
+              </button>
               {/* Pin-on-top */}
               <button
                 type="button"
@@ -470,7 +541,9 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
             ) : app.Component ? (
               <WindowProvider windowId={win.id} appId={win.appId}>
                 <Suspense
-                  fallback={<div className="p-6 text-sm text-muted-foreground">Chargement…</div>}
+                  fallback={
+                    <ScreenLoading label="Chargement de l'application…" className="py-12" />
+                  }
                 >
                   <app.Component {...(win.props ?? {})} />
                 </Suspense>
@@ -492,8 +565,8 @@ export function WindowFrame({ win }: { win: DesktopWindow }) {
         </div>
       </Rnd>
 
-      {/* Live snap preview ghost while dragging this window. */}
-      <SnapOverlay zone={snapZone} viewport={viewport()} />
+      {/* Live snap preview ghost and drop-zone guides while dragging this window. */}
+      <SnapOverlay zone={snapZone} viewport={viewport()} isDragging={isDragging} />
     </>
   );
 }

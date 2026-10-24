@@ -63,7 +63,7 @@ export const CANAL_KEY_HIERARCHY_LEVELS: Record<Types.CanalKey, CanalHierarchyLe
     produit: "Transfert direct",
   },
   voucher_convergent: {
-    categorie: "Voucher Convergent",
+    categorie: "Voucher Convergent Management",
     typeProduit: "Voucher Par Batch & Evoucher",
     ligneBeneficiaire: "Cartes & Evouchers",
     produit: "Génération / Activation / Annulation",
@@ -77,7 +77,7 @@ export function buildKpiCsv(rows: Array<[string, string | number]>): string {
 
 export function buildHierarchicalCanalCsv(canals: Types.CanalSummary[]): string {
   const header =
-    "Catégorie de produits,Type de produits,Lignes bénéficiaires,Produits,Canal,Total,Réussie,Échec,Instance,Annulation,Confirmé,TauxRéussite%,MontantTotal_TND,MontantMoyen_TND,Part%";
+    "Catégorie de produits,Type de produits,Lignes bénéficiaires,Produits,Canal,Total,Réussie,Échec,Instance,Annulation,Annulation suite génération,Annulation suite Redemption,Confirmé,TauxRéussite%,MontantTotal_TND,MontantMoyen_TND,Part%";
   const body = canals
     .map((canal) => {
       const h = CANAL_KEY_HIERARCHY_LEVELS[canal.key] ?? {
@@ -86,7 +86,7 @@ export function buildHierarchicalCanalCsv(canals: Types.CanalSummary[]): string 
         ligneBeneficiaire: "Autre",
         produit: "Autre",
       };
-      return `"${h.categorie}","${h.typeProduit}","${h.ligneBeneficiaire}","${h.produit}","${canal.label}",${canal.total},${canal.success},${canal.declined},${canal.instance},${canal.refund},${canal.submitted},${canal.successRate.toFixed(2)},${canal.amount.toFixed(3)},${canal.avgAmount.toFixed(3)},${canal.share.toFixed(2)}`;
+      return `"${h.categorie}","${h.typeProduit}","${h.ligneBeneficiaire}","${h.produit}","${canal.label}",${canal.total},${canal.success},${canal.declined},${canal.instance},${canal.refund},${canal.key === "voucher_for_payment" ? (canal.annulationGeneration ?? 0) : ""},${canal.key === "voucher_for_payment" ? (canal.annulationRedemption ?? 0) : ""},${canal.submitted},${canal.successRate.toFixed(2)},${canal.amount.toFixed(3)},${canal.avgAmount.toFixed(3)},${canal.share.toFixed(2)}`;
     })
     .join("\n");
   return `${header}\n${body}`;

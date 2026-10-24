@@ -5,7 +5,7 @@
 #   Tier 2: Unit & Property Tests with Vitest + Coverage Gate
 #   Tier 3: DuckDB Performance Benchmarks & Regression Reporting
 #   Tier 4: Offline-LLM Eval Gate (blocking prompt injection, SQL safety, structured output)
-#   Tier 5: Storybook Interaction Tests (test-storybook) & Playwright E2E
+#   Tier 5: Storybook Vitest Tests (addon-vitest) & Playwright E2E
 #   Tier 6: Security Audit & SBOM Generation (Electron config audit, SQL guardrails, Gitleaks, CycloneDX SBOM)
 #
 # Note: Offline-first architecture — multi-GB GGUF models are never downloaded in CI (lfs: false).
@@ -256,15 +256,7 @@ jobs:
       - name: Install Chromium with system dependencies
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Build Storybook Static Bundle
-        run: pnpm run storybook:build
-
-      - name: Strip heavy runtime assets from Storybook
-        run: |
-          rm -rf storybook-static/models
-          rm -rf storybook-static/vad
-
-      - name: Storybook Interaction and Accessibility Tests
+      - name: Storybook component, interaction, and accessibility tests
         run: pnpm run storybook:test:ci
 
       - name: Playwright E2E Integration Suite

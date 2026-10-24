@@ -1,67 +1,88 @@
-import { build } from "esbuild";
+import { build, watch } from "rolldown";
 import { copyWorkerAssets } from "./scripts/copy-worker-assets.mjs";
 
 const isWatch = process.argv.includes("--watch");
 const isProduction = process.env.NODE_ENV === "production";
 
-// Self-host any worker runtime assets BEFORE bundling so the offline
-// zero-network invariant holds — never fetched from a CDN at runtime.
-// (Currently a no-op: chart rasterization uses native OffscreenCanvas /
-// createImageBitmap — see src/workers/svg-raster.ts — no wasm asset needed.)
-copyWorkerAssets();
+// Preserve the offline-first asset preparation step.
+// No CDN or runtime network dependency should be introduced.
+await copyWorkerAssets();
 
 const workers = [
-  // Shared Comlink worker for OffscreenCanvas chart rendering.
   {
     in: "src/workers/chart.worker.ts",
     out: "public/workers/chart.worker.js",
   },
 ];
 
-const sharedOptions = {
-  bundle: true,
+const configs = workers.map(({ in: input, out: file }) => ({
+  input,
   platform: "browser",
-  format: "esm",
-  target: ["es2022"],
-  sourcemap: !isProduction,
-  minify: isProduction,
-  logLevel: "info",
-  define: {
-    "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV ?? "development"),
+  tsconfig: "./tsconfig.json",
+  treeshake: true,
+
+  transform: {
+    target: "es2022",
+    define: {
+      "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV ?? "development"),
+    },
   },
-};
+
+  output: {
+    file,
+    format: "esm",
+
+    // Produce a self-contained worker instead of shared JS chunks.
+    codeSplitting: false,
+
+    sourcemap: !isProduction,
+    minify: isProduction,
+  },
+}));
 
 if (isWatch) {
-  const contexts = await Promise.all(
-    workers.map(({ in: entryPoint, out: outfile }) =>
-      build({
-        ...sharedOptions,
-        entryPoints: [entryPoint],
-        outfile,
-        watch: {
-          onRebuild(error) {
-            if (error) {
-              console.error(`[workers] rebuild failed: ${outfile}`, error);
-            } else {
-              console.log(`[workers] rebuilt: ${outfile}`);
-            }
-          },
-        },
-      }),
-    ),
-  );
+  const watcher = watch(configs);
 
-  console.log(`[workers] watching ${contexts.length} workers...`);
+  watcher.on("event", (event) => {
+    switch (event.code) {
+      case "BUNDLE_END": {
+        console.log(
+          `[workers] rebuilt ${event.output.join(", ")} (${Math.round(event.duration)}ms)`,
+        );
+
+        // Rolldown requires closing build results to release resources.
+        void event.result.close().catch((error) => {
+          console.error("[workers] cleanup failed:", error);
+        });
+        break;
+      }
+
+      case "ERROR": {
+        console.error("[workers] rebuild failed:", event.error);
+
+        void event.result.close().catch((error) => {
+          console.error("[workers] cleanup failed:", error);
+        });
+        break;
+      }
+    }
+  });
+
+  const shutdown = async () => {
+    try {
+      await watcher.close();
+    } catch (error) {
+      console.error("[workers] shutdown failed:", error);
+      process.exitCode = 1;
+    }
+  };
+
+  process.once("SIGINT", () => void shutdown());
+  process.once("SIGTERM", () => void shutdown());
+
+  console.log(`[workers] watching ${workers.length} worker(s)...`);
 } else {
-  await Promise.all(
-    workers.map(({ in: entryPoint, out: outfile }) =>
-      build({
-        ...sharedOptions,
-        entryPoints: [entryPoint],
-        outfile,
-      }),
-    ),
-  );
+  await Promise.all(configs.map((config) => build(config)));
 
   console.log("[workers] build completed.");
 }

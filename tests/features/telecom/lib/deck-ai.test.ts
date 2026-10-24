@@ -776,7 +776,7 @@ describe("generateTelecomDeckBrief — with generator (AI path)", () => {
     // which would pass even if the wording were rewritten to ask for
     // something unrelated as long as it still mentioned JSON somewhere.
     expect(req.prompt.startsWith(DECK_BRIEF_PROMPT_PREFIX)).toBe(true);
-    expect(req.maxTokens).toBe(1600);
+    expect(req.maxTokens).toBe(1200);
     expect(req.temperature).toBeCloseTo(0.15);
     expect(typeof schema.parse).toBe("function");
   });
@@ -795,6 +795,47 @@ describe("generateTelecomDeckBrief — with generator (AI path)", () => {
     const [req] = (gen as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(req.prompt).toContain("2026-06-25");
     expect(req.prompt).toContain("test-report.csv");
+  });
+
+  it("uses the local brief without calling AI when metrics exceed the prompt budget", async () => {
+    const gen: GenerateStructured = vi.fn();
+    const input = makeInput({
+      fileName: "report.csv",
+      selectedKpis: [{ label: "x".repeat(4000), value: 1 }],
+    });
+
+    const result = await generateTelecomDeckBrief(input, gen);
+
+    expect(result.source).toBe("local");
+    expect(gen).not.toHaveBeenCalled();
+  });
+
+  it("bounds metric rows before sending them to AI", async () => {
+    const gen: GenerateStructured = vi.fn().mockResolvedValue({
+      executiveSummary: "x",
+      keyFindings: [],
+      recommendedActions: [],
+      speakerNotes: [],
+    });
+    const input = makeInput({
+      hourly: Array.from({ length: 24 }, (_, hour) => makeHourly(hour, hour + 1)),
+      statusData: Array.from({ length: 24 }, (_, i) => makeStatus(`S${i}`, i + 1)),
+      revenueGroups: Array.from({ length: 24 }, (_, i) => ({
+        group: `G${i}`,
+        total: i,
+        success: i,
+        amount: i,
+        successRate: 90,
+      })),
+    });
+
+    await generateTelecomDeckBrief(input, gen);
+
+    const [req] = (gen as ReturnType<typeof vi.fn>).mock.calls[0];
+    const payload = JSON.parse(req.prompt.split(":\n\n")[1]);
+    expect(payload.hourly).toHaveLength(6);
+    expect(payload.statusData).toHaveLength(8);
+    expect(payload.revenueGroups).toHaveLength(6);
   });
 
   it("falls back to local brief when generator throws", async () => {
@@ -902,6 +943,51 @@ describe("generateTelecomDeckBrief — payload canal mapping", () => {
     expect(mappedCanal.amount).toBe(2500);
     expect(mappedCanal.successRate).toBe(90);
     expect(mappedCanal.share).toBe(50);
+  });
+
+  it("passes both VFP cancellation reasons to the deck generator", async () => {
+    const gen: GenerateStructured = vi.fn().mockResolvedValue({
+      executiveSummary: "x",
+      keyFindings: [],
+      recommendedActions: [],
+      speakerNotes: [],
+    });
+    await generateTelecomDeckBrief(
+      makeInput({
+        canals: [
+          makeCanal({
+            key: "voucher_for_payment",
+            annulationGeneration: 3,
+            annulationRedemption: 2,
+          }),
+        ],
+      }),
+      gen,
+    );
+    const [req] = (gen as ReturnType<typeof vi.fn>).mock.calls[0];
+    const payload = JSON.parse(req.prompt.split(":\n\n")[1]);
+    expect(payload.canals[0]).toMatchObject({ annulationGeneration: 3, annulationRedemption: 2 });
+    expect(req.prompt).toContain("Annulation suite génération");
+    expect(req.prompt).toContain("Annulation suite Redemption");
+  });
+
+  it("mentions both VFP cancellation counts in the local fallback", async () => {
+    const { brief } = await generateTelecomDeckBrief(
+      makeInput({
+        canals: [
+          makeCanal({
+            key: "voucher_for_payment",
+            annulationGeneration: 3,
+            annulationRedemption: 2,
+          }),
+        ],
+      }),
+    );
+    const finding = brief.keyFindings.find((item) => item.title.includes("Voucher For Payment"));
+    expect(finding?.bullets).toEqual([
+      "Annulation suite génération: 3",
+      "Annulation suite Redemption: 2",
+    ]);
   });
 });
 

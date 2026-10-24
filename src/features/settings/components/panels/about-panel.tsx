@@ -1,12 +1,12 @@
 "use client";
 
 import { Database, Eye, Info } from "lucide-react";
-import { useState } from "react";
-import { useRuntimeMode } from "@/platform/runtime-mode";
+import { useEffect, useState } from "react";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 import { Section } from "../controls";
 
 export function AboutPanel() {
-  const online = useRuntimeMode((s) => s.mode === "online");
+  const online = useCollaborationEnabled();
   const [update, setUpdate] = useState<{
     currentVersion: string;
     latestVersion: string;
@@ -32,8 +32,16 @@ export function AboutPanel() {
           }
         ).electronRuntime;
 
+  useEffect(() => {
+    if (!online) {
+      setUpdate(null);
+      setUpdateError(null);
+      setChecking(false);
+    }
+  }, [online]);
+
   const checkForUpdates = async () => {
-    if (!runtime) return;
+    if (!online || !runtime) return;
     setChecking(true);
     setUpdateError(null);
     try {

@@ -82,7 +82,12 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
           types: [
             {
               type: "Voucher For Payment",
-              produits: ["Génération", "Rédemption", "Remboursement (Refund)"],
+              produits: [
+                "Génération",
+                "Rédemption",
+                "Annulation suite génération",
+                "Annulation suite Redemption",
+              ],
             },
           ],
         },
@@ -91,7 +96,7 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
           types: ["Transfert de crédit"],
         },
         {
-          name: "Voucher Convergent",
+          name: "Voucher Convergent Management",
           types: [
             {
               type: "Evoucher on Demand",
@@ -118,6 +123,10 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
         success: canal.success,
         declined: canal.declined,
         refund: canal.refund,
+        ...(canal.key === "voucher_for_payment" && {
+          annulationGeneration: canal.annulationGeneration ?? 0,
+          annulationRedemption: canal.annulationRedemption ?? 0,
+        }),
         instance: canal.instance,
         submitted: canal.submitted,
         amount: canal.amount,

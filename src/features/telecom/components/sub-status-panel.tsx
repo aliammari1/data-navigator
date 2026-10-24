@@ -1,46 +1,11 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Send, XCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useSubStatusPresentation } from "@/features/telecom/hooks/use-sub-status-breakdown";
 import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
-import { fetchSubStatusBreakdown, type SubStatusRow } from "@/features/telecom/lib/period-queries";
+import { SUB_STATUS_PARENT_META } from "@/features/telecom/lib/telecom-presentation";
 import type { ColumnMapping } from "@/features/telecom/types";
-
-const PARENT_META: Record<
-  string,
-  { label: string; icon: React.ElementType; color: string; bg: string }
-> = {
-  SUCCESS: {
-    label: "Réussie",
-    icon: CheckCircle2,
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25",
-  },
-  INSTANCE: {
-    label: "Instance (Hold + Doubt)",
-    icon: Clock,
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/25",
-  },
-  REFUND: {
-    label: "Annulation (Refund)",
-    icon: RefreshCw,
-    color: "text-violet-600 dark:text-violet-400",
-    bg: "bg-violet-50 dark:bg-violet-500/10 border-violet-200 dark:border-violet-500/25",
-  },
-  DECLINED: {
-    label: "Échec",
-    icon: XCircle,
-    color: "text-red-600 dark:text-red-400",
-    bg: "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/25",
-  },
-  SUBMITTED: {
-    label: "Confirmé",
-    icon: Send,
-    color: "text-blue-600 dark:text-blue-400",
-    bg: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/25",
-  },
-};
 
 export function SubStatusPanel({
   table,
@@ -53,48 +18,26 @@ export function SubStatusPanel({
   dateFrom: string;
   dateTo: string;
 }) {
-  const [rows, setRows] = useState<SubStatusRow[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { grouped, totals, loading, error, refresh, rows } = useSubStatusPresentation(
+    table,
+    mapping,
+    dateFrom,
+    dateTo,
+  );
 
-  useEffect(() => {
-    if (!table || !mapping?.transactionDate || !dateFrom || !dateTo) return;
-
-    let cancelled = false;
-
-    setLoading(true);
-
-    fetchSubStatusBreakdown(table, mapping, dateFrom, dateTo).then((nextRows) => {
-      if (!cancelled) {
-        setRows(nextRows);
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [table, mapping, dateFrom, dateTo]);
-  const grouped = useMemo(() => {
-    const m = new Map<string, SubStatusRow[]>();
-    for (const r of rows) {
-      const arr = m.get(r.parent) ?? [];
-      arr.push(r);
-      m.set(r.parent, arr);
-    }
-    for (const [, arr] of m) arr.sort((a, b) => b.count - a.count);
-    return m;
-  }, [rows]);
-
-  const totals = useMemo(() => {
-    const t: Record<string, { n: number; amt: number }> = {};
-    for (const r of rows) {
-      const cur = t[r.parent] ?? { n: 0, amt: 0 };
-      cur.n += r.count;
-      cur.amt += r.amount;
-      t[r.parent] = cur;
-    }
-    return t;
-  }, [rows]);
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-xs text-destructive"
+      >
+        <span>{error}</span>
+        <Button type="button" variant="outline" size="sm" onClick={refresh}>
+          Réessayer
+        </Button>
+      </div>
+    );
+  }
 
   if (loading && rows.length === 0) {
     return (
@@ -115,7 +58,7 @@ export function SubStatusPanel({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {Object.entries(PARENT_META).map(([key, meta]) => {
+        {Object.entries(SUB_STATUS_PARENT_META).map(([key, meta]) => {
           const t = totals[key] ?? { n: 0, amt: 0 };
           const Icon = meta.icon;
           return (
@@ -143,7 +86,7 @@ export function SubStatusPanel({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-border">
-          {Object.entries(PARENT_META).map(([parent, meta]) => {
+          {Object.entries(SUB_STATUS_PARENT_META).map(([parent, meta]) => {
             const list = grouped.get(parent) ?? [];
             if (list.length === 0) return null;
             return (

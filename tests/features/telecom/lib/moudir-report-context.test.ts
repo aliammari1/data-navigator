@@ -73,6 +73,22 @@ describe("Moudir telecom report context", () => {
     expect(text).not.toContain('"icon"');
   });
 
+  it("includes the VFP cancellation split in report context", () => {
+    const data = snapshot("telecom_vfp", 100);
+    data.canals[0] = {
+      ...data.canals[0],
+      key: "voucher_for_payment",
+      label: "Voucher For Payment",
+      annulationGeneration: 3,
+      annulationRedemption: 2,
+    };
+    const text = formatTelecomReportContext(data);
+    expect(text).toContain('"annulationGeneration":3');
+    expect(text).toContain('"annulationRedemption":2');
+    expect(text).toContain("Annulation suite génération");
+    expect(text).toContain("Annulation suite Redemption");
+  });
+
   it("selects the report belonging to the active dataset, even with two report windows", async () => {
     useDataStore.setState({
       datasets: [

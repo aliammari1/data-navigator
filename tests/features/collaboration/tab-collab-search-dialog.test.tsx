@@ -2,10 +2,11 @@
  * @vitest-environment jsdom
  */
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  pathname: "/dashboard/collaborative",
   peers: [
     {
       id: "peer-1",
@@ -39,6 +40,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
+  usePathname: () => mocks.pathname,
 }));
 
 vi.mock("@/platform/lan/lan-collab", () => ({
@@ -66,12 +68,15 @@ vi.mock("@/features/collaboration/hooks/useAnnotations", () => ({
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TabCollabSearchDialog } from "@/features/collaboration/components/TabCollabSearchDialog";
 import { useTabCollabDialogStore } from "@/features/collaboration/stores/tab-collab-dialog-store";
+import { useRuntimeMode } from "@/platform/runtime-mode";
 
 describe("TabCollabSearchDialog", () => {
   beforeEach(() => {
+    useRuntimeMode.getState().setMode("online");
     mocks.push.mockReset();
     mocks.broadcastCalls = [];
     mocks.addedNotes = [];
+    mocks.pathname = "/dashboard/collaborative";
     useTabCollabDialogStore.getState().openDialog({
       title: "Vue d'ensemble",
       href: "/dashboard/telecom-report/overview",
@@ -79,7 +84,11 @@ describe("TabCollabSearchDialog", () => {
     });
   });
 
-  it("renders dialog with tab title, active peers, and search with filter chips", () => {
+  afterEach(() => {
+    useRuntimeMode.getState().setMode("offline");
+  });
+
+  it("renders dialog with tab title, peers, and note filters", () => {
     render(
       <TooltipProvider>
         <TabCollabSearchDialog />
@@ -88,23 +97,22 @@ describe("TabCollabSearchDialog", () => {
 
     expect(screen.getByRole("heading", { name: /vue d'ensemble/i })).toBeInTheDocument();
     expect(screen.getAllByText("Alice Partner")[0]).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/rechercher dans vue d'ensemble/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Métriques & KPIs" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Anomalies" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/rechercher une note/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Notes" })).toBeInTheDocument();
+    expect(screen.queryByText("Chiffre d'affaires global")).not.toBeInTheDocument();
   });
 
-  it("filters results when clicking category chips", () => {
+  it("filters notes when clicking the Notes chip", () => {
     render(
       <TooltipProvider>
         <TabCollabSearchDialog />
       </TooltipProvider>,
     );
 
-    const anomaliesChip = screen.getByRole("button", { name: "Anomalies" });
-    fireEvent.click(anomaliesChip);
+    fireEvent.click(screen.getByRole("button", { name: "Notes" }));
 
-    expect(screen.getByText("Dépassement de délai (Timeout réseau)")).toBeInTheDocument();
-    expect(screen.queryByText("Chiffre d'affaires global")).not.toBeInTheDocument();
+    expect(screen.getByText(/vérifier le pic d'erreurs ussd/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /suivre/i })).not.toBeInTheDocument();
   });
 
   it("allows host to broadcast 'Amener l'équipe ici'", () => {
@@ -114,8 +122,7 @@ describe("TabCollabSearchDialog", () => {
       </TooltipProvider>,
     );
 
-    const broadcastBtn = screen.getByRole("button", { name: /amener l'équipe ici/i });
-    fireEvent.click(broadcastBtn);
+    fireEvent.click(screen.getByRole("button", { name: /amener l'équipe ici/i }));
 
     expect(mocks.broadcastCalls).toContain("/dashboard/telecom-report/overview");
   });
@@ -127,13 +134,23 @@ describe("TabCollabSearchDialog", () => {
       </TooltipProvider>,
     );
 
-    const input = screen.getByPlaceholderText(/ajouter une note d'équipe/i);
-    fireEvent.change(input, { target: { value: "Revue nécessaire pour les canaux" } });
-
-    const addBtn = screen.getByRole("button", { name: /ajouter/i });
-    fireEvent.click(addBtn);
+    fireEvent.change(screen.getByPlaceholderText(/ajouter une note/i), {
+      target: { value: "Revue nécessaire pour les canaux" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /ajouter/i }));
 
     expect(mocks.addedNotes).toHaveLength(1);
     expect(mocks.addedNotes[0]?.text).toBe("Revue nécessaire pour les canaux");
+  });
+
+  it("shows Ouvrir when the user is not already on the tab href", () => {
+    mocks.pathname = "/dashboard/collaborative";
+    render(
+      <TooltipProvider>
+        <TabCollabSearchDialog />
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByRole("button", { name: /^ouvrir$/i })).toBeInTheDocument();
   });
 });

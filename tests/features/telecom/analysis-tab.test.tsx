@@ -85,9 +85,9 @@ describe("AnalysisTab account ranking", () => {
           "voice_fixed_ttcash",
           "voice_fixed_voucher",
           "voice_mobile_ttcash",
-          "voice_mobile_voucher",
-          "data_sabba",
           "data_evoucher",
+          "data_sabba",
+          "voice_mobile_voucher",
         ],
         DEEP_CANAL_HIERARCHY[1].children?.[0]?.channels,
       ),
@@ -103,9 +103,9 @@ describe("AnalysisTab account ranking", () => {
           "voice_fixed_ttcash",
           "voice_fixed_voucher",
           "voice_mobile_ttcash",
-          "voice_mobile_voucher",
-          "data_sabba",
           "data_evoucher",
+          "data_sabba",
+          "voice_mobile_voucher",
         ],
         DEEP_CANAL_HIERARCHY[1].children?.[0]?.children?.[0]?.channels,
       ),
@@ -121,9 +121,9 @@ describe("AnalysisTab account ranking", () => {
           "voice_fixed_ttcash",
           "voice_fixed_voucher",
           "voice_mobile_ttcash",
-          "voice_mobile_voucher",
-          "data_sabba",
           "data_evoucher",
+          "data_sabba",
+          "voice_mobile_voucher",
         ],
         DEEP_CANAL_HIERARCHY[1].children?.[0]?.children?.[0]?.children?.[0]?.channels,
       ),
@@ -140,9 +140,9 @@ describe("AnalysisTab account ranking", () => {
           "voice_fixed_ttcash",
           "voice_fixed_voucher",
           "voice_mobile_ttcash",
-          "voice_mobile_voucher",
-          "data_sabba",
           "data_evoucher",
+          "data_sabba",
+          "voice_mobile_voucher",
         ],
         [DEEP_CANAL_HIERARCHY[1].children?.[0]?.children?.[0]?.children?.[0]?.channels[0]],
       ),
@@ -175,11 +175,11 @@ describe("AnalysisTab account ranking", () => {
       "Recharge",
       "Voucher For Payment",
       "Credit Transfer",
-      "Voucher Convergent",
+      "Voucher Convergent Management",
     ]) {
       fireEvent.click(within(level2).getByRole("button", { name: groupName }));
       expect(within(level3).getAllByRole("button").length).toBeGreaterThan(1);
     }
     await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
-  });
+  }, 20000);
 });

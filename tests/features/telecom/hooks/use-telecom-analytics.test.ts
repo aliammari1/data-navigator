@@ -29,6 +29,8 @@ const fetchOperatorsMock = vi.fn();
 const fetchRegionsMock = vi.fn();
 const fetchDistinctStatusesMock = vi.fn();
 const fetchRawCanalSummariesMock = vi.fn();
+const detectAvailableColumnsMock = vi.fn().mockResolvedValue([]);
+const fetchDeepHierarchyMetricsMock = vi.fn().mockResolvedValue({});
 
 vi.mock("@/features/telecom/lib/queries", () => ({
   ensureTelecomEnrichedView: (...args: unknown[]) => ensureTelecomEnrichedViewMock(...args),
@@ -39,6 +41,8 @@ vi.mock("@/features/telecom/lib/queries", () => ({
   fetchRegions: (...args: unknown[]) => fetchRegionsMock(...args),
   fetchDistinctStatuses: (...args: unknown[]) => fetchDistinctStatusesMock(...args),
   fetchRawCanalSummaries: (...args: unknown[]) => fetchRawCanalSummariesMock(...args),
+  detectAvailableColumns: (...args: unknown[]) => detectAvailableColumnsMock(...args),
+  fetchDeepHierarchyMetrics: (...args: unknown[]) => fetchDeepHierarchyMetricsMock(...args),
 }));
 
 const enrichCanalSummariesMock = vi.fn((raw: unknown[]) => raw);
@@ -185,6 +189,7 @@ type RenderParams = {
   firstLoad?: React.RefObject<boolean>;
   fileNameRef?: React.RefObject<string>;
   onStatusMappingAdditions?: (additions: Types.StatusMapping[]) => void;
+  onStatusMappingAutoMerge?: (additions: Types.StatusMapping[]) => void;
   client?: QueryClient;
 };
 
@@ -197,6 +202,7 @@ function renderAnalyticsHook(overrides: RenderParams = {}) {
   const firstLoad = overrides.firstLoad ?? makeRef(true);
   const fileNameRef = overrides.fileNameRef ?? makeRef("report.csv");
   const onStatusMappingAdditions = overrides.onStatusMappingAdditions ?? vi.fn();
+  const onStatusMappingAutoMerge = overrides.onStatusMappingAutoMerge ?? vi.fn();
 
   const result = renderHook(
     () =>
@@ -208,10 +214,11 @@ function renderAnalyticsHook(overrides: RenderParams = {}) {
         firstLoad,
         fileNameRef,
         onStatusMappingAdditions,
+        onStatusMappingAutoMerge,
       }),
     { wrapper: makeWrapper(client) },
   );
-  return { ...result, client, onStatusMappingAdditions };
+  return { ...result, client, onStatusMappingAdditions, onStatusMappingAutoMerge };
 }
 
 // ─── Default mock return values for happy-path tests ─────────────────────────
@@ -226,6 +233,8 @@ function setupHappyPathMocks() {
   fetchRegionsMock.mockResolvedValue(SAMPLE_REGIONS);
   fetchRawCanalSummariesMock.mockResolvedValue(SAMPLE_RAW_CANALS);
   fetchDistinctStatusesMock.mockResolvedValue(SAMPLE_RAW_STATUSES);
+  detectAvailableColumnsMock.mockResolvedValue([]);
+  fetchDeepHierarchyMetricsMock.mockResolvedValue({});
   enrichCanalSummariesMock.mockImplementation((raw: unknown[]) => raw);
 }
 
@@ -240,6 +249,8 @@ beforeEach(() => {
   fetchRegionsMock.mockResolvedValue([]);
   fetchRawCanalSummariesMock.mockResolvedValue([]);
   fetchDistinctStatusesMock.mockResolvedValue([]);
+  detectAvailableColumnsMock.mockResolvedValue([]);
+  fetchDeepHierarchyMetricsMock.mockResolvedValue({});
   enrichCanalSummariesMock.mockImplementation((raw: unknown[]) => raw);
 });
 
@@ -453,6 +464,19 @@ describe("useTelecomAnalytics — happy path analytics", () => {
       );
     });
   });
+
+  it("tracks executionTimeMs after queries complete", async () => {
+    setupHappyPathMocks();
+
+    const { result } = renderAnalyticsHook();
+
+    await waitFor(() => {
+      expect(result.current.kpi).toEqual(SAMPLE_KPI);
+    });
+
+    expect(typeof result.current.executionTimeMs).toBe("number");
+    expect(result.current.executionTimeMs).toBeGreaterThanOrEqual(0);
+  });
 });
 
 // ─── firstLoad gate ───────────────────────────────────────────────────────────
@@ -486,7 +510,7 @@ describe("useTelecomAnalytics — firstLoad gate", () => {
     expect(fetchDistinctStatusesMock).not.toHaveBeenCalled();
   });
 
-  it("calls onStatusMappingAdditions with new codes not already in statusMapping", async () => {
+  it("calls onStatusMappingAdditions only for codes that cannot be auto-classified", async () => {
     setupHappyPathMocks();
     // Return a code not in the current SM
     fetchDistinctStatusesMock.mockResolvedValue([{ rawCode: "NEW_CODE", count: 5, amount: 0 }]);
@@ -554,27 +578,29 @@ describe("useTelecomAnalytics — firstLoad gate", () => {
     expect(additions[0].semantic).toBe("other");
   });
 
-  it("correctly classifies a known auto-semantic code (e.g. PST → success)", async () => {
+  it("auto-merges confidently classified codes without opening the manual dialog path", async () => {
     setupHappyPathMocks();
     fetchDistinctStatusesMock.mockResolvedValue([{ rawCode: "PST", count: 800, amount: 1000 }]);
 
     const onStatusMappingAdditions = vi.fn();
+    const onStatusMappingAutoMerge = vi.fn();
     const firstLoad = makeRef(true);
 
-    // Empty SM so PST is "new"
     renderAnalyticsHook({
       firstLoad,
       onStatusMappingAdditions,
+      onStatusMappingAutoMerge,
       statusMapping: [],
     });
 
     await waitFor(() => {
-      expect(onStatusMappingAdditions).toHaveBeenCalled();
+      expect(onStatusMappingAutoMerge).toHaveBeenCalled();
     });
 
-    const [additions] = onStatusMappingAdditions.mock.calls[0];
-    expect(additions[0].rawCode).toBe("PST");
-    expect(additions[0].semantic).toBe("success");
+    expect(onStatusMappingAdditions).not.toHaveBeenCalled();
+    const [merged] = onStatusMappingAutoMerge.mock.calls[0];
+    expect(merged[0].rawCode).toBe("PST");
+    expect(merged[0].semantic).toBe("success");
   });
 });
 
@@ -908,7 +934,7 @@ describe("useTelecomAnalytics — runAnalytics", () => {
     });
 
     // A new cache key (altMapping) → queryFn fires → fetchKPI called with altMapping
-    expect(fetchKPIMock).toHaveBeenCalledWith("txns", altMapping, []);
+    expect(fetchKPIMock).toHaveBeenCalledWith("txns", altMapping, [], expect.any(Set));
   });
 
   it("runAnalytics returns without throwing when the table does not exist", async () => {

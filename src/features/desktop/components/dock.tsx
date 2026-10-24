@@ -13,7 +13,7 @@ import {
   UploadIcon,
   UsersIcon,
 } from "@animateicons/react/lucide";
-import { Search } from "lucide-react";
+import { Monitor, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ComponentType, type Ref, useEffect, useRef, useState } from "react";
 import {
@@ -88,8 +88,15 @@ export function Dock() {
   const windows = useDesktopWindows();
   const recycleBin = useRecycleBin();
   const dockProgress = useDockProgress();
-  const { openApp, focusWindow, restoreWindow, toggleLauncher, toggleSpotlight } =
-    useDesktopActions();
+  const {
+    openApp,
+    focusWindow,
+    restoreWindow,
+    toggleLauncher,
+    toggleSpotlight,
+    toggleShowDesktop,
+  } = useDesktopActions();
+  const hasVisibleWindows = windows.some((w) => !w.minimized);
 
   // macOS fisheye magnify, keyed by the direct-child index of the pill row.
   const rowRef = useRef<HTMLDivElement>(null);
@@ -204,6 +211,20 @@ export function Dock() {
             <Trash2Icon ref={trashRef} size={ICON_PX} />
           </span>
           <Dot show={topWinId.has("recycle-bin")} />
+        </DockItem>
+
+        {/* divider */}
+        <div className="mx-1 h-8 w-px self-center bg-border" />
+
+        {/* Show Desktop toggle */}
+        <DockItem
+          label={hasVisibleWindows ? "Afficher le bureau" : "Restaurer les fenêtres"}
+          scale={scaleFor(items.length + 5)}
+          onClick={toggleShowDesktop}
+        >
+          <span className={TILE_CLASS} data-testid="dock-show-desktop-btn">
+            <Monitor size={ICON_PX - 4} />
+          </span>
         </DockItem>
       </motion.div>
 

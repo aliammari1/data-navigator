@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getLANPeers, type LANCursor, type LANPeer, subscribeLAN } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 
 const CURSOR_FRESH_MS = 10_000;
 
@@ -29,10 +30,11 @@ function filterFresh(peers: LANPeer[], sectionId: string, now: number): RemoteCu
  * when `sectionId` is null so consumers can wire it unconditionally.
  */
 export function useRemoteCursors(sectionId: string | null): RemoteCursorEntry[] {
+  const collaborationEnabled = useCollaborationEnabled();
   const [entries, setEntries] = useState<RemoteCursorEntry[]>([]);
 
   useEffect(() => {
-    if (!sectionId) {
+    if (!collaborationEnabled || !sectionId) {
       setEntries([]);
       return;
     }
@@ -52,7 +54,11 @@ export function useRemoteCursors(sectionId: string | null): RemoteCursorEntry[] 
 
     refresh();
     return subscribeLAN(refresh);
-  }, [sectionId]);
+  }, [collaborationEnabled, sectionId]);
+
+  if (!collaborationEnabled) {
+    return [];
+  }
 
   return entries;
 }

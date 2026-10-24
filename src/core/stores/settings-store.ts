@@ -194,6 +194,9 @@ export const useSettingsStore = create<SettingsStore>()(
       },
       resetToDefaults: () =>
         set({
+          maxFileSize: 10 * 1024 * 1024,
+          maxFiles: 20,
+          defaultFolderId: null,
           theme: "dark",
           role: "owner",
           accentColor: "blue",

@@ -9,11 +9,13 @@ import {
   ALL_ITEMS,
   type DashboardUser,
   FOOTER_ITEMS,
+  filterNavItemsForGuestPermissions,
   filterNavItemsForRole,
+  filterNavSectionsForGuestPermissions,
   filterNavSectionsForRole,
+  guestNavAccessRole,
   isNavGroupActive,
   isNavItemActive,
-  lockNavItemsByPermission,
   NAV_SECTIONS,
   navItemVisibleForRole,
 } from "@/features/dashboard-shell/nav/nav-config";
@@ -36,9 +38,8 @@ const getEmptyPeers = () => EMPTY_PEERS;
  * 56px icon rail when collapsed with keyboard-accessible Radix tooltips.
  * Active state is computed once here and passed down to memoized buttons.
  *
- * Guest sessions: items whose `requiredPermission` the host didn't grant render
- * as locked (lock icon + tooltip) instead of hiding, so guests understand why
- * access is blocked (Mews "Availability States" pattern).
+ * Guest sessions: entries without a granted capability are omitted entirely
+ * (security-first). Hosts and signed-in owners see the full nav.
  */
 export function AppSidebar({
   collapsed,
@@ -56,59 +57,50 @@ export function AppSidebar({
   // a guest joining a shared session sees only the viewer-safe entries.
   const { role } = useDashboardAccess();
   const guestPermissions = user?.permissions;
+  const isGuest = user?.isGuest === true;
+  const navRole = isGuest ? guestNavAccessRole(guestPermissions) : role;
   const online = useRuntimeMode((s) => s.mode === "online");
   const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
 
-  const lockedAllItems = useMemo(
-    () =>
-      lockNavItemsByPermission(
-        ALL_ITEMS.filter((item) => online || item.href !== "/dashboard/collaborative"),
-        guestPermissions,
-      ),
-    [guestPermissions, online],
-  );
+  const visibleAllItems = useMemo(() => {
+    const base = ALL_ITEMS.filter((item) => online || item.href !== "/dashboard/collaborative");
+    return isGuest ? filterNavItemsForGuestPermissions(base, guestPermissions) : base;
+  }, [guestPermissions, isGuest, online]);
 
   const pinnedNavItems = useMemo(
     () =>
-      lockedAllItems.filter(
-        (item) => pinnedItems.includes(item.href) && navItemVisibleForRole(item, role),
+      visibleAllItems.filter(
+        (item) => pinnedItems.includes(item.href) && navItemVisibleForRole(item, navRole),
       ),
-    [lockedAllItems, pinnedItems, role],
+    [visibleAllItems, pinnedItems, navRole],
   );
 
-  const roleFilteredSections = useMemo(
-    () =>
-      filterNavSectionsForRole(NAV_SECTIONS, role)
-        .map((section) => ({
-          ...section,
-          items: section.items
-            .filter((item) => online || item.href !== "/dashboard/collaborative")
-            .map((item) => {
-              if (item.href === "/dashboard/collaborative" && peers.length > 0) {
-                return {
-                  ...item,
-                  badge: `${peers.length}`,
-                  badgeTone: "collab" as const,
-                };
-              }
-              return item;
-            }),
-        }))
-        .filter((section) => section.items.length > 0),
-    [role, online, peers.length],
-  );
-  const sections = useMemo(
-    () =>
-      roleFilteredSections.map((section) => ({
-        ...section,
-        items: lockNavItemsByPermission(section.items, guestPermissions),
-      })),
-    [roleFilteredSections, guestPermissions],
-  );
-  const footerItems = useMemo(
-    () => lockNavItemsByPermission(filterNavItemsForRole(FOOTER_ITEMS, role), guestPermissions),
-    [role, guestPermissions],
-  );
+  const roleFilteredSections = useMemo(() => {
+    const filtered = filterNavSectionsForRole(NAV_SECTIONS, navRole).map((section) => ({
+      ...section,
+      items: section.items
+        .filter((item) => online || item.href !== "/dashboard/collaborative")
+        .map((item) => {
+          if (item.href === "/dashboard/collaborative" && peers.length > 0) {
+            return {
+              ...item,
+              badge: `${peers.length}`,
+              badgeTone: "collab" as const,
+            };
+          }
+          return item;
+        }),
+    }));
+    return isGuest
+      ? filterNavSectionsForGuestPermissions(filtered, guestPermissions)
+      : filtered.filter((section) => section.items.length > 0);
+  }, [navRole, isGuest, guestPermissions, online, peers.length]);
+
+  const sections = roleFilteredSections;
+  const footerItems = useMemo(() => {
+    const base = filterNavItemsForRole(FOOTER_ITEMS, navRole);
+    return isGuest ? filterNavItemsForGuestPermissions(base, guestPermissions) : base;
+  }, [navRole, isGuest, guestPermissions]);
 
   return (
     <aside

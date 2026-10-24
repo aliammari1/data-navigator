@@ -64,6 +64,7 @@ vi.mock("@/platform/collab/collab", () => ({
 // Import AFTER mocks are registered.
 import { useSharedOverview } from "@/features/telecom/hooks/use-shared-overview";
 import type * as Types from "@/features/telecom/types";
+import { useRuntimeMode } from "@/platform/runtime-mode";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -171,6 +172,7 @@ function renderSharedOverview(overrides: Partial<HookParams> = {}) {
 // ─── Setup / teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
+  useRuntimeMode.getState().setMode("online");
   snapshotValue = undefined;
   overviewObservers.clear();
   vi.clearAllMocks();
@@ -179,6 +181,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  useRuntimeMode.getState().setMode("offline");
   vi.clearAllMocks();
 });
 

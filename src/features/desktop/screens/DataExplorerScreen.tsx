@@ -452,7 +452,7 @@ export default function DataExplorerScreen({ initialDatasetId }: DataExplorerScr
                 Taille estimée en mémoire
               </div>
               <div className="mt-2 text-2xl font-bold text-foreground">
-                {formatBytes(currentDataset.sizeBytes || currentDataset.rowCount * 80)}
+                {currentDataset.sizeBytes ? formatBytes(currentDataset.sizeBytes) : "—"}
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
                 Cache Parquet / DuckDB optimisé

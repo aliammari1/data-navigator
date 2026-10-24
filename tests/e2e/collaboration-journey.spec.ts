@@ -34,6 +34,12 @@ async function gotoCollaboration(page: Page) {
   await page.goto(COLLAB_PATH, { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/dashboard\/collaborative/);
 
+  // If the workspace is in offline mode, activate online mode so Collaboration mounts.
+  const switchOnlineBtn = page.getByRole("button", { name: /switch to online mode/i });
+  if (await switchOnlineBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await switchOnlineBtn.click();
+  }
+
   // The route is `domcontentloaded` only — the CollaborationScreen mounts and
   // its tab strip renders after client hydration. Wait for the screen's stable
   // header text and its always-present "Overview" tab before tests assert on
@@ -42,7 +48,7 @@ async function gotoCollaboration(page: Page) {
   await expect(page.locator("body")).toContainText(/collaborative|collaboration|workspace/i, {
     timeout: 30_000,
   });
-  await expect(page.getByRole("button", { name: /^Overview\b/i })).toBeVisible({
+  await expect(page.getByRole("button", { name: /^(Overview|Vue d'ensemble)$/i })).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -66,12 +72,19 @@ test.describe("Collaboration hub review journey", () => {
         "data-navigator-dashboard-access-v1",
         JSON.stringify({ role: "owner", cacheMode: "balanced" }),
       );
+      window.sessionStorage.setItem("dn_runtime_mode", "online");
       // Collaboration is intentionally hidden offline. Model the Electron
       // runtime's online response before the dashboard shell hydrates.
       (
-        window as Window & { electronRuntime?: { getMode: () => Promise<"online"> } }
+        window as Window & {
+          electronRuntime?: {
+            getMode: () => Promise<"offline" | "online">;
+            setMode: (mode: "offline" | "online") => Promise<"offline" | "online">;
+          };
+        }
       ).electronRuntime = {
         getMode: async () => "online",
+        setMode: async (mode: "offline" | "online") => mode,
       };
     });
   });
@@ -84,8 +97,8 @@ test.describe("Collaboration hub review journey", () => {
     await expect(page.getByRole("heading", { name: /collaborative|collaboration/i })).toBeVisible();
 
     // The original tab strip should still be present after the merge.
-    await expect(page.getByRole("button", { name: /^Overview\b/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Comments\b/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Overview|Vue d'ensemble)$/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Comments|Commentaires)$/i })).toBeVisible();
   });
 
   test("new telecom-aware review tabs (Annotations, Approval, Audit) are present", async ({
@@ -94,16 +107,16 @@ test.describe("Collaboration hub review journey", () => {
     await gotoCollaboration(page);
     await expectUsablePage(page, /collaborative|collaboration|workspace/i);
 
-    await expect(page.getByRole("button", { name: /annotations/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Annotations)$/i })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /approval|validation|approbation/i }),
+      page.getByRole("button", { name: /^(Approval|Validation|Approbations?)$/i }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Audit\b/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Audit)$/i })).toBeVisible();
   });
 
   test("Annotations tab reveals the report-section annotations surface", async ({ page }) => {
     await gotoCollaboration(page);
-    await clickTab(page, /annotations/i);
+    await clickTab(page, /^(annotations)$/i);
 
     // Content gates on the collab-hub doc readiness; the heading appears once
     // the shared CRDT doc is loaded (always resolves, so auto-wait suffices).
@@ -117,7 +130,7 @@ test.describe("Collaboration hub review journey", () => {
 
   test("Approval tab reveals the approval workflow with its REVIEW state", async ({ page }) => {
     await gotoCollaboration(page);
-    await clickTab(page, /approval|validation|approbation/i);
+    await clickTab(page, /^(approval|validation|approbations?)$/i);
 
     await expect(page.getByText(/approval workflow|approval|validation/i).first()).toBeVisible({
       timeout: 15_000,
@@ -131,7 +144,7 @@ test.describe("Collaboration hub review journey", () => {
 
   test("Audit tab reveals the audit trail surface", async ({ page }) => {
     await gotoCollaboration(page);
-    await clickTab(page, /^Audit\b/i);
+    await clickTab(page, /^(audit)$/i);
 
     await expect(page.getByText(/audit trail|audit/i).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.locator("body")).toContainText(/audit trail|log of every action|audit/i);
@@ -140,17 +153,17 @@ test.describe("Collaboration hub review journey", () => {
   test("switching across the review tabs swaps their content", async ({ page }) => {
     await gotoCollaboration(page);
 
-    await clickTab(page, /annotations/i);
+    await clickTab(page, /^(annotations)$/i);
     await expect(page.getByText(/report annotations|annotations/i).first()).toBeVisible({
       timeout: 15_000,
     });
 
-    await clickTab(page, /approval|validation|approbation/i);
+    await clickTab(page, /^(approval|validation|approbations?)$/i);
     await expect(page.getByText(/approval workflow|approval/i).first()).toBeVisible({
       timeout: 15_000,
     });
 
-    await clickTab(page, /^Audit\b/i);
+    await clickTab(page, /^(audit)$/i);
     await expect(page.getByText(/audit trail|audit/i).first()).toBeVisible({ timeout: 15_000 });
   });
 });

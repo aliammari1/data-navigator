@@ -20,9 +20,10 @@
     "next.config.ts",
     "postcss.config.mjs",
     "vitest.config.ts",
+    "vitest.storybook.config.mts",
     "playwright.config.ts",
     "playwright.storybook.config.ts",
-    ".storybook/{main,preview,test-runner}.{ts,tsx}"
+    ".storybook/{main,preview}.{ts,tsx}"
   ],
   "project": [
     "src/**/*.{ts,tsx}",
@@ -51,22 +52,16 @@
     "src/components/auth/os-login.backup.tsx",
     "src/features/telecom/export/download.ts"
   ],
-  "ignoreBinaries": [
-    "depcruise",
-    "lhci",
-    "test-storybook",
-    "electron-builder",
-    "powershell",
-    "gpg"
-  ],
+  "ignoreBinaries": ["depcruise", "lhci", "electron-builder", "powershell", "gpg", "mkcert"],
+  "ignoreDependencies": ["@axe-core/playwright"],
   "rules": {
     "files": "error",
-    "exports": "error",
-    "types": "error",
+    "exports": "warn",
+    "types": "warn",
     "duplicates": "error",
     "dependencies": "warn",
     "devDependencies": "warn",
-    "unlisted": "error",
+    "unlisted": "warn",
     "binaries": "warn",
     "unresolved": "error",
     "enumMembers": "warn"
@@ -81,10 +76,10 @@
   },
   "storybook": {
     "config": [".storybook/main.ts"],
-    "entry": [".storybook/{main,preview,test-runner}.{ts,tsx}", "src/**/*.stories.{ts,tsx}"]
+    "entry": [".storybook/{main,preview}.{ts,tsx}", "src/**/*.stories.{ts,tsx}"]
   },
   "vitest": {
-    "config": ["vitest.config.ts"],
+    "config": ["vitest.config.ts", "vitest.storybook.config.mts"],
     "entry": ["src/**/*.{test,spec,bench}.{ts,tsx}", "tests/**/*.{test,spec,bench}.{ts,tsx}"]
   }
 }

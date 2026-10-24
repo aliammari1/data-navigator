@@ -1,6 +1,8 @@
 {
-  "extends": ["@tsconfig/next/tsconfig.json"],
+  "extends": "@tsconfig/next/tsconfig.json",
   "compilerOptions": {
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
     "strict": true,
     "noUncheckedIndexedAccess": false,
     "exactOptionalPropertyTypes": false,
@@ -8,7 +10,8 @@
     "jsx": "react-jsx", // keep, or switch to "preserve" to match Next's own default — functionally equivalent here since noEmit is on
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@storybook-test/*": [".storybook/*"]
     }
   },
   "include": [

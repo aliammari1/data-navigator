@@ -22,7 +22,16 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-import { Calculator, Image as ImageIcon, Palette, Sparkles } from "lucide-react";
+import {
+  AppWindow,
+  Calculator,
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  Palette,
+  Presentation,
+  Sparkles,
+} from "lucide-react";
 import { LAUNCHER_APPS } from "@/features/desktop/core/app-registry";
 import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
 import {
@@ -35,7 +44,15 @@ import {
 import { useRuntimeMode } from "@/platform/runtime-mode";
 
 /** Coarse grouping so the integration can section / icon-tint results. */
-export type CommandKind = "app" | "moudir" | "wallpaper" | "palette" | "math" | "export";
+export type CommandKind =
+  | "app"
+  | "moudir"
+  | "wallpaper"
+  | "palette"
+  | "math"
+  | "export"
+  | "window"
+  | "file";
 
 /** A single resolved, runnable command surfaced in the Spotlight list. */
 export interface CommandResult {
@@ -272,6 +289,78 @@ export function resolveCommands(query: string, options?: ResolveCommandsOptions)
       score: term ? 2000 + s : 50 - LAUNCHER_APPS.indexOf(app),
       run: () => openAppEvent(app.id),
     });
+  }
+
+  // 3) Open Windows — switch to or restore an already open window.
+  if (term) {
+    const openWindows = useDesktopStore.getState().windows ?? [];
+    for (const w of openWindows) {
+      const title = w.title || w.appId;
+      const s = Math.max(fuzzyScore(title, term), fuzzyScore(w.appId, term));
+      if (s <= 0) continue;
+      results.push({
+        id: `window:${w.id}`,
+        kind: "window",
+        title,
+        subtitle: w.minimized
+          ? "Fenêtre minimisée · Cliquer pour afficher"
+          : "Fenêtre active · Cliquer pour basculer",
+        icon: AppWindow,
+        hue: 212,
+        score: 3500 + s,
+        run: () => {
+          const { focusWindow, restoreWindow } = useDesktopStore.getState();
+          if (w.minimized) {
+            restoreWindow(w.id);
+          }
+          focusWindow(w.id);
+        },
+      });
+    }
+  }
+
+  // 3.5) Desktop Files — open documents, spreadsheets, presentations, and PDFs directly.
+  if (term) {
+    const state = useDesktopStore.getState() as unknown as {
+      desktopFiles?: Array<{ id: string; name: string; kind: string }>;
+      files?: Array<{ id: string; name: string; kind: string }>;
+    };
+    const desktopFiles = state.desktopFiles ?? state.files ?? [];
+    for (const f of desktopFiles) {
+      const s = Math.max(fuzzyScore(f.name, term), fuzzyScore(f.kind, term));
+      if (s <= 0) continue;
+      const icon =
+        f.kind === "xlsx" || f.kind === "csv"
+          ? FileSpreadsheet
+          : f.kind === "pptx"
+            ? Presentation
+            : FileText;
+      const hue =
+        f.kind === "xlsx" || f.kind === "csv"
+          ? 142
+          : f.kind === "pptx"
+            ? 28
+            : f.kind === "pdf"
+              ? 0
+              : 212;
+      results.push({
+        id: `file:${f.id}`,
+        kind: "file",
+        title: f.name,
+        subtitle: `Fichier ${f.kind.toUpperCase()} sur le bureau`,
+        icon,
+        hue,
+        score: 2600 + s,
+        run: () => {
+          const targetApp = f.kind === "pdf" ? "pdf-viewer" : "document-editor";
+          if (options?.openApp) {
+            options.openApp(targetApp, { props: { fileId: f.id, file: f } });
+          } else {
+            openAppEvent(targetApp, { fileId: f.id, file: f });
+          }
+        },
+      });
+    }
   }
 
   // 4) Appearance — set wallpaper (matches "fond", "papier peint", or label).

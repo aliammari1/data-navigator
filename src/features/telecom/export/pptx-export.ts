@@ -1,10 +1,16 @@
 "use client";
 
+import {
+  brandingColor,
+  brandingLogo,
+  fitBrandingLogo,
+  getExportBranding,
+} from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import type { TelecomPdfExportOptions } from "@/features/telecom/export/pdf-export";
 import { saveBytes } from "@/platform/viz";
 
-const COLORS = {
+const DEFAULT_COLORS = {
   ink: "0F172A",
   navy: "1E293B",
   indigo: "4F46E5",
@@ -33,10 +39,16 @@ export async function exportTelecomPptx(
 ): Promise<ArrayBuffer | undefined> {
   if (!options.kpi) return;
 
+  const branding = await getExportBranding();
+  const accent = brandingColor(branding, DEFAULT_COLORS.indigo);
+  const COLORS = { ...DEFAULT_COLORS, indigo: accent, indigoDark: accent };
+  const logo = brandingLogo(branding);
+  const logoSize = logo ? await fitBrandingLogo(logo.dataUri, 1.4, 0.7) : null;
+
   const { default: PptxGenJS } = await import("pptxgenjs");
   const deck = new PptxGenJS();
   deck.layout = "LAYOUT_WIDE";
-  deck.author = "Data Navigator";
+  deck.author = branding?.companyName?.trim() || "Data Navigator";
   deck.subject = "Rapport Télécom Journalier";
   deck.title = `Rapport Télécom Journalier — ${options.reportDate}`;
   deck.theme = { headFontFace: "Aptos Display", bodyFontFace: "Aptos" };
@@ -94,15 +106,22 @@ export async function exportTelecomPptx(
     });
 
     // Footer Metadata
-    slide.addText(`Rapport Télécom  ·  Data Navigator  ·  ${options.reportDate}`, {
-      x: 0.7,
-      y: 7.1,
-      w: 8,
-      h: 0.2,
-      fontSize: 9,
-      color: COLORS.muted,
-      margin: 0,
-    });
+    slide.addText(
+      shortText(
+        branding?.footerText?.trim() ||
+          `Rapport Télécom  ·  Data Navigator  ·  ${options.reportDate}`,
+        85,
+      ),
+      {
+        x: 0.7,
+        y: 7.1,
+        w: 8,
+        h: 0.2,
+        fontSize: 9,
+        color: COLORS.muted,
+        margin: 0,
+      },
+    );
 
     // Slide Number
     slide.addText(String(slideNumber).padStart(2, "0"), {
@@ -121,6 +140,27 @@ export async function exportTelecomPptx(
 
   // ── Cover Slide ──
   const cover = addSlide("Rapport Télécom Journalier", "Performance transactionnelle");
+  if (branding?.companyName?.trim()) {
+    cover.addText(shortText(branding.companyName.trim(), 70), {
+      x: 1.2,
+      y: 5.6,
+      w: 8.6,
+      h: 0.35,
+      fontSize: 16,
+      bold: true,
+      color: COLORS.indigo,
+      margin: 0,
+    });
+  }
+  if (logo && logoSize) {
+    cover.addImage({
+      data: logo.dataUri,
+      x: 11.4 - logoSize.width,
+      y: 5.4,
+      w: logoSize.width,
+      h: logoSize.height,
+    });
+  }
   cover.addShape(deck.ShapeType.rect, {
     x: 0.7,
     y: 1.7,
@@ -626,6 +666,31 @@ export async function exportTelecomPptx(
         },
       );
     }
+  }
+
+  const vfp = options.includeCanalDataset
+    ? options.canals.find((canal) => canal.key === "voucher_for_payment")
+    : undefined;
+  if (vfp) {
+    const slide = addSlide("Voucher For Payment — Annulations", "Statuts métier");
+    slide.addTable(
+      [
+        ["Motif", "Occurrences"],
+        ["Annulation suite génération", number(vfp.annulationGeneration ?? 0)],
+        ["Annulation suite Redemption", number(vfp.annulationRedemption ?? 0)],
+      ].map((row) => row.map((text) => ({ text }))),
+      {
+        x: 0.7,
+        y: 1.7,
+        w: 11.93,
+        h: 1.8,
+        colW: [8, 3.93],
+        rowH: 0.6,
+        border: { type: "solid", color: COLORS.line, pt: 0.5 },
+        fontFace: "Aptos",
+        fontSize: 16,
+      },
+    );
   }
 
   if (options.includeStatusDataset) {

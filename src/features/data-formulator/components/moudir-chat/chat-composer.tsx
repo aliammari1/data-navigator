@@ -32,7 +32,17 @@
  */
 
 import type { ChatStatus } from "ai";
-import { Check, ChevronDown, Cpu, Download, FileText, Paperclip, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Cpu,
+  Download,
+  FileText,
+  Mic,
+  Paperclip,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Attachment,
@@ -76,17 +86,21 @@ import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useActiveDatasetId, useDatasets } from "@/core/stores/data-store";
 import { useModelStatus } from "@/platform/ai/models";
 import { useModelRequiredDialogStore } from "@/platform/ai/models/model-required-dialog-store";
 import { useAIRuntimeStore } from "@/platform/ai/provider";
 import { cn } from "@/shared/utils";
+import { GENERAL_QUERY_PRESETS, isTelecomDataset, TELECOM_QUERY_PRESETS } from "../../core/helpers";
 import {
   CHAT_CONTEXT_MAX_TOKENS,
   estimateUsedTokens,
@@ -101,6 +115,7 @@ import {
   MentionPopover,
   type MentionQuery,
 } from "./mention-popover";
+import { MoudirVoiceQueryModal } from "./moudir-voice-query-modal";
 
 const MAX_MENTION_ITEMS = 50;
 const FOCUS_EVENT = "moudir-chat:focus-composer";
@@ -262,7 +277,15 @@ export function ChatComposer() {
     [datasets, activeDatasetId],
   );
 
+  const isTelecom = useMemo(() => isTelecomDataset(activeDataset), [activeDataset]);
+  const presets = useMemo(
+    () => (isTelecom ? TELECOM_QUERY_PRESETS : GENERAL_QUERY_PRESETS),
+    [isTelecom],
+  );
+
   const [value, setValue] = useState("");
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [attachedContextFiles, setAttachedContextFiles] = useState<
     Array<{
       id: string;
@@ -441,6 +464,20 @@ export function ChatComposer() {
     [busy, send, activeDatasetId, resolveModelForChat],
   );
 
+  const handleVoiceInsert = useCallback((text: string) => {
+    setValue((prev) => (prev ? `${prev} ${text}` : text));
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, []);
+
+  const handleVoiceSend = useCallback(
+    (text: string) => {
+      sendChip(text);
+    },
+    [sendChip],
+  );
+
   // ─── Textarea events ────────────────────────────────────────────
 
   const syncMention = useCallback((el: HTMLTextAreaElement) => {
@@ -590,6 +627,14 @@ export function ChatComposer() {
     };
   }, [busy, send, activeDatasetId, resolveModelForChat]);
 
+  const activeSuggestions = useMemo(() => {
+    if (followUps.length > 0) return followUps;
+    if (messages.length > 0 && activeDataset) {
+      return presets.slice(0, 3).map((p) => p.prompt);
+    }
+    return [];
+  }, [followUps, messages.length, activeDataset, presets]);
+
   const canSend = value.trim().length > 0;
   const stoppable = streaming || status === "loading-model";
 
@@ -680,6 +725,67 @@ export function ChatComposer() {
             <PromptInputFooter>
               <PromptInputTools>
                 <AttachmentUploadButton />
+
+                <DropdownMenu modal={false} open={presetsOpen} onOpenChange={setPresetsOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Suggestions d'analyses"
+                      data-testid="query-presets-menu-trigger"
+                      onClick={() => setPresetsOpen((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-full border border-ai/30 bg-ai/10 px-2 py-0.5 text-[10px] text-ai hover:bg-ai/15 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                    >
+                      <Sparkles className="size-3 text-ai" />
+                      <span className="max-w-[12ch] truncate">Suggestions</span>
+                      <ChevronDown className="size-3" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="start"
+                    className="min-w-[18rem]"
+                    data-testid="query-presets-menu-content"
+                  >
+                    <DropdownMenuLabel className="flex items-center gap-1.5 text-xs">
+                      <Sparkles className="size-3.5 text-ai" />
+                      <span>{isTelecom ? "Analyses Télécom rapides" : "Analyses rapides"}</span>
+                      {activeDataset && (
+                        <Badge variant="outline" className="ml-auto text-[9px] font-mono">
+                          {activeDataset.name}
+                        </Badge>
+                      )}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {presets.map((preset) => (
+                      <DropdownMenuItem
+                        key={preset.id}
+                        data-testid={`preset-item-${preset.id}`}
+                        className="flex flex-col items-start gap-0.5 py-1.5 cursor-pointer"
+                        onSelect={() => {
+                          setValue(preset.prompt);
+                          setPresetsOpen(false);
+                          requestAnimationFrame(() => {
+                            textareaRef.current?.focus();
+                          });
+                        }}
+                      >
+                        <span className="font-medium text-xs text-foreground">{preset.label}</span>
+                        <span className="text-[10px] text-muted-foreground line-clamp-1">
+                          {preset.prompt}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <PromptInputButton
+                  type="button"
+                  aria-label="Requête vocale & dictée simulée"
+                  data-testid="moudir-voice-input-btn"
+                  title="Assistant vocal & dictée simulée"
+                  onClick={() => setVoiceModalOpen(true)}
+                >
+                  <Mic className="size-3.5 text-primary" />
+                </PromptInputButton>
 
                 <PromptInputActionMenu modal={false}>
                   <PromptInputActionMenuTrigger
@@ -816,9 +922,9 @@ export function ChatComposer() {
         </p>
       ) : null}
 
-      {followUps.length > 0 ? (
-        <Suggestions>
-          {followUps.map((chip) => (
+      {activeSuggestions.length > 0 ? (
+        <Suggestions data-testid="moudir-suggestions-strip">
+          {activeSuggestions.map((chip) => (
             <Suggestion
               className="border-ai/30 bg-ai/10 text-ai hover:bg-ai/20"
               disabled={busy}
@@ -829,6 +935,14 @@ export function ChatComposer() {
           ))}
         </Suggestions>
       ) : null}
+
+      <MoudirVoiceQueryModal
+        open={voiceModalOpen}
+        onOpenChange={setVoiceModalOpen}
+        onInsertQuery={handleVoiceInsert}
+        onSendQuery={handleVoiceSend}
+        isTelecom={isTelecom}
+      />
     </div>
   );
 }

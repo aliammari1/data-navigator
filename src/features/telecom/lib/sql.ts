@@ -5,20 +5,9 @@ import {
   SPEC_STATUS_CODES,
 } from "@/features/telecom/lib/status-definitions";
 import type { CanalKey, ColumnMapping, StatusMapping } from "../types";
-import {
-  BILL_PAYMENT_CHANNELS,
-  type ChannelDef,
-  CREDIT_TRANSFER,
-  RECHARGE_DATA_EVOUCHER,
-  RECHARGE_DATA_SABBA,
-  RECHARGE_VOICE_FIXED_TTCASH,
-  RECHARGE_VOICE_FIXED_VOUCHER,
-  RECHARGE_VOICE_MOBILE_TTCASH,
-  RECHARGE_VOICE_MOBILE_VOUCHER,
-  VOUCHER_CONVERGENT,
-  VOUCHER_FOR_PAYMENT,
-  VOUCHER_LEN_CONDITIONS,
-} from "./report-engine";
+import { CHANNEL_REGISTRY } from "./channel-registry";
+import { type ChannelDef, VOUCHER_LEN_CONDITIONS } from "./report-engine";
+import { serviceClassCanalFallbackWhenClauses } from "./service-class-canal-fallback";
 
 export { SEMANTIC_TO_CATEGORY, SPEC_STATUS_CODES };
 
@@ -52,6 +41,31 @@ export function colExpr(col: string): string {
 
 export function sqlLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
+}
+
+/**
+ * SQL expression for counting distinct subscribers. When CUSTOMER_MSISDN exists on
+ * the table, it is preferred over the mapped distributor/account MSISDN column.
+ */
+export function subscriberDistinctExpr(
+  m: ColumnMapping,
+  availableCols?: ReadonlySet<string>,
+): string {
+  const parts: string[] = [];
+  if (availableCols?.has("CUSTOMER_MSISDN")) {
+    parts.push(`CAST(${qc("CUSTOMER_MSISDN")} AS VARCHAR)`);
+  }
+  const mapped = m.msisdn?.trim();
+  if (mapped) {
+    const mappedIsCustomer =
+      mapped.toUpperCase() === "CUSTOMER_MSISDN" && availableCols?.has("CUSTOMER_MSISDN");
+    if (!mappedIsCustomer) {
+      parts.push(`CAST(${colExpr(mapped)} AS VARCHAR)`);
+    }
+  }
+  if (parts.length === 0) return "NULL";
+  if (parts.length === 1) return parts[0];
+  return `COALESCE(${parts.join(", ")})`;
 }
 
 // ─── Status normalisation ─────────────────────────────────────────────────────
@@ -124,46 +138,45 @@ export function hourExpr(m: ColumnMapping): string {
 
 // ─── Canal classification ─────────────────────────────────────────────────────
 
-function anyChannel(channels: ChannelDef[]): string {
+function anyChannel(channels: readonly ChannelDef[], availableCols?: Set<string>): string {
   return `(${channels
-    .map(
-      (ch) =>
-        `(${ch.condition.replace(/\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN)\b/g, "NULL")})`,
-    )
+    .map((ch) => {
+      let cond = ch.condition;
+      if (availableCols) {
+        cond = cond.replace(
+          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN|ACCOUNT_MSISDN|SALES_PERSON)\b/g,
+          (col) => (availableCols.has(col.toUpperCase()) ? col : "NULL"),
+        );
+      } else {
+        cond = cond.replace(
+          /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|CUSTOMER_MSISDN|ACCOUNT_MSISDN|SALES_PERSON)\b/g,
+          "NULL",
+        );
+      }
+      return `(${cond})`;
+    })
     .join(" OR ")})`;
 }
 
-export function canalWhere(m: ColumnMapping): Record<CanalKey, string> {
+export function canalWhere(
+  m: ColumnMapping,
+  availableCols?: Set<string>,
+): Record<CanalKey, string> {
   void m;
-  return {
-    bill_payment: anyChannel(BILL_PAYMENT_CHANNELS),
-    voice_fixed_ttcash: anyChannel(RECHARGE_VOICE_FIXED_TTCASH),
-    voice_fixed_voucher: anyChannel(RECHARGE_VOICE_FIXED_VOUCHER),
-    voice_mobile_ttcash: anyChannel(RECHARGE_VOICE_MOBILE_TTCASH),
-    voice_mobile_voucher: anyChannel(RECHARGE_VOICE_MOBILE_VOUCHER),
-    data_sabba: anyChannel(RECHARGE_DATA_SABBA),
-    data_evoucher: anyChannel(RECHARGE_DATA_EVOUCHER),
-    voucher_for_payment: anyChannel(VOUCHER_FOR_PAYMENT),
-    credit_transfer: anyChannel(CREDIT_TRANSFER),
-    voucher_convergent: anyChannel(VOUCHER_CONVERGENT),
-  };
+  return Object.fromEntries(
+    CHANNEL_REGISTRY.map(({ key, channels }) => [key, anyChannel(channels, availableCols)]),
+  ) as Record<CanalKey, string>;
 }
 
-export function canalCaseExpr(m: ColumnMapping): string {
-  const b = `CAST(${colExpr(m.transactionType || "BRAND_D")} AS VARCHAR)`;
-  const ch = colExpr(m.canal || "CHANNEL");
-  const w = canalWhere(m);
+export function canalCaseExpr(m: ColumnMapping, availableCols?: Set<string>): string {
+  const w = canalWhere(m, availableCols);
+  const cases = CHANNEL_REGISTRY.map(
+    ({ key, label }) => `WHEN ${w[key]} THEN ${sqlLiteral(label)}`,
+  ).join("\n    ");
+  const serviceClassCases = serviceClassCanalFallbackWhenClauses(m);
   return `CASE
-    WHEN ${w.voucher_for_payment}  THEN 'Voucher For Payment'
-    WHEN ${b} = 'Transfert de Solde' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%USSD%' OR ${w.credit_transfer} THEN 'Credit Transfer'
-    WHEN ${w.voucher_convergent}   THEN 'Voucher Convergent Management'
-    WHEN ${b} = 'Facture Mobile Postpayé' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%BORNE%' OR ${w.bill_payment} THEN 'Bill Payment'
-    WHEN ${b} = 'Recharge Express TT' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%ESPACE%' OR ${w.voice_fixed_ttcash} THEN 'Fixed by TTCASH'
-    WHEN ${b} = 'Carte Recharge 5DT' OR ${w.voice_fixed_voucher} THEN 'Fixed by Voucher'
-    WHEN ${b} = 'Recharge Light' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%APP%' OR ${w.voice_mobile_ttcash} THEN 'Mobile by TTCASH'
-    WHEN ${b} = 'Forfait 5G Illimité' OR ${w.data_evoucher} THEN 'Data by Voucher'
-    WHEN ${b} = 'Pass Internet 25Go' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%WEB%' OR ${w.data_sabba} THEN 'Internet Sabba'
-    WHEN ${b} = 'Carte Recharge 10DT' OR UPPER(CAST(${ch} AS VARCHAR)) LIKE '%POS%' OR ${w.voice_mobile_voucher} THEN 'Mobile by Voucher'
+    ${cases}
+    ${serviceClassCases}
     ELSE 'Other'
   END`;
 }
@@ -176,7 +189,8 @@ export function voucherSubtypeCaseExpr(): string {
     WHEN ${VOUCHER_LEN_CONDITIONS.payment} THEN 'Evoucher de Paiement'
     WHEN ${VOUCHER_LEN_CONDITIONS.evoucherOnDemand} THEN 'Evoucher On Demand'
     WHEN ${VOUCHER_LEN_CONDITIONS.legacy} THEN 'Legacy Voucher'
-    WHEN ${VOUCHER_LEN_CONDITIONS.tbt} THEN 'TBT Voucher'
+    WHEN ${VOUCHER_LEN_CONDITIONS.code13Serial8to12} THEN 'Voucher code 13'
+    WHEN ${VOUCHER_LEN_CONDITIONS.tbtBatch} THEN 'TBT Voucher'
     ELSE 'Autre'
   END`;
 }

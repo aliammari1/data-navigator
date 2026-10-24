@@ -14,6 +14,7 @@ import {
   readLANSettings,
   subscribeLAN,
 } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
 const EMPTY_PEERS: LANPeer[] = [];
@@ -42,6 +43,7 @@ export function TabCollabTrigger({
   compact?: boolean;
   className?: string;
 }) {
+  const collaborationEnabled = useCollaborationEnabled();
   const openDialog = useTabCollabDialogStore((s) => s.openDialog);
   const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
   const settings = useMemo(() => (typeof window !== "undefined" ? readLANSettings() : null), []);
@@ -67,13 +69,17 @@ export function TabCollabTrigger({
 
   const hasPeers = peersOnTab.length > 0;
 
+  if (!collaborationEnabled) {
+    return null;
+  }
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
           onClick={handleClick}
-          aria-label={`Collaboration et filtres pour ${title}`}
+          aria-label={`Collaboration pour ${title}`}
           className={cn(
             "relative inline-flex items-center justify-center transition-all duration-150 rounded-lg",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -122,15 +128,13 @@ export function TabCollabTrigger({
               {peersOnTab.map((p) => p.name).join(", ")}
             </p>
             <p className="text-[10px] text-primary mt-0.5">
-              Cliquer pour ouvrir la collaboration & recherche
+              Ouvrir la collaboration sur cet onglet
             </p>
           </div>
         ) : (
           <div>
-            <p className="font-medium">Collaboration & Filtres — {title}</p>
-            <p className="text-[10px] text-muted-foreground">
-              Recherche filtrée, métriques et notes d'équipe
-            </p>
+            <p className="font-medium">Collaboration — {title}</p>
+            <p className="text-[10px] text-muted-foreground">Présence LAN et notes d&apos;équipe</p>
           </div>
         )}
       </TooltipContent>

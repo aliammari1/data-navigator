@@ -1,14 +1,4 @@
-export type CanalKey =
-  | "bill_payment"
-  | "voice_fixed_ttcash"
-  | "voice_fixed_voucher"
-  | "voice_mobile_ttcash"
-  | "voice_mobile_voucher"
-  | "data_sabba"
-  | "data_evoucher"
-  | "voucher_for_payment"
-  | "credit_transfer"
-  | "voucher_convergent";
+export type CanalKey = import("./lib/channel-registry").CanalKey;
 
 export type SortDir = "asc" | "desc";
 export type OverviewExportSectionKey =
@@ -72,6 +62,8 @@ export interface CanalSummary {
   success: number;
   declined: number;
   refund: number;
+  annulationGeneration?: number;
+  annulationRedemption?: number;
   instance: number;
   submitted: number;
   amount: number;
@@ -254,3 +246,18 @@ export interface UnclassifiedCanalCombo {
 }
 
 type StatusMappingOrigin = "default" | "custom";
+
+export interface DeepHierarchyLeafStats {
+  id: string;
+  total: number;
+  success: number;
+  declined: number;
+  instance: number;
+  refund: number;
+  annulationGeneration?: number;
+  annulationRedemption?: number;
+  submitted: number;
+  amount: number;
+  avgAmount: number;
+  successRate: number;
+}

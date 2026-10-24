@@ -14,9 +14,9 @@ test.describe("Dashboard Navigation Journey", () => {
 
   test("should navigate through all core pages via sidebar", async ({ page }) => {
     const pages = [
-      { path: "/dashboard/upload", label: "Upload" },
-      { path: "/dashboard/folders", label: "Folders" },
-      { path: "/dashboard/settings", label: "Settings" },
+      { path: "/dashboard/upload", label: "Upload|Importer" },
+      { path: "/dashboard/folders", label: "Folders|Catalogue" },
+      { path: "/dashboard/settings", label: "Settings|Paramètres" },
     ];
 
     for (const navPage of pages) {
@@ -52,7 +52,9 @@ test.describe("Dashboard Navigation Journey", () => {
     await page.waitForLoadState("networkidle");
 
     // Find and click dashboard/home link
-    const homeLink = page.locator("a", { hasText: /dashboard|home|overview/i }).first();
+    const homeLink = page
+      .locator("a", { hasText: /dashboard|home|overview|vue d'ensemble|bureau/i })
+      .first();
 
     if (await homeLink.isVisible().catch(() => false)) {
       await homeLink.click();

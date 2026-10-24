@@ -44,6 +44,7 @@ import {
   subscribeLAN,
 } from "@/platform/lan/lan-collab";
 import { generatePairingCode } from "@/platform/lan/pairing";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 
 function formatInterfaceLabel(name: string, address: string): string {
   const lower = name.toLowerCase();
@@ -84,8 +85,8 @@ function getPortFromUrl(url: string, fallback = 1234): number {
 }
 
 export function LanControlCenter() {
+  const workspaceOnline = useCollaborationEnabled();
   const router = useRouter();
-  const [mode, setMode] = useState<"host" | "join">("host");
   const [settings, setSettings] = useState(() => readLANSettings());
   const [status, setStatus] = useState(getLANStatus());
   const [peers, setPeers] = useState<LANPeer[]>(getLANPeers());
@@ -323,12 +324,14 @@ export function LanControlCenter() {
     persist({ url: `ws://${val}:${port}` });
   };
 
+  if (!workspaceOnline) return null;
+
   return (
     <div className="w-[min(480px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Radio className="h-4 w-4 text-cyan-500" />
-        <span className="text-sm font-semibold">Share with nearby devices</span>
+        <span className="text-sm font-semibold">Inviter sur le réseau local</span>
         <span className="ml-auto flex items-center gap-2 text-[11px]">
           {internetOnline !== null && (
             <span
@@ -342,394 +345,150 @@ export function LanControlCenter() {
               <Globe
                 className={`h-3 w-3 ${internetOnline ? "text-emerald-500" : "text-amber-500"}`}
               />
-              <span className="text-[10px]">{internetOnline ? "Online" : "LAN only"}</span>
+              <span className="text-[10px]">{internetOnline ? "Internet" : "LAN seul"}</span>
             </span>
           )}
           {connected ? (
             <span className="flex items-center gap-1 font-medium text-emerald-600">
               <Wifi className="h-3.5 w-3.5 text-emerald-500" />
-              Connected
+              Connecté
             </span>
           ) : (
             <span className="flex items-center gap-1 text-muted-foreground">
               <WifiOff className="h-3.5 w-3.5" />
-              Offline
+              Déconnecté
             </span>
           )}
         </span>
       </div>
 
-      {/* Mode tabs */}
       {!connected && (
-        <div className="flex border-b border-border">
-          {(["host", "join"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={`flex-1 py-2 text-xs font-semibold transition-colors ${mode === m ? "border-b-2 border-cyan-500 text-cyan-600" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {m === "host" ? "Start a session" : "Join a session"}
-            </button>
-          ))}
-        </div>
+        <p className="border-b border-border bg-muted/30 px-4 py-2 text-[10px] leading-relaxed text-muted-foreground">
+          Cet ordinateur est la source des données. Démarrez une session ici pour que des collègues
+          rejoignent via leur navigateur (lien ou QR dans Collaboration → Inviter). Aucune autre
+          installation de Data Navigator n’est requise.
+        </p>
       )}
 
       <div className="p-4 space-y-4">
-        {/* ── HOST mode ── */}
-        {(mode === "host" || connected) && (
-          <>
-            {/* Step 1: run server */}
-            {!connected && (
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
-                    1
-                  </span>
-                  Start the server on this computer
-                </div>
-                {canStartInAppHub && (
-                  <button
-                    type="button"
-                    onClick={startHubAndConnect}
-                    disabled={busy}
-                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-xs font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
-                  >
-                    {busy ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Radio className="h-3.5 w-3.5" />
-                    )}
-                    Start built-in hub (no terminal needed)
-                  </button>
-                )}
-                <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2">
-                  <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
-                    {serverCommand}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => copyText(serverCommand)}
-                    aria-label="Copy server command"
-                    className="shrink-0 text-muted-foreground hover:text-foreground"
-                  >
-                    {copied ? (
-                      <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-                <p className="text-[10px] text-muted-foreground">
-                  {canStartInAppHub
-                    ? "Or open a terminal and run this command, then come back here."
-                    : "Open a terminal and run this command, then come back here."}
-                </p>
-              </div>
-            )}
-
-            {/* Step 2: settings */}
-            {!connected && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
-                    2
-                  </span>
-                  Configure your session
-                </div>
-
-                {/* Host network address & interface selector */}
-                <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[11px] font-medium text-foreground">
-                      <Network className="h-3.5 w-3.5 text-cyan-500" />
-                      Server network address
-                    </span>
-                    {internetOnline !== null && (
-                      <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                        <Globe
-                          className={`h-3 w-3 ${
-                            internetOnline ? "text-emerald-500" : "text-amber-500"
-                          }`}
-                        />
-                        {internetOnline ? "Internet active" : "Local LAN only"}
-                      </span>
-                    )}
-                  </div>
-
-                  {availableIps.length > 0 && (
-                    <div>
-                      <span className="mb-1 block text-[10px] text-muted-foreground">
-                        Network interface to share on:
-                      </span>
-                      <select
-                        value={matchedIpOption}
-                        onChange={(e) => handleSelectInterface(e.target.value)}
-                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                      >
-                        {availableIps.map((ip) => (
-                          <option key={ip.address} value={ip.address}>
-                            {formatInterfaceLabel(ip.name, ip.address)}
-                          </option>
-                        ))}
-                        <option value="127.0.0.1">Localhost (127.0.0.1 — This device only)</option>
-                        <option value="custom">Custom address / URL...</option>
-                      </select>
-                    </div>
-                  )}
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
-                      <span>WebSocket endpoint URL</span>
-                      {availableIps.length > 0 && matchedIpOption !== "custom" && (
-                        <span className="font-mono text-[10px]">
-                          Port: {getPortFromUrl(settings.url, 1234)}
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      value={settings.url}
-                      onChange={(e) => persist({ url: e.target.value })}
-                      placeholder="ws://192.168.1.10:1234"
-                      className="h-8 w-full rounded-md border border-border bg-background px-2 font-mono text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label>
-                    <span className="mb-1 block text-[10px] text-muted-foreground">Room name</span>
-                    <input
-                      value={settings.room}
-                      onChange={(e) => persist({ room: e.target.value })}
-                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
-                    />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-[10px] text-muted-foreground">Your name</span>
-                    <input
-                      value={settings.peer.name}
-                      onChange={(e) =>
-                        persist({
-                          peer: { ...settings.peer, name: e.target.value },
-                        })
-                      }
-                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
-                    />
-                  </label>
-                  <label className="col-span-2">
-                    <span className="mb-1 block text-[10px] text-muted-foreground">
-                      Access code
-                    </span>
-                    <div className="flex gap-1">
-                      <input
-                        value={settings.pairingCode}
-                        onChange={(e) => persist({ pairingCode: e.target.value })}
-                        className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 font-mono text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => persist({ pairingCode: generatePairingCode() })}
-                        title="Generate new code"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border hover:bg-muted"
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: QR / share */}
-            {connected && qrDataUrl && (
-              <div className="space-y-1.5">
-                {!connected && (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold">
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
-                      3
-                    </span>
-                    Share this QR — others scan to join
-                  </div>
-                )}
-                {connected && (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                    <CheckCircle className="h-3.5 w-3.5" /> Session active — share QR to invite
-                  </div>
-                )}
-                <div className="flex gap-4 items-start">
-                  <Image
-                    src={qrDataUrl}
-                    alt="Join QR"
-                    width={180}
-                    height={180}
-                    className="border border-border"
-                  />
-                  <div className="flex-1 space-y-2 pt-1">
-                    <div className="space-y-1">
-                      <div className="text-[10px] text-muted-foreground">Room</div>
-                      <div className="text-xs font-medium">{settings.room}</div>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="text-[10px] text-muted-foreground">
-                        Access code (can edit)
-                      </div>
-                      <div className="font-mono text-sm font-bold tracking-widest">
-                        {settings.pairingCode}
-                      </div>
-                    </div>
-                    {guestCode && (
-                      <div className="space-y-1">
-                        <div className="text-[10px] text-muted-foreground">
-                          Guest code (view-only)
-                        </div>
-                        <div className="font-mono text-sm font-bold tracking-widest text-muted-foreground">
-                          {guestCode}
-                        </div>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => copyText(joinUrl)}
-                      disabled={!joinUrl}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-muted"
-                    >
-                      {copied ? (
-                        <CheckCircle className="h-3 w-3 text-emerald-500" />
-                      ) : (
-                        <Copy className="h-3 w-3" />
-                      )}
-                      Copy link
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Peers */}
-            {connected && peers.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1 text-xs font-semibold">
-                  <Users className="h-3.5 w-3.5" /> {peers.length} connected
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {peers.map((peer) => {
-                    const canJump = Boolean(peer.page?.startsWith("/dashboard"));
-                    return (
-                      <button
-                        key={peer.id}
-                        type="button"
-                        disabled={!canJump}
-                        onClick={() => {
-                          if (peer.page) router.push(peer.page);
-                        }}
-                        title={canJump ? `Go to ${peer.name}'s page (${peer.page})` : undefined}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] enabled:cursor-pointer enabled:hover:bg-muted"
-                      >
-                        <span className="h-2 w-2 rounded-full" style={{ background: peer.color }} />
-                        {peer.name}
-                        <span className="text-muted-foreground">· {peer.role}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="flex gap-2">
-              {connected ? (
-                <button
-                  type="button"
-                  onClick={() => run(disconnectLAN)}
-                  disabled={busy}
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-semibold hover:bg-muted disabled:opacity-50"
-                >
-                  <WifiOff className="h-4 w-4" /> End session
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => run(() => connectLAN(settings))}
-                  disabled={!settings.url || !settings.pairingCode || busy}
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-sm font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
-                >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <KeyRound className="h-4 w-4" />
-                  )}
-                  Start & connect
-                </button>
-              )}
-              {hubRunning && (
-                <button
-                  type="button"
-                  onClick={stopHosting}
-                  disabled={busy}
-                  title="Stop the built-in hub so it no longer advertises on the network"
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-300 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Power className="h-4 w-4" />
-                  )}
-                  Stop hosting
-                </button>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* ── JOIN mode ── */}
-        {mode === "join" && !connected && (
-          <>
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                Ask the host for the QR code or the join link, then fill in below.
-              </p>
-              <label className="block">
-                <span className="mb-1 block text-[10px] text-muted-foreground">
-                  Server address (from host)
+        <>
+          {/* Step 1: run server */}
+          {!connected && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
+                  1
                 </span>
-                <div className="flex gap-1">
+                Start the server on this computer
+              </div>
+              {canStartInAppHub && (
+                <button
+                  type="button"
+                  onClick={startHubAndConnect}
+                  disabled={busy}
+                  className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-xs font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
+                >
+                  {busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Radio className="h-3.5 w-3.5" />
+                  )}
+                  Start built-in hub (no terminal needed)
+                </button>
+              )}
+              <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2">
+                <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
+                  {serverCommand}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => copyText(serverCommand)}
+                  aria-label="Copy server command"
+                  className="shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  {copied ? (
+                    <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                {canStartInAppHub
+                  ? "Or open a terminal and run this command, then come back here."
+                  : "Open a terminal and run this command, then come back here."}
+              </p>
+            </div>
+          )}
+
+          {/* Step 2: settings */}
+          {!connected && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
+                  2
+                </span>
+                Configure your session
+              </div>
+
+              {/* Host network address & interface selector */}
+              <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+                    <Network className="h-3.5 w-3.5 text-cyan-500" />
+                    Server network address
+                  </span>
+                  {internetOnline !== null && (
+                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Globe
+                        className={`h-3 w-3 ${
+                          internetOnline ? "text-emerald-500" : "text-amber-500"
+                        }`}
+                      />
+                      {internetOnline ? "Internet active" : "Local LAN only"}
+                    </span>
+                  )}
+                </div>
+
+                {availableIps.length > 0 && (
+                  <div>
+                    <span className="mb-1 block text-[10px] text-muted-foreground">
+                      Network interface to share on:
+                    </span>
+                    <select
+                      value={matchedIpOption}
+                      onChange={(e) => handleSelectInterface(e.target.value)}
+                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    >
+                      {availableIps.map((ip) => (
+                        <option key={ip.address} value={ip.address}>
+                          {formatInterfaceLabel(ip.name, ip.address)}
+                        </option>
+                      ))}
+                      <option value="127.0.0.1">Localhost (127.0.0.1 — This device only)</option>
+                      <option value="custom">Custom address / URL...</option>
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                    <span>WebSocket endpoint URL</span>
+                    {availableIps.length > 0 && matchedIpOption !== "custom" && (
+                      <span className="font-mono text-[10px]">
+                        Port: {getPortFromUrl(settings.url, 1234)}
+                      </span>
+                    )}
+                  </div>
                   <input
                     value={settings.url}
                     onChange={(e) => persist({ url: e.target.value })}
                     placeholder="ws://192.168.1.10:1234"
-                    className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 font-mono text-xs"
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 font-mono text-xs"
                   />
-                  <button
-                    type="button"
-                    onClick={autoFind}
-                    disabled={!settings.url || busy}
-                    title="Auto-find host on network"
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-xs hover:bg-muted disabled:opacity-50"
-                  >
-                    {busy ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Wifi className="h-3 w-3" />
-                    )}
-                    Find
-                  </button>
                 </div>
-                {scanResults.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {scanResults.map((r) => (
-                      <button
-                        key={r.url}
-                        type="button"
-                        onClick={() => persist({ url: r.url })}
-                        className="rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 hover:bg-emerald-100"
-                      >
-                        {r.url}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </label>
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
                 <label>
                   <span className="mb-1 block text-[10px] text-muted-foreground">Room name</span>
@@ -737,15 +496,6 @@ export function LanControlCenter() {
                     value={settings.room}
                     onChange={(e) => persist({ room: e.target.value })}
                     className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
-                  />
-                </label>
-                <label>
-                  <span className="mb-1 block text-[10px] text-muted-foreground">Access code</span>
-                  <input
-                    value={settings.pairingCode}
-                    onChange={(e) => persist({ pairingCode: e.target.value })}
-                    placeholder="6-digit code"
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 font-mono text-xs"
                   />
                 </label>
                 <label>
@@ -760,49 +510,171 @@ export function LanControlCenter() {
                     className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
                   />
                 </label>
-                <label>
-                  <span className="mb-1 block text-[10px] text-muted-foreground">Join as</span>
-                  <select
-                    value={settings.peer.role}
-                    onChange={(e) =>
-                      persist({
-                        peer: {
-                          ...settings.peer,
-                          role: e.target.value as LANRole,
-                        },
-                      })
-                    }
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
-                  >
-                    <option value="editor">Editor — can make changes</option>
-                    <option value="reviewer">Reviewer — can approve</option>
-                    <option value="viewer">Viewer — read only</option>
-                  </select>
+                <label className="col-span-2">
+                  <span className="mb-1 block text-[10px] text-muted-foreground">Access code</span>
+                  <div className="flex gap-1">
+                    <input
+                      value={settings.pairingCode}
+                      onChange={(e) => persist({ pairingCode: e.target.value })}
+                      className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 font-mono text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => persist({ pairingCode: generatePairingCode() })}
+                      title="Generate new code"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border hover:bg-muted"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </button>
+                  </div>
                 </label>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => run(() => connectLAN(settings))}
-              disabled={!settings.url || !settings.pairingCode || busy}
-              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-sm font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
-            >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <KeyRound className="h-4 w-4" />
+          )}
+
+          {/* Step 3: QR / share */}
+          {connected && qrDataUrl && (
+            <div className="space-y-1.5">
+              {!connected && (
+                <div className="flex items-center gap-1.5 text-xs font-semibold">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
+                    3
+                  </span>
+                  Share this QR — others scan to join
+                </div>
               )}
-              Join session
-            </button>
-          </>
-        )}
+              {connected && (
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+                  <CheckCircle className="h-3.5 w-3.5" /> Session active — share QR to invite
+                </div>
+              )}
+              <div className="flex gap-4 items-start">
+                <Image
+                  src={qrDataUrl}
+                  alt="Join QR"
+                  width={180}
+                  height={180}
+                  className="border border-border"
+                />
+                <div className="flex-1 space-y-2 pt-1">
+                  <div className="space-y-1">
+                    <div className="text-[10px] text-muted-foreground">Room</div>
+                    <div className="text-xs font-medium">{settings.room}</div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-[10px] text-muted-foreground">Access code (can edit)</div>
+                    <div className="font-mono text-sm font-bold tracking-widest">
+                      {settings.pairingCode}
+                    </div>
+                  </div>
+                  {guestCode && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] text-muted-foreground">
+                        Guest code (view-only)
+                      </div>
+                      <div className="font-mono text-sm font-bold tracking-widest text-muted-foreground">
+                        {guestCode}
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => copyText(joinUrl)}
+                    disabled={!joinUrl}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-muted"
+                  >
+                    {copied ? (
+                      <CheckCircle className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    Copy link
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Peers */}
+          {connected && peers.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1 text-xs font-semibold">
+                <Users className="h-3.5 w-3.5" /> {peers.length} connected
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {peers.map((peer) => {
+                  const canJump = Boolean(peer.page?.startsWith("/dashboard"));
+                  return (
+                    <button
+                      key={peer.id}
+                      type="button"
+                      disabled={!canJump}
+                      onClick={() => {
+                        if (peer.page) router.push(peer.page);
+                      }}
+                      title={canJump ? `Go to ${peer.name}'s page (${peer.page})` : undefined}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] enabled:cursor-pointer enabled:hover:bg-muted"
+                    >
+                      <span className="h-2 w-2 rounded-full" style={{ background: peer.color }} />
+                      {peer.name}
+                      <span className="text-muted-foreground">· {peer.role}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-2">
+            {connected ? (
+              <button
+                type="button"
+                onClick={() => run(disconnectLAN)}
+                disabled={busy}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-semibold hover:bg-muted disabled:opacity-50"
+              >
+                <WifiOff className="h-4 w-4" /> End session
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => run(() => connectLAN(settings))}
+                disabled={!settings.url || !settings.pairingCode || busy}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-cyan-600 text-sm font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <KeyRound className="h-4 w-4" />
+                )}
+                Start & connect
+              </button>
+            )}
+            {hubRunning && (
+              <button
+                type="button"
+                onClick={stopHosting}
+                disabled={busy}
+                title="Stop the built-in hub so it no longer advertises on the network"
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-300 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Power className="h-4 w-4" />
+                )}
+                Stop hosting
+              </button>
+            )}
+          </div>
+        </>
 
         {error && (
           <div className="rounded-md bg-red-50 px-3 py-2 text-xs text-red-600">{error}</div>
         )}
 
-        {/* Advanced toggle (host mode only, not connected) */}
-        {mode === "host" && !connected && (
+        {!connected && (
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
@@ -814,7 +686,7 @@ export function LanControlCenter() {
             Advanced
           </button>
         )}
-        {showAdvanced && mode === "host" && !connected && (
+        {showAdvanced && !connected && (
           <div className="space-y-1">
             <label>
               <span className="mb-1 block text-[10px] text-muted-foreground">Role</span>

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Check,
+  Edit2,
   ExternalLink,
   FileCode,
   FileSpreadsheet,
@@ -12,8 +14,10 @@ import {
   Plus,
   Presentation,
   Search,
+  Tag,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +31,71 @@ import {
 } from "@/features/desktop/store/desktop-store";
 import { formatBytes } from "@/shared/format";
 
+export function getTagColorClass(tag: string): {
+  badge: string;
+  text: string;
+  bg: string;
+  border: string;
+  dot: string;
+} {
+  const t = tag.trim().replace(/^#+/, "").toLowerCase();
+  if (t === "urgent" || t === "critique" || t === "important") {
+    return {
+      badge: "bg-rose-500/10 text-rose-600 border-rose-300 dark:border-rose-800 dark:text-rose-400",
+      text: "text-rose-600 dark:text-rose-400",
+      bg: "bg-rose-500/10",
+      border: "border-rose-300 dark:border-rose-800",
+      dot: "bg-rose-500",
+    };
+  }
+  if (t === "finance" || t === "budget" || t === "compta") {
+    return {
+      badge:
+        "bg-emerald-500/10 text-emerald-600 border-emerald-300 dark:border-emerald-800 dark:text-emerald-400",
+      text: "text-emerald-600 dark:text-emerald-400",
+      bg: "bg-emerald-500/10",
+      border: "border-emerald-300 dark:border-emerald-800",
+      dot: "bg-emerald-500",
+    };
+  }
+  if (t === "télécom" || t === "telecom" || t === "réseau" || t === "reseau") {
+    return {
+      badge: "bg-blue-500/10 text-blue-600 border-blue-300 dark:border-blue-800 dark:text-blue-400",
+      text: "text-blue-600 dark:text-blue-400",
+      bg: "bg-blue-500/10",
+      border: "border-blue-300 dark:border-blue-800",
+      dot: "bg-blue-500",
+    };
+  }
+  if (t === "archive" || t === "vieux" || t === "historique") {
+    return {
+      badge:
+        "bg-slate-500/10 text-slate-600 border-slate-300 dark:border-slate-800 dark:text-slate-400",
+      text: "text-slate-600 dark:text-slate-400",
+      bg: "bg-slate-500/10",
+      border: "border-slate-300 dark:border-slate-800",
+      dot: "bg-slate-500",
+    };
+  }
+  if (t === "rapport" || t === "report" || t === "synthèse" || t === "synthese") {
+    return {
+      badge:
+        "bg-amber-500/10 text-amber-600 border-amber-300 dark:border-amber-800 dark:text-amber-400",
+      text: "text-amber-600 dark:text-amber-400",
+      bg: "bg-amber-500/10",
+      border: "border-amber-300 dark:border-amber-800",
+      dot: "bg-amber-500",
+    };
+  }
+  return {
+    badge: "bg-muted text-muted-foreground border-border/70",
+    text: "text-muted-foreground",
+    bg: "bg-muted",
+    border: "border-border/70",
+    dot: "bg-muted-foreground",
+  };
+}
+
 type FileCategory = "all" | "sheets" | "docs" | "slides" | "pdf" | "data";
 
 interface UnifiedItem {
@@ -38,6 +107,7 @@ interface UnifiedItem {
   source: "desktop" | "catalog" | "folder";
   rawDesktopFile?: DesktopFile;
   exportId?: string;
+  tags?: string[];
 }
 
 function getItemIcon(kind: UnifiedItem["kind"]) {
@@ -64,12 +134,21 @@ export default function FileExplorerScreen() {
   const desktopFiles = useDesktopFiles();
   const catalogExports = useFoldersStore((s) => s.catalogExports);
   const folders = useFoldersStore((s) => s.folders);
-  const { openApp, recycle } = useDesktopActions();
+  const { openApp, recycle, addFileTag, removeFileTag, renameTagGlobally, deleteTagGlobally } =
+    useDesktopActions();
   const { addFolder } = useFoldersActions();
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<FileCategory>("all");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [editingTagItemId, setEditingTagItemId] = useState<string | null>(null);
+  const [newTagInput, setNewTagInput] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [showTagsManager, setShowTagsManager] = useState(false);
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [renamedTagValue, setRenamedTagValue] = useState("");
+  const [selectedFileForTag, setSelectedFileForTag] = useState<string>("");
+  const [tagToAssign, setTagToAssign] = useState("");
 
   // Merge folders, desktop files, and catalog exports into a unified view
   const items = useMemo<UnifiedItem[]>(() => {
@@ -99,6 +178,7 @@ export default function FileExplorerScreen() {
         source: "desktop",
         rawDesktopFile: f,
         exportId: f.exportId,
+        tags: f.tags ?? [],
       });
       if (f.exportId) seenExports.add(f.exportId);
     }
@@ -121,7 +201,19 @@ export default function FileExplorerScreen() {
     return list;
   }, [folders, desktopFiles, catalogExports]);
 
-  // Filter items by category and query
+  // Collect all available tags across files with default quick tags
+  const allAvailableTags = useMemo(() => {
+    const defaultTags = ["Archive", "Finance", "Rapport", "Télécom", "Urgent"];
+    const tagSet = new Set<string>(defaultTags);
+    for (const it of items) {
+      if (it.tags) {
+        for (const t of it.tags) tagSet.add(t);
+      }
+    }
+    return Array.from(tagSet);
+  }, [items]);
+
+  // Filter items by category, selected tag, and query
   const filtered = useMemo(() => {
     return items.filter((item) => {
       // Category filter
@@ -137,14 +229,24 @@ export default function FileExplorerScreen() {
       )
         return false;
 
-      // Search query
+      // Tag filter
+      if (selectedTag) {
+        if (!item.tags?.some((t) => t.toLowerCase() === selectedTag.toLowerCase())) {
+          return false;
+        }
+      }
+
+      // Search query matches name, kind, or any assigned tag
       if (query.trim()) {
         const q = query.toLowerCase();
-        return item.name.toLowerCase().includes(q) || item.kind.toLowerCase().includes(q);
+        const nameMatch = item.name.toLowerCase().includes(q);
+        const kindMatch = item.kind.toLowerCase().includes(q);
+        const tagMatch = item.tags?.some((t) => t.toLowerCase().includes(q));
+        return nameMatch || kindMatch || !!tagMatch;
       }
       return true;
     });
-  }, [items, category, query]);
+  }, [items, category, selectedTag, query]);
 
   const handleOpen = (item: UnifiedItem) => {
     if (item.kind === "folder") {
@@ -265,6 +367,23 @@ export default function FileExplorerScreen() {
             <span className="hidden sm:inline">Importer</span>
           </Button>
 
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label="Gérer les tags"
+            data-testid="open-tags-manager-btn"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => {
+              if (desktopFiles.length > 0 && !selectedFileForTag) {
+                setSelectedFileForTag(desktopFiles[0].id);
+              }
+              setShowTagsManager(true);
+            }}
+          >
+            <Tag className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span className="hidden sm:inline">Gérer les tags</span>
+          </Button>
+
           {/* Toggle View */}
           <div className="flex items-center rounded-md border border-border bg-background p-0.5">
             <Button
@@ -321,6 +440,57 @@ export default function FileExplorerScreen() {
         ))}
       </div>
 
+      {/* ── Tag Filter Bar ── */}
+      <div
+        className="flex items-center gap-1.5 border-b border-border/40 bg-muted/10 px-4 py-1.5 overflow-x-auto text-xs"
+        data-testid="desktop-file-tags-bar"
+      >
+        <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground mr-1 shrink-0">
+          <Tag className="size-3 text-muted-foreground/80" />
+          Tags :
+        </span>
+        <button
+          type="button"
+          onClick={() => setSelectedTag(null)}
+          data-testid="tag-filter-all"
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
+            selectedTag === null
+              ? "bg-secondary text-secondary-foreground font-semibold shadow-2xs"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          Tous
+        </button>
+        {allAvailableTags.map((tag) => {
+          const isSelected = selectedTag?.toLowerCase() === tag.toLowerCase();
+          const count = items.filter((it) =>
+            it.tags?.some((t) => t.toLowerCase() === tag.toLowerCase()),
+          ).length;
+          const colorStyle = getTagColorClass(tag);
+          return (
+            <button
+              key={tag}
+              type="button"
+              data-testid={`tag-filter-${tag.toLowerCase()}`}
+              onClick={() => setSelectedTag(isSelected ? null : tag)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors border ${
+                isSelected
+                  ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                  : `${colorStyle.badge} hover:bg-muted hover:text-foreground`
+              }`}
+            >
+              <span
+                className={`size-1.5 rounded-full shrink-0 ${
+                  isSelected ? "bg-primary-foreground" : colorStyle.dot
+                }`}
+              />
+              <span>#{tag}</span>
+              {count > 0 && <span className="text-[9px] opacity-75">({count})</span>}
+            </button>
+          );
+        })}
+      </div>
+
       {/* ── Content View ── */}
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {filtered.length === 0 ? (
@@ -344,9 +514,11 @@ export default function FileExplorerScreen() {
               <Button
                 size="sm"
                 variant="outline"
+                data-testid="clear-explorer-filters-btn"
                 onClick={() => {
                   setQuery("");
                   setCategory("all");
+                  setSelectedTag(null);
                 }}
               >
                 Effacer les filtres
@@ -371,6 +543,21 @@ export default function FileExplorerScreen() {
                 >
                   {item.name}
                 </div>
+                {item.tags && item.tags.length > 0 && (
+                  <div
+                    className="mt-1 flex flex-wrap justify-center gap-1"
+                    data-testid={`grid-tags-${item.id}`}
+                  >
+                    {item.tags.slice(0, 3).map((t) => (
+                      <span
+                        key={t}
+                        className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground"
+                      >
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono">
                   {item.kind === "folder" ? "Dossier" : formatBytes(item.size)}
                 </div>
@@ -404,9 +591,10 @@ export default function FileExplorerScreen() {
               <thead className="border-b border-border bg-muted/40 text-[11px] font-semibold text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2">Nom</th>
-                  <th className="px-3 py-2 w-28">Type</th>
+                  <th className="px-3 py-2 w-24">Type</th>
+                  <th className="px-3 py-2 w-44">Tags</th>
                   <th className="px-3 py-2 w-24">Taille</th>
-                  <th className="px-3 py-2 w-28">Emplacement</th>
+                  <th className="px-3 py-2 w-24">Emplacement</th>
                   <th className="px-4 py-2 w-24 text-right">Actions</th>
                 </tr>
               </thead>
@@ -425,6 +613,102 @@ export default function FileExplorerScreen() {
                       <Badge variant="outline" className="font-mono text-[10px] uppercase">
                         {item.kind}
                       </Badge>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div
+                        className="flex flex-wrap items-center gap-1"
+                        data-testid={`item-tags-${item.id}`}
+                      >
+                        {item.tags?.map((t) => {
+                          const tagColor = getTagColorClass(t);
+                          return (
+                            <span
+                              key={t}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedTag(t);
+                              }}
+                              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium border transition-colors cursor-pointer ${tagColor.badge}`}
+                            >
+                              <span className={`size-1.5 rounded-full shrink-0 ${tagColor.dot}`} />#
+                              {t}
+                              {item.source === "desktop" && item.rawDesktopFile && (
+                                <button
+                                  type="button"
+                                  aria-label={`Supprimer le tag ${t}`}
+                                  data-testid={`remove-tag-${t}-${item.id}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeFileTag(item.id, t);
+                                  }}
+                                  className="hover:text-destructive ml-0.5 font-bold"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          );
+                        })}
+                        {item.source === "desktop" && item.rawDesktopFile && (
+                          <button
+                            type="button"
+                            data-testid={`add-tag-btn-${item.id}`}
+                            aria-label="Ajouter un tag"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingTagItemId(editingTagItemId === item.id ? null : item.id);
+                            }}
+                            className="inline-flex items-center justify-center size-4 rounded border border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted text-[10px]"
+                            title="Ajouter un tag"
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
+                      {editingTagItemId === item.id && item.rawDesktopFile && (
+                        <div
+                          className="flex items-center gap-1 mt-1.5"
+                          data-testid={`tag-input-box-${item.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Input
+                            type="text"
+                            placeholder="Tag..."
+                            value={newTagInput}
+                            data-testid={`tag-input-${item.id}`}
+                            onChange={(e) => setNewTagInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                if (newTagInput.trim()) {
+                                  addFileTag(item.id, newTagInput.trim());
+                                  setNewTagInput("");
+                                  setEditingTagItemId(null);
+                                }
+                              } else if (e.key === "Escape") {
+                                setEditingTagItemId(null);
+                              }
+                            }}
+                            className="h-6 w-24 text-[11px] px-1.5"
+                            autoFocus
+                          />
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            data-testid={`confirm-tag-btn-${item.id}`}
+                            className="h-6 px-1.5 text-[10px]"
+                            onClick={() => {
+                              if (newTagInput.trim()) {
+                                addFileTag(item.id, newTagInput.trim());
+                                setNewTagInput("");
+                                setEditingTagItemId(null);
+                              }
+                            }}
+                          >
+                            OK
+                          </Button>
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-muted-foreground text-[11px]">
                       {item.kind === "folder" ? "—" : formatBytes(item.size)}
@@ -467,6 +751,216 @@ export default function FileExplorerScreen() {
           </div>
         )}
       </div>
+
+      {/* ── Tags Manager Modal ── */}
+      {showTagsManager && (
+        <div
+          data-testid="tags-manager-modal"
+          className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+        >
+          <div className="w-full max-w-lg rounded-xl border border-border bg-background p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2">
+                <Tag className="size-4.5 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="text-sm font-semibold">Gestionnaire Global de Tags</h2>
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-7"
+                data-testid="close-tags-manager-btn"
+                onClick={() => {
+                  setShowTagsManager(false);
+                  setEditingTag(null);
+                }}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+
+            {/* Quick preset tag shortcuts */}
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                Tags recommandés :
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { name: "Urgent", label: "#Urgent" },
+                  { name: "Finance", label: "#Finance" },
+                  { name: "Télécom", label: "#Télécom" },
+                  { name: "Archive", label: "#Archive" },
+                  { name: "Rapport", label: "#Rapport" },
+                ].map((preset) => {
+                  const style = getTagColorClass(preset.name);
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      data-testid={`quick-add-preset-${preset.name.toLowerCase()}`}
+                      onClick={() => {
+                        if (selectedFileForTag) {
+                          addFileTag(selectedFileForTag, preset.name);
+                        } else if (desktopFiles[0]) {
+                          addFileTag(desktopFiles[0].id, preset.name);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium border ${style.badge}`}
+                    >
+                      <span className={`size-2 rounded-full ${style.dot}`} />
+                      <span>{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Assign tag to file section */}
+            <div className="rounded-lg border border-border/80 bg-muted/20 p-3 space-y-2">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                Attribuer un tag à un fichier :
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select
+                  data-testid="tag-manager-file-select"
+                  value={selectedFileForTag}
+                  onChange={(e) => setSelectedFileForTag(e.target.value)}
+                  className="h-8 rounded-md border border-input bg-background px-2 text-xs outline-none truncate"
+                >
+                  {desktopFiles.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    data-testid="tag-manager-new-tag-input"
+                    value={tagToAssign}
+                    onChange={(e) => setTagToAssign(e.target.value)}
+                    placeholder="Nom du tag (ex: Finance)"
+                    className="h-8 text-xs bg-background"
+                  />
+                  <Button
+                    size="sm"
+                    data-testid="tag-manager-add-tag-btn"
+                    className="h-8 px-3 text-xs shrink-0"
+                    disabled={!tagToAssign.trim() || !selectedFileForTag}
+                    onClick={() => {
+                      if (selectedFileForTag && tagToAssign.trim()) {
+                        addFileTag(selectedFileForTag, tagToAssign.trim());
+                        setTagToAssign("");
+                      }
+                    }}
+                  >
+                    Ajouter
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Global tags list with Rename & Delete */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                  Tous les tags enregistrés ({allAvailableTags.length}) :
+                </span>
+              </div>
+              <div
+                data-testid="global-tags-list"
+                className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-border/60 p-2 bg-background"
+              >
+                {allAvailableTags.map((tag) => {
+                  const style = getTagColorClass(tag);
+                  const count = desktopFiles.filter((f) =>
+                    f.tags?.some((t) => t.toLowerCase() === tag.toLowerCase()),
+                  ).length;
+                  const isEditing = editingTag?.toLowerCase() === tag.toLowerCase();
+
+                  return (
+                    <div
+                      key={tag}
+                      data-testid={`global-tag-row-${tag.toLowerCase()}`}
+                      className="flex items-center justify-between rounded-md border border-border/40 bg-muted/30 px-2.5 py-1.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2 flex-1 mr-2 truncate">
+                        <span className={`size-2.5 rounded-full shrink-0 ${style.dot}`} />
+                        {isEditing ? (
+                          <div className="flex items-center gap-1 flex-1">
+                            <Input
+                              data-testid={`rename-tag-input-${tag.toLowerCase()}`}
+                              value={renamedTagValue}
+                              onChange={(e) => setRenamedTagValue(e.target.value)}
+                              className="h-6 text-xs px-1.5"
+                              autoFocus
+                            />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-6 text-emerald-600"
+                              data-testid={`save-rename-tag-btn-${tag.toLowerCase()}`}
+                              onClick={() => {
+                                if (renamedTagValue.trim()) {
+                                  renameTagGlobally(tag, renamedTagValue.trim());
+                                  setEditingTag(null);
+                                }
+                              }}
+                            >
+                              <Check className="size-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-6 text-muted-foreground"
+                              onClick={() => setEditingTag(null)}
+                            >
+                              <X className="size-3.5" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="font-medium text-foreground truncate">#{tag}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono">
+                              ({count} fichier{count > 1 ? "s" : ""})
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      {!isEditing && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-6 text-muted-foreground hover:text-foreground"
+                            data-testid={`rename-tag-btn-${tag.toLowerCase()}`}
+                            onClick={() => {
+                              setEditingTag(tag);
+                              setRenamedTagValue(tag);
+                            }}
+                            title="Renommer ce tag"
+                          >
+                            <Edit2 className="size-3" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-6 text-muted-foreground hover:text-destructive"
+                            data-testid={`delete-tag-btn-${tag.toLowerCase()}`}
+                            onClick={() => deleteTagGlobally(tag)}
+                            title="Supprimer ce tag de tous les fichiers"
+                          >
+                            <Trash2 className="size-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

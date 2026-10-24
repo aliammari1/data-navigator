@@ -74,6 +74,10 @@ function TelecomTabContent({ activeTab }: { activeTab: string }) {
               ? async () => []
               : () => report.fetchDailyTrend(report.mapping)
           }
+          leafStats={report.overviewLeafStats}
+          loading={
+            report.replayLoading || !report.dashboardLoaded || report.overviewAnalyticsLoading
+          }
         />
       );
 

@@ -91,4 +91,11 @@ describe("SidebarCollabTracker", () => {
     const { container } = render(<SidebarCollabTracker collapsed={false} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("renders nothing in offline workspace mode even when LAN peers remain", () => {
+    mocks.lanStatus = "connected";
+    mocks.onlineMode = false;
+    const { container } = render(<SidebarCollabTracker collapsed={false} />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

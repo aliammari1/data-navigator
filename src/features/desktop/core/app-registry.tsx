@@ -26,6 +26,7 @@ import {
   Presentation,
   Receipt,
   Settings,
+  StickyNote,
   Trash2,
   Upload,
   Users,
@@ -268,6 +269,16 @@ export const DESKTOP_APPS: DesktopApp[] = [
     defaultSize: { w: 1080, h: 760 },
     inLauncher: true,
     Component: d(() => import("@/features/desktop/screens/ChartBuilderScreen")),
+  },
+  {
+    id: "sticky-notes",
+    title: "Pense-bêtes",
+    blurb: "Mémos, notes & listes rapides",
+    icon: StickyNote,
+    hue: 42,
+    defaultSize: { w: 860, h: 620 },
+    inLauncher: true,
+    Component: d(() => import("@/features/desktop/apps/StickyNotesApp")),
   },
 ];
 

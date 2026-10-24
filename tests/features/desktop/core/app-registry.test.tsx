@@ -147,8 +147,8 @@ describe("DESKTOP_APPS", () => {
     expect(DESKTOP_APPS.length).toBeGreaterThan(0);
   });
 
-  it("contains exactly 16 app entries", () => {
-    expect(DESKTOP_APPS).toHaveLength(16);
+  it("contains exactly 17 app entries", () => {
+    expect(DESKTOP_APPS).toHaveLength(17);
   });
 
   it("every entry has a non-empty string id", () => {
@@ -405,9 +405,9 @@ describe("LAUNCHER_APPS", () => {
     expect(ids).not.toContain("document-editor");
   });
 
-  it("has exactly 15 launcher entries", () => {
-    // 16 total apps, only the shared document-editor engine is hidden
-    expect(LAUNCHER_APPS).toHaveLength(15);
+  it("has exactly 16 launcher entries", () => {
+    // 17 total apps, only the shared document-editor engine is hidden
+    expect(LAUNCHER_APPS).toHaveLength(16);
   });
 });
 
@@ -498,9 +498,9 @@ describe("dynamic loader invocation via captured calls", () => {
   //   • the `name ? () => loader().then(m => m[name]) : loader` branch (line 91)
   // Both paths are needed to reach 100 % branch coverage on the ternary.
 
-  it("dynamic was called once per Component-bearing app (all 16 apps)", () => {
+  it("dynamic was called once per Component-bearing app (all 17 apps)", () => {
     // Every app in the registry now carries a Component (telecom included).
-    expect(dynamicCalls.length).toBe(16);
+    expect(dynamicCalls.length).toBe(17);
   });
 
   it("every captured dynamic call received ssr:false and a loading option", () => {

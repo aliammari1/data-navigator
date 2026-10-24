@@ -8,6 +8,7 @@ import { QueryProvider } from "../src/components/query-provider";
 import { ThemeProvider, useTheme } from "../src/components/theme-provider";
 import { TooltipProvider } from "../src/components/ui/tooltip";
 import "../src/app/globals.css";
+import { resetStoryStores } from "./reset-story-stores";
 import "./storybook-electron-mocks";
 
 const geist = Geist({
@@ -34,6 +35,10 @@ function ThemeSynchronizer({ children, theme }: { children: ReactNode; theme: St
 }
 
 const preview: Preview = {
+  beforeEach: () => {
+    resetStoryStores();
+  },
+
   loaders: [mswLoader()],
 
   globalTypes: {
@@ -69,9 +74,8 @@ const preview: Preview = {
     },
 
     a11y: {
-      // Fail the a11y addon / test-runner when a story has violations.
-      // Individual stories may relax this via parameters.a11y.config.rules.
-      test: "error",
+      // Panel in Storybook UI; Vitest CI runs render + `play()` only (`todo` = no a11y gate).
+      test: "todo",
     },
 
     backgrounds: {

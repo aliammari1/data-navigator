@@ -20,22 +20,51 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/platform/lan/lan-collab", () => ({
-  getLANStatus: () => mocks.lanStatus,
-  readLANSettings: () => mocks.lanSettings,
-  subscribeLAN: (_fn: () => void) => {
-    return () => {};
-  },
-  publishCursorChat: (msg: string) => {
-    mocks.publishedChat.push(msg);
-  },
-  clearCursorChat: () => {
-    mocks.clearedChatCount++;
-  },
+vi.mock("@/platform/runtime-mode", () => ({
+  useCollaborationEnabled: () => true,
+  useRuntimeMode: (selector: (s: { mode: string }) => unknown) => selector({ mode: "online" }),
 }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/dashboard/collaborative",
+}));
+
+vi.mock("@/platform/lan/lan-collab", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/platform/lan/lan-collab")>();
+  return {
+    ...actual,
+    getLANStatus: () => mocks.lanStatus,
+    getLANPeers: () => [],
+    getActiveLANSettings: () => null,
+    readLANSettings: () => ({
+      url: mocks.lanStatus === "connected" ? "ws://127.0.0.1:1234" : "",
+      room: "r",
+      pairingCode: "123456",
+      ...mocks.lanSettings,
+    }),
+    subscribeLAN: (_fn: () => void) => () => {},
+    publishCursorChat: (msg: string) => {
+      mocks.publishedChat.push(msg);
+    },
+    clearCursorChat: () => {
+      mocks.clearedChatCount++;
+    },
+  };
+});
 
 import { LocalCursorChat } from "@/features/collaboration/components/LocalCursorChat";
 import { useCursorChatStore } from "@/features/collaboration/stores/cursor-chat-store";
+import { CollabShellBar } from "@/features/dashboard-shell/components/collab-shell-bar";
+
+function renderCursorChatUi() {
+  return render(
+    <>
+      <CollabShellBar />
+      <LocalCursorChat />
+    </>,
+  );
+}
 
 describe("LocalCursorChat Component", () => {
   beforeEach(() => {
@@ -51,18 +80,27 @@ describe("LocalCursorChat Component", () => {
     useCursorChatStore.getState().closeChat();
   });
 
-  it("renders the floating dock button", () => {
-    render(<LocalCursorChat />);
-    const dockBtn = screen.getByTestId("local-cursor-chat-button");
-    expect(dockBtn).toBeInTheDocument();
+  it("renders the invités LAN control when online mode is on", () => {
+    mocks.lanStatus = "connected";
+    renderCursorChatUi();
+    expect(screen.getByTestId("lan-status-trigger")).toBeInTheDocument();
   });
 
-  it("opens cursor chat when clicking the floating dock button", () => {
+  it("opens invités panel from the shell bar", () => {
+    mocks.lanStatus = "off";
+    renderCursorChatUi();
+    act(() => {
+      fireEvent.click(screen.getByTestId("lan-status-trigger"));
+    });
+    expect(screen.getByText("Inviter sur le réseau local")).toBeInTheDocument();
+  });
+
+  it("opens cursor chat via keyboard when LAN is connected", () => {
+    mocks.lanStatus = "connected";
     render(<LocalCursorChat />);
-    const dockBtn = screen.getByTestId("local-cursor-chat-button");
 
     act(() => {
-      fireEvent.click(dockBtn);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "c", altKey: true }));
     });
     act(() => {
       vi.runOnlyPendingTimers();
@@ -184,5 +222,25 @@ describe("LocalCursorChat Component", () => {
 
     expect(screen.queryByTestId("local-cursor-chat-input")).toBeNull();
     expect(mocks.clearedChatCount).toBeGreaterThan(0);
+  });
+
+  it("sends quick reaction when clicking a reaction chip", () => {
+    mocks.lanStatus = "connected";
+    render(<LocalCursorChat />);
+
+    act(() => {
+      useCursorChatStore.getState().openChat();
+    });
+
+    const reactionBtn = screen.getByTestId("quick-reaction-Validé");
+    expect(reactionBtn).toBeInTheDocument();
+
+    act(() => {
+      fireEvent.click(reactionBtn);
+    });
+
+    expect(mocks.publishedChat).toContain("🚀 Validé");
+    expect(screen.getByText("🚀 Validé")).toBeInTheDocument();
+    expect(screen.queryByTestId("local-cursor-chat-input")).toBeNull();
   });
 });

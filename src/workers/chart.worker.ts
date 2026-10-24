@@ -1,5 +1,10 @@
 /// <reference lib="webworker" />
 
+// Polyfill global for ECharts in non-window worker environments
+if (typeof (globalThis as Record<string, unknown>).global === "undefined") {
+  (globalThis as Record<string, unknown>).global = globalThis;
+}
+
 /**
  * chart.worker — ECharts rendering OFF the renderer main thread.
  *

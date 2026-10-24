@@ -75,7 +75,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
     <div
       ref={ref}
       role="menu"
-      className="fixed z-[100] min-w-[232px] rounded-xl border border-border bg-card p-1 shadow-2xl"
+      className="fixed z-[var(--z-popover)] min-w-[232px] rounded-xl border border-border bg-card p-1 shadow-2xl"
       style={{ left: pos.left, top: pos.top, width: MENU_WIDTH }}
     >
       {items.map((item) => {

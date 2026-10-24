@@ -19,7 +19,7 @@ vi.mock("@/platform/duckdb/duckdb", () => ({
   runReadOnlyQuery: (sql: string) => runReadOnlyQuery(sql),
 }));
 
-import { CANAL_HIERARCHY } from "@/features/telecom/lib/canal-hierarchy";
+import { CANAL_HIERARCHY, VFP_STATUS_CHANNELS } from "@/features/telecom/lib/canal-hierarchy";
 import { ALL_CANAL_RULES } from "@/features/telecom/lib/canal-rule-defaults";
 import * as QueriesModule from "@/features/telecom/lib/queries";
 import {
@@ -36,6 +36,7 @@ import {
   fetchCanalRows,
   fetchCustomerProfile,
   fetchDailyTrend,
+  fetchDeepHierarchyMetrics,
   fetchDestinationsForGroup,
   fetchDistinctStatuses,
   fetchFiltered,
@@ -57,6 +58,10 @@ import {
   runCustomKPIExpr,
 } from "@/features/telecom/lib/queries";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+import {
+  VOUCHER_FOR_PAYMENT,
+  VOUCHER_FOR_PAYMENT_TYPE_ROWS,
+} from "@/features/telecom/lib/report-engine";
 import type { CanalKey, ColumnMapping, FilterState } from "@/features/telecom/types";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -237,6 +242,39 @@ describe("fetchKPI", () => {
 // ──────────────────────────────────────────────────────────────────────────────
 
 describe("fetchRawCanalSummaries", () => {
+  it("uses business cancellations for Voucher For Payment summaries", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      {
+        canal_group: "Voucher For Payment",
+        total: 20,
+        success: 12,
+        refund: 5,
+        annulation_generation: 2,
+        annulation_redemption: 3,
+        amount: 120,
+        avg_amount: 10,
+      },
+    ]);
+
+    const [vfp] = await fetchRawCanalSummaries(TABLE, m, 20);
+
+    expect(vfp).toMatchObject({
+      key: "voucher_for_payment",
+      total: 20,
+      success: 12,
+      refund: 5,
+      annulationGeneration: 2,
+      annulationRedemption: 3,
+      successRate: 60,
+    });
+    const sql = lastSql();
+    expect(sql).toContain("_brand IN (98, 99)");
+    expect(sql).toContain("_brand = 98 AND (_status = 'REFUND')");
+    expect(sql).toContain("_brand = 100 AND (_status = 'SUCCESS')");
+    expect(sql).toContain("AS annulation_generation");
+    expect(sql).toContain("AS annulation_redemption");
+  });
+
   it("maps a known canal label to its key and derives successRate + share", async () => {
     runReadOnlyQuery.mockResolvedValue([
       {
@@ -453,10 +491,11 @@ describe("fetchOperatorsForGroup", () => {
       m,
       ["voucher_for_payment"],
       undefined,
-      CANAL_HIERARCHY[2].children?.[0]?.channels,
+      CANAL_HIERARCHY[2].children?.find((node) => node.id === "vfp:gen")?.channels,
     );
 
-    expect(lastSql()).toContain("AND ((TRY_CAST(BRAND_D AS INT) = 98))");
+    expect(lastSql()).toContain("TRY_CAST(BRAND_D AS INT) = 98");
+    expect(lastSql()).toContain("NOT (COALESCE(");
   });
 
   it("maps rows with source accountType and computes successRate", async () => {
@@ -493,12 +532,10 @@ describe("fetchDestinationsForGroup", () => {
       m,
       ["voucher_for_payment"],
       undefined,
-      CANAL_HIERARCHY[2].children?.[1]?.channels,
+      CANAL_HIERARCHY[2].children?.find((node) => node.id === "vfp:red")?.channels,
     );
 
-    expect(lastSql()).toContain(
-      "AND ((TRY_CAST(BRAND_D AS INT) = 99) OR (TRY_CAST(BRAND_D AS INT) = 100))",
-    );
+    expect(lastSql()).toContain("AND ((TRY_CAST(BRAND_D AS INT) = 99))");
   });
   it("groups destinations by CUSTOMER_MSISDN for up to 100 rows", async () => {
     await fetchDestinationsForGroup(TABLE, m, ["bill_payment"]);
@@ -939,6 +976,23 @@ const channels: ChannelDef[] = [
 ];
 
 describe("fetchSpecChannelStats", () => {
+  it("does not present Brand 100 redemption cancellations as successful VFP amounts", async () => {
+    await fetchSpecChannelStats(TABLE, VOUCHER_FOR_PAYMENT, "", "", m);
+
+    expect(lastSql()).toContain("BRAND_D AS INT) IN (98, 99)");
+    expect(lastSql()).toContain("'PST'");
+  });
+
+  it("keeps the Brand 100 raw-success operation in the explicit VFP type table", async () => {
+    await fetchSpecChannelStats(TABLE, VOUCHER_FOR_PAYMENT_TYPE_ROWS, "", "", m, undefined, {
+      amountSuccessOnly: false,
+    });
+
+    expect(lastSql()).toContain("BRAND_D AS INT) = 100");
+    expect(lastSql()).toContain("WHERE 1=1");
+    expect(lastSql()).not.toContain("IS DISTINCT FROM 100");
+  });
+
   it("returns an empty result + zero total when no channels are supplied", async () => {
     const res = await fetchSpecChannelStats(TABLE, [], "", "");
 
@@ -971,6 +1025,21 @@ describe("fetchSpecChannelStats", () => {
     expect(sql).toContain("TRY_CAST(BRAND_D AS INT) = 1");
   });
 
+  it("keeps ACCOUNT_MSISDN in SQL when column detection was not run (canal tab path)", async () => {
+    const bill: ChannelDef[] = [
+      {
+        name: "IZIPAY",
+        condition:
+          "TRY_CAST(BRAND_D AS INT) = 39 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619444555'",
+      },
+    ];
+    await fetchSpecChannelStats(TABLE, bill, "", "");
+
+    const sql = lastSql();
+    expect(sql).toContain("ACCOUNT_MSISDN");
+    expect(sql).not.toContain("CAST(NULL AS VARCHAR)) = '21619444555'");
+  });
+
   it("threads the date filter into the WHERE clause when both bounds are present", async () => {
     await fetchSpecChannelStats(TABLE, channels, "2024-01-01", "2024-01-31", m);
 
@@ -999,15 +1068,67 @@ describe("fetchSpecChannelStats", () => {
     expect(res.rows.every((r) => r.nombre === 0 && r.montant === 0)).toBe(true);
     expect(res.total.nombre).toBe(0);
   });
+
+  it("skips global success filter when amountSuccessOnly is false", async () => {
+    await fetchSpecChannelStats(TABLE, channels, "", "", undefined, undefined, {
+      amountSuccessOnly: false,
+    });
+
+    const sql = lastSql();
+    expect(sql).toContain("WHERE 1=1");
+    expect(sql).not.toMatch(/WHERE\s+PST/i);
+  });
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
-// fetchSpecStatusStats — 4 status COUNT FILTERs + grand total
+// fetchSpecStatusStats — product-specific status rows + grand total
 // ──────────────────────────────────────────────────────────────────────────────
 
 describe("fetchSpecStatusStats", () => {
-  it("maps the four spec status rows and the in-scope grand total", async () => {
-    runReadOnlyQuery.mockResolvedValue([{ n_0: 100, n_1: 5, n_2: 8, n_3: 12, total_all: 130 }]);
+  it("separates Voucher For Payment cancellations by generation refund and redemption success", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      { n_0: 12, n_1: 3, n_2: 2, n_3: 1, n_4: 4, total_all: 22 },
+    ]);
+
+    const res = await fetchSpecStatusStats(
+      TABLE,
+      [
+        { name: "Generation", condition: "TRY_CAST(BRAND_D AS INT) = 98" },
+        { name: "Redemption", condition: "TRY_CAST(BRAND_D AS INT) = 99" },
+        { name: "Redemption refund", condition: "TRY_CAST(BRAND_D AS INT) = 100" },
+      ],
+      "",
+      "",
+      m,
+      undefined,
+      "voucherForPayment",
+    );
+
+    expect(res.rows).toEqual([
+      { status: "Réussie", nombre: 12 },
+      { status: "Annulation suite génération", nombre: 3 },
+      { status: "Annulation suite Redemption", nombre: 2 },
+      { status: "Instance (Hold + Doubt)", nombre: 1 },
+      { status: "Échec", nombre: 4 },
+    ]);
+    expect(res.total.nombre).toBe(22);
+
+    const clauses = [...lastSql().matchAll(/COUNT\(\*\) FILTER \(WHERE ([^\n]+) AS n_(\d+)/g)];
+    expect(clauses).toHaveLength(5);
+    expect(clauses[0][1]).toContain("'PST'");
+    expect(clauses[0][1]).toContain("BRAND_D AS INT) IN (98, 99)");
+    expect(clauses[1][1]).toContain("'RFD'");
+    expect(clauses[1][1]).toContain("BRAND_D AS INT) = 98");
+    expect(clauses[2][1]).toContain("'PST'");
+    expect(clauses[2][1]).toContain("BRAND_D AS INT) = 100");
+    expect(clauses[1][1]).toMatch(/BRAND_D AS INT\) = 98.*'RFD'/);
+    expect(clauses[2][1]).toMatch(/BRAND_D AS INT\) = 100.*'PST'/);
+  });
+
+  it("maps the standard status rows and the in-scope grand total", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      { n_0: 100, n_1: 5, n_2: 8, n_3: 12, n_4: 5, total_all: 130 },
+    ]);
 
     const res = await fetchSpecStatusStats(TABLE, channels, "2024-01-01", "2024-01-31", m);
 
@@ -1016,8 +1137,21 @@ describe("fetchSpecStatusStats", () => {
       { status: "Annulation", nombre: 5 },
       { status: "Instance (Hold + Doubt)", nombre: 8 },
       { status: "Échec", nombre: 12 },
+      { status: "Confirmé", nombre: 5 },
     ]);
     expect(res.total).toEqual({ status: "TOTAL (tous Status)", nombre: 130 });
+  });
+
+  it("keeps the Voucher For Payment split in the empty state", async () => {
+    const res = await fetchSpecStatusStats("", [], "", "", m, undefined, "voucherForPayment");
+
+    expect(res.rows.map((row) => row.status)).toEqual([
+      "Réussie",
+      "Annulation suite génération",
+      "Annulation suite Redemption",
+      "Instance (Hold + Doubt)",
+      "Échec",
+    ]);
   });
 
   it("uses COUNT(*) (no channel scope) for the total when channels is empty", async () => {
@@ -1311,7 +1445,132 @@ describe("buildSpecDateFilter (direct)", () => {
 // fetchSpecCanalStatusMatrix — per-channel ok/annulation/instance/échec/total
 // ──────────────────────────────────────────────────────────────────────────────
 
+describe("fetchDeepHierarchyMetrics", () => {
+  it("reports redemption cancellation as a cancellation leaf with both subtype counts", async () => {
+    const index = Object.keys(QueriesModule.OVERVIEW_LEAF_DEFINITIONS).indexOf("vfp:annul-red");
+    expect(index).toBeGreaterThanOrEqual(0);
+    runReadOnlyQuery.mockResolvedValue([
+      {
+        [`n_${index}`]: 3,
+        [`ok_${index}`]: 0,
+        [`rf_${index}`]: 3,
+        [`ag_${index}`]: 0,
+        [`ar_${index}`]: 3,
+      },
+    ]);
+
+    const result = await fetchDeepHierarchyMetrics(TABLE, m);
+
+    expect(result["vfp:annul-red"]).toMatchObject({
+      total: 3,
+      success: 0,
+      refund: 3,
+      annulationGeneration: 0,
+      annulationRedemption: 3,
+    });
+    const sql = lastSql();
+    expect(sql).toContain("_brand = 100 AND (_sn = 'SUCCESS')");
+  });
+});
+
 describe("fetchSpecCanalStatusMatrix", () => {
+  it("uses the VFP business status only for VFP channels in the mixed sunburst", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      { channel_index: 0, ok_count: 4, an_count: 1, total_count: 5 },
+      {
+        channel_index: 1,
+        ok_count: 0,
+        an_count: 2,
+        gen_cancel_count: 0,
+        red_cancel_count: 2,
+        total_count: 2,
+      },
+    ]);
+
+    const rows = await fetchSpecCanalStatusMatrix(
+      TABLE,
+      [channels[0], VFP_STATUS_CHANNELS[3]],
+      "",
+      "",
+      m,
+      undefined,
+      "mixed",
+    );
+
+    expect(rows[0]).toMatchObject({ réussie: 4, annulation: 1 });
+    expect(rows[1]).toMatchObject({
+      réussie: 0,
+      annulation: 2,
+      annulationGeneration: 0,
+      annulationRedemption: 2,
+    });
+    expect(lastSql()).toContain("FALSE),\n(1,");
+    expect(lastSql()).toContain("TRUE)) AS channel");
+  });
+
+  it("classifies VFP redemption refunds as cancellations rather than successes", async () => {
+    runReadOnlyQuery.mockResolvedValue([
+      {
+        channel_index: 0,
+        ok_count: 6,
+        gen_cancel_count: 2,
+        red_cancel_count: 0,
+        in_count: 1,
+        dc_count: 0,
+        total_count: 9,
+      },
+      {
+        channel_index: 1,
+        ok_count: 0,
+        gen_cancel_count: 0,
+        red_cancel_count: 3,
+        in_count: 0,
+        dc_count: 0,
+        total_count: 3,
+      },
+    ]);
+
+    const rows = await fetchSpecCanalStatusMatrix(
+      TABLE,
+      [
+        { name: "Generation", condition: "TRY_CAST(BRAND_D AS INT) = 98" },
+        { name: "Refund after redemption", condition: "TRY_CAST(BRAND_D AS INT) = 100" },
+      ],
+      "",
+      "",
+      m,
+      undefined,
+      "voucherForPayment",
+    );
+
+    expect(rows).toEqual([
+      {
+        canal: "Generation",
+        réussie: 6,
+        annulation: 2,
+        annulationGeneration: 2,
+        annulationRedemption: 0,
+        instance: 1,
+        échec: 0,
+        total: 9,
+      },
+      {
+        canal: "Refund after redemption",
+        réussie: 0,
+        annulation: 3,
+        annulationGeneration: 0,
+        annulationRedemption: 3,
+        instance: 0,
+        échec: 0,
+        total: 3,
+      },
+    ]);
+    const sql = lastSql();
+    expect(sql).toContain("BRAND_D AS INT) IN (98, 99)");
+    expect(sql).toMatch(/BRAND_D AS INT\) = 98.*'RFD'.*AS gen_cancel_count/);
+    expect(sql).toMatch(/BRAND_D AS INT\) = 100.*'PST'.*AS red_cancel_count/);
+  });
+
   it("short-circuits to [] without querying when no channels are supplied", async () => {
     await expect(fetchSpecCanalStatusMatrix(TABLE, [], "", "")).resolves.toEqual([]);
     expect(runReadOnlyQuery).not.toHaveBeenCalled();
@@ -1345,6 +1604,7 @@ describe("fetchSpecCanalStatusMatrix", () => {
 describe("canal rule defaults", () => {
   it("exposes the default rule list", () => {
     expect(Array.isArray(ALL_CANAL_RULES)).toBe(true);
+    expect(ALL_CANAL_RULES.length).toBeGreaterThan(50);
   });
 });
 
@@ -1385,7 +1645,7 @@ describe("zero-total and empty-result branches", () => {
     runReadOnlyQuery.mockResolvedValue([]);
 
     const status = await fetchSpecStatusStats(TABLE, channels, "", "");
-    expect(status.rows).toHaveLength(4);
+    expect(status.rows).toHaveLength(5);
     expect(status.rows[0].nombre).toBe(0);
 
     const units = await fetchSpecUnitAmountStats(TABLE, channels, "", "");

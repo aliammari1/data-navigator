@@ -11,14 +11,12 @@ describe("runtime network policy", () => {
     expect(() => assertOnlineMode("online", "Model download")).not.toThrow();
   });
 
-  it("opens only HTTPS links in Online mode", () => {
-    expect(shouldOpenExternalUrl("https://example.com/path", "online")).toBe(true);
+  it("never opens external URLs from the shell", () => {
+    expect(shouldOpenExternalUrl("https://example.com/path", "online")).toBe(false);
     expect(shouldOpenExternalUrl("https://example.com/path", "offline")).toBe(false);
-    expect(shouldOpenExternalUrl("http://example.com", "online")).toBe(false);
-    expect(shouldOpenExternalUrl("//example.com", "online")).toBe(false);
   });
 
-  it("keeps Offline renderer requests on the running local server", () => {
+  it("keeps renderer requests on loopback; LAN only in Online mode", () => {
     const origin = "http://127.0.0.1:30123";
     expect(shouldAllowRendererRequest(`${origin}/dashboard`, "offline", origin)).toBe(true);
     expect(shouldAllowRendererRequest("http://localhost:30123/api/auth", "offline", origin)).toBe(
@@ -46,6 +44,16 @@ describe("runtime network policy", () => {
         origin,
       ),
     ).toBe(true);
-    expect(shouldAllowRendererRequest("https://example.com/data", "online", origin)).toBe(true);
+    expect(shouldAllowRendererRequest("https://example.com/data", "online", origin)).toBe(false);
+    expect(shouldAllowRendererRequest("wss://192.168.1.2:1234", "online", origin)).toBe(true);
+    expect(shouldAllowRendererRequest("wss://192.168.1.2:1234", "offline", origin)).toBe(false);
+
+    // IPv6 link-local and ULA
+    expect(shouldAllowRendererRequest("wss://[fe80::1]:1234", "online", origin)).toBe(true);
+    expect(shouldAllowRendererRequest("wss://[fe80::1]:1234", "offline", origin)).toBe(false);
+    expect(shouldAllowRendererRequest("wss://[fd00::1]:1234", "online", origin)).toBe(true);
+    expect(shouldAllowRendererRequest("wss://[fd00::1]:1234", "offline", origin)).toBe(false);
+    // Public IPv6 blocked even in online mode
+    expect(shouldAllowRendererRequest("https://[2001:db8::1]:1234", "online", origin)).toBe(false);
   });
 });

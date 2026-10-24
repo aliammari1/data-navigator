@@ -25,7 +25,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSettingsStore } from "@/core/stores/settings-store";
-import type { DashboardUser } from "@/features/dashboard-shell/nav/nav-config";
+import { getNavBreadcrumbs } from "@/features/dashboard-shell/nav/nav-breadcrumbs";
+import {
+  type DashboardUser,
+  NAV_BADGE_TONE_CLASSES,
+} from "@/features/dashboard-shell/nav/nav-config";
 import { useShellActions } from "@/features/dashboard-shell/shell/shell-store";
 import { DatasetPicker } from "@/features/dashboard-shell/topbar/dataset-picker";
 import { ModelStatusPill } from "@/features/dashboard-shell/topbar/model-status-pill";
@@ -33,6 +37,7 @@ import { NotificationsBell } from "@/features/dashboard-shell/topbar/notificatio
 import { TopbarPresence } from "@/features/dashboard-shell/topbar/topbar-presence";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { lockApp, logout } from "@/platform/auth/auth-ipc-client";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
 function userInitialsFrom(displayName: string): string {
@@ -62,6 +67,7 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
   const { setDesktopMode } = useShellActions();
   const [mounted, setMounted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const collaborationEnabled = useCollaborationEnabled();
 
   const enterDesktop = () => {
     setDesktopMode(true);
@@ -73,12 +79,22 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
   }, []);
 
   const crumbs = useMemo(() => {
-    const segments = pathname.split("/").filter(Boolean);
-    return segments.map((seg, i) => ({
-      label: seg.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-      href: `/${segments.slice(0, i + 1).join("/")}`,
-    }));
+    return getNavBreadcrumbs(pathname);
   }, [pathname]);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      if (crumbs.length > 0) {
+        const pageTitle = crumbs
+          .map((c) => c.label)
+          .reverse()
+          .join(" · ");
+        document.title = `${pageTitle} · Data Navigator`;
+      } else {
+        document.title = "Data Navigator — Offline-first data analytics";
+      }
+    }
+  }, [crumbs]);
 
   const cycleTheme = () => {
     setTheme(theme === "dark" ? "light" : theme === "light" ? "system" : "dark");
@@ -107,28 +123,66 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
 
   return (
     <header className="relative z-[var(--z-topbar)] flex h-14 flex-none items-center gap-2 border-b border-border bg-background/80 px-2 backdrop-blur sm:gap-3 sm:px-4">
-      {showBreadcrumbs && (
-        <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-hidden text-xs text-muted-foreground sm:flex">
-          {crumbs.map((crumb, i) => (
-            <span key={crumb.href} className="flex items-center gap-1 min-w-0">
-              {i > 0 && <ChevronRight className="w-3 h-3 flex-none text-muted-foreground" />}
-              <Link
-                href={crumb.href}
-                className={cn(
-                  "truncate hover:text-foreground transition-colors",
-                  i === crumbs.length - 1 ? "text-foreground font-medium" : "text-muted-foreground",
-                )}
+      {showBreadcrumbs && crumbs.length > 0 && (
+        <nav
+          aria-label="Fil d'Ariane"
+          className="hidden min-w-0 flex-1 items-center gap-1.5 overflow-x-hidden text-xs text-muted-foreground sm:flex"
+        >
+          {crumbs.map((crumb, i) => {
+            const isLast = i === crumbs.length - 1;
+            const Icon = crumb.icon;
+            return (
+              <span
+                key={`${crumb.label}-${crumb.href ?? i}`}
+                className="flex items-center gap-1.5 min-w-0"
               >
-                {crumb.label}
-              </Link>
-            </span>
-          ))}
+                {i > 0 && <ChevronRight className="w-3 h-3 flex-none text-muted-foreground/50" />}
+                {crumb.href && !isLast ? (
+                  <Link
+                    href={crumb.href}
+                    className="flex items-center gap-1 truncate text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {Icon && <Icon className="size-3.5 flex-none" />}
+                    <span className="truncate">{crumb.label}</span>
+                  </Link>
+                ) : (
+                  <span
+                    aria-current={isLast ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-1.5 min-w-0 truncate font-medium",
+                      isLast ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {Icon && (
+                      <Icon
+                        className={cn(
+                          "size-3.5 flex-none",
+                          isLast ? "text-primary" : "text-muted-foreground",
+                        )}
+                      />
+                    )}
+                    <span className="truncate">{crumb.label}</span>
+                    {crumb.badge && (
+                      <span
+                        className={cn(
+                          "rounded-md px-1.5 py-0.2 text-[9px] font-semibold tracking-wide uppercase leading-tight shadow-xs",
+                          NAV_BADGE_TONE_CLASSES[crumb.badgeTone ?? "info"],
+                        )}
+                      >
+                        {crumb.badge}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </span>
+            );
+          })}
         </nav>
       )}
 
       <div className="flex-1" />
 
-      {!pathname.startsWith("/dashboard/telecom-report") && <DatasetPicker />}
+      {!user?.isGuest && !pathname.startsWith("/dashboard/telecom-report") && <DatasetPicker />}
 
       {/* Search trigger → universal cmdk palette (folds in old GlobalDataSearch) */}
       <button
@@ -145,10 +199,15 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
       </button>
 
       {/* Local model status affordance */}
-      <ModelStatusPill />
+      {(!user?.isGuest || user.permissions?.includes("useAI")) && (
+        <ModelStatusPill
+          canAccessSettings={
+            !user?.isGuest || user.permissions?.includes("accessSettings") === true
+          }
+        />
+      )}
 
-      {/* Global collaborative presence & follow controls */}
-      <TopbarPresence />
+      {collaborationEnabled && <TopbarPresence />}
 
       {user?.isGuest && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
@@ -183,13 +242,15 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
 
       <NotificationsBell />
 
-      <Link
-        href="/dashboard/settings"
-        aria-label="Paramètres"
-        className="hidden h-8 w-8 items-center justify-center rounded-xl bg-accent text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground sm:flex"
-      >
-        <Settings className="w-4 h-4" />
-      </Link>
+      {(!user?.isGuest || user.permissions?.includes("accessSettings")) && (
+        <Link
+          href="/dashboard/settings"
+          aria-label="Paramètres"
+          className="hidden h-8 w-8 items-center justify-center rounded-xl bg-accent text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground sm:flex"
+        >
+          <Settings className="w-4 h-4" />
+        </Link>
+      )}
 
       <DropdownMenu>
         <DropdownMenuTrigger className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -223,19 +284,21 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
           <DropdownMenuSeparator />
           {user ? (
             <>
-              <DropdownMenuItem
-                onClick={async () => {
-                  await lockApp();
-                  router.replace("/login?reason=locked");
-                  router.refresh();
-                }}
-              >
-                <Lock className="size-4" />
-                <span>Lock Workspace</span>
-                <kbd className="ml-auto text-[10px] text-muted-foreground border border-border px-1.5 py-0.5 rounded font-mono">
-                  ⌘L
-                </kbd>
-              </DropdownMenuItem>
+              {!user.isGuest && (
+                <DropdownMenuItem
+                  onClick={async () => {
+                    await lockApp();
+                    router.replace("/login?reason=locked");
+                    router.refresh();
+                  }}
+                >
+                  <Lock className="size-4" />
+                  <span>Lock Workspace</span>
+                  <kbd className="ml-auto text-[10px] text-muted-foreground border border-border px-1.5 py-0.5 rounded font-mono">
+                    ⌘L
+                  </kbd>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={handleSignOut} disabled={signingOut}>
                 <LogOut className="size-4" />
                 {signingOut ? "Signing out..." : "Sign out"}

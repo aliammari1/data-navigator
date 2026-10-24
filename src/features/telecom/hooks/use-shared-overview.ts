@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
 import type * as Types from "@/features/telecom/types";
 import { readLANSettings } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 
 export interface SharedOverviewSnapshot {
   version: 1;
@@ -19,6 +20,7 @@ export interface SharedOverviewSnapshot {
   operators?: Types.OperatorRow[];
   regions?: Types.RegionRow[];
   rawStatuses?: Types.RawStatusRow[];
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }
 
 function rehydrateCanals(canals: Array<Omit<Types.CanalSummary, "icon">>): Types.CanalSummary[] {
@@ -51,6 +53,7 @@ export function useSharedOverview({
   operators,
   regions,
   rawStatuses,
+  leafStats,
 }: {
   enabled: boolean;
   fileName: string;
@@ -62,11 +65,18 @@ export function useSharedOverview({
   operators?: Types.OperatorRow[];
   regions?: Types.RegionRow[];
   rawStatuses?: Types.RawStatusRow[];
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
   const [remote, setRemote] = useState<SharedOverviewSnapshot | null>(null);
   const presenter = useMemo(() => readLANSettings().peer, []);
+  const collaborationEnabled = useCollaborationEnabled();
 
   useEffect(() => {
+    if (!collaborationEnabled) {
+      setRemote(null);
+      return;
+    }
+
     const cleanups: (() => void)[] = [];
 
     import("@/platform/collab/collab")
@@ -99,6 +109,7 @@ export function useSharedOverview({
           ...(operators ? { operators } : {}),
           ...(regions ? { regions } : {}),
           ...(rawStatuses ? { rawStatuses } : {}),
+          ...(leafStats ? { leafStats } : {}),
         };
 
         ydoc.transact(() => {
@@ -116,6 +127,7 @@ export function useSharedOverview({
       });
     };
   }, [
+    collaborationEnabled,
     enabled,
     fileName,
     hourly,
@@ -128,6 +140,7 @@ export function useSharedOverview({
     operators,
     regions,
     rawStatuses,
+    leafStats,
   ]);
 
   return {
@@ -138,6 +151,7 @@ export function useSharedOverview({
           operators: remote.operators ?? [],
           regions: remote.regions ?? [],
           rawStatuses: remote.rawStatuses ?? [],
+          leafStats: remote.leafStats,
         }
       : null,
   };

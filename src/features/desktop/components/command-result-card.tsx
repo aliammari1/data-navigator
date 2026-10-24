@@ -25,6 +25,8 @@ const KIND_HUE: Record<CommandKind, number> = {
   palette: 286,
   math: 142,
   export: 18,
+  window: 212,
+  file: 160,
 };
 
 /** Trailing French tag shown on the right of each row. */
@@ -35,6 +37,8 @@ const KIND_TAG: Record<CommandKind, string> = {
   palette: "Apparence",
   math: "Calcul",
   export: "Rapport",
+  window: "Basculer",
+  file: "Fichier",
 };
 
 export interface CommandResultCardProps {

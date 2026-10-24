@@ -123,7 +123,7 @@ export const Empty: Story = {
     await expect(textarea).toBeInTheDocument();
     await expect(textarea).toHaveValue("");
 
-    const submitBtn = canvas.getByRole("button", { name: /Envoyer le message/i });
+    const submitBtn = await canvas.findByRole("button", { name: /^Envoyer$/i });
     await expect(submitBtn).toBeDisabled();
 
     // Verify follow-up suggestion chips are visible
@@ -138,7 +138,7 @@ export const WithText: Story = {
     await userEvent.type(textarea, "Quel est le volume des transactions par canal ?");
     await expect(textarea).toHaveValue("Quel est le volume des transactions par canal ?");
 
-    const submitBtn = canvas.getByRole("button", { name: /Envoyer le message/i });
+    const submitBtn = await canvas.findByRole("button", { name: /^Envoyer$/i });
     await expect(submitBtn).toBeEnabled();
   },
 };

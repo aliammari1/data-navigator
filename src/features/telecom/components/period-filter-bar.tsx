@@ -5,36 +5,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export interface PeriodValue {
-  from: string; // YYYY-MM-DD
-  to: string;
-}
+export type { PeriodValue } from "@/features/telecom/lib/telecom-presentation";
 
-const PRESETS: Array<{ key: string; label: string; days: number }> = [
-  { key: "today", label: "Aujourd'hui", days: 0 },
-  { key: "1d", label: "J-1", days: 1 },
+import type { PeriodValue } from "@/features/telecom/lib/telecom-presentation";
+
+const PRESETS: Array<{ key: string; label: string; days: number; singleDay?: boolean }> = [
+  { key: "today", label: "Aujourd'hui", days: 0, singleDay: true },
+  { key: "1d", label: "J-1", days: 1, singleDay: true },
   { key: "7d", label: "7 jours", days: 7 },
   { key: "30d", label: "30 jours", days: 30 },
   { key: "90d", label: "90 jours", days: 90 },
 ];
 
-function shiftDate(date: string, deltaDays: number): string {
-  const d = new Date(date);
-  d.setDate(d.getDate() + deltaDays);
-  return d.toISOString().slice(0, 10);
-}
-
-function clampToAvailable(from: string, to: string, minD: string, maxD: string): PeriodValue {
-  return {
-    from: minD && from < minD ? minD : from,
-    to: maxD && to > maxD ? maxD : to,
-  };
-}
-
 function dateNDaysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export function PeriodFilterBar({
@@ -50,9 +39,10 @@ export function PeriodFilterBar({
   busy?: boolean;
   availableDays?: string[];
 }) {
-  const minD = availableDays?.[availableDays.length - 1] ?? "";
-  const maxD = availableDays?.[0] ?? "";
-  const hasAvailableDays = Boolean(availableDays?.length);
+  const sortedDays = [...(availableDays ?? [])].sort((a, b) => b.localeCompare(a));
+  const minD = sortedDays.at(-1) ?? "";
+  const maxD = sortedDays[0] ?? "";
+  const hasAvailableDays = sortedDays.length > 0;
   const invalidRange = Boolean(value.from && value.to && value.from > value.to);
   const dataPresetButtons = hasAvailableDays
     ? [
@@ -64,9 +54,9 @@ export function PeriodFilterBar({
         },
         {
           key: "latest7",
-          label: "7 derniers chargés",
+          label: "7 derniers jours chargés",
           icon: Calendar,
-          value: clampToAvailable(shiftDate(maxD, -6), maxD, minD, maxD),
+          value: { from: sortedDays[Math.min(6, sortedDays.length - 1)] ?? minD, to: maxD },
         },
         {
           key: "all",
@@ -143,8 +133,8 @@ export function PeriodFilterBar({
           })}
           {!hasAvailableDays &&
             PRESETS.map((p) => {
-              const from = dateNDaysAgo(p.days);
-              const to = dateNDaysAgo(0);
+              const from = dateNDaysAgo(p.singleDay ? p.days : p.days - 1);
+              const to = p.singleDay ? from : dateNDaysAgo(0);
               const active = value.from === from && value.to === to;
               return (
                 <Button
@@ -180,6 +170,4 @@ export function PeriodFilterBar({
   );
 }
 
-export function defaultPeriod(): PeriodValue {
-  return { from: dateNDaysAgo(7), to: dateNDaysAgo(0) };
-}
+export { defaultPeriod } from "@/features/telecom/lib/telecom-presentation";

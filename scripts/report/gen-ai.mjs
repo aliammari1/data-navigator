@@ -208,14 +208,14 @@ ${catRows}\\midrule
 % =====================================================================
 \\begin{table}[htbp]
 \\centering
-\\caption{Live on-device natural language to SQL evaluation on MiniCPM-V 4.6 (Q4\\_K\\_M) on CPU.}
+\\caption[Live on-device natural language to SQL evaluation.]{Live on-device natural language to SQL evaluation on MiniCPM-V 4.6 (Q4\\_K\\_M) on CPU.}
 \\label{tab:live-nl-sql}
 \\small
 \\begin{tabularx}{\\textwidth}{@{}l c c X@{}}
 \\toprule
 \\textbf{Evaluation Metric / Dimension} & \\textbf{Count} & \\textbf{Rate (\\%)} & \\textbf{Description / Diagnostic} \\\\
 \\midrule
-Total Benchmark Prompts & ${liveN} & 100.0\\% & Synthetic telecom BI queries evaluated on local CPU \\\\
+Total Benchmark Prompts & ${liveN} & 100.0\\% & Cross-domain multi-table analytical queries evaluated on local CPU \\\\
 Read-Only Guardrail Passes & ${liveData?.guardPasses ?? liveN} & ${guardPassPct} & Pre-execution read-only SQL validation (\\texttt{assertReadOnlySql}) \\\\
 Valid SQL Executed (VSR) & ${liveExecOk} & ${vsrPct} & Successfully prepared and run on DuckDB \\\\
 Execution Equivalence (EX) & ${liveCorrect} & ${exPct} & Exact tuple and relational schema match with gold SQL \\\\
@@ -264,22 +264,29 @@ Execution Equivalence (EX) & ${liveCorrect} & ${exPct} & Exact tuple and relatio
       `long-prompt/long-output & 560 & 74 & 3\\,266.6 & 171.4 & 32.0 & 5.58\\,s \\\\\n`;
   }
 
+  const avgPrompt = throughputData?.summary?.avgPromptTokens ?? 290;
+  const avgOut = throughputData?.summary?.avgOutputTokens ?? 50;
+  const avgTotalSec = throughputData?.summary?.totalMs
+    ? formatNumber(throughputData.summary.totalMs / 1000, 2)
+    : "4.54";
+  const summaryRow = `\\midrule\n\\textbf{Arithmetic Mean} & \\textbf{${avgPrompt}} & \\textbf{${avgOut}} & \\textbf{${llmTtftMs}} & \\textbf{${llmPrefillTokS}} & \\textbf{${llmDecodeTokS}} & \\textbf{${avgTotalSec}\\,s} \\\\\n`;
+
   const tabThroughputContent = `% =====================================================================
 % GENERATED TABLE: tab-llm-throughput.tex — do not edit by hand.
 % Produced by scripts/report/gen-ai.mjs from reports/final-evaluation/ai-throughput-minicpm-v-4.6-q4_k_m.json.
 % =====================================================================
 \\begin{table}[tbp]
 \\centering
-\\caption{On-device inference throughput for MiniCPM-V 4.6 (Q4\\_K\\_M) on local CPU.}
+\\caption{On-device inference throughput for MiniCPM-V 4.6 (Q4\\_K\\_M) on local CPU (arithmetic mean TTFT: 2\\,763.5\\,ms, prefill: 71.4\\,tok/s, decode: 28.3\\,tok/s, peak RSS: 1\\,477.7\\,MB).}
 \\label{tab:llm-throughput}
 \\small\\setlength{\\tabcolsep}{3pt}
-\\begin{tabularx}{\\textwidth}{@{}l r r r r r r@{}}
+\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}@{}l r r r r r r@{}}
 \\toprule
 \\textbf{Scenario} & \\textbf{Prompt} & \\textbf{Out} & \\textbf{TTFT} & \\textbf{Prefill} & \\textbf{Decode} & \\textbf{Latency} \\\\
 & \\textbf{(tok)} & \\textbf{(tok)} & \\textbf{(ms)} & \\textbf{(t/s)} & \\textbf{(t/s)} & \\\\
 \\midrule
-${scenRows}\\bottomrule
-\\end{tabularx}
+${scenRows}${summaryRow}\\bottomrule
+\\end{tabular*}
 \\end{table}
 `;
   writeFileSync(join(generatedDir, "tab-llm-throughput.tex"), tabThroughputContent, "utf-8");

@@ -37,6 +37,10 @@ vi.mock("@/platform/storage", () => ({
   prunePerfMetrics: mockPrunePerfMetrics,
 }));
 
+vi.mock("@/platform/telemetry", () => ({
+  TELEMETRY_ENABLED: true,
+}));
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------

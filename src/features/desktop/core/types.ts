@@ -36,6 +36,10 @@ export interface DesktopWindow extends WindowRect {
    * grouping; it does not render the tab UI.
    */
   groupId?: string;
+  /** Whether this window is collapsed into a compact floating mini-mode. */
+  miniMode?: boolean;
+  /** Preserved geometry prior to entering mini-mode. */
+  preMiniRect?: WindowRect;
 }
 
 export interface OpenAppOptions {

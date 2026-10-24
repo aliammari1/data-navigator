@@ -34,7 +34,7 @@ import {
   sharedPresence,
   ydoc,
 } from "@/platform/collab/collab";
-import { setRuntimeMode } from "@/platform/runtime-mode";
+import { setRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
 import { STORAGE_KEYS } from "@/platform/storage/storage-keys";
 import { createId } from "@/shared/id";
 import {
@@ -280,6 +280,7 @@ export async function makeJoinHttpUrl(settings: LANSettings): Promise<string> {
     process.env.NEXT_PUBLIC_PORT ||
     "3000";
   base.port = webPort;
+  base.protocol = "http:";
   base.pathname = "/guest/join";
   const secret = await getHostSecretAsync();
   const token = await signInviteToken(
@@ -484,6 +485,12 @@ function detachUnloadCleanup() {
 }
 
 export async function connectLAN(settings: LANSettings): Promise<void> {
+  if (useRuntimeMode.getState().mode !== "online") {
+    lastAuthError = "Collaboration requires Online workspace mode.";
+    status = "error";
+    emit();
+    throw new Error(lastAuthError);
+  }
   await disconnectLAN();
   if (!settings.url) {
     status = "off";
@@ -949,6 +956,7 @@ export interface LANHubCandidate {
  * manual "enter IP" field.
  */
 export async function discoverHubs(): Promise<LANHubCandidate[]> {
+  if (useRuntimeMode.getState().mode !== "online") return [];
   const bridge = electronCollab();
   if (!bridge) return [];
   try {
@@ -1046,7 +1054,14 @@ export async function getInAppHubStatus(): Promise<ElectronCollabStatus | null> 
   }
 }
 
+function assertWorkspaceOnlineForLanNetwork(action: string): void {
+  if (useRuntimeMode.getState().mode !== "online") {
+    throw new Error(`${action} requires Online workspace mode.`);
+  }
+}
+
 export async function discoverLAN(url: string): Promise<LANDiscovery> {
+  assertWorkspaceOnlineForLanNetwork("LAN discovery");
   // The HTTP sidecar fetch is a cross-origin request from the COEP:require-corp
   // renderer; it only succeeds if the hub sends `Cross-Origin-Resource-Policy:
   // cross-origin`. Prefer Electron mDNS discovery (discoverHubs) where possible.
@@ -1066,6 +1081,7 @@ export async function scanLANSubnet({
   timeoutMs?: number;
   limit?: number;
 }): Promise<LANScanResult[]> {
+  assertWorkspaceOnlineForLanNetwork("LAN subnet scan");
   // Prefer Electron mDNS discovery: if any hub is already known, return it and
   // skip the cross-origin 254-host brute force (which is CORP-blocked in the
   // isolated renderer anyway). The subnet scan stays as the non-Electron / no-
@@ -1168,6 +1184,7 @@ export async function uploadLANFile(file: File): Promise<LANSharedFile> {
     return announced;
   }
 
+  assertWorkspaceOnlineForLanNetwork("LAN file upload");
   const res = await fetch(`${httpFromWs(settings.url).replace(/\/$/, "")}/lan/files`, {
     method: "POST",
     headers: {

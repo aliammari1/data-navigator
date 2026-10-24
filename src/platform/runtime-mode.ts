@@ -1,5 +1,14 @@
 import { create } from "zustand";
 
+/**
+ * Workspace connection mode (user choice at login / Settings → Connection).
+ *
+ * Offline: no WAN/LAN collaboration egress, no update checks, and Electron blocks
+ * renderer requests outside loopback. Online: LAN collab and manual update checks.
+ *
+ * Mode is kept in sessionStorage only — each new app session starts offline until
+ * the user chooses Online at login or in Settings.
+ */
 export type RuntimeMode = "offline" | "online";
 
 type RuntimeModeState = {
@@ -16,15 +25,45 @@ export function isCollaborationVisible(mode: RuntimeMode): boolean {
   return mode === "online";
 }
 
+/** Workspace is allowed to use LAN collaboration (distinct from `navigator.onLine`). */
+export function useCollaborationEnabled(): boolean {
+  return useRuntimeMode((state) => isCollaborationVisible(state.mode));
+}
+
 const RUNTIME_MODE_STORAGE_KEY = "dn_runtime_mode";
+const LEGACY_LOCAL_STORAGE_KEY = "dn_runtime_mode";
+
+function readStoredMode(): RuntimeMode | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const session = sessionStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
+    if (session === "online" || session === "offline") return session;
+    const legacy = localStorage.getItem(LEGACY_LOCAL_STORAGE_KEY);
+    if (legacy === "offline") {
+      sessionStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "offline");
+      localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
+      return "offline";
+    }
+    if (legacy === "online") {
+      localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function writeStoredMode(mode: RuntimeMode): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(RUNTIME_MODE_STORAGE_KEY, mode);
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 export async function setRuntimeMode(mode: RuntimeMode): Promise<RuntimeMode> {
-  useRuntimeMode.getState().setMode(mode);
-  if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
-    try {
-      localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, mode);
-    } catch {}
-  }
   if (typeof window !== "undefined") {
     const bridge = (
       window as Window & {
@@ -35,8 +74,31 @@ export async function setRuntimeMode(mode: RuntimeMode): Promise<RuntimeMode> {
       try {
         const synced = await bridge.setMode(mode);
         useRuntimeMode.getState().setMode(synced);
+        writeStoredMode(synced);
+        if (synced === "offline") {
+          try {
+            const { disconnectLAN } = await import("@/platform/lan/lan-collab");
+            await disconnectLAN();
+          } catch {
+            /* best-effort LAN teardown */
+          }
+        }
         return synced;
-      } catch {}
+      } catch (err) {
+        console.error("[runtime-mode] failed to set mode on main process:", err);
+        throw err;
+      }
+    }
+  }
+
+  useRuntimeMode.getState().setMode(mode);
+  writeStoredMode(mode);
+  if (mode === "offline" && typeof window !== "undefined") {
+    try {
+      const { disconnectLAN } = await import("@/platform/lan/lan-collab");
+      await disconnectLAN();
+    } catch {
+      /* best-effort LAN teardown */
     }
   }
   return mode;
@@ -44,13 +106,8 @@ export async function setRuntimeMode(mode: RuntimeMode): Promise<RuntimeMode> {
 
 export async function loadRuntimeMode(): Promise<RuntimeMode> {
   if (typeof window === "undefined") return "offline";
-  let stored: RuntimeMode | null = null;
-  if (typeof localStorage !== "undefined") {
-    try {
-      const val = localStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
-      if (val === "online" || val === "offline") stored = val;
-    } catch {}
-  }
+
+  let mode: RuntimeMode = readStoredMode() ?? "offline";
 
   const bridge = (
     window as Window & {
@@ -61,21 +118,15 @@ export async function loadRuntimeMode(): Promise<RuntimeMode> {
     }
   ).electronRuntime;
 
-  let mode: RuntimeMode = "offline";
   if (bridge) {
     try {
       const bridgeMode = await bridge.getMode();
-      if (bridgeMode === "offline" && stored === "online") {
-        await bridge.setMode("online").catch(() => {});
-        mode = "online";
-      } else {
-        mode = bridgeMode;
+      if (mode !== bridgeMode) {
+        await bridge.setMode(mode);
       }
     } catch {
-      mode = stored === "online" ? "online" : "offline";
+      mode = "offline";
     }
-  } else {
-    mode = stored === "online" ? "online" : "offline";
   }
 
   useRuntimeMode.getState().setMode(mode);

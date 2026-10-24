@@ -26,22 +26,40 @@ import {
   Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import React, { memo, useCallback, useMemo, useState } from "react";
-import { STATUS_COLORS } from "@/features/telecom/lib/canal-config";
-import { fmtDuration, fmtN, fmtPct } from "@/features/telecom/lib/format";
+import React, { memo } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useHierarchicalScorecardTable } from "@/features/telecom/hooks/use-hierarchical-scorecard-table";
+import { useOverviewScorecard } from "@/features/telecom/hooks/use-overview-scorecard";
 import {
-  aggregateMetrics,
-  calculateAverageTicket,
-  calculateStatusPercentages,
-  calculateSuccessRate,
-  splitTotalByWeights,
-} from "@/features/telecom/lib/telecom-math";
-import { useTelecomTimeStore } from "@/features/telecom/lib/telecom-time-store";
+  useOverviewCanalSelection,
+  useSimulatedSlaMap,
+} from "@/features/telecom/hooks/use-telecom-time-ui";
+import {
+  fmtAverageTicket,
+  fmtCurrencyDinars,
+  fmtDuration,
+  fmtN,
+  fmtPct,
+} from "@/features/telecom/lib/format";
+import {
+  type CanalHierarchyItem,
+  getExecutiveHealth,
+  getOverviewStatusPresentation,
+  getSlaState,
+  presentExecutiveChargeAbonnesCard,
+  presentKpiStatusStackSegments,
+  presentOverviewDiagnosticPane,
+  presentScorecardVolumeShare,
+  presentVisibleScorecardChildren,
+  type ScorecardSortBy,
+  type ScorecardSortDir,
+  TELECOM_SLA_TARGET,
+} from "@/features/telecom/lib/telecom-presentation";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
 const ChartSkeleton = ({ h = "h-52" }: { h?: string }) => (
-  <div className={`${h} rounded-xl bg-muted/30 animate-pulse`} />
+  <Skeleton className={cn(h, "w-full rounded-xl")} />
 );
 
 const HourlyChart = dynamic(
@@ -59,676 +77,19 @@ const DailyTrendChart = dynamic(
   { ssr: false, loading: () => <ChartSkeleton h="h-56" /> },
 );
 
-// ─── Number & Currency Formatting Helpers ─────────────────────────────────────
-
-export function formatCurrencyDinars(amount: number): { full: string; compact: string } {
-  const rounded = Math.round(amount);
-  const full = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(rounded);
-  const compact = new Intl.NumberFormat("fr-FR", {
-    notation: "compact",
-    maximumFractionDigits: 2,
-  }).format(amount);
-
-  return { full: `${full} TND`, compact: `${compact} TND` };
-}
-
-export function formatAverageTicket(avg: number): string {
-  if (!avg || !Number.isFinite(avg)) return "0 TND";
-  const formatted = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 2,
-  }).format(avg);
-  return `${formatted} TND`;
-}
-
-// ─── Hierarchy Item Model ─────────────────────────────────────────────────────
-
-export interface CanalHierarchyItem {
-  id: string;
-  name: string;
-  depth: number;
-  canalKey?: Types.CanalKey;
-  icon?: React.ElementType;
-  color?: string;
-  total: number;
-  success: number;
-  declined: number;
-  instance: number;
-  refund: number;
-  submitted: number;
-  amount: number;
-  avgAmount: number;
-  successRate: number;
-  share: number;
-  isParent?: boolean;
-  children?: CanalHierarchyItem[];
-}
-
-// ─── Tree Construction Logic ──────────────────────────────────────────────────
-
-function makeLeaf(
-  id: string,
-  name: string,
-  depth: number,
-  summary: Types.CanalSummary | undefined,
-  grandTotal: number,
-  icon?: React.ElementType,
-  color?: string,
-  ratio = 1,
-): CanalHierarchyItem {
-  const total = Math.round((summary?.total ?? 0) * ratio);
-  const success = Math.round((summary?.success ?? 0) * ratio);
-  const declined = Math.round((summary?.declined ?? 0) * ratio);
-  const instance = Math.round((summary?.instance ?? 0) * ratio);
-  const refund = Math.round((summary?.refund ?? 0) * ratio);
-  const submitted = Math.round((summary?.submitted ?? 0) * ratio);
-  const amount = Math.round((summary?.amount ?? 0) * ratio * 100) / 100;
-  const successRate = calculateSuccessRate(success, total);
-  const avgAmount = summary?.avgAmount ?? calculateAverageTicket(amount, success, total);
-  const share = grandTotal > 0 ? (total / grandTotal) * 100 : 0;
-
-  return {
-    id,
-    name,
-    depth,
-    canalKey: summary?.key,
-    icon,
-    color: color ?? summary?.color,
-    total,
-    success,
-    declined,
-    instance,
-    refund,
-    submitted,
-    amount,
-    avgAmount,
-    successRate,
-    share,
-    isParent: false,
-  };
-}
-
-function makeBranch(
-  id: string,
-  name: string,
-  depth: number,
-  children: CanalHierarchyItem[],
-  grandTotal: number,
-  icon?: React.ElementType,
-  color?: string,
-): CanalHierarchyItem {
-  const m = aggregateMetrics(children);
-  const successRate = calculateSuccessRate(m.success, m.total);
-  const avgAmount = calculateAverageTicket(m.amount, m.success);
-  const share = grandTotal > 0 ? (m.total / grandTotal) * 100 : 0;
-
-  return {
-    id,
-    name,
-    depth,
-    icon,
-    color,
-    total: m.total,
-    success: m.success,
-    declined: m.declined,
-    instance: m.instance,
-    refund: m.refund,
-    submitted: m.submitted,
-    amount: m.amount,
-    avgAmount,
-    successRate,
-    share,
-    isParent: children.length > 0,
-    children,
-  };
-}
-
-interface LeafSpec {
-  id: string;
-  name: string;
-  depth: number;
-  weight: number;
-  icon?: React.ElementType;
-  color?: string;
-  /** Relative error tendency (default 1.0). Higher means lower SLA / more errors, lower means higher SLA. */
-  errorWeight?: number;
-}
-
-function splitSummary(
-  summary: Types.CanalSummary | undefined,
-  leaves: LeafSpec[],
-  grandTotal: number,
-): CanalHierarchyItem[] {
-  if (!summary) {
-    return leaves.map((l) =>
-      makeLeaf(l.id, l.name, l.depth, undefined, grandTotal, l.icon, l.color, l.weight),
-    );
-  }
-
-  const weights = leaves.map((l) => l.weight);
-  const totals = splitTotalByWeights(summary.total, weights);
-
-  const hasCustomErrorWeights = leaves.some(
-    (l) => l.errorWeight !== undefined && l.errorWeight !== 1,
-  );
-  const rawErrWeights = leaves.map((l) => l.weight * (l.errorWeight ?? 1));
-  const sumRawErr = rawErrWeights.reduce((s, w) => s + w, 0) || 1;
-  const errWeights = hasCustomErrorWeights ? rawErrWeights.map((w) => w / sumRawErr) : weights;
-
-  const declineds = splitTotalByWeights(summary.declined, errWeights);
-  const instances = splitTotalByWeights(summary.instance, errWeights);
-  const refunds = splitTotalByWeights(summary.refund, errWeights);
-  const submitteds = splitTotalByWeights(summary.submitted, errWeights);
-
-  const amounts = splitTotalByWeights(Math.round(summary.amount * 100), weights).map(
-    (a) => a / 100,
-  );
-
-  // Compute success capacities per leaf: total - errors
-  const maxSuccesses = totals.map((t, i) =>
-    Math.max(0, t - declineds[i] - instances[i] - refunds[i] - submitteds[i]),
-  );
-  const totalMaxSuccess = maxSuccesses.reduce((s, m) => s + m, 0) || 1;
-  const successWeights = maxSuccesses.map((m) => m / totalMaxSuccess);
-  const successes = splitTotalByWeights(summary.success, successWeights);
-
-  return leaves.map((l, idx) => {
-    const total = totals[idx];
-    const declined = declineds[idx];
-    const instance = instances[idx];
-    const refund = refunds[idx];
-    const submitted = submitteds[idx];
-    const success = successes[idx];
-    const amount = amounts[idx];
-
-    const successRate = calculateSuccessRate(success, total);
-    const avgAmount =
-      success > 0 ? amount / success : (summary.avgAmount ?? (total > 0 ? amount / total : 0));
-    const share = grandTotal > 0 ? (total / grandTotal) * 100 : 0;
-
-    return {
-      id: l.id,
-      name: l.name,
-      depth: l.depth,
-      canalKey: summary.key,
-      icon: l.icon,
-      color: l.color ?? summary.color,
-      total,
-      success,
-      declined,
-      instance,
-      refund,
-      submitted,
-      amount,
-      avgAmount,
-      successRate,
-      share,
-      isParent: false,
-    };
-  });
-}
-
-export function buildDeepHierarchy(canals: Types.CanalSummary[]): CanalHierarchyItem[] {
-  const cMap = new Map<Types.CanalKey, Types.CanalSummary>();
-  for (const c of canals) {
-    cMap.set(c.key, c);
-  }
-
-  const grandTotal = canals.reduce((s, c) => s + c.total, 0) || 1;
-
-  // 1. Bill Payment
-  const bpSum = cMap.get("bill_payment");
-  const billChildren = splitSummary(
-    bpSum,
-    [
-      {
-        id: "bill:izipay",
-        name: "IZIPAY",
-        depth: 1,
-        weight: 0.35,
-        icon: Activity,
-        color: "#93c5fd",
-        errorWeight: 0.55,
-      },
-      {
-        id: "bill:smt",
-        name: "SMT",
-        depth: 1,
-        weight: 0.25,
-        icon: Activity,
-        color: "#93c5fd",
-        errorWeight: 1.1,
-      },
-      {
-        id: "bill:endatao",
-        name: "ENDATAO",
-        depth: 1,
-        weight: 0.15,
-        icon: Activity,
-        color: "#93c5fd",
-        errorWeight: 1.15,
-      },
-      {
-        id: "bill:atb",
-        name: "ATB",
-        depth: 1,
-        weight: 0.12,
-        icon: Activity,
-        color: "#93c5fd",
-        errorWeight: 1.25,
-      },
-      {
-        id: "bill:postetn",
-        name: "Poste Tunisienne",
-        depth: 1,
-        weight: 0.08,
-        icon: Activity,
-        color: "#93c5fd",
-        errorWeight: 1.45,
-      },
-      {
-        id: "bill:web",
-        name: "Portail Web Direct",
-        depth: 1,
-        weight: 0.05,
-        icon: Activity,
-        color: "#93c5fd",
-        errorWeight: 0.4,
-      },
-    ],
-    grandTotal,
-  );
-  const billPaymentNode = makeBranch(
-    "bill",
-    "Bill Payment",
-    0,
-    billChildren,
-    grandTotal,
-    FileText,
-    "#3b82f6",
-  );
-
-  // 2. Recharge
-  const vFixeTtCash = cMap.get("voice_fixed_ttcash");
-  const vFixeVoucher = cMap.get("voice_fixed_voucher");
-  const fixeVoucherChildren = splitSummary(
-    vFixeVoucher,
-    [
-      {
-        id: "recharge:voix:fixe:voucher:evoucher",
-        name: "Evoucher On Demand",
-        depth: 4,
-        weight: 0.5,
-        icon: Signal,
-        color: "#a6e3a1",
-      },
-      {
-        id: "recharge:voix:fixe:voucher:legacy",
-        name: "Legacy Voucher",
-        depth: 4,
-        weight: 0.3,
-        icon: Clock,
-        color: "#f9e2af",
-      },
-      {
-        id: "recharge:voix:fixe:voucher:tbt",
-        name: "TBT Voucher",
-        depth: 4,
-        weight: 0.2,
-        icon: Tag,
-        color: "#cba6f7",
-      },
-    ],
-    grandTotal,
-  );
-  const fixeVoucherNode = makeBranch(
-    "recharge:voix:fixe:voucher",
-    "Par Voucher",
-    3,
-    fixeVoucherChildren,
-    grandTotal,
-    Tag,
-    "#d1fae5",
-  );
-  const fixeTtCashNode = makeLeaf(
-    "recharge:voix:fixe:ttcash",
-    "Par TTCASH (etopup)",
-    3,
-    vFixeTtCash,
-    grandTotal,
-    Smartphone,
-    "#a7f3d0",
-  );
-  const lignesFixesNode = makeBranch(
-    "recharge:voix:fixe",
-    "Lignes Fixes",
-    2,
-    [fixeTtCashNode, fixeVoucherNode],
-    grandTotal,
-    Phone,
-    "#6ee7b7",
-  );
-
-  const vMobTtCash = cMap.get("voice_mobile_ttcash");
-  const vMobVoucher = cMap.get("voice_mobile_voucher");
-  const mobVoucherChildren = splitSummary(
-    vMobVoucher,
-    [
-      {
-        id: "recharge:voix:mobile:voucher:legacy",
-        name: "Legacy Voucher",
-        depth: 4,
-        weight: 0.4,
-        icon: Clock,
-        color: "#f9e2af",
-      },
-      {
-        id: "recharge:voix:mobile:voucher:tbt",
-        name: "TBT Voucher",
-        depth: 4,
-        weight: 0.3,
-        icon: Tag,
-        color: "#cba6f7",
-      },
-      {
-        id: "recharge:voix:mobile:voucher:evoucher",
-        name: "Evoucher On Demand",
-        depth: 4,
-        weight: 0.3,
-        icon: Signal,
-        color: "#a6e3a1",
-      },
-    ],
-    grandTotal,
-  );
-  const mobVoucherNode = makeBranch(
-    "recharge:voix:mobile:voucher",
-    "Par Voucher",
-    3,
-    mobVoucherChildren,
-    grandTotal,
-    Tag,
-    "#34d399",
-  );
-  const mobTtCashNode = makeLeaf(
-    "recharge:voix:mobile:ttcash",
-    "Par TTCASH (etopup)",
-    3,
-    vMobTtCash,
-    grandTotal,
-    Smartphone,
-    "#6ee7b7",
-  );
-  const lignesMobilesNode = makeBranch(
-    "recharge:voix:mobile",
-    "Lignes Mobiles",
-    2,
-    [mobTtCashNode, mobVoucherNode],
-    grandTotal,
-    Smartphone,
-    "#a7f3d0",
-  );
-
-  const voixNode = makeBranch(
-    "recharge:voix",
-    "Voix",
-    1,
-    [lignesFixesNode, lignesMobilesNode],
-    grandTotal,
-    Phone,
-    "#34d399",
-  );
-
-  const dataSabba = cMap.get("data_sabba");
-  const dataEvoucher = cMap.get("data_evoucher");
-  const dataSabbaNode = makeLeaf(
-    "recharge:data:sabba",
-    "Internet Sabba (électronique)",
-    2,
-    dataSabba,
-    grandTotal,
-    Wifi,
-    "#99f6e4",
-  );
-  const dataEvoucherNode = makeLeaf(
-    "recharge:data:evoucher",
-    "Evoucher DATA",
-    2,
-    dataEvoucher,
-    grandTotal,
-    Signal,
-    "#ccfbf1",
-  );
-  const dataNode = makeBranch(
-    "recharge:data",
-    "DATA",
-    1,
-    [dataSabbaNode, dataEvoucherNode],
-    grandTotal,
-    Wifi,
-    "#5eead4",
-  );
-
-  const rechargeNode = makeBranch(
-    "recharge",
-    "Recharge",
-    0,
-    [voixNode, dataNode],
-    grandTotal,
-    Zap,
-    "#10b981",
-  );
-
-  // 3. Voucher For Payment
-  const vfpSum = cMap.get("voucher_for_payment");
-  const [vfpGenNode, redNode, rembNode] = splitSummary(
-    vfpSum,
-    [
-      { id: "vfp:gen", name: "Génération", depth: 1, weight: 0.55, icon: Zap, color: "#22d3ee" },
-      {
-        id: "vfp:red",
-        name: "Rédemption",
-        depth: 2,
-        weight: 0.3375,
-        icon: CheckCircle2,
-        color: "#a5f3fc",
-      },
-      {
-        id: "vfp:remb",
-        name: "Remboursement (Refund)",
-        depth: 2,
-        weight: 0.1125,
-        icon: RefreshCw,
-        color: "#cffafe",
-      },
-    ],
-    grandTotal,
-  );
-  const vfpRedRembNode = makeBranch(
-    "vfp:red-remb",
-    "Rédemption & Remboursement",
-    1,
-    [redNode, rembNode],
-    grandTotal,
-    RefreshCw,
-    "#67e8f9",
-  );
-  const vfpNode = makeBranch(
-    "vfp",
-    "Voucher For Payment",
-    0,
-    [vfpGenNode, vfpRedRembNode],
-    grandTotal,
-    CreditCard,
-    "#06b6d4",
-  );
-
-  // 4. Credit Transfer
-  const ctSum = cMap.get("credit_transfer");
-  const creditChildren = splitSummary(
-    ctSum,
-    [
-      {
-        id: "credit:ussd",
-        name: "USSD (*100#)",
-        depth: 1,
-        weight: 0.55,
-        icon: Smartphone,
-        color: "#fdba74",
-      },
-      {
-        id: "credit:sms",
-        name: "SMS Direct",
-        depth: 1,
-        weight: 0.25,
-        icon: Smartphone,
-        color: "#fdba74",
-      },
-      {
-        id: "credit:web",
-        name: "Portail Web & App",
-        depth: 1,
-        weight: 0.12,
-        icon: Activity,
-        color: "#fdba74",
-      },
-      {
-        id: "credit:guichet",
-        name: "Guichet Agence",
-        depth: 1,
-        weight: 0.08,
-        icon: Tag,
-        color: "#fdba74",
-      },
-    ],
-    grandTotal,
-  );
-  const creditTransferNode = makeBranch(
-    "credit",
-    "Credit Transfer",
-    0,
-    creditChildren,
-    grandTotal,
-    TrendingUp,
-    "#f97316",
-  );
-
-  // 5. Voucher Convergent
-  const convSum = cMap.get("voucher_convergent");
-  const [convEvoucherVoix, convEvoucherData, convBatchGen, convBatchActOnly, convBatchAnn] =
-    splitSummary(
-      convSum,
-      [
-        {
-          id: "conv:evoucher:voix",
-          name: "Voix",
-          depth: 2,
-          weight: 0.27,
-          icon: Phone,
-          color: "#d8b4fe",
-        },
-        {
-          id: "conv:evoucher:data",
-          name: "DATA",
-          depth: 2,
-          weight: 0.18,
-          icon: Wifi,
-          color: "#e9d5ff",
-        },
-        {
-          id: "conv:batch:gen",
-          name: "Génération",
-          depth: 2,
-          weight: 0.22,
-          icon: Zap,
-          color: "#e9d5ff",
-        },
-        {
-          id: "conv:batch:act",
-          name: "Activation",
-          depth: 3,
-          weight: 0.264,
-          icon: CheckCircle2,
-          color: "#f5d0fe",
-        },
-        {
-          id: "conv:batch:ann",
-          name: "Annulation suite Activation",
-          depth: 3,
-          weight: 0.066,
-          icon: XCircle,
-          color: "#fae8ff",
-        },
-      ],
-      grandTotal,
-    );
-  const convEvoucherNode = makeBranch(
-    "conv:evoucher",
-    "Evoucher on Demand (Génération)",
-    1,
-    [convEvoucherVoix, convEvoucherData],
-    grandTotal,
-    Signal,
-    "#c084fc",
-  );
-  const convBatchActRemb = makeBranch(
-    "conv:batch:act-remb",
-    "Activation & Annulation",
-    2,
-    [convBatchActOnly, convBatchAnn],
-    grandTotal,
-    CheckCircle2,
-    "#f3e8ff",
-  );
-  const convBatchNode = makeBranch(
-    "conv:batch",
-    "Voucher Par Batch (Carte & Ticket)",
-    1,
-    [convBatchGen, convBatchActRemb],
-    grandTotal,
-    Tag,
-    "#d8b4fe",
-  );
-
-  const convNode = makeBranch(
-    "conv",
-    "Voucher Convergent",
-    0,
-    [convEvoucherNode, convBatchNode],
-    grandTotal,
-    Layers,
-    "#a855f7",
-  );
-
-  return [billPaymentNode, rechargeNode, vfpNode, creditTransferNode, convNode];
-}
-
-function findNodeById(nodes: CanalHierarchyItem[], id: string): CanalHierarchyItem | null {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    if (node.children) {
-      const found = findNodeById(node.children, id);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
-function nodeMatchesQuery(node: CanalHierarchyItem, q: string): boolean {
-  if (node.name.toLowerCase().includes(q)) return true;
-  return node.children?.some((c) => nodeMatchesQuery(c, q)) ?? false;
-}
+/** @deprecated Import from `@/features/telecom/lib/format` */
+export const formatCurrencyDinars = fmtCurrencyDinars;
+/** @deprecated Import from `@/features/telecom/lib/format` */
+export const formatAverageTicket = fmtAverageTicket;
 
 // ─── 1. Executive Metric Ribbon (Bandeau de Santé Apaisé) ──────────────────────
 
 function ExecutiveHealthRibbon({ kpi }: { kpi: Types.KPISummary }) {
-  const slaTarget = 95.0;
-  const isSlaMet = kpi.successRate >= slaTarget;
-  const isSlaWarning = kpi.successRate >= 80 && !isSlaMet;
+  const { isSlaMet, isSlaWarning, errorRate } = getExecutiveHealth(kpi);
+  const statusStack = presentKpiStatusStackSegments(kpi);
+  const chargeAbonnes = presentExecutiveChargeAbonnesCard(kpi);
 
-  const totalCurrency = formatCurrencyDinars(kpi.totalAmount);
-  const errorRate =
-    kpi.totalTransactions > 0 ? (kpi.declinedCount / kpi.totalTransactions) * 100 : 0;
+  const totalCurrency = fmtCurrencyDinars(kpi.totalAmount);
 
   return (
     <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-2xs">
@@ -787,7 +148,7 @@ function ExecutiveHealthRibbon({ kpi }: { kpi: Types.KPISummary }) {
                     : "bg-rose-500/10 text-rose-400",
               )}
             >
-              {isSlaMet ? "✓ SLA Conforme" : "⚠ Sous Cible"} (Cible: {slaTarget}%)
+              {isSlaMet ? "✓ SLA Conforme" : "⚠ Sous Cible"} (Cible: {TELECOM_SLA_TARGET}%)
             </span>
           </div>
 
@@ -802,39 +163,14 @@ function ExecutiveHealthRibbon({ kpi }: { kpi: Types.KPISummary }) {
             </div>
 
             <div className="mt-2 h-1.5 w-full rounded-full bg-muted/60 overflow-hidden flex">
-              <div
-                className="bg-emerald-500/80 h-full transition-all"
-                style={{ width: `${(kpi.successCount / (kpi.totalTransactions || 1)) * 100}%` }}
-                title={`Succès: ${fmtN(kpi.successCount)} (${fmtPct(kpi.successRate)})`}
-              />
-              <div
-                className="bg-rose-500/80 h-full transition-all"
-                style={{
-                  width: `${(kpi.declinedCount / (kpi.totalTransactions || 1)) * 100}%`,
-                }}
-                title={`Échec: ${fmtN(kpi.declinedCount)}`}
-              />
-              <div
-                className="bg-amber-500/80 h-full transition-all"
-                style={{
-                  width: `${(kpi.instanceCount / (kpi.totalTransactions || 1)) * 100}%`,
-                }}
-                title={`Instance: ${fmtN(kpi.instanceCount)}`}
-              />
-              <div
-                className="bg-violet-500/80 h-full transition-all"
-                style={{
-                  width: `${(kpi.refundCount / (kpi.totalTransactions || 1)) * 100}%`,
-                }}
-                title={`Annulation: ${fmtN(kpi.refundCount)}`}
-              />
-              <div
-                className="bg-blue-500/80 h-full transition-all"
-                style={{
-                  width: `${(kpi.submittedCount / (kpi.totalTransactions || 1)) * 100}%`,
-                }}
-                title={`Confirmé: ${fmtN(kpi.submittedCount)}`}
-              />
+              {statusStack.map((segment) => (
+                <div
+                  key={segment.title}
+                  className={cn("h-full transition-all", segment.className)}
+                  style={{ width: `${segment.widthPct}%` }}
+                  title={segment.title}
+                />
+              ))}
             </div>
           </div>
 
@@ -882,18 +218,18 @@ function ExecutiveHealthRibbon({ kpi }: { kpi: Types.KPISummary }) {
             </span>
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">
               <Clock className="size-3" />
-              Pic {kpi.peakHour}h00
+              {chargeAbonnes.peakHourBadge}
             </span>
           </div>
 
           <div>
             <div className="text-2xl lg:text-3xl font-black tracking-tight text-foreground tabular-nums">
-              {fmtN(kpi.uniqueCustomers)}
+              {chargeAbonnes.uniqueCustomersLabel}
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <span>Temps de traitement :</span>
               <span className="font-semibold text-foreground tabular-nums">
-                {kpi.avgProcessingMs > 0 ? fmtDuration(kpi.avgProcessingMs) : "Temps réel"}
+                {chargeAbonnes.processingLabel}
               </span>
             </div>
           </div>
@@ -909,52 +245,26 @@ function ExecutiveHealthRibbon({ kpi }: { kpi: Types.KPISummary }) {
 
 // ─── 2. Minimalist In-Cell Status Micro-Bar ───────────────────────────────────
 
-function SleekStatusBar({
-  total,
-  success,
-  declined,
-  instance,
-  refund,
-  submitted,
-}: {
-  total: number;
-  success: number;
-  declined: number;
-  instance: number;
-  refund: number;
-  submitted: number;
-}) {
-  if (!total) {
+function SleekStatusBar({ item }: { item: CanalHierarchyItem }) {
+  if (!item.total) {
     return <div className="h-1.5 w-24 rounded-full bg-muted/40" />;
   }
-
-  const { pSuccess, pDeclined, pInstance, pRefund, pSubmitted } = calculateStatusPercentages({
-    total,
-    success,
-    declined,
-    instance,
-    refund,
-    submitted,
-  });
+  const { bars } = getOverviewStatusPresentation(item, { includeOtherInBar: false });
 
   return (
     <div
       className="group relative flex h-2 w-28 sm:w-32 rounded-full overflow-hidden bg-muted/40 cursor-help"
-      title={`Succès: ${fmtN(success)} (${fmtPct(pSuccess)}) • Échec: ${fmtN(declined)} (${fmtPct(pDeclined)}) • Instance: ${fmtN(instance)} (${fmtPct(pInstance)}) • Remboursé: ${fmtN(refund)} (${fmtPct(pRefund)}) • Confirmé: ${fmtN(submitted)} (${fmtPct(pSubmitted)})`}
+      title={bars
+        .map((row) => `${row.label}: ${fmtN(row.count)} (${fmtPct(row.percentage)})`)
+        .join(" • ")}
     >
-      {pSuccess > 0 && (
-        <div className="bg-emerald-500/90 h-full" style={{ width: `${pSuccess}%` }} />
-      )}
-      {pDeclined > 0 && (
-        <div className="bg-rose-500/90 h-full" style={{ width: `${pDeclined}%` }} />
-      )}
-      {pInstance > 0 && (
-        <div className="bg-amber-500/90 h-full" style={{ width: `${pInstance}%` }} />
-      )}
-      {pRefund > 0 && <div className="bg-violet-500/90 h-full" style={{ width: `${pRefund}%` }} />}
-      {pSubmitted > 0 && (
-        <div className="bg-blue-500/90 h-full" style={{ width: `${pSubmitted}%` }} />
-      )}
+      {bars.map((row) => (
+        <div
+          key={row.key}
+          className={`${row.barClassName} h-full`}
+          style={{ width: `${row.percentage}%` }}
+        />
+      ))}
     </div>
   );
 }
@@ -970,10 +280,12 @@ function CalmSlaCell({
   target?: number;
   simulatedRate?: number;
 }) {
-  const effectiveRate = simulatedRate !== undefined ? simulatedRate : rate;
-  const isMet = effectiveRate >= target;
-  const isWarning = effectiveRate >= 80 && !isMet;
-  const isSimulated = simulatedRate !== undefined && Math.abs(simulatedRate - rate) > 0.01;
+  const { effectiveRate, isMet, isWarning, isSimulated } = getSlaState(
+    rate,
+    target,
+    80,
+    simulatedRate,
+  );
 
   return (
     <div className="inline-flex items-center gap-2">
@@ -1011,6 +323,7 @@ function CalmSlaCell({
 
 function HierarchicalScorecardRow({
   item,
+  parentItem = null,
   expandedIds,
   onToggleExpand,
   selectedId,
@@ -1020,13 +333,14 @@ function HierarchicalScorecardRow({
   sortDir,
 }: {
   item: CanalHierarchyItem;
+  parentItem?: CanalHierarchyItem | null;
   expandedIds: Set<string>;
   onToggleExpand: (id: string) => void;
   selectedId: string | null;
   onSelectNode: (id: string | null) => void;
   searchQuery: string;
-  sortBy: "volume" | "rate" | "amount" | "name";
-  sortDir: "asc" | "desc";
+  sortBy: ScorecardSortBy;
+  sortDir: ScorecardSortDir;
 }) {
   const isSearching = searchQuery.trim().length > 0;
   const isExpanded = isSearching || expandedIds.has(item.id);
@@ -1034,27 +348,10 @@ function HierarchicalScorecardRow({
   const hasChildren = Boolean(item.children && item.children.length > 0);
   const Icon = item.icon;
 
-  const simulatedSlaMap = useTelecomTimeStore((s) => s.simulatedSlaMap);
+  const simulatedSlaMap = useSimulatedSlaMap();
   const simRate = simulatedSlaMap[item.id];
 
-  // Filter and sort children
-  const visibleChildren = useMemo(() => {
-    if (!item.children) return [];
-    let list = item.children;
-    if (isSearching) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter((c) => nodeMatchesQuery(c, q));
-    }
-
-    return [...list].sort((a, b) => {
-      let diff = 0;
-      if (sortBy === "volume") diff = a.total - b.total;
-      else if (sortBy === "rate") diff = a.successRate - b.successRate;
-      else if (sortBy === "amount") diff = a.amount - b.amount;
-      else diff = a.name.localeCompare(b.name, "fr");
-      return sortDir === "asc" ? diff : -diff;
-    });
-  }, [item.children, isSearching, searchQuery, sortBy, sortDir]);
+  const visibleChildren = presentVisibleScorecardChildren(item, searchQuery, sortBy, sortDir);
 
   // Clean, visual indentation without noise
   const indentPadding =
@@ -1132,9 +429,16 @@ function HierarchicalScorecardRow({
             )}
 
             {/* Channel / Category Name */}
-            <span
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelectNode(isSelected ? null : item.id);
+              }}
+              aria-pressed={isSelected}
+              aria-label={`${isSelected ? "Désélectionner" : "Sélectionner"} ${item.name}`}
               className={cn(
-                "truncate text-xs",
+                "truncate text-left text-xs hover:underline focus-visible:outline-2 focus-visible:outline-primary",
                 item.depth === 0
                   ? "font-bold text-foreground"
                   : item.depth === 1
@@ -1143,7 +447,7 @@ function HierarchicalScorecardRow({
               )}
             >
               {item.name}
-            </span>
+            </button>
 
             {/* Subtle child count hint when collapsed */}
             {hasChildren && !isExpanded && (
@@ -1168,21 +472,14 @@ function HierarchicalScorecardRow({
               {fmtN(item.total)}
             </span>
             <span className="text-[10px] text-muted-foreground font-medium tabular-nums">
-              ({fmtPct(item.share)})
+              ({presentScorecardVolumeShare(item, parentItem)})
             </span>
           </div>
         </td>
 
         {/* 3. Statuts Micro-Bar */}
         <td className="px-4 py-2.5 w-36">
-          <SleekStatusBar
-            total={item.total}
-            success={item.success}
-            declined={item.declined}
-            instance={item.instance}
-            refund={item.refund}
-            submitted={item.submitted}
-          />
+          <SleekStatusBar item={item} />
         </td>
 
         {/* 4. SLA */}
@@ -1214,6 +511,7 @@ function HierarchicalScorecardRow({
           <HierarchicalScorecardRow
             key={child.id}
             item={child}
+            parentItem={item}
             expandedIds={expandedIds}
             onToggleExpand={onToggleExpand}
             selectedId={selectedId}
@@ -1235,101 +533,30 @@ function HierarchicalScorecardTable({
   onSelectCanal,
   isExportSelected,
   onToggleExport,
+  leafStats,
 }: {
   canals: Types.CanalSummary[];
   selectedCanalId: string | null;
   onSelectCanal: (id: string | null) => void;
   isExportSelected: boolean;
   onToggleExport: () => void;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set(["recharge"]));
-  const [searchQuery, setSearchQuery] = useState("");
-  const [operationalFilter, setOperationalFilter] = useState<
-    "all" | "sla_warning" | "high_revenue"
-  >("all");
-  const [sortBy, setSortBy] = useState<"volume" | "rate" | "amount" | "name">("volume");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-
-  // Build the complete multi-level tree covering all hierarchy levels
-  const deepTree = useMemo<CanalHierarchyItem[]>(() => {
-    return buildDeepHierarchy(canals);
-  }, [canals]);
-
-  // Handle column header sort
-  const handleSort = (column: typeof sortBy) => {
-    if (sortBy === column) {
-      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
-    } else {
-      setSortBy(column);
-      setSortDir(column === "rate" ? "asc" : "desc"); // default ascending for SLA to spot failures
-    }
-  };
-
-  // Toggle node expansion
-  const toggleNodeExpand = useCallback((nodeId: string) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(nodeId)) {
-        next.delete(nodeId);
-      } else {
-        next.add(nodeId);
-      }
-      return next;
-    });
-  }, []);
-
-  const expandAll = useCallback(() => {
-    const allIds: string[] = [];
-    function collect(nodes: CanalHierarchyItem[]) {
-      for (const n of nodes) {
-        if (n.children && n.children.length > 0) {
-          allIds.push(n.id);
-          collect(n.children);
-        }
-      }
-    }
-    collect(deepTree);
-    setExpandedGroups(new Set(allIds));
-  }, [deepTree]);
-
-  const collapseAll = useCallback(() => {
-    setExpandedGroups(new Set());
-  }, []);
-
-  // Filter and sort root items
-  const query = searchQuery.toLowerCase().trim();
-  const displayedTree = useMemo(() => {
-    let list = deepTree;
-
-    // Search filter
-    if (query) {
-      list = list.filter((root) => nodeMatchesQuery(root, query));
-    }
-
-    // Operational Triage filter
-    if (operationalFilter === "sla_warning") {
-      list = list.filter((root) => root.successRate < 95.0);
-    } else if (operationalFilter === "high_revenue") {
-      const avgRev = list.reduce((s, r) => s + r.amount, 0) / (list.length || 1);
-      list = list.filter((root) => root.amount >= avgRev);
-    }
-
-    // Sorting
-    return [...list].sort((a, b) => {
-      let diff = 0;
-      if (sortBy === "volume") diff = a.total - b.total;
-      else if (sortBy === "rate") diff = a.successRate - b.successRate;
-      else if (sortBy === "amount") diff = a.amount - b.amount;
-      else diff = a.name.localeCompare(b.name, "fr");
-      return sortDir === "asc" ? diff : -diff;
-    });
-  }, [deepTree, query, operationalFilter, sortBy, sortDir]);
-
-  // Selected item name for diagnostic hint
-  const selectedItem = useMemo(() => {
-    if (!selectedCanalId) return null;
-    return findNodeById(deepTree, selectedCanalId);
-  }, [deepTree, selectedCanalId]);
+  const {
+    expandedGroups,
+    searchQuery,
+    setSearchQuery,
+    operationalFilter,
+    setOperationalFilter,
+    sortBy,
+    sortDir,
+    handleSort,
+    toggleNodeExpand,
+    expandAll,
+    collapseAll,
+    displayedTree,
+    selectedItem,
+  } = useHierarchicalScorecardTable(canals, selectedCanalId, leafStats);
 
   return (
     <div className="rounded-2xl border border-border/80 bg-card shadow-2xs overflow-hidden">
@@ -1362,19 +589,6 @@ function HierarchicalScorecardTable({
               )}
             >
               Tous les flux
-            </button>
-            <button
-              type="button"
-              onClick={() => setOperationalFilter("sla_warning")}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all",
-                operationalFilter === "sla_warning"
-                  ? "bg-rose-500 text-white shadow-2xs"
-                  : "text-muted-foreground hover:text-rose-500",
-              )}
-              title="Filtrer les canaux sous la cible SLA (95%)"
-            >
-              ⚠ Sous SLA (&lt; 95%)
             </button>
             <button
               type="button"
@@ -1474,23 +688,35 @@ function HierarchicalScorecardTable({
           <thead>
             <tr className="border-b border-border/80 bg-muted/20 text-muted-foreground text-[10px] uppercase font-semibold tracking-wider select-none">
               <th
-                onClick={() => handleSort("name")}
-                className="px-4 py-2.5 text-left min-w-[280px] cursor-pointer hover:text-foreground transition-colors"
+                aria-sort={
+                  sortBy === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                }
+                className="px-4 py-2.5 text-left min-w-[280px]"
               >
-                <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSort("name")}
+                  className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+                >
                   <span>Canal / Famille de Produit</span>
                   {sortBy === "name" && <ArrowDownUp className="size-3 text-primary" />}
-                </div>
+                </button>
               </th>
 
               <th
-                onClick={() => handleSort("volume")}
-                className="px-4 py-2.5 text-left w-36 cursor-pointer hover:text-foreground transition-colors"
+                aria-sort={
+                  sortBy === "volume" ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                }
+                className="px-4 py-2.5 text-left w-36"
               >
-                <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSort("volume")}
+                  className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+                >
                   <span>Volume (Tx)</span>
                   {sortBy === "volume" && <ArrowDownUp className="size-3 text-primary" />}
-                </div>
+                </button>
               </th>
 
               <th className="px-4 py-2.5 text-left w-36">
@@ -1498,23 +724,35 @@ function HierarchicalScorecardTable({
               </th>
 
               <th
-                onClick={() => handleSort("rate")}
-                className="px-4 py-2.5 text-left w-32 cursor-pointer hover:text-foreground transition-colors"
+                aria-sort={
+                  sortBy === "rate" ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                }
+                className="px-4 py-2.5 text-left w-32"
               >
-                <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSort("rate")}
+                  className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+                >
                   <span>Taux & SLA</span>
                   {sortBy === "rate" && <ArrowDownUp className="size-3 text-primary" />}
-                </div>
+                </button>
               </th>
 
               <th
-                onClick={() => handleSort("amount")}
-                className="px-4 py-2.5 text-right w-44 cursor-pointer hover:text-foreground transition-colors"
+                aria-sort={
+                  sortBy === "amount" ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                }
+                className="px-4 py-2.5 text-right w-44"
               >
-                <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSort("amount")}
+                  className="flex w-full items-center justify-end gap-1.5 hover:text-foreground transition-colors"
+                >
                   <span>Chiffre d'Affaires</span>
                   {sortBy === "amount" && <ArrowDownUp className="size-3 text-primary" />}
-                </div>
+                </button>
               </th>
             </tr>
           </thead>
@@ -1579,24 +817,8 @@ function DiagnosticDualPane({
   isExportStatus: boolean;
   onToggleExportStatus: () => void;
 }) {
-  const total = selectedItem ? selectedItem.total : (kpi?.totalTransactions ?? 0);
-
-  // When an item is clicked, dynamically show its exact status breakdown
-  const activeStatusData = useMemo(() => {
-    if (!selectedItem) return statusData;
-    return [
-      { status: "SUCCESS", count: selectedItem.success, amount: selectedItem.amount },
-      { status: "DECLINED", count: selectedItem.declined, amount: 0 },
-      { status: "INSTANCE", count: selectedItem.instance, amount: 0 },
-      { status: "REFUND", count: selectedItem.refund, amount: 0 },
-      { status: "SUBMITTED", count: selectedItem.submitted, amount: 0 },
-    ].filter((s) => s.count > 0);
-  }, [selectedItem, statusData]);
-
-  const activeStatusTotal = useMemo(() => {
-    const sum = activeStatusData.reduce((s, r) => s + r.count, 0);
-    return sum || total || 1;
-  }, [activeStatusData, total]);
+  const { activeStatusData, activeStatusTotal, statusBreakdownRows } =
+    presentOverviewDiagnosticPane(statusData, kpi, selectedItem);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1629,7 +851,7 @@ function DiagnosticDualPane({
               className={cn(
                 "size-6 rounded border flex items-center justify-center text-[9px] font-bold transition-colors",
                 isExportHourly
-                  ? "border-primary bg-primary text-white"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "border-border/80 text-muted-foreground hover:bg-muted/50",
               )}
               title="Inclure dans l'export"
@@ -1672,7 +894,7 @@ function DiagnosticDualPane({
             className={cn(
               "size-6 rounded border flex items-center justify-center text-[9px] font-bold transition-colors",
               isExportStatus
-                ? "border-primary bg-primary text-white"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border/80 text-muted-foreground hover:bg-muted/50",
             )}
             title="Inclure dans l'export"
@@ -1687,32 +909,27 @@ function DiagnosticDualPane({
 
         {/* Dense Status Breakdown List */}
         <div className="space-y-1 pt-2 border-t border-border/80">
-          {activeStatusData.map((s) => {
-            const pct = (s.count / activeStatusTotal) * 100;
-            const color = STATUS_COLORS[s.status] ?? "#6b7280";
-
-            return (
-              <div
-                key={s.status}
-                className="flex items-center justify-between text-xs py-0.5 hover:bg-muted/30 px-1 rounded transition-colors"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="size-2 rounded-full flex-none shadow-2xs"
-                    style={{ background: color }}
-                  />
-                  <span className="truncate font-medium text-foreground">{s.status}</span>
-                </div>
-
-                <div className="flex items-center gap-3 tabular-nums text-xs">
-                  <span className="font-bold text-foreground">{fmtN(s.count)}</span>
-                  <span className="w-12 text-right text-muted-foreground font-medium">
-                    {fmtPct(pct)}
-                  </span>
-                </div>
+          {statusBreakdownRows.map((s) => (
+            <div
+              key={s.status}
+              className="flex items-center justify-between text-xs py-0.5 hover:bg-muted/30 px-1 rounded transition-colors"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="size-2 rounded-full flex-none shadow-2xs"
+                  style={{ background: s.color }}
+                />
+                <span className="truncate font-medium text-foreground">{s.status}</span>
               </div>
-            );
-          })}
+
+              <div className="flex items-center gap-3 tabular-nums text-xs">
+                <span className="font-bold text-foreground">{fmtN(s.count)}</span>
+                <span className="w-12 text-right text-muted-foreground font-medium">
+                  {fmtPct(s.percentage)}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -1730,6 +947,7 @@ export const OverviewScorecard = memo(function OverviewScorecard({
   selectedOverviewSections,
   toggleOverviewSection,
   fetchDailyTrend,
+  leafStats,
 }: {
   kpi: Types.KPISummary | null;
   canals: Types.CanalSummary[];
@@ -1739,19 +957,11 @@ export const OverviewScorecard = memo(function OverviewScorecard({
   selectedOverviewSections: Set<Types.OverviewExportSectionKey>;
   toggleOverviewSection: (key: Types.OverviewExportSectionKey) => void;
   fetchDailyTrend: (m: Types.ColumnMapping) => Promise<Types.DailyTrendRow[]>;
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }) {
-  const selectedCanalId = useTelecomTimeStore((s) => s.selectedCanalId);
-  const setSelectedCanalId = useTelecomTimeStore((s) => s.setSelectedCanalId);
-  const setDisplayMode = useTelecomTimeStore((s) => s.setDisplayMode);
+  const { selectedCanalId, setSelectedCanalId, setDisplayMode } = useOverviewCanalSelection();
 
-  const deepTree = useMemo<CanalHierarchyItem[]>(() => {
-    return buildDeepHierarchy(canals);
-  }, [canals]);
-
-  const selectedItem = useMemo<CanalHierarchyItem | null>(() => {
-    if (!selectedCanalId) return null;
-    return findNodeById(deepTree, selectedCanalId);
-  }, [deepTree, selectedCanalId]);
+  const { selectedItem } = useOverviewScorecard(canals, selectedCanalId, leafStats);
 
   return (
     <div className="space-y-5">
@@ -1803,6 +1013,7 @@ export const OverviewScorecard = memo(function OverviewScorecard({
         onSelectCanal={setSelectedCanalId}
         isExportSelected={selectedOverviewSections.has("canalTable")}
         onToggleExport={() => toggleOverviewSection("canalTable")}
+        leafStats={leafStats}
       />
 
       {/* 3. Targeted Diagnostic Dual-Pane */}
@@ -1843,7 +1054,7 @@ export const OverviewScorecard = memo(function OverviewScorecard({
             )}
           >
             {selectedOverviewSections.has("dailyTrend") && (
-              <span className="size-3 rounded border border-primary bg-primary text-white flex items-center justify-center text-[8px]">
+              <span className="size-3 rounded border border-primary bg-primary text-primary-foreground flex items-center justify-center text-[8px]">
                 ✓
               </span>
             )}

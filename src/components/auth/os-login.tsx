@@ -28,7 +28,7 @@ import {
   getOwnerInfo,
   hasOwner,
 } from "@/platform/auth/auth-ipc-client";
-import { loadRuntimeMode, type RuntimeMode, setRuntimeMode } from "@/platform/runtime-mode";
+import { type RuntimeMode, setRuntimeMode } from "@/platform/runtime-mode";
 
 /* ─── Theme tokens ──────────────────────────────────────────────────────── */
 
@@ -157,21 +157,21 @@ function LaunchModeSelector({
       <p
         className={`text-xs font-semibold uppercase tracking-wide ${dark ? "text-slate-400" : "text-slate-600"}`}
       >
-        Workspace mode
+        Mode de travail
       </p>
       <div role="group" aria-label="Workspace mode" className="grid grid-cols-2 gap-2.5">
         {[
           {
             mode: "offline" as const,
             icon: WifiOff,
-            title: "Offline",
-            detail: "Work on this device",
+            title: "Seul (défaut)",
+            detail: "Données sur cet ordinateur uniquement",
           },
           {
             mode: "online" as const,
             icon: Wifi,
-            title: "Online",
-            detail: "Share on your network",
+            title: "Invités LAN",
+            detail: "Héberger une session pour navigateurs",
           },
         ].map((option) => {
           const Icon = option.icon;
@@ -208,7 +208,7 @@ function LaunchModeSelector({
         })}
       </div>
       <p className={`text-[11px] ${dark ? "text-slate-500" : "text-slate-500"}`}>
-        Sharing starts only when you open a collaboration session.
+        Le partage ne démarre que si vous ouvrez une session Invités LAN après connexion.
       </p>
     </div>
   );
@@ -223,14 +223,18 @@ export function OsLogin() {
   const [hasRuntime, setHasRuntime] = useState(false);
 
   useEffect(() => {
-    void loadRuntimeMode().then((m) => {
-      setLaunchMode(m);
-    });
+    void setRuntimeMode("offline");
+    setLaunchMode("offline");
     const bridge = (
       window as Window & { electronRuntime?: { getMode: () => Promise<RuntimeMode> } }
     ).electronRuntime;
     setHasRuntime(Boolean(bridge));
   }, []);
+
+  const onLaunchModeChange = (mode: RuntimeMode) => {
+    setLaunchMode(mode);
+    void setRuntimeMode(mode);
+  };
 
   const applyLaunchMode = async () => {
     await setRuntimeMode(launchMode);
@@ -607,7 +611,11 @@ export function OsLogin() {
                   </AnimatePresence>
 
                   {hasRuntime && (
-                    <LaunchModeSelector value={launchMode} onChange={setLaunchMode} dark={isDark} />
+                    <LaunchModeSelector
+                      value={launchMode}
+                      onChange={onLaunchModeChange}
+                      dark={isDark}
+                    />
                   )}
 
                   <AnimatePresence>
@@ -996,7 +1004,11 @@ export function OsLogin() {
                   </AnimatePresence>
 
                   {hasRuntime && (
-                    <LaunchModeSelector value={launchMode} onChange={setLaunchMode} dark={isDark} />
+                    <LaunchModeSelector
+                      value={launchMode}
+                      onChange={onLaunchModeChange}
+                      dark={isDark}
+                    />
                   )}
 
                   <motion.button

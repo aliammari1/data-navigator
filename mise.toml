@@ -1,2 +1,12 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = []
+
 [tools]
 node = "24"
+pnpm = "11.28.2"
+
+[settings]
+experimental = true
+task.auto_infer = ["node"]

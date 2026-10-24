@@ -25,6 +25,7 @@ export interface SQLiteAnalyticsSnapshot {
   operators: Types.OperatorRow[];
   regions: Types.RegionRow[];
   rawStatuses: Types.RawStatusRow[];
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
   computedAt: number;
 }
 
@@ -53,6 +54,7 @@ interface AnalyticsSnapshotPayload {
   operators: Types.OperatorRow[];
   regions: Types.RegionRow[];
   rawStatuses: Types.RawStatusRow[];
+  leafStats?: Record<string, Types.DeepHierarchyLeafStats>;
 }
 
 export interface PersistedAnalyticsSnapshot extends AnalyticsSnapshotPayload {
@@ -79,6 +81,7 @@ export async function saveAnalyticsSnapshot(snapshot: PersistedAnalyticsSnapshot
       operators: snapshot.operators,
       regions: snapshot.regions,
       rawStatuses: snapshot.rawStatuses,
+      ...(snapshot.leafStats ? { leafStats: snapshot.leafStats } : {}),
     } satisfies AnalyticsSnapshotPayload,
   });
 
@@ -111,6 +114,7 @@ export async function restoreLegacyDexieSnapshot(
       operators: snapshot.operators,
       regions: snapshot.regions,
       rawStatuses: snapshot.rawStatuses,
+      ...(snapshot.leafStats ? { leafStats: snapshot.leafStats } : {}),
     } satisfies AnalyticsSnapshotPayload,
   });
 
@@ -145,5 +149,6 @@ export async function getAnalyticsSnapshot(
     operators: payload.operators ?? [],
     regions: payload.regions ?? [],
     rawStatuses: payload.rawStatuses ?? [],
+    leafStats: payload.leafStats,
   };
 }

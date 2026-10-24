@@ -6,7 +6,6 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Separator } from "@/components/ui/separator";
 
 interface PageHeaderProps {
   title: string;
@@ -17,7 +16,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 border-b border-border/70 pb-4">
       {breadcrumbs && breadcrumbs.length > 0 && (
         <Breadcrumb>
           <BreadcrumbList>
@@ -38,16 +37,17 @@ export function PageHeader({ title, description, breadcrumbs, actions }: PageHea
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+          <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             {title}
           </h1>
           {description && (
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              {description}
+            </p>
           )}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      <Separator />
     </div>
   );
 }

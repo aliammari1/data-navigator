@@ -5,8 +5,11 @@ import {
   Check,
   Copy,
   Database,
+  Download,
   HelpCircle,
   Layers,
+  Loader2,
+  Play,
   Presentation,
   Sparkles,
   Table as TableIcon,
@@ -29,11 +32,17 @@ import { Button } from "@/components/ui/button";
 import { useDataStore } from "@/core/stores/data-store";
 import { ChatChartArtifact } from "@/features/data-formulator/components/moudir-chat/chat-chart-artifact";
 import { ChatFilterBreadcrumbs } from "@/features/data-formulator/components/moudir-chat/chat-filter-breadcrumbs";
+import {
+  executeMoudirQuery,
+  type MoudirQueryResult,
+  saveQueryResultToDesktop,
+} from "@/features/data-formulator/core/duckdb-bridge";
 import { generateExecutivePresentation } from "@/features/data-formulator/core/presentation/deck-generator";
 import {
   type MoudirArtifact,
   useMoudirChatStore,
 } from "@/features/data-formulator/store/moudir-chat-store";
+import { copyTextToClipboard } from "@/platform/collab/copy-text";
 
 export function MoudirCanvas({
   artifact,
@@ -44,6 +53,9 @@ export function MoudirCanvas({
 }) {
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExecutingSql, setIsExecutingSql] = useState(false);
+  const [sqlResult, setSqlResult] = useState<MoudirQueryResult | null>(null);
+  const [savedCsvFeedback, setSavedCsvFeedback] = useState<string | null>(null);
 
   const messages = useMoudirChatStore((s) => s.messages);
   const activeDatasetId = useDataStore((s) => s.activeDatasetId);
@@ -70,11 +82,47 @@ export function MoudirCanvas({
     }
   };
 
-  const copyText = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => {
+  const copyText = async (text: string) => {
+    try {
+      await copyTextToClipboard(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    });
+    } catch {
+      setCopied(false);
+      toast.error("Impossible de copier le texte");
+    }
+  };
+
+  const handleExecuteDuckDB = async (queryText: string) => {
+    try {
+      setIsExecutingSql(true);
+      const tableName = activeDataset?.tableName || "transactions";
+      const result = await executeMoudirQuery(queryText, tableName);
+      setSqlResult(result);
+      if (result.error) {
+        toast.error("Erreur d'exécution DuckDB", { description: result.error });
+      } else {
+        toast.success(`Requête exécutée en ${result.executionTimeMs} ms`, {
+          description: `${result.rowCount} lignes retournées depuis DuckDB.`,
+        });
+      }
+    } catch {
+      toast.error("Échec de la requête SQL");
+    } finally {
+      setIsExecutingSql(false);
+    }
+  };
+
+  const handleSaveCsv = (result: MoudirQueryResult) => {
+    try {
+      const title = artifact.title || "Requete_Moudir";
+      saveQueryResultToDesktop(result, title);
+      setSavedCsvFeedback("Résultats exportés en CSV sur le Bureau (#Télécom)");
+      setTimeout(() => setSavedCsvFeedback(null), 3500);
+      toast.success("CSV enregistré sur le Bureau");
+    } catch {
+      toast.error("Échec de l'export CSV");
+    }
   };
 
   const getArtifactIcon = () => {
@@ -193,28 +241,139 @@ export function MoudirCanvas({
             </div>
           </div>
         ) : artifact.kind === "sql" ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-mono font-medium text-muted-foreground">
-                SQL DuckDB
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
-                onClick={() => copyText(artifact.query)}
-              >
-                {copied ? (
-                  <Check className="size-3.5 text-primary" />
-                ) : (
-                  <Copy className="size-3.5" />
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono font-medium text-muted-foreground">
+                  SQL DuckDB
+                </span>
+                {activeDataset && (
+                  <Badge variant="outline" className="text-[10px] font-mono">
+                    {activeDataset.tableName || activeDataset.name}
+                  </Badge>
                 )}
-                <span>{copied ? "Copié" : "Copier"}</span>
-              </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="h-7 text-xs gap-1.5 bg-orange-600 hover:bg-orange-700 text-white"
+                  data-testid="execute-sql-btn"
+                  disabled={isExecutingSql}
+                  onClick={() => handleExecuteDuckDB(artifact.query)}
+                >
+                  {isExecutingSql ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Play className="size-3.5 fill-current" />
+                  )}
+                  <span>{isExecutingSql ? "Exécution…" : "Exécuter dans DuckDB"}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                  onClick={() => copyText(artifact.query)}
+                >
+                  {copied ? (
+                    <Check className="size-3.5 text-primary" />
+                  ) : (
+                    <Copy className="size-3.5" />
+                  )}
+                  <span>{copied ? "Copié" : "Copier"}</span>
+                </Button>
+              </div>
             </div>
+
             <div className="overflow-hidden rounded-lg border border-border/70">
               <CodeBlock code={artifact.query} language="sql" showLineNumbers />
             </div>
+
+            {/* Execution Telemetry Badges */}
+            {sqlResult && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={sqlResult.error ? "destructive" : "secondary"}
+                    data-testid="sql-row-count-badge"
+                    className="font-mono text-[11px]"
+                  >
+                    {sqlResult.error ? "Erreur SQL" : `${sqlResult.rowCount} lignes`}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    data-testid="sql-execution-time-badge"
+                    className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                  >
+                    ⚡ {sqlResult.executionTimeMs} ms
+                  </Badge>
+                </div>
+                {!sqlResult.error && sqlResult.rows.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className="h-6 gap-1 text-[11px]"
+                    data-testid="sql-export-csv-btn"
+                    onClick={() => handleSaveCsv(sqlResult)}
+                  >
+                    <Download className="size-3" /> Exporter CSV
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {savedCsvFeedback && (
+              <div
+                data-testid="sql-export-saved-feedback"
+                className="flex items-center gap-2 rounded-md bg-emerald-50 p-2 text-xs font-medium text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+              >
+                <Check className="size-3.5 text-emerald-600" />
+                <span>{savedCsvFeedback}</span>
+              </div>
+            )}
+
+            {/* Execution Results Table */}
+            {sqlResult && !sqlResult.error && sqlResult.rows.length > 0 && (
+              <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
+                <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
+                  <span>Résultats de la requête DuckDB ({sqlResult.rowCount} lignes)</span>
+                </div>
+                <div className="overflow-x-auto max-h-[360px]">
+                  <table
+                    data-testid="sql-result-table"
+                    className="w-full text-left text-xs border-collapse font-mono"
+                  >
+                    <thead className="sticky top-0 bg-muted/95 backdrop-blur-xs">
+                      <tr className="border-b border-border text-muted-foreground font-semibold">
+                        {sqlResult.columns.map((col, idx) => (
+                          <th key={idx} className="px-3 py-2 whitespace-nowrap">
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/40">
+                      {sqlResult.rows.map((row, rIdx) => (
+                        <tr key={rIdx} className="hover:bg-muted/30 transition-colors">
+                          {sqlResult.columns.map((col, cIdx) => (
+                            <td key={cIdx} className="px-3 py-2 truncate max-w-[240px]">
+                              {String(row[col] ?? "")}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {sqlResult?.error && (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                <span className="font-semibold">Erreur d'exécution : </span>
+                <span>{sqlResult.error}</span>
+              </div>
+            )}
           </div>
         ) : artifact.kind === "table" ? (
           <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">

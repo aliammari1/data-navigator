@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangle, Check, Copy, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CANAL_CONFIG } from "@/features/telecom/lib/canal-config";
+import { useCanalRulesEditor } from "@/features/telecom/hooks/use-canal-rules-editor";
+import {
+  CANAL_CONFIG,
+  type CanalMatchKind,
+  canalRuleReportGroups,
+  comboKey,
+  parseCanalRuleReportGroup,
+  ruleMatchSummary,
+} from "@/features/telecom/lib/telecom-presentation";
 import type {
   CanalKey,
   CanalRule,
@@ -20,8 +27,6 @@ import type {
   UnclassifiedCanalCombo,
 } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
-import { type CanalMatchKind, comboKey } from "./canal-rule-domain";
-import { useCanalRulesEditor } from "./use-canal-rules-editor";
 
 export interface CanalRulesPanelProps {
   mapping: ColumnMapping;
@@ -47,27 +52,6 @@ const MATCH_OPTIONS = [
 }>;
 
 const CANAL_OPTIONS = Object.keys(CANAL_CONFIG) as CanalKey[];
-
-function ruleMatchSummary(rule: CanalRule): string {
-  const parts = [`BRAND_D=${rule.match.brandDValues.join(", ")}`];
-
-  switch (rule.match.kind) {
-    case "brand":
-      break;
-    case "brand-layer":
-      parts.push(`LAYER=${rule.match.accountLayerId}`);
-      break;
-    case "brand-layer-group":
-      parts.push(`LAYER=${rule.match.accountLayerId}`);
-      parts.push(`GROUP=${rule.match.accountGroupId}`);
-      break;
-    case "brand-msisdn":
-      parts.push(`MSISDN=${rule.match.accountMsisdn}`);
-      break;
-  }
-
-  return parts.join(" · ");
-}
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -321,7 +305,7 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                 <FieldError message={errors.canalKey} />
               </div>
 
-              {draft.canalKey === "voucher_for_payment" && (
+              {canalRuleReportGroups(draft.canalKey).length > 0 && (
                 <div className="space-y-1">
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Type Voucher For Payment
@@ -329,14 +313,7 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                   <Select
                     value={draft.reportGroup ?? "none"}
                     onValueChange={(val) =>
-                      updateDraft({
-                        reportGroup:
-                          val === "none"
-                            ? null
-                            : (val as
-                                | "voucher_for_payment_generation"
-                                | "voucher_for_payment_redemption"),
-                      })
+                      updateDraft({ reportGroup: parseCanalRuleReportGroup(val) })
                     }
                   >
                     <SelectTrigger
@@ -351,12 +328,11 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
                       <SelectItem value="none" className="text-xs">
                         Choisir un type
                       </SelectItem>
-                      <SelectItem value="voucher_for_payment_generation" className="text-xs">
-                        Génération
-                      </SelectItem>
-                      <SelectItem value="voucher_for_payment_redemption" className="text-xs">
-                        Rédemption &amp; Remboursement
-                      </SelectItem>
+                      {canalRuleReportGroups(draft.canalKey).map((group) => (
+                        <SelectItem key={group.value} value={group.value} className="text-xs">
+                          {group.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FieldError message={errors.reportGroup} />

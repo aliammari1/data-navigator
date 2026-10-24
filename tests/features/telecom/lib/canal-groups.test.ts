@@ -348,8 +348,8 @@ describe("canal-groups — COMPARE_GROUPS", () => {
     expect(labels).toContain("Voucher For Payment — Redemption");
     expect(labels).toContain("Credit Transfer");
     expect(labels).toContain("Evoucher on Demand — Generation");
-    expect(labels).toContain("Voucher Convergent — Generation");
-    expect(labels).toContain("Voucher Convergent — Activation");
+    expect(labels).toContain("Voucher Convergent Management — Generation");
+    expect(labels).toContain("Voucher Convergent Management — Activation");
   });
 
   it("every group has a valid structure", () => {

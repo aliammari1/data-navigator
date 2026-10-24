@@ -86,6 +86,7 @@ import {
   VOUCHER_CONVERGENT_CARTE_GENERATION,
   VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
+  VOUCHER_FOR_PAYMENT_TYPE_ROWS,
   VOUCHER_LEN_CONDITIONS,
 } from "@/features/telecom/lib/report-engine";
 
@@ -260,6 +261,13 @@ describe("RECHARGE_VOICE_FIXED_VOUCHER", () => {
     expect(names).toContain("USSD 123");
     expect(names).toContain("CallCenter/XV");
   });
+
+  it("USSD 123 uses spec ACCOUNT_MSISDN (2160123456789) on brand 108", () => {
+    const ussd = RECHARGE_VOICE_FIXED_VOUCHER.find((c) => c.name === "USSD 123");
+    expect(ussd?.condition).toContain("2160123456789");
+    expect(ussd?.condition).toContain("= 108");
+    expect(ussd?.condition).not.toContain("LIKE '%123%'");
+  });
 });
 
 describe("VOUCHER_LEN_CONDITIONS (PFE V4.0 p. 14)", () => {
@@ -278,11 +286,12 @@ describe("VOUCHER_LEN_CONDITIONS (PFE V4.0 p. 14)", () => {
     expect(VOUCHER_LEN_CONDITIONS.legacy).toContain("= 11");
   });
 
-  it("defines correct lengths for TBT vouchers (code 13 with serial 8-12, or code 15 with serial 13)", () => {
-    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("= 13");
-    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("IN (8, 9, 10, 11, 12)");
-    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("= 15");
-    expect(VOUCHER_LEN_CONDITIONS.tbt).toContain("= 13");
+  it("defines code 13 + serial 8–12 separately from TBT batch (15/13)", () => {
+    expect(VOUCHER_LEN_CONDITIONS.code13Serial8to12).toContain("= 13");
+    expect(VOUCHER_LEN_CONDITIONS.code13Serial8to12).toContain("IN (8, 9, 10, 11, 12)");
+    expect(VOUCHER_LEN_CONDITIONS.tbtBatch).toContain("= 15");
+    expect(VOUCHER_LEN_CONDITIONS.tbtBatch).toContain("= 13");
+    expect(VOUCHER_LEN_CONDITIONS.tbtBatch).not.toContain("IN (8, 9, 10, 11, 12)");
   });
 });
 
@@ -304,7 +313,7 @@ describe("RECHARGE_VOICE_FIXED_VOUCHER subtypes", () => {
   it("RECHARGE_VOICE_FIXED_VOUCHER_TBT has same channel count as base and injects TBT length condition", () => {
     expect(RECHARGE_VOICE_FIXED_VOUCHER_TBT).toHaveLength(RECHARGE_VOICE_FIXED_VOUCHER.length);
     for (const c of RECHARGE_VOICE_FIXED_VOUCHER_TBT) {
-      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.tbt);
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.tbtBatch);
     }
   });
 });
@@ -339,7 +348,7 @@ describe("RECHARGE_VOICE_MOBILE_VOUCHER subtypes", () => {
   it("RECHARGE_VOICE_MOBILE_VOUCHER_TBT has same channel count as base and injects TBT length condition", () => {
     expect(RECHARGE_VOICE_MOBILE_VOUCHER_TBT).toHaveLength(RECHARGE_VOICE_MOBILE_VOUCHER.length);
     for (const c of RECHARGE_VOICE_MOBILE_VOUCHER_TBT) {
-      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.tbt);
+      expect(c.condition).toContain(VOUCHER_LEN_CONDITIONS.tbtBatch);
     }
   });
 
@@ -388,6 +397,16 @@ describe("VOUCHER_FOR_PAYMENT", () => {
     expect(names).toContain("Voucher For Payment GENERATION");
     expect(names).toContain("Voucher For Payment REDEMPTION");
     expect(names).toContain("REFUND OF VOUCHER REDEEMED");
+  });
+});
+
+describe("VOUCHER_FOR_PAYMENT_TYPE_ROWS (PFE §4.b)", () => {
+  it("defines four status-scoped amount rows", () => {
+    expect(VOUCHER_FOR_PAYMENT_TYPE_ROWS).toHaveLength(4);
+    for (const row of VOUCHER_FOR_PAYMENT_TYPE_ROWS) {
+      expect(row.condition).toMatch(/TRANSACTION_STATUS/i);
+      expect(row.condition).toMatch(/BRAND_D/i);
+    }
   });
 });
 

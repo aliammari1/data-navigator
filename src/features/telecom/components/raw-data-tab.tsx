@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo } from "react";
+import { useRawDataTab } from "@/features/telecom/hooks/use-raw-data-tab";
 import type * as Types from "@/features/telecom/types";
 import { CustomerProfilePanel } from "./customer-profile-panel";
 import { DataGrid } from "./data-grid";
@@ -50,24 +51,8 @@ export const RawDataTab = memo(function RawDataTab({
     msisdn: string,
   ) => Promise<Types.CustomerProfileData | null>;
 }) {
-  const [filters, setFilters] = useState<Types.FilterState>({
-    status: "",
-    canal: "",
-    region: "",
-    operator: "",
-    search: "",
-    minAmount: "",
-    maxAmount: "",
-    hourFrom: "",
-    hourTo: "",
-  });
-  const [selectedMsisdn, setSelectedMsisdn] = useState<string | null>(null);
-
-  const operatorOptions = useMemo(
-    () => [...new Set(operators.map((o) => o.operator))],
-    [operators],
-  );
-  const regionOptions = useMemo(() => [...new Set(regions.map((r) => r.region))], [regions]);
+  const { filters, setFilters, selectedMsisdn, setSelectedMsisdn, operatorOptions, regionOptions } =
+    useRawDataTab(operators, regions);
 
   return (
     <div className="space-y-4">

@@ -134,6 +134,7 @@ async function gotoTelecom(page: Page, path: string, anchor: RegExp = REPORT_SHE
 function reportRegion(page: Page): Locator {
   return page
     .locator("#telecom-report-panel:visible")
+    .or(page.getByRole("region", { name: /contenu du rapport télécom/i }))
     .or(page.getByRole("heading", { name: /commencez avec un fichier de transactions/i }))
     .first();
 }
@@ -175,7 +176,7 @@ test.describe("Telecom report flagship journey", () => {
   test("base /dashboard/telecom-report routes into the report overview surface", async ({
     page,
   }) => {
-    await page.goto(TELECOM_BASE, { waitUntil: "domcontentloaded" });
+    await gotoTelecom(page, TELECOM_BASE, REPORT_SHELL);
 
     // The index page.tsx calls `redirect("/dashboard/telecom-report/overview")`.
     // In a real Electron/production build this surfaces as an HTTP redirect and
@@ -193,7 +194,7 @@ test.describe("Telecom report flagship journey", () => {
     });
     await page.waitForLoadState("load", { timeout: 30_000 }).catch(() => {});
     await expectHealthyPage(page, REPORT_SHELL);
-    await expect(reportRegion(page)).toBeVisible();
+    await expect(reportRegion(page)).toBeVisible({ timeout: 15_000 });
   });
 
   test("the telecom report shell renders its header and import entry point", async ({ page }) => {

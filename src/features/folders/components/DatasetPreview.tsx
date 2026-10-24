@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles, Table2, X } from "lucide-react";
-import { useEffect } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { ColMeta, Dataset } from "@/core/stores/data-store";
 import { usePreviewRows } from "@/features/folders/hooks/use-preview-rows";
 import { formatBytes } from "../lib/format";
@@ -80,14 +80,6 @@ export function DatasetPreview({ dataset, onClose, onAskMoudir }: DatasetPreview
   const columns = dataset.columns;
   const { rows, loading, error } = usePreviewRows(dataset.viewName, PREVIEW_ROW_LIMIT);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const avgFillPct =
     columns.length > 0 && dataset.rowCount > 0
       ? (columns.reduce((sum, col) => sum + (1 - col.nullCount / dataset.rowCount), 0) /
@@ -96,31 +88,27 @@ export function DatasetPreview({ dataset, onClose, onAskMoudir }: DatasetPreview
       : 100;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-close; Escape handled above
-    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer-only backdrop dismiss; keyboard via Escape
-    <div
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: stop-propagation on inner dialog */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Aperçu du jeu de données ${dataset.name}`}
-        className="flex max-h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[82vh] w-full max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-3xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 truncate text-base font-semibold text-foreground">
+            <DialogTitle className="flex items-center gap-2 truncate text-base font-semibold text-foreground">
               <Table2 className="h-4 w-4 shrink-0 text-primary" />
               {dataset.name}
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            </DialogTitle>
+            <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
               {dataset.format.toUpperCase()} · {dataset.rowCount.toLocaleString("fr-FR")} lignes ·{" "}
               {dataset.colCount} colonnes · {formatBytes(dataset.sizeBytes)}
-            </p>
+            </DialogDescription>
           </div>
           <button
             type="button"
@@ -219,7 +207,7 @@ export function DatasetPreview({ dataset, onClose, onAskMoudir }: DatasetPreview
             <Sparkles className="h-4 w-4" /> Demander à Moudir
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

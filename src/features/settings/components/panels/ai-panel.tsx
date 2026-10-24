@@ -43,24 +43,24 @@ export function AiPanel() {
 
   return (
     <>
-      <Section title="Active Model" icon={Brain}>
+      <Section title="Modèle actif" icon={Brain}>
         {providerLabel && (
           <p className="text-xs text-muted-foreground">
-            Runtime: <span className="text-foreground">{providerLabel}</span> — runs locally, no
-            network required at inference time.
+            Moteur : <span className="text-foreground">{providerLabel}</span> — exécution locale,
+            aucune connexion requise pour l'inférence.
           </p>
         )}
         {models === null ? (
           <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Checking available models…
+            <Loader2 className="h-4 w-4 animate-spin" /> Vérification des modèles disponibles…
           </div>
         ) : models.length === 0 ? (
           <p className="py-2 text-sm leading-relaxed text-muted-foreground">
-            No AI model is available yet. Download a model in Offline Models below, then choose it
-            here.
+            Aucun modèle IA disponible pour le moment. Téléchargez un modèle ci-dessous puis
+            sélectionnez-le ici.
           </p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Active AI model">
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Modèle IA actif">
             {models.map((item) => {
               const active = selected === item.id;
               return (
@@ -97,16 +97,16 @@ export function AiPanel() {
         )}
       </Section>
 
-      <Section title="Quality" icon={Brain}>
+      <Section title="Qualité & Précision" icon={Brain}>
         <Toggle
           checked={enableAiCritic}
           onChange={setEnableAiCritic}
-          label="Extra review pass"
-          description="Runs a second, stricter model pass over AI analysis output (slower)"
+          label="Passe de révision supplémentaire"
+          description="Exécute une seconde passe plus rigoureuse sur les analyses IA générées (plus lent)"
         />
       </Section>
 
-      <Section title="Offline Models" icon={Cpu}>
+      <Section title="Modèles hors ligne" icon={Cpu}>
         <ModelDownloadPanel />
       </Section>
     </>

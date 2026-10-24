@@ -8,8 +8,8 @@ import type {
   StatusRow,
 } from "../types";
 import { safeNum } from "./format";
-import { transactionDateExpr } from "./queries";
-import { canalCaseExpr, colExpr, hourExpr, qc, statusNorm } from "./sql";
+import { detectAvailableColumns, transactionDateExpr } from "./queries";
+import { canalCaseExpr, colExpr, hourExpr, qc, statusNorm, subscriberDistinctExpr } from "./sql";
 import { DEFAULT_STATUS_MAPPINGS } from "./status-definitions";
 
 interface ReplayGroup {
@@ -61,8 +61,10 @@ export async function fetchReplayDay(
   const status = statusNorm(m, sm);
   const canal = canalCaseExpr(m);
   const amount = colExpr(m.amount);
-  const msisdn = colExpr(m.msisdn);
   const processing = colExpr(m.processingTimeMs);
+  const availableCols = await detectAvailableColumns(tableName);
+  const colSet = new Set(availableCols.map((c) => String(c).toUpperCase()));
+  const customer = subscriberDistinctExpr(m, colSet);
 
   const [groupRows, distinctRows] = await Promise.all([
     runReadOnlyQuery(`
@@ -79,7 +81,7 @@ export async function fetchReplayDay(
     `),
     runReadOnlyQuery(`
       WITH scoped AS (
-        SELECT ${hour} AS hour, CAST(${msisdn} AS VARCHAR) AS customer,
+        SELECT ${hour} AS hour, ${customer} AS customer,
                TRY_CAST(${processing} AS DOUBLE) AS processing_ms
         FROM ${qc(tableName)}
         WHERE ${dayFilter} AND ${hour} BETWEEN 0 AND 23

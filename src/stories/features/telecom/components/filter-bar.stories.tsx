@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { selectRadixOption } from "@storybook-test/story-test-helpers";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { FilterBar } from "@/features/telecom/components/filter-bar";
 import type { FilterState } from "@/features/telecom/types";
@@ -67,8 +68,7 @@ export const TypingSearchEmitsChange: Story = {
 export const SelectingStatusEmitsChange: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const [statusSelect] = canvas.getAllByRole("combobox");
-    await userEvent.selectOptions(statusSelect, "SUCCESS");
+    await selectRadixOption(canvas, "Statut", "SUCCESS");
     await expect(args.onChange).toHaveBeenCalledWith(
       expect.objectContaining({ status: "SUCCESS" }),
     );

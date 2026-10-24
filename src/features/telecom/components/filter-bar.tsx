@@ -11,6 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  CHANNEL_FILTER_GROUPS,
+  FILTER_STATUS_OPTIONS,
+} from "@/features/telecom/lib/telecom-presentation";
 import type * as Types from "@/features/telecom/types";
 
 export function FilterBar({
@@ -69,7 +73,7 @@ export function FilterBar({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Tous les statuts</SelectItem>
-          {["SUCCESS", "DECLINED", "INSTANCE", "REFUND", "SUBMITTED", "OTHER"].map((o) => (
+          {FILTER_STATUS_OPTIONS.map((o) => (
             <SelectItem key={o} value={o}>
               {o}
             </SelectItem>
@@ -91,42 +95,16 @@ export function FilterBar({
         </SelectTrigger>
         <SelectContent className="max-h-80">
           <SelectItem value="all">Tous les canaux et catégories</SelectItem>
-          <SelectGroup>
-            <SelectLabel>Catégories de produits</SelectLabel>
-            <SelectItem value="bill">Bill Payment</SelectItem>
-            <SelectItem value="recharge">Recharge</SelectItem>
-            <SelectItem value="vfp">Voucher For Payment</SelectItem>
-            <SelectItem value="credit">Credit Transfer</SelectItem>
-            <SelectItem value="conv">Voucher Convergent</SelectItem>
-          </SelectGroup>
-          <SelectGroup>
-            <SelectLabel>Types de produits</SelectLabel>
-            <SelectItem value="recharge:voix">Voix</SelectItem>
-            <SelectItem value="recharge:data">DATA</SelectItem>
-            <SelectItem value="conv:evoucher">Evoucher on Demand</SelectItem>
-            <SelectItem value="conv:batch">Voucher Par Batch</SelectItem>
-          </SelectGroup>
-          <SelectGroup>
-            <SelectLabel>Lignes bénéficiaires</SelectLabel>
-            <SelectItem value="recharge:voix:fixe">Lignes Fixes</SelectItem>
-            <SelectItem value="recharge:voix:mobile">Lignes Mobiles</SelectItem>
-            <SelectItem value="recharge:data:sabba">Internet Sabba</SelectItem>
-            <SelectItem value="recharge:data:evoucher">Evoucher DATA</SelectItem>
-          </SelectGroup>
-          <SelectGroup>
-            <SelectLabel>Produits</SelectLabel>
-            <SelectItem value="recharge:voix:fixe:ttcash">Fixe · Par TTCASH (etopup)</SelectItem>
-            <SelectItem value="recharge:voix:fixe:voucher">Fixe · Par Voucher</SelectItem>
-            <SelectItem value="recharge:voix:mobile:ttcash">
-              Mobile · Par TTCASH (etopup)
-            </SelectItem>
-            <SelectItem value="recharge:voix:mobile:voucher">Mobile · Par Voucher</SelectItem>
-            <SelectItem value="vfp:gen">VFP · Génération</SelectItem>
-            <SelectItem value="vfp:red">VFP · Rédemption</SelectItem>
-            <SelectItem value="vfp:remb">VFP · Remboursement</SelectItem>
-            <SelectItem value="conv:batch:act">Voucher Convergent · Activation</SelectItem>
-            <SelectItem value="conv:batch:ann">Voucher Convergent · Annulation</SelectItem>
-          </SelectGroup>
+          {CHANNEL_FILTER_GROUPS.map((group) => (
+            <SelectGroup key={group.label}>
+              <SelectLabel>{group.label}</SelectLabel>
+              {group.options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
         </SelectContent>
       </Select>
 

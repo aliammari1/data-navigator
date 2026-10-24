@@ -50,7 +50,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Data Navigator — Offline-first data analytics",
+  title: {
+    default: "Data Navigator — Offline-first data analytics",
+    template: "%s · Data Navigator",
+  },
   description:
     "Query, transform and visualise data entirely on-device. DuckDB performance, embedded AI, no backend required.",
   applicationName: "Data Navigator",

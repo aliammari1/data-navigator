@@ -5,8 +5,8 @@ import { OsLogin } from "@/components/auth/os-login";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sign in · Data Navigator",
-  description: "Sign in to your local Data Navigator workspace.",
+  title: "Connexion",
+  description: "Connectez-vous à votre espace de travail local Data Navigator.",
 };
 
 export default function LoginPage() {

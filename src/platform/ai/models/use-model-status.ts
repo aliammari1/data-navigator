@@ -182,6 +182,34 @@ const EMPTY_DOWNLOAD: DownloadState = {
   error: null,
 };
 
+// Download requests outlive individual UI surfaces. Keep their progress listener
+// and cancellation handle together, then fan state out to every mounted hook.
+let sharedDownloads: Record<string, DownloadState> = {};
+const downloadSubscribers = new Set<(state: Record<string, DownloadState>) => void>();
+const presenceSubscribers = new Set<() => Promise<void>>();
+const activeDownloads = new Map<string, { requestId: string; unsubscribe: () => void }>();
+let nextRequestId = 0;
+
+export function __resetSharedModelDownloadsForTests(): void {
+  sharedDownloads = {};
+  downloadSubscribers.clear();
+  presenceSubscribers.clear();
+  activeDownloads.clear();
+  nextRequestId = 0;
+}
+
+function setSharedDownload(key: string, patch: Partial<DownloadState>) {
+  sharedDownloads = {
+    ...sharedDownloads,
+    [key]: { ...(sharedDownloads[key] ?? EMPTY_DOWNLOAD), ...patch },
+  };
+  for (const subscriber of downloadSubscribers) subscriber(sharedDownloads);
+}
+
+async function refreshSubscribers() {
+  await Promise.all([...presenceSubscribers].map((refresh) => refresh()));
+}
+
 /**
  * Reactive model presence + download progress for the Setup affordance.
  *
@@ -190,95 +218,90 @@ const EMPTY_DOWNLOAD: DownloadState = {
 export function useModelStatus(lanes: ModelLane[] = ["llm", "embed"]): UseModelStatus {
   const [records, setRecords] = useState<ModelStatusRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [downloads, setDownloads] = useState<Record<string, DownloadState>>({});
+  const [downloads, setDownloads] = useState(sharedDownloads);
+  const mountedRef = useRef(false);
+  const probeIdRef = useRef(0);
+  const lanesKey = lanes.join(",");
 
-  // Track requestId + unsubscribe per active download so cancel() can reach it.
-  const activeRef = useRef<Map<string, { requestId: string; unsubscribe: () => void }>>(new Map());
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `lanes` is a stable literal list per call site; keyed off its joined value to avoid rebuilds on new array references.
   const refresh = useCallback(async () => {
-    const wanted = MODEL_MANIFEST.filter((m) => lanes.includes(m.lane));
+    const probeId = ++probeIdRef.current;
+    const trackedLanes = lanesKey.split(",");
+    const wanted = MODEL_MANIFEST.filter((m) => trackedLanes.includes(m.lane));
     const next = await Promise.all(wanted.map(probeEntry));
+    if (!mountedRef.current || probeId !== probeIdRef.current) return;
     setRecords(next);
     setLoading(false);
-  }, [lanes.join(",")]);
+  }, [lanesKey]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `lanes` is a stable literal per call site; keyed off its joined value to avoid rebuilds on new array references.
   useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const wanted = MODEL_MANIFEST.filter((m) => lanes.includes(m.lane));
-      const next = await Promise.all(wanted.map(probeEntry));
-      if (!alive) return;
-      setRecords(next);
-      setLoading(false);
-    })();
-    const captured = activeRef.current;
+    mountedRef.current = true;
+    downloadSubscribers.add(setDownloads);
+    presenceSubscribers.add(refresh);
+    setDownloads(sharedDownloads);
+    void refresh();
     return () => {
-      alive = false;
-      // Tear down any progress listeners on unmount.
-      for (const { unsubscribe } of captured.values()) unsubscribe();
-      captured.clear();
+      mountedRef.current = false;
+      probeIdRef.current += 1;
+      downloadSubscribers.delete(setDownloads);
+      presenceSubscribers.delete(refresh);
     };
-  }, [lanes.join(",")]);
+  }, [refresh]);
 
-  const setDownload = useCallback((key: string, patch: Partial<DownloadState>) => {
-    setDownloads((prev) => ({
-      ...prev,
-      [key]: { ...(prev[key] ?? EMPTY_DOWNLOAD), ...patch },
-    }));
-  }, []);
+  const download = useCallback(async (key: string) => {
+    const models = bridgeModels();
+    if (!models) {
+      setSharedDownload(key, { error: "Model download requires the desktop app." });
+      return;
+    }
+    if (activeDownloads.has(key)) return;
 
-  const download = useCallback(
-    async (key: string) => {
-      const models = bridgeModels();
-      if (!models) {
-        setDownload(key, { error: "Model download requires the desktop app." });
-        return;
-      }
+    const requestId = `model-dl-${key}-${Date.now()}-${++nextRequestId}`;
+    setSharedDownload(key, {
+      active: true,
+      error: null,
+      percent: 0,
+      receivedBytes: 0,
+      totalBytes: 0,
+    });
 
-      const requestId = `model-dl-${key}-${Date.now()}`;
-      setDownload(key, { active: true, error: null, percent: 0, receivedBytes: 0 });
-
-      const unsubscribe = models.onProgress(requestId, (progress) => {
-        setDownload(key, {
-          percent: progress.percent,
-          receivedBytes: progress.receivedBytes,
-          totalBytes: progress.totalBytes,
-          active: !progress.done,
-        });
+    const unsubscribe = models.onProgress(requestId, (progress) => {
+      if (activeDownloads.get(key)?.requestId !== requestId) return;
+      setSharedDownload(key, {
+        percent: progress.percent,
+        receivedBytes: progress.receivedBytes,
+        totalBytes: progress.totalBytes,
+        active: !progress.done,
       });
-      activeRef.current.set(key, { requestId, unsubscribe });
+    });
+    activeDownloads.set(key, { requestId, unsubscribe });
 
-      try {
-        await models.download({ key, requestId });
-        setDownload(key, { active: false, percent: 100 });
-        await refresh();
-      } catch (err) {
-        setDownload(key, {
+    try {
+      await models.download({ key, requestId });
+      if (activeDownloads.get(key)?.requestId !== requestId) return;
+      setSharedDownload(key, { active: false, percent: 100 });
+      await refreshSubscribers();
+    } catch (err) {
+      if (activeDownloads.get(key)?.requestId === requestId) {
+        setSharedDownload(key, {
           active: false,
           error: err instanceof Error ? err.message : String(err),
         });
-      } finally {
-        unsubscribe();
-        activeRef.current.delete(key);
       }
-    },
-    [refresh, setDownload],
-  );
+    } finally {
+      unsubscribe();
+      if (activeDownloads.get(key)?.requestId === requestId) activeDownloads.delete(key);
+    }
+  }, []);
 
-  const cancel = useCallback(
-    async (key: string) => {
-      const models = bridgeModels();
-      const active = activeRef.current.get(key);
-      if (!models || !active) return;
-      await models.abort(active.requestId).catch(() => undefined);
-      active.unsubscribe();
-      activeRef.current.delete(key);
-      setDownload(key, { active: false });
-    },
-    [setDownload],
-  );
+  const cancel = useCallback(async (key: string) => {
+    const models = bridgeModels();
+    const active = activeDownloads.get(key);
+    if (!models || !active) return;
+    activeDownloads.delete(key);
+    active.unsubscribe();
+    setSharedDownload(key, { active: false });
+    await models.abort(active.requestId).catch(() => undefined);
+  }, []);
 
   const hasLlm =
     !lanes.includes("llm") || records.some((r) => r.lane === "llm" && r.state === "present");

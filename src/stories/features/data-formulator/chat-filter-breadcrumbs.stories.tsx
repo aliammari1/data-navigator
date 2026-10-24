@@ -39,10 +39,23 @@ const multipleFilters: ActiveFilter[] = [
   { field: "region", value: "Littoral" },
 ];
 
-/**
- * ChatFilterBreadcrumbs displays conversational filters applied by Moudir AI or
- * Chat-with-Chart interactions, allowing granular filter inspection and removal.
- */
+const removeFilterMock = fn();
+const clearFiltersMock = fn();
+
+function seedFilters(
+  activeFilters: ActiveFilter[],
+  removeFilter: ReturnType<typeof fn>,
+  clearFilters: ReturnType<typeof fn>,
+): void {
+  removeFilter.mockClear();
+  clearFilters.mockClear();
+  useMoudirChatStore.setState({
+    activeFilters,
+    removeFilter,
+    clearFilters,
+  });
+}
+
 const meta = {
   title: "Src/Features/DataFormulator/Components/ChatFilterBreadcrumbs",
   component: ChatFilterBreadcrumbs,
@@ -73,82 +86,64 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SingleFilter: Story = {
+  decorators: [
+    (Story) => {
+      seedFilters(singleFilter, fn(), fn());
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    useMoudirChatStore.setState({
-      activeFilters: singleFilter,
-      removeFilter: fn(),
-      clearFilters: fn(),
-    });
-
     const canvas = within(canvasElement);
-
-    // Verify dataset badge
-    await expect(canvas.getByText("telecom_transactions")).toBeInTheDocument();
-
-    // Verify filter pill
+    await expect(await canvas.findByText("telecom_transactions")).toBeInTheDocument();
     await expect(canvas.getByText("canal:")).toBeInTheDocument();
     await expect(canvas.getByText("USSD")).toBeInTheDocument();
-
-    // "Tout effacer" button should not be present with only 1 filter
     await expect(canvas.queryByRole("button", { name: /Tout effacer/i })).not.toBeInTheDocument();
   },
 };
 
 export const MultipleFilters: Story = {
+  decorators: [
+    (Story) => {
+      seedFilters(multipleFilters, fn(), fn());
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    useMoudirChatStore.setState({
-      activeFilters: multipleFilters,
-      removeFilter: fn(),
-      clearFilters: fn(),
-    });
-
     const canvas = within(canvasElement);
-
-    // Verify all filter pills are rendered
-    await expect(canvas.getByText("canal:")).toBeInTheDocument();
+    await expect(await canvas.findByText("canal:")).toBeInTheDocument();
     await expect(canvas.getByText("statut:")).toBeInTheDocument();
     await expect(canvas.getByText("region:")).toBeInTheDocument();
-
-    // "Tout effacer" button should be present
     await expect(canvas.getByRole("button", { name: /Tout effacer/i })).toBeInTheDocument();
   },
 };
 
 export const FilterRemoval: Story = {
+  decorators: [
+    (Story) => {
+      seedFilters(multipleFilters, removeFilterMock, fn());
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    const removeFilterMock = fn();
-    useMoudirChatStore.setState({
-      activeFilters: multipleFilters,
-      removeFilter: removeFilterMock,
-      clearFilters: fn(),
-    });
-
     const canvas = within(canvasElement);
-
-    // Click remove button for "canal" filter
-    const removeCanalBtn = canvas.getByRole("button", {
+    const removeCanalBtn = await canvas.findByRole("button", {
       name: /Supprimer le filtre canal/i,
     });
     await userEvent.click(removeCanalBtn);
-
     expect(removeFilterMock).toHaveBeenCalledWith("canal");
   },
 };
 
 export const ClearAllFilters: Story = {
+  decorators: [
+    (Story) => {
+      seedFilters(multipleFilters, fn(), clearFiltersMock);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    const clearFiltersMock = fn();
-    useMoudirChatStore.setState({
-      activeFilters: multipleFilters,
-      removeFilter: fn(),
-      clearFilters: clearFiltersMock,
-    });
-
     const canvas = within(canvasElement);
-
-    const clearAllBtn = canvas.getByRole("button", { name: /Tout effacer/i });
-    await userEvent.click(clearAllBtn);
-
+    await userEvent.click(await canvas.findByRole("button", { name: /Tout effacer/i }));
     expect(clearFiltersMock).toHaveBeenCalled();
   },
 };
@@ -157,20 +152,16 @@ export const WithoutDataset: Story = {
   args: {
     showDataset: false,
   },
+  decorators: [
+    (Story) => {
+      seedFilters(multipleFilters, fn(), fn());
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
-    useMoudirChatStore.setState({
-      activeFilters: multipleFilters,
-      removeFilter: fn(),
-      clearFilters: fn(),
-    });
-
     const canvas = within(canvasElement);
-
-    // Dataset badge not displayed
     await expect(canvas.queryByText("telecom_transactions")).not.toBeInTheDocument();
-
-    // Filters still present
-    await expect(canvas.getByText("canal:")).toBeInTheDocument();
+    await expect(await canvas.findByText("canal:")).toBeInTheDocument();
     await expect(canvas.getByText("statut:")).toBeInTheDocument();
   },
 };

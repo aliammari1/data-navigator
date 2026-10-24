@@ -2,7 +2,6 @@
 
 import { ChevronDown, Clock, Loader2, Users, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,9 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EChart } from "@/features/telecom/components/echart";
-import { buildCustomerHourlyOption } from "@/features/telecom/lib/chart-options";
-import { fmtAmount, fmtN, fmtPct, safeNum } from "@/features/telecom/lib/format";
-import { SPEC_STATUS_CODES } from "@/features/telecom/lib/status-definitions";
+import { useCustomerProfile } from "@/features/telecom/hooks/use-customer-profile";
+import { fmtN } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 
@@ -34,31 +32,18 @@ export function CustomerProfilePanel({
     msisdn: string,
   ) => Promise<Types.CustomerProfileData | null>;
 }) {
-  const [profile, setProfile] = useState<Types.CustomerProfileData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [txPage, setTxPage] = useState(0);
-  const TX_PAGE = 10;
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: msisdn + m are stable per open
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetchCustomerProfile(m, msisdn)
-      .then((r) => {
-        if (!cancelled) setProfile(r);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [msisdn]);
-
-  const txRows = profile?.recentTx ?? [];
-  const pageTx = txRows.slice(txPage * TX_PAGE, (txPage + 1) * TX_PAGE);
-  const txTotal = txRows.length;
+  const {
+    profile,
+    loading,
+    txPage,
+    setTxPage,
+    txPageSize,
+    txTotal,
+    pageTx,
+    cards,
+    statusSegments,
+    hourlyOption,
+  } = useCustomerProfile(msisdn, m, fetchCustomerProfile);
 
   return (
     <AnimatePresence>
@@ -66,7 +51,7 @@ export function CustomerProfilePanel({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-end"
+        className="fixed inset-0 z-[var(--z-drawer)] bg-black/60 backdrop-blur-sm flex items-start justify-end"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -118,37 +103,7 @@ export function CustomerProfilePanel({
               <>
                 {/* KPI chips */}
                 <div className="grid grid-cols-2 gap-2">
-                  {[
-                    {
-                      label: "Transactions",
-                      value: fmtN(profile.total),
-                      color: "text-indigo-600 dark:text-indigo-400",
-                      bg: "bg-indigo-500/10 border-indigo-500/20",
-                    },
-                    {
-                      label: "Taux de succès",
-                      value: fmtPct(
-                        profile.total > 0 ? (profile.success / profile.total) * 100 : 0,
-                      ),
-                      color:
-                        profile.success / profile.total >= 0.9
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-amber-600 dark:text-amber-400",
-                      bg: "bg-emerald-500/10 border-emerald-500/20",
-                    },
-                    {
-                      label: "Montant total",
-                      value: `${fmtAmount(profile.totalAmount)} DT`,
-                      color: "text-emerald-600 dark:text-emerald-400",
-                      bg: "bg-emerald-500/10 border-emerald-500/20",
-                    },
-                    {
-                      label: "Montant moyen",
-                      value: `${fmtAmount(profile.avgAmount)} DT`,
-                      color: "text-violet-600 dark:text-violet-400",
-                      bg: "bg-violet-500/10 border-violet-500/20",
-                    },
-                  ].map((k) => (
+                  {cards?.map((k) => (
                     <div key={k.label} className={cn("rounded-xl border p-3", k.bg)}>
                       <div className={cn("text-lg font-bold tabular-nums truncate", k.color)}>
                         {k.value}
@@ -193,36 +148,24 @@ export function CustomerProfilePanel({
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
                     Répartition des statuts
                   </div>
-                  {[
-                    { label: "Succès", val: profile.success, color: "#a6e3a1" },
-                    {
-                      label: "Échecs",
-                      val: profile.declined,
-                      color: "#f38ba8",
-                    },
-                    {
-                      label: "Autres",
-                      val: profile.total - profile.success - profile.declined,
-                      color: "#89dceb",
-                    },
-                  ].map((s) => (
+                  {statusSegments.map((s) => (
                     <div key={s.label} className="flex items-center gap-2 text-xs">
                       <span className="w-16 text-muted-foreground">{s.label}</span>
                       <div className="flex-1 h-1.5 rounded-full bg-muted/60 overflow-hidden">
                         <div
                           className="h-full rounded-full"
                           style={{
-                            width: `${profile.total > 0 ? (s.val / profile.total) * 100 : 0}%`,
+                            width: `${s.percentage}%`,
                             backgroundColor: s.color,
                             opacity: 0.85,
                           }}
                         />
                       </div>
                       <span className="w-10 text-right tabular-nums text-foreground font-semibold">
-                        {fmtN(s.val)}
+                        {fmtN(s.value)}
                       </span>
                       <span className="w-10 text-right tabular-nums text-muted-foreground">
-                        {profile.total > 0 ? fmtPct((s.val / profile.total) * 100) : "—"}
+                        {s.percentageLabel}
                       </span>
                     </div>
                   ))}
@@ -234,10 +177,7 @@ export function CustomerProfilePanel({
                     <div className="px-3 pt-2.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                       <Clock className="w-3 h-3" /> Activité horaire
                     </div>
-                    <EChart
-                      option={buildCustomerHourlyOption(profile.hourly, profile.peakHour)}
-                      height={100}
-                    />
+                    {hourlyOption ? <EChart option={hourlyOption} height={100} /> : null}
                   </div>
                 )}
 
@@ -245,7 +185,7 @@ export function CustomerProfilePanel({
                 <div className="space-y-2">
                   <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
                     <span>Transactions récentes ({txTotal})</span>
-                    {txTotal > TX_PAGE && (
+                    {txTotal > txPageSize && (
                       <div className="flex items-center gap-1">
                         <Button
                           type="button"
@@ -259,14 +199,14 @@ export function CustomerProfilePanel({
                           <ChevronDown className="size-3 rotate-90" />
                         </Button>
                         <span className="text-[9px]">
-                          {txPage + 1}/{Math.ceil(txTotal / TX_PAGE)}
+                          {txPage + 1}/{Math.ceil(txTotal / txPageSize)}
                         </span>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
                           aria-label="Page suivante des transactions"
-                          disabled={(txPage + 1) * TX_PAGE >= txTotal}
+                          disabled={(txPage + 1) * txPageSize >= txTotal}
                           onClick={() => setTxPage((p) => p + 1)}
                           className="size-6 p-0"
                         >
@@ -290,47 +230,35 @@ export function CustomerProfilePanel({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {pageTx.map((row, rowIdx) => {
-                          const st = String(row[m.status] ?? "");
-                          const isSuccess = SPEC_STATUS_CODES.success.includes(
-                            st.toUpperCase().trim(),
-                          );
-                          const isDeclined =
-                            st.toUpperCase().startsWith("DC") || st.toUpperCase().startsWith("SDL");
-                          const rowKey = String(
-                            row[m.transactionId] ??
-                              row[m.msisdn] ??
-                              row[m.transactionDate] ??
-                              `row-${rowIdx}`,
-                          );
+                        {pageTx.map((row) => {
                           return (
                             <TableRow
-                              key={rowKey}
+                              key={row.key}
                               className="border-b border-border/30 last:border-0 hover:bg-muted/20"
                             >
                               <TableCell className="px-2.5 py-1.5 text-muted-foreground font-mono text-[10px]">
-                                {String(row[m.transactionDate] ?? "").slice(0, 16)}
+                                {row.date}
                               </TableCell>
                               <TableCell className="px-2.5 py-1.5">
                                 <Badge
                                   variant="outline"
                                   className={cn(
                                     "px-1.5 py-0.5 text-[9px] font-semibold",
-                                    isSuccess
+                                    row.semantic === "success"
                                       ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
-                                      : isDeclined
+                                      : row.semantic === "declined"
                                         ? "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300"
                                         : "bg-muted/60 text-muted-foreground",
                                   )}
                                 >
-                                  {st}
+                                  {row.status}
                                 </Badge>
                               </TableCell>
                               <TableCell className="px-2.5 py-1.5 tabular-nums text-right text-emerald-600 dark:text-emerald-400 font-medium">
-                                {fmtAmount(safeNum(row[m.amount]))}
+                                {row.amount}
                               </TableCell>
                               <TableCell className="px-2.5 py-1.5 text-muted-foreground text-[10px] truncate max-w-28">
-                                {String(row[m.canal] ?? row[m.serviceCode] ?? "—")}
+                                {row.canal}
                               </TableCell>
                             </TableRow>
                           );

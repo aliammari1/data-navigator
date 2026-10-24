@@ -1,6 +1,34 @@
-import { CANAL_NODE_BY_ID, DEEP_CANAL_NODE_BY_ID } from "@/features/telecom/lib/canal-hierarchy";
+import {
+  CANAL_NODE_BY_ID,
+  DEEP_CANAL_NODE_BY_ID,
+  VFP_STATUS_CHANNELS,
+} from "@/features/telecom/lib/canal-hierarchy";
+import {
+  CHANNEL_KEY_BY_LABEL,
+  CHANNEL_LABEL_BY_KEY,
+} from "@/features/telecom/lib/channel-registry";
 import { safeNum } from "@/features/telecom/lib/format";
-import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+import {
+  BILL_PAYMENT_CHANNELS,
+  type ChannelDef,
+  CREDIT_TRANSFER,
+  EVOUCHER_ON_DEMAND_DATA,
+  EVOUCHER_ON_DEMAND_VOIX,
+  RECHARGE_DATA_EVOUCHER,
+  RECHARGE_DATA_SABBA,
+  RECHARGE_VOICE_FIXED_TTCASH,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+  RECHARGE_VOICE_MOBILE_TTCASH,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
+  VOUCHER_FOR_PAYMENT,
+} from "@/features/telecom/lib/report-engine";
 import {
   canalCaseExpr,
   canalWhere,
@@ -9,6 +37,7 @@ import {
   qc,
   sqlLiteral,
   statusNorm,
+  subscriberDistinctExpr,
 } from "@/features/telecom/lib/sql";
 import {
   buildRawStatusFilterForColumn,
@@ -18,6 +47,8 @@ import {
   SPEC_REFUND_FILTER,
   SPEC_STATUS_CODES,
   SPEC_SUCCESS_FILTER,
+  VOUCHER_PAYMENT_STATUS_LABELS,
+  voucherPaymentStatusPredicates,
 } from "@/features/telecom/lib/status-definitions";
 import type {
   CanalHourCell,
@@ -25,6 +56,7 @@ import type {
   ColumnMapping,
   CustomerProfileData,
   DailyTrendRow,
+  DeepHierarchyLeafStats,
   FilterState,
   HourlyRow,
   KPISummary,
@@ -36,23 +68,11 @@ import type {
   SortDir,
   StatusMapping,
   StatusRow,
+  UnclassifiedCanalCombo,
 } from "@/features/telecom/types";
 import { runReadOnlyQuery } from "@/platform/duckdb/duckdb";
 
-// ─── Canal label map (must stay in sync with canalCaseExpr THEN clauses) ────────
-
-export const CANAL_KEY_TO_LABEL: Record<CanalKey, string> = {
-  bill_payment: "Bill Payment",
-  voice_fixed_ttcash: "Fixed by TTCASH",
-  voice_fixed_voucher: "Fixed by Voucher",
-  voice_mobile_ttcash: "Mobile by TTCASH",
-  voice_mobile_voucher: "Mobile by Voucher",
-  data_sabba: "Internet Sabba",
-  data_evoucher: "Data by Voucher",
-  voucher_for_payment: "Voucher For Payment",
-  credit_transfer: "Credit Transfer",
-  voucher_convergent: "Voucher Convergent Management",
-};
+export const CANAL_KEY_TO_LABEL: Record<CanalKey, string> = CHANNEL_LABEL_BY_KEY;
 
 // ─── Raw canal row (no React.ElementType — enrichment happens in page.tsx) ───────
 
@@ -63,6 +83,8 @@ export interface RawCanalRow {
   success: number;
   declined: number;
   refund: number;
+  annulationGeneration?: number;
+  annulationRedemption?: number;
   instance: number;
   submitted: number;
   amount: number;
@@ -79,10 +101,17 @@ export interface SpecChRow {
   montant: number;
 }
 
+/** When false, montants include rows matching each channel condition regardless of success (PFE §4.b type table). */
+export interface FetchSpecChannelStatsOptions {
+  amountSuccessOnly?: boolean;
+}
+
 export interface SpecChStatusRow {
   canal: string;
   réussie: number;
   annulation: number;
+  annulationGeneration?: number;
+  annulationRedemption?: number;
   instance: number;
   échec: number;
   total: number;
@@ -152,6 +181,7 @@ export async function fetchKPI(
   tableName: string,
   m: ColumnMapping,
   sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  availableCols?: Set<string>,
 ): Promise<KPISummary | null> {
   // The enriched-view materialization is disabled (ensureTelecomEnrichedView
   // always resolves false — the renderer DuckDB channel is read-only), so the
@@ -175,7 +205,7 @@ export async function fetchKPI(
   const sn = statusNorm(m, sm);
   const amt = colExpr(m.amount);
   const pms = colExpr(m.processingTimeMs);
-  const id = colExpr(m.msisdn);
+  const id = subscriberDistinctExpr(m, availableCols);
   const ec = colExpr(m.errorCode);
   try {
     const rows = await runReadOnlyQuery(`
@@ -184,7 +214,7 @@ export async function fetchKPI(
             ${sn}                          AS _status,
             TRY_CAST(${amt} AS DOUBLE)     AS _amt,
             TRY_CAST(${pms} AS DOUBLE)     AS _pms,
-            CAST(${id} AS VARCHAR)         AS _id,
+            ${id}                          AS _id,
             CAST(${ec} AS VARCHAR)         AS _ec,
             ${hourExpr(m)}                 AS _hr
           FROM ${qc(tableName)}
@@ -216,59 +246,73 @@ export async function fetchRawCanalSummaries(
   m: ColumnMapping,
   totalTx: number,
   sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  availableCols?: Set<string>,
 ): Promise<RawCanalRow[]> {
   const sn = statusNorm(m, sm);
   const amt = qc(m.amount);
-  const canal = canalCaseExpr(m);
-  const keyMap: Record<string, CanalKey> = {
-    "Bill Payment": "bill_payment",
-    "Fixed by TTCASH": "voice_fixed_ttcash",
-    "Fixed by Voucher": "voice_fixed_voucher",
-    "Mobile by TTCASH": "voice_mobile_ttcash",
-    "Mobile by Voucher": "voice_mobile_voucher",
-    "Internet Sabba": "data_sabba",
-    "Data by Voucher": "data_evoucher",
-    "Voucher For Payment": "voucher_for_payment",
-    "Credit Transfer": "credit_transfer",
-    "Voucher Convergent Management": "voucher_convergent",
-  };
+  const canal = canalCaseExpr(m, availableCols);
+  const voucherStatus = voucherPaymentStatusPredicates(
+    "_status = 'SUCCESS'",
+    "_status = 'REFUND'",
+    "_brand",
+  );
+  const isVoucher = `canal_group = '${CHANNEL_LABEL_BY_KEY.voucher_for_payment}'`;
+  const businessSuccess = `((_status = 'SUCCESS' AND NOT (${isVoucher})) OR (${isVoucher} AND ${voucherStatus.success}))`;
+  const businessRefund = `((_status = 'REFUND' AND NOT (${isVoucher})) OR (${isVoucher} AND ${voucherStatus.annulation}))`;
   try {
     const rows = await runReadOnlyQuery(`
+      WITH classified AS (
+        SELECT
+          ${canal} AS canal_group,
+          ${sn} AS _status,
+          TRY_CAST(BRAND_D AS INT) AS _brand,
+          TRY_CAST(${amt} AS DOUBLE) AS _amount
+        FROM ${qc(tableName)}
+      )
       SELECT
-        ${canal}                                                                    AS canal_group,
-        COUNT(*)                                                                    AS total,
-        COUNT(*) FILTER (WHERE ${sn}='SUCCESS') AS success,
-        COUNT(*) FILTER (WHERE ${sn}='DECLINED') AS declined,
-        COUNT(*) FILTER (WHERE ${sn}='REFUND') AS refund,
-        COUNT(*) FILTER (WHERE ${sn}='INSTANCE') AS instance,
-        COUNT(*) FILTER (WHERE ${sn}='SUBMITTED') AS submitted,
-        ROUND(SUM(TRY_CAST(${amt} AS DOUBLE)) FILTER (WHERE ${sn}='SUCCESS'),3)     AS amount,
-        ROUND(AVG(TRY_CAST(${amt} AS DOUBLE)) FILTER (WHERE ${sn}='SUCCESS'),3)     AS avg_amount
-      FROM ${qc(tableName)}
+        canal_group,
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE ${businessSuccess}) AS success,
+        COUNT(*) FILTER (WHERE _status = 'DECLINED') AS declined,
+        COUNT(*) FILTER (WHERE ${businessRefund}) AS refund,
+        COUNT(*) FILTER (WHERE ${isVoucher} AND ${voucherStatus.annulationGeneration}) AS annulation_generation,
+        COUNT(*) FILTER (WHERE ${isVoucher} AND ${voucherStatus.annulationRedemption}) AS annulation_redemption,
+        COUNT(*) FILTER (WHERE _status = 'INSTANCE') AS instance,
+        COUNT(*) FILTER (WHERE _status = 'SUBMITTED') AS submitted,
+        ROUND(SUM(_amount) FILTER (WHERE ${businessSuccess}), 3) AS amount,
+        ROUND(AVG(_amount) FILTER (WHERE ${businessSuccess}), 3) AS avg_amount
+      FROM classified
       GROUP BY 1 ORDER BY 2 DESC
     `);
     const total = totalTx || rows.reduce((a, r) => a + safeNum(r.total), 0);
-    return rows
-      .filter((r) => keyMap[String(r.canal_group)])
-      .map((r) => {
-        const key = keyMap[String(r.canal_group)];
-        const t = safeNum(r.total);
-        const s = safeNum(r.success);
-        return {
+    return rows.flatMap((r) => {
+      const key = CHANNEL_KEY_BY_LABEL.get(String(r.canal_group));
+      if (!key) return [];
+      const t = safeNum(r.total);
+      const s = safeNum(r.success);
+      return [
+        {
           key,
           label: CANAL_KEY_TO_LABEL[key],
           total: t,
           success: s,
           declined: safeNum(r.declined),
           refund: safeNum(r.refund),
+          ...(key === "voucher_for_payment"
+            ? {
+                annulationGeneration: safeNum(r.annulation_generation),
+                annulationRedemption: safeNum(r.annulation_redemption),
+              }
+            : {}),
           instance: safeNum(r.instance),
           submitted: safeNum(r.submitted),
           amount: safeNum(r.amount),
           successRate: t > 0 ? (s / t) * 100 : 0,
           avgAmount: safeNum(r.avg_amount),
           share: total > 0 ? (t / total) * 100 : 0,
-        };
-      });
+        },
+      ];
+    });
   } catch {
     return [];
   }
@@ -652,7 +696,7 @@ export async function fetchCustomerProfile(
       runReadOnlyQuery(`
         SELECT
           CAST(${ms} AS VARCHAR)                                           AS msisdn,
-          COALESCE(CAST(${cname} AS VARCHAR), CAST(${ms} AS VARCHAR))     AS name,
+          COALESCE(MAX(CAST(${cname} AS VARCHAR)), CAST(${ms} AS VARCHAR)) AS name,
           COUNT(*)                                                         AS total,
           COUNT(*) FILTER (WHERE ${sn}='SUCCESS') AS success,
           COUNT(*) FILTER (WHERE ${sn}='DECLINED') AS declined,
@@ -663,8 +707,7 @@ export async function fetchCustomerProfile(
           COALESCE(MODE(CAST(${ec} AS VARCHAR)), '')                      AS top_error
         FROM ${qc(tableName)}
         WHERE CAST(${ms} AS VARCHAR) = ${msLiteral}
-        GROUP BY 1, 2
-        LIMIT 1
+        GROUP BY 1
       `),
       runReadOnlyQuery(`
         SELECT ${hr} AS hour, COUNT(*) AS total
@@ -676,7 +719,7 @@ export async function fetchCustomerProfile(
       runReadOnlyQuery(`
         SELECT * FROM ${qc(tableName)}
         WHERE CAST(${ms} AS VARCHAR) = ${msLiteral}
-        ORDER BY CAST(${qc(m.transactionDate)} AS VARCHAR) DESC
+        ORDER BY ${transactionDateExpr(m.transactionDate)} DESC NULLS LAST
         LIMIT 50
       `),
     ]);
@@ -870,11 +913,156 @@ export async function fetchDistinctStatuses(
   }
 }
 
-function safeCondition(cond: string): string {
-  return cond.replace(
-    /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g,
-    "NULL",
+const OPTIONAL_CHANNEL_COLS =
+  /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN|ACCOUNT_MSISDN)\b/g;
+
+/** Columns nulled when absent from a partial export (never strip MSISDN unless detection says it's missing). */
+const LEGACY_NULL_WHEN_UNKNOWN_COLS =
+  /\b(ACCOUNT_LAYER_ID|ACCOUNT_GROUP_ID|SERVICE_CLASS_NAME|BRAND_CATEGORY_NAME|SALES_PERSON|CUSTOMER_MSISDN)\b/g;
+
+function safeCondition(cond: string, availableCols?: Set<string>): string {
+  if (availableCols) {
+    return cond.replace(OPTIONAL_CHANNEL_COLS, (col) =>
+      availableCols.has(col.toUpperCase()) ? col : "NULL",
+    );
+  }
+  // Canal tab / spec tables: assume full PFE export; keep ACCOUNT_MSISDN (main behavior pre-#84).
+  return cond.replace(LEGACY_NULL_WHEN_UNKNOWN_COLS, "NULL");
+}
+
+export const OVERVIEW_LEAF_DEFINITIONS: Record<string, ChannelDef[]> = {
+  "bill:izipay": [BILL_PAYMENT_CHANNELS[0]],
+  "bill:smt": [BILL_PAYMENT_CHANNELS[1]],
+  "bill:endatao": [BILL_PAYMENT_CHANNELS[2]],
+  "bill:atb": [BILL_PAYMENT_CHANNELS[3]],
+  "bill:kashy": [BILL_PAYMENT_CHANNELS[4]],
+  "recharge:voix:fixe:ttcash": RECHARGE_VOICE_FIXED_TTCASH,
+  "recharge:voix:fixe:voucher:evoucher": RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  "recharge:voix:fixe:voucher:legacy": RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  "recharge:voix:fixe:voucher:tbt": RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+  "recharge:voix:mobile:ttcash": RECHARGE_VOICE_MOBILE_TTCASH,
+  "recharge:voix:mobile:voucher:legacy": RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  "recharge:voix:mobile:voucher:tbt": RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  "recharge:voix:mobile:voucher:evoucher": RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  "recharge:data:sabba": RECHARGE_DATA_SABBA,
+  "recharge:data:evoucher": RECHARGE_DATA_EVOUCHER,
+  "vfp:gen": DEEP_CANAL_NODE_BY_ID.get("vfp:gen")?.channels ?? [],
+  "vfp:annul-gen": DEEP_CANAL_NODE_BY_ID.get("vfp:annul-gen")?.channels ?? [],
+  "vfp:red": DEEP_CANAL_NODE_BY_ID.get("vfp:red")?.channels ?? [],
+  "vfp:annul-red": DEEP_CANAL_NODE_BY_ID.get("vfp:annul-red")?.channels ?? [],
+  "vfp:other": DEEP_CANAL_NODE_BY_ID.get("vfp:other")?.channels ?? [],
+  "credit:88": [CREDIT_TRANSFER[0]],
+  "credit:89": [CREDIT_TRANSFER[1]],
+  "credit:111": [CREDIT_TRANSFER[2]],
+  "credit:159": [CREDIT_TRANSFER[3]],
+  "conv:evoucher:voix": EVOUCHER_ON_DEMAND_VOIX,
+  "conv:evoucher:data": EVOUCHER_ON_DEMAND_DATA,
+  "conv:batch:gen": VOUCHER_CONVERGENT_CARTE_GENERATION,
+  "conv:batch:act": VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  "conv:batch:ann": VOUCHER_CONVERGENT_CARTE_REFUND,
+};
+
+export async function fetchDeepHierarchyMetrics(
+  tableName: string,
+  m: ColumnMapping,
+  sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
+  availableCols?: Set<string>,
+  dateFrom?: string,
+  dateTo?: string,
+): Promise<Record<string, DeepHierarchyLeafStats>> {
+  if (!tableName) return {};
+  const sn = statusNorm(m, sm);
+  const amt = colExpr(m.amount);
+  const df = dateFrom && dateTo ? buildSpecDateFilter(dateFrom, dateTo, m.transactionDate) : "";
+
+  const entries = Object.entries(OVERVIEW_LEAF_DEFINITIONS);
+  if (entries.length === 0) return {};
+
+  const leafCondition = (channels: ChannelDef[]) =>
+    channels.length > 0
+      ? channels.map((c) => `(${safeCondition(c.condition, availableCols)})`).join(" OR ")
+      : "FALSE";
+
+  // Compute status + leaf predicates once in a CTE. Inlining `${sn}` and each
+  // channel condition into every FILTER clause blew past the Electron IPC SQL cap
+  // (~200k chars) on the telecom overview deep-hierarchy query.
+  const scopedLeafCols = entries
+    .map(([, channels], i) => `(${leafCondition(channels)}) AS _leaf_${i}`)
+    .join(",\n    ");
+  const voucherStatus = voucherPaymentStatusPredicates(
+    "_sn = 'SUCCESS'",
+    "_sn = 'REFUND'",
+    "_brand",
   );
+
+  const aggCols = entries
+    .map(([id], i) => {
+      const isVfp = id.startsWith("vfp:");
+      const successStatus = isVfp ? voucherStatus.success : "_sn = 'SUCCESS'";
+      const refundStatus = isVfp ? voucherStatus.annulation : "_sn = 'REFUND'";
+      return `
+        COUNT(*) FILTER (WHERE _leaf_${i}) AS n_${i},
+        COUNT(*) FILTER (WHERE _leaf_${i} AND ${successStatus}) AS ok_${i},
+        COUNT(*) FILTER (WHERE _leaf_${i} AND _sn = 'DECLINED') AS dc_${i},
+        COUNT(*) FILTER (WHERE _leaf_${i} AND _sn = 'INSTANCE') AS in_${i},
+        COUNT(*) FILTER (WHERE _leaf_${i} AND ${refundStatus}) AS rf_${i},
+        ${isVfp ? `COUNT(*) FILTER (WHERE _leaf_${i} AND ${voucherStatus.annulationGeneration})` : "0"} AS ag_${i},
+        ${isVfp ? `COUNT(*) FILTER (WHERE _leaf_${i} AND ${voucherStatus.annulationRedemption})` : "0"} AS ar_${i},
+        COUNT(*) FILTER (WHERE _leaf_${i} AND _sn = 'SUBMITTED') AS sb_${i},
+        ROUND(COALESCE(SUM(_amount) FILTER (WHERE _leaf_${i} AND ${successStatus}), 0), 3) AS amt_${i}`;
+    })
+    .join(",\n");
+
+  try {
+    const res = await runReadOnlyQuery(`
+      WITH scoped AS (
+        SELECT
+          ${sn} AS _sn,
+          TRY_CAST(BRAND_D AS INT) AS _brand,
+          TRY_CAST(${amt} AS DOUBLE) AS _amount,
+          ${scopedLeafCols}
+        FROM ${qc(tableName)}
+        WHERE 1=1 ${df}
+      )
+      SELECT ${aggCols}
+      FROM scoped
+    `);
+    const row = res[0] ?? {};
+    const result: Record<string, DeepHierarchyLeafStats> = {};
+    for (let i = 0; i < entries.length; i++) {
+      const [id] = entries[i];
+      const total = safeNum(row[`n_${i}`]);
+      const success = safeNum(row[`ok_${i}`]);
+      const declined = safeNum(row[`dc_${i}`]);
+      const instance = safeNum(row[`in_${i}`]);
+      const refund = safeNum(row[`rf_${i}`]);
+      const submitted = safeNum(row[`sb_${i}`]);
+      const amount = safeNum(row[`amt_${i}`]);
+      const avgAmount = success > 0 ? amount / success : 0;
+      const successRate = total > 0 ? (success / total) * 100 : 0;
+      result[id] = {
+        id,
+        total,
+        success,
+        declined,
+        instance,
+        refund,
+        ...(id.startsWith("vfp:")
+          ? {
+              annulationGeneration: safeNum(row[`ag_${i}`]),
+              annulationRedemption: safeNum(row[`ar_${i}`]),
+            }
+          : {}),
+        submitted,
+        amount,
+        avgAmount,
+        successRate,
+      };
+    }
+    return result;
+  } catch {
+    return {};
+  }
 }
 
 export async function fetchSpecChannelStats(
@@ -883,34 +1071,42 @@ export async function fetchSpecChannelStats(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
+  options?: FetchSpecChannelStatsOptions,
 ): Promise<{ rows: SpecChRow[]; total: SpecChRow }> {
-  if (!tableName || channels.length === 0) {
+  const channelList = channels ?? [];
+  if (!tableName || channelList.length === 0) {
     return {
-      rows: channels.map((ch) => ({ canal: ch.name, nombre: 0, montant: 0 })),
+      rows: channelList.map((ch) => ({ canal: ch.name, nombre: 0, montant: 0 })),
       total: { canal: "TOTAL (tous canaux)", nombre: 0, montant: 0 },
     };
   }
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
   const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
-  const successFilter = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);
+  const amountSuccessOnly = options?.amountSuccessOnly ?? true;
+  const rawSuccess = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);
+  const rawRefund = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.refund);
+  const voucherSuccess = voucherPaymentStatusPredicates(rawSuccess, rawRefund).success;
+  const whereStatus = amountSuccessOnly ? rawSuccess : "1=1";
   // Single-pass conditional aggregation: one table scan with per-channel
   // COUNT/SUM FILTER columns instead of one COUNT query per channel.
-  const cols = channels
-    .map(
-      (ch, i) =>
-        `COUNT(*) FILTER (WHERE (${safeCondition(ch.condition)})) AS n_${i},
-         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE (${safeCondition(ch.condition)})), 0) AS m_${i}`,
-    )
+  const cols = channelList
+    .map((ch, i) => {
+      const isVoucher = VOUCHER_FOR_PAYMENT.includes(ch) || VFP_STATUS_CHANNELS.includes(ch);
+      const condition = `(${safeCondition(ch.condition, availableCols)})${amountSuccessOnly && isVoucher ? ` AND ${voucherSuccess}` : ""}`;
+      return `COUNT(*) FILTER (WHERE ${condition}) AS n_${i},
+         COALESCE(SUM(TRY_CAST(${amountExpr} AS DOUBLE)) FILTER (WHERE ${condition}), 0) AS m_${i}`;
+    })
     .join(",\n");
   try {
     const res = await runReadOnlyQuery(`
       SELECT ${cols}
       FROM ${qc(tableName)}
-      WHERE ${successFilter}${df}
+      WHERE ${whereStatus}${df}
     `);
     const row = res[0] ?? {};
-    const rows: SpecChRow[] = channels.map((ch, i) => ({
+    const rows: SpecChRow[] = channelList.map((ch, i) => ({
       canal: ch.name,
       nombre: safeNum(row[`n_${i}`]),
       montant: safeNum(row[`m_${i}`]),
@@ -922,7 +1118,7 @@ export async function fetchSpecChannelStats(
       total: { canal: "TOTAL (tous canaux)", nombre: tn, montant: tm },
     };
   } catch {
-    const rows: SpecChRow[] = channels.map((ch) => ({
+    const rows: SpecChRow[] = channelList.map((ch) => ({
       canal: ch.name,
       nombre: 0,
       montant: 0,
@@ -940,18 +1136,41 @@ export async function fetchSpecStatusStats(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
+  profile: "standard" | "voucherForPayment" = "standard",
 ): Promise<{
   rows: Array<{ status: string; nombre: number }>;
   total: { status: string; nombre: number };
 }> {
+  const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
+  const success = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);
+  const refund = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.refund);
+  const voucherStatus = voucherPaymentStatusPredicates(success, refund);
+  const statusCases: ReadonlyArray<readonly [string, string]> =
+    profile === "voucherForPayment"
+      ? [
+          [VOUCHER_PAYMENT_STATUS_LABELS.success, voucherStatus.success],
+          [VOUCHER_PAYMENT_STATUS_LABELS.annulationGeneration, voucherStatus.annulationGeneration],
+          [VOUCHER_PAYMENT_STATUS_LABELS.annulationRedemption, voucherStatus.annulationRedemption],
+          [
+            "Instance (Hold + Doubt)",
+            buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.instance),
+          ],
+          ["Échec", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.declined)],
+        ]
+      : [
+          ["Réussie", success],
+          ["Annulation", refund],
+          [
+            "Instance (Hold + Doubt)",
+            buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.instance),
+          ],
+          ["Échec", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.declined)],
+          ["Confirmé", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.submitted)],
+        ];
   if (!tableName) {
     return {
-      rows: [
-        { status: "Réussie", nombre: 0 },
-        { status: "Annulation", nombre: 0 },
-        { status: "Instance (Hold + Doubt)", nombre: 0 },
-        { status: "Échec", nombre: 0 },
-      ],
+      rows: statusCases.map(([status]) => ({ status, nombre: 0 })),
       total: { status: "TOTAL (tous Status)", nombre: 0 },
     };
   }
@@ -961,28 +1180,15 @@ export async function fetchSpecStatusStats(
   // grand-total FILTER predicate.
   const channelScope =
     channels.length > 0
-      ? `(${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      ? `(${channels.map((ch) => `(${safeCondition(ch.condition, availableCols)})`).join(" OR ")})`
       : "";
-  const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
-  const statusCases = [
-    ["Réussie", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success)],
-    ["Annulation", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.refund)],
-    [
-      "Instance (Hold + Doubt)",
-      buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.instance),
-    ],
-    ["Échec", buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.declined)],
-  ] as const;
-
   // Single-pass: one scan with a COUNT FILTER per status case instead of
   // one COUNT query (and one full scan) per status.
   const scopeClause = channelScope ? ` AND ${channelScope}` : "";
   const statusCols = statusCases
     .map(([, filter], i) => `COUNT(*) FILTER (WHERE (${filter})${scopeClause}) AS n_${i}`)
     .join(",\n");
-  // "TOTAL (tous Status)" reconciles to the FULL row count in scope — every
-  // status, including Confirmé (SBM) and any code outside the 4 shown rows.
-  // The displayed rows are therefore a partial breakdown of this grand total.
+  // TOTAL includes every status in scope (including unmapped raw codes).
   const totalCol = channelScope
     ? `COUNT(*) FILTER (WHERE ${channelScope}) AS total_all`
     : `COUNT(*) AS total_all`;
@@ -1016,12 +1222,20 @@ export async function fetchSpecCanalStatusMatrix(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
+  profile: "standard" | "voucherForPayment" | "mixed" = "standard",
 ): Promise<SpecChStatusRow[]> {
-  if (!tableName || channels.length === 0) {
-    return channels.map((ch) => ({
+  const channelList = channels ?? [];
+  const isVfpChannel = (channel: ChannelDef) =>
+    profile === "voucherForPayment" ||
+    (profile === "mixed" &&
+      (VFP_STATUS_CHANNELS.includes(channel) || VOUCHER_FOR_PAYMENT.includes(channel)));
+  if (!tableName || channelList.length === 0) {
+    return channelList.map((ch) => ({
       canal: ch.name,
       réussie: 0,
       annulation: 0,
+      ...(isVfpChannel(ch) ? { annulationGeneration: 0, annulationRedemption: 0 } : {}),
       instance: 0,
       échec: 0,
       total: 0,
@@ -1033,30 +1247,44 @@ export async function fetchSpecCanalStatusMatrix(
   const anF = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.refund);
   const inF = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.instance);
   const dcF = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.declined);
+  const voucherStatus = voucherPaymentStatusPredicates(okF, anF);
+  const successPredicate = `((NOT is_vfp AND (${okF})) OR (is_vfp AND ${voucherStatus.success}))`;
 
   // Expand each transaction into its matching channels once, then aggregate
   // statuses by channel index. The index preserves channels with equal names.
-  const matches = channels.map((ch, i) => `(${i}, (${safeCondition(ch.condition)}))`).join(",\n");
+  const matches = channelList
+    .map(
+      (ch, i) =>
+        `(${i}, (${safeCondition(ch.condition, availableCols)}), ${isVfpChannel(ch) ? "TRUE" : "FALSE"})`,
+    )
+    .join(",\n");
 
   const res = await runReadOnlyQuery(`
     SELECT channel_index,
-      COUNT(*) FILTER (WHERE ${okF}) AS ok_count,
-      COUNT(*) FILTER (WHERE ${anF}) AS an_count,
+      COUNT(*) FILTER (WHERE ${successPredicate}) AS ok_count,
+      COUNT(*) FILTER (WHERE (NOT is_vfp AND (${anF})) OR (is_vfp AND ${voucherStatus.annulation})) AS an_count,
+      COUNT(*) FILTER (WHERE is_vfp AND ${voucherStatus.annulationGeneration}) AS gen_cancel_count,
+      COUNT(*) FILTER (WHERE is_vfp AND ${voucherStatus.annulationRedemption}) AS red_cancel_count,
       COUNT(*) FILTER (WHERE ${inF}) AS in_count,
       COUNT(*) FILTER (WHERE ${dcF}) AS dc_count,
       COUNT(*) AS total_count
     FROM ${qc(tableName)}
-    CROSS JOIN LATERAL (VALUES ${matches}) AS channel(channel_index, matches)
+    CROSS JOIN LATERAL (VALUES ${matches}) AS channel(channel_index, matches, is_vfp)
     WHERE matches${df}
     GROUP BY channel_index
   `);
   const byIndex = new Map(res.map((row) => [safeNum(row.channel_index), row]));
-  return channels.map((ch, i) => {
+  return channelList.map((ch, i) => {
     const row = byIndex.get(i) ?? {};
+    const annulationGeneration = safeNum(row.gen_cancel_count);
+    const annulationRedemption = safeNum(row.red_cancel_count);
     return {
       canal: ch.name,
       réussie: safeNum(row.ok_count),
-      annulation: safeNum(row.an_count),
+      annulation: isVfpChannel(ch)
+        ? annulationGeneration + annulationRedemption
+        : safeNum(row.an_count),
+      ...(isVfpChannel(ch) ? { annulationGeneration, annulationRedemption } : {}),
       instance: safeNum(row.in_count),
       échec: safeNum(row.dc_count),
       total: safeNum(row.total_count),
@@ -1070,6 +1298,7 @@ export async function fetchSpecUnitAmountStats(
   dateFrom: string,
   dateTo: string,
   m?: ColumnMapping,
+  availableCols?: Set<string>,
 ): Promise<{
   rows: Array<{ unitAmount: string; nombre: number; montant: number }>;
   total: { unitAmount: string; nombre: number; montant: number };
@@ -1083,7 +1312,7 @@ export async function fetchSpecUnitAmountStats(
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
   const scope =
     channels.length > 0
-      ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition)})`).join(" OR ")})`
+      ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition, availableCols)})`).join(" OR ")})`
       : "";
   const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
@@ -1146,6 +1375,56 @@ export async function fetchServiceCodeRows(
       category: String(r.category ?? ""),
       count: safeNum(r.count),
       matchedCanal: String(r.matched_canal ?? "Other"),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function dimensionExpr(columnName: string, availableCols: Set<string>): string {
+  if (!availableCols.has(columnName.toUpperCase())) {
+    return "''";
+  }
+  return `COALESCE(TRIM(CAST(${qc(columnName)} AS VARCHAR)), '')`;
+}
+
+export async function fetchUnclassifiedCanalCombos(
+  tableName: string,
+  m: ColumnMapping,
+): Promise<UnclassifiedCanalCombo[]> {
+  try {
+    const availableCols = await detectAvailableColumns(tableName);
+    const colSet = new Set(availableCols.map((c) => String(c).toUpperCase()));
+    const canal = canalCaseExpr(m, colSet);
+    const brandD = dimensionExpr("BRAND_D", colSet);
+    const layer = dimensionExpr("ACCOUNT_LAYER_ID", colSet);
+    const group = dimensionExpr("ACCOUNT_GROUP_ID", colSet);
+    const msisdn = dimensionExpr("ACCOUNT_MSISDN", colSet);
+
+    const rows = await runReadOnlyQuery(`
+      SELECT
+        ${brandD} AS brand_d,
+        ${layer} AS account_layer_id,
+        ${group} AS account_group_id,
+        ${msisdn} AS account_msisdn,
+        COUNT(*)::BIGINT AS total
+      FROM (
+        SELECT *, ${canal} AS _canal
+        FROM ${qc(tableName)}
+      ) classified
+      WHERE classified._canal = 'Other'
+      GROUP BY 1, 2, 3, 4
+      HAVING COUNT(*) > 0
+      ORDER BY total DESC
+      LIMIT 200
+    `);
+
+    return rows.map((r) => ({
+      brandD: String(r.brand_d ?? ""),
+      accountLayerId: String(r.account_layer_id ?? ""),
+      accountGroupId: String(r.account_group_id ?? ""),
+      accountMsisdn: String(r.account_msisdn ?? ""),
+      total: safeNum(r.total),
     }));
   } catch {
     return [];

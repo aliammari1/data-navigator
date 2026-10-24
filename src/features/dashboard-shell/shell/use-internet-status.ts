@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRuntimeMode } from "@/platform/runtime-mode";
 
 /**
  * Hook to detect whether the machine has active internet access (not just LAN / loopback).
@@ -8,8 +9,14 @@ import { useEffect, useState } from "react";
  */
 export function useInternetStatus(checkIntervalMs = 30000): boolean | null {
   const [isOnlineState, setIsOnlineState] = useState<boolean | null>(null);
+  const workspaceOnline = useRuntimeMode((s) => s.mode === "online");
 
   useEffect(() => {
+    if (!workspaceOnline) {
+      setIsOnlineState(false);
+      return;
+    }
+
     let cancelled = false;
 
     const runCheck = async () => {
@@ -50,7 +57,7 @@ export function useInternetStatus(checkIntervalMs = 30000): boolean | null {
       window.removeEventListener("offline", handleOffline);
       clearInterval(timer);
     };
-  }, [checkIntervalMs]);
+  }, [checkIntervalMs, workspaceOnline]);
 
-  return isOnlineState;
+  return workspaceOnline ? isOnlineState : false;
 }

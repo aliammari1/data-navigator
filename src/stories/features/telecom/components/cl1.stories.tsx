@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expandCollapsibleSection } from "@storybook-test/story-test-helpers";
 import { FileText } from "lucide-react";
-import { expect, userEvent, within } from "storybook/test";
+import { within } from "storybook/test";
 
 import { CL1 } from "@/features/telecom/components/cl1";
 
@@ -50,9 +51,7 @@ export const Default: Story = {};
 export const ExpandsOnClick: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const header = canvas.getByRole("button", { name: /Bill Payment/i });
-    await userEvent.click(header);
-    await expect(canvas.getByText(/Contenu de la section/i)).toBeVisible();
+    await expandCollapsibleSection(canvas, /Bill Payment/i, /Contenu de la section/i);
   },
 };
 

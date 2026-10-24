@@ -17,6 +17,7 @@ import {
   Languages,
   Layers,
   Loader2,
+  LogOut,
   MousePointerClick,
   Upload,
   XCircle,
@@ -26,12 +27,18 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useActivityStore } from "@/core/stores/activity-store";
 import { useAppContextStore } from "@/core/stores/app-context-store";
 import { useDataStore } from "@/core/stores/data-store";
+import { useSettingsStore } from "@/core/stores/settings-store";
+import { JOURNEY_EASE } from "@/features/dashboard-shell/shell/first-import-journey";
+import { useShellStore } from "@/features/dashboard-shell/shell/shell-store";
+import { useFirstImportOnboardingChrome } from "@/features/dashboard-shell/shell/use-first-import-onboarding-chrome";
+import { useImportScreenLayout } from "@/features/dashboard-shell/shell/use-import-screen-layout";
 import { RejectRowsDialog } from "@/features/data-import/components/reject-rows-dialog";
 import {
   type ImportPipelineContext,
@@ -56,6 +63,7 @@ import { WINDOW_DROP_EVENT, type WindowDropDetail } from "@/features/desktop/cor
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
 import { useWindowId } from "@/features/desktop/core/menu/window-context";
 import { isTelecomDataset } from "@/features/telecom/lib/dataset-detection";
+import { logout } from "@/platform/auth/auth-ipc-client";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import {
   getDroppedFilePaths,
@@ -71,6 +79,7 @@ import {
   subscribeLAN,
   subscribeLANRoom,
 } from "@/platform/lan/lan-collab";
+import { useCollaborationEnabled } from "@/platform/runtime-mode";
 import { cn } from "@/shared/utils";
 
 type DropzoneRootGetter = ReturnType<typeof useDropzone>["getRootProps"];
@@ -174,8 +183,10 @@ export default function DataImportScreen() {
   const { addDataset, setActiveDataset } = useDataStore();
 
   const router = useRouter();
+  const beginWorkspaceReveal = useShellStore((state) => state.beginWorkspaceReveal);
   const setAppContext = useAppContextStore((state) => state.setContext);
   const addActivity = useActivityStore((state) => state.addEvent);
+  const firstImportRevealRef = useRef(false);
 
   const order = useFileOrder();
   const files = useImportSession((state) => state.files);
@@ -184,6 +195,7 @@ export default function DataImportScreen() {
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [electronAvailable, setElectronAvailable] = useState(false);
   const [dropNotice, setDropNotice] = useState<string | null>(null);
+  const collaborationEnabled = useCollaborationEnabled();
   const [lanConnected, setLanConnected] = useState(false);
   const [sharedDrop, setSharedDrop] = useState<ReturnType<typeof readSharedFileDrop>>(null);
   const lanSeenRef = useRef<string | null>(null);
@@ -207,6 +219,11 @@ export default function DataImportScreen() {
   // files peers announce. Already-seen shares are skipped so the banner only
   // fires on new arrivals, never for our own announcements.
   useEffect(() => {
+    if (!collaborationEnabled) {
+      setLanConnected(false);
+      setSharedDrop(null);
+      return;
+    }
     lanSeenRef.current = readSharedFileDrop()?.id ?? null;
     setLanConnected(isConnected());
     const unsubStatus = subscribeLAN(() => setLanConnected(isConnected()));
@@ -221,7 +238,7 @@ export default function DataImportScreen() {
       unsubStatus();
       unsubRoom();
     };
-  }, []);
+  }, [collaborationEnabled]);
 
   const orderedFiles = useMemo(
     () => order.map((id) => files[id]).filter(Boolean) as ParsedFileInfo[],
@@ -274,6 +291,7 @@ export default function DataImportScreen() {
 
       setDropNotice(null);
       setImporting(true);
+      firstImportRevealRef.current = useDataStore.getState().datasets.length === 0;
 
       // Select the first queued file so the pipeline card tracks progress.
       const firstId = useImportSession.getState().order[0];
@@ -286,7 +304,7 @@ export default function DataImportScreen() {
         await refreshHistory();
 
         const sessionFiles = useImportSession.getState().files;
-        if (doneIds.length > 0 && isConnected()) {
+        if (collaborationEnabled && doneIds.length > 0 && isConnected()) {
           for (const id of doneIds) {
             const done = sessionFiles[id];
             if (done) {
@@ -310,32 +328,44 @@ export default function DataImportScreen() {
           setRejectDialogFiles(rejected);
         }
         if (shouldNavigate) {
-          router.push(getUploadSuccessPath());
+          const destination = getUploadSuccessPath();
+          if (firstImportRevealRef.current) {
+            beginWorkspaceReveal(destination);
+          } else {
+            router.push(destination);
+          }
         }
       } finally {
         setImporting(false);
       }
     },
-    [pipelineContext, refreshHistory, router, getUploadSuccessPath],
+    [
+      beginWorkspaceReveal,
+      collaborationEnabled,
+      pipelineContext,
+      refreshHistory,
+      router,
+      getUploadSuccessPath,
+    ],
   );
 
   const importFromFiles = useCallback(async () => {
     if (!access.permissions.canUpload || !isElectron()) return;
 
     const selected = await openFileDialog({
-      title: "Select dataset files",
+      title: "Sélectionner les fichiers du jeu de données",
       properties: ["openFile", "multiSelections"],
       filters: [
         {
-          name: "Data files",
+          name: "Fichiers de données",
           extensions: ["csv", "tsv", "txt", "parquet", "pq"],
         },
         {
-          name: "CSV / delimited files",
+          name: "Fichiers CSV / délimités",
           extensions: ["csv", "tsv", "txt"],
         },
         {
-          name: "Parquet files",
+          name: "Fichiers Parquet",
           extensions: ["parquet", "pq"],
         },
       ],
@@ -345,7 +375,7 @@ export default function DataImportScreen() {
 
     if (supported.length === 0 && selected.length > 0) {
       setDropNotice(
-        "No supported dataset files were selected. Supported formats: CSV, TSV, TXT, Parquet.",
+        "Aucun fichier pris en charge n'a été sélectionné. Formats acceptés : CSV, TSV, TXT, Parquet.",
       );
       return;
     }
@@ -357,7 +387,7 @@ export default function DataImportScreen() {
     if (!access.permissions.canUpload || !isElectron()) return;
 
     const selected = await openFileDialog({
-      title: "Select dataset folder",
+      title: "Sélectionner le dossier du jeu de données",
       properties: ["openDirectory"],
     });
 
@@ -369,7 +399,7 @@ export default function DataImportScreen() {
 
     if (supported.length === 0) {
       setDropNotice(
-        "This folder does not contain supported dataset files. Supported formats: CSV, TSV, TXT, Parquet.",
+        "Ce dossier ne contient aucun fichier pris en charge. Formats acceptés : CSV, TSV, TXT, Parquet.",
       );
       return;
     }
@@ -416,6 +446,18 @@ export default function DataImportScreen() {
   });
 
   const windowId = useWindowId();
+  const chromelessShell = useFirstImportOnboardingChrome();
+  const { layout: importLayout, journeyActive } = useImportScreenLayout();
+  const [signingOut, setSigningOut] = useState(false);
+  const animationsEnabled = useSettingsStore((s) => s.animationsEnabled);
+  const layoutMotion =
+    journeyActive && animationsEnabled ? { duration: 1.15, ease: JOURNEY_EASE } : { duration: 0 };
+  const onboardingFocus =
+    importLayout === "hero" &&
+    order.length === 0 &&
+    !importing &&
+    completedFiles.length === 0 &&
+    history.length === 0;
 
   // Cross-window drag-and-drop: dropping files into Importer
   useEffect(() => {
@@ -449,15 +491,95 @@ export default function DataImportScreen() {
     },
   });
 
-  return (
-    <div className=" flex flex-col">
-      <div className="px-4 py-4 md:px-6">
+  const handleSignOut = useCallback(async () => {
+    setSigningOut(true);
+    try {
+      await logout();
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }, [router]);
+
+  const importActionButtons = (
+    <>
+      {completedFiles.length > 0 && (
+        <Badge
+          variant="outline"
+          className="hidden border-[color-mix(in_oklab,var(--positive)_25%,transparent)] bg-[color-mix(in_oklab,var(--positive)_10%,transparent)] text-xs text-positive sm:inline-flex"
+        >
+          <CheckCircle2 className="mr-1 h-3 w-3" />
+          {completedFiles.length} prêt
+        </Badge>
+      )}
+      {electronAvailable && (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={importFromFolder}
+            disabled={!access.permissions.canUpload || importing}
+            className="h-9 rounded-xl text-xs"
+          >
+            <FolderOpen className="mr-1.5 h-3.5 w-3.5" />
+            Dossier local
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={importFromFiles}
+            disabled={!access.permissions.canUpload || importing}
+            className="h-9 rounded-xl text-xs font-bold"
+          >
+            {importing ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <MousePointerClick className="mr-1.5 h-3.5 w-3.5" />
+            )}
+            Fichier local
+          </Button>
+        </>
+      )}
+    </>
+  );
+
+  const pageShellClass = cn(
+    "relative flex min-h-full flex-1 flex-col bg-background",
+    importLayout !== "standard" && "min-h-[100dvh] overflow-hidden",
+  );
+
+  const gridClass = cn(
+    "mx-auto grid w-full gap-6 px-4 md:px-6",
+    importLayout === "standard"
+      ? "max-w-6xl py-6 lg:grid-cols-[minmax(0,1fr)_360px]"
+      : "max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] lg:items-start",
+    onboardingFocus ? "py-4 md:py-6" : importLayout !== "standard" ? "pb-10 pt-2" : "",
+  );
+
+  const backdrop =
+    importLayout !== "standard" ? (
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        <AnimatedGridPattern
+          numSquares={32}
+          maxOpacity={0.18}
+          duration={5}
+          repeatDelay={1}
+          className="mask-[radial-gradient(900px_circle_at_center,white,transparent)] absolute inset-0 opacity-40"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,color-mix(in_oklab,var(--primary)_12%,transparent),transparent_55%)]" />
+      </div>
+    ) : null;
+
+  const staticHeader =
+    importLayout === "standard" ? (
+      <div className="relative z-10 shrink-0 px-4 py-4 md:px-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-14 w-14 flex-none items-center justify-center rounded-3xl border border-primary/30 bg-primary/20 text-primary shadow-[0_0_28px_var(--glow-primary),var(--shadow-2)]">
               <Upload className="h-7 w-7" />
             </div>
-
             <div className="min-w-0">
               <h1 className="truncate text-lg font-bold text-foreground">Importer des données</h1>
               <p className="truncate text-sm text-muted-foreground">
@@ -465,101 +587,201 @@ export default function DataImportScreen() {
               </p>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {completedFiles.length > 0 && (
-              <Badge
-                variant="outline"
-                className="hidden border-[color-mix(in_oklab,var(--positive)_25%,transparent)] bg-[color-mix(in_oklab,var(--positive)_10%,transparent)] text-xs text-positive sm:inline-flex"
-              >
-                <CheckCircle2 className="mr-1 h-3 w-3" />
-                {completedFiles.length} prêt
-              </Badge>
-            )}
-
-            {electronAvailable && (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={importFromFolder}
-                  disabled={!access.permissions.canUpload || importing}
-                  className="h-9 rounded-xl text-xs"
-                >
-                  <FolderOpen className="mr-1.5 h-3.5 w-3.5" />
-                  Dossier local
-                </Button>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={importFromFiles}
-                  disabled={!access.permissions.canUpload || importing}
-                  className="h-9 rounded-xl text-xs font-bold"
-                >
-                  {importing ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <MousePointerClick className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  Fichier local
-                </Button>
-              </>
-            )}
+          <div className="flex flex-wrap items-center justify-end gap-2">{importActionButtons}</div>
+        </div>
+      </div>
+    ) : (
+      <div className="relative z-10 flex shrink-0 flex-col items-center px-4 pb-2 pt-10 text-center md:px-8 md:pt-14">
+        <div className="flex w-full max-w-3xl flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-primary/30 bg-primary/20 text-primary shadow-[0_0_28px_var(--glow-primary),var(--shadow-2)]">
+              <Upload className="h-8 w-8" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+                Importer des données
+              </h1>
+              <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted-foreground md:text-base">
+                Vos données restent sur votre machine — aucun transfert en ligne.
+              </p>
+              <p className="mx-auto max-w-md text-xs text-muted-foreground/90 md:text-sm">
+                Commencez par un fichier DailyTransactions ou CSV pour débloquer le rapport télécom.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {importActionButtons}
           </div>
         </div>
       </div>
+    );
 
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="space-y-6">
-            <UploadDropzone
-              getRootProps={getRootProps}
-              getInputProps={getInputProps}
-              isDragActive={isDragActive}
-              canUpload={access.permissions.canUpload}
-              electronAvailable={electronAvailable}
-              dropNotice={dropNotice}
-              lanConnected={lanConnected}
-              sharedDrop={sharedDrop}
-              onBrowse={importFromFiles}
-              onDismissSharedDrop={() => setSharedDrop(null)}
-            />
-
-            <UploadedFilesPanel
-              order={order}
-              count={order.length}
-              selectedFileId={selectedFile?.id ?? null}
-              onSelect={setSelectedFileId}
-            />
-
-            <ImportHistoryPanel history={history} loading={historyLoading} />
-          </section>
-
-          <aside className="space-y-4">
-            <UploadPipelineCard selectedFile={selectedFile} onBrowse={importFromFiles} />
-
-            <UploadSummaryCard files={orderedFiles} totalStorageUsed={totalStorageUsed} />
-
-            {selectedFile?.issues.length ? (
-              <ValidationIssuesCard issues={selectedFile.issues} />
-            ) : null}
-
-            <ImportSettingsCard
-              encoding={encoding}
-              onEncodingChange={setEncoding}
-              disabled={importing || !access.permissions.canUpload}
-            />
-          </aside>
+  const journeyHeader = (
+    <motion.div
+      layout
+      className={cn(
+        "relative z-10 shrink-0 px-4 md:px-6",
+        importLayout === "standard" ? "py-4" : "pb-2 text-center md:pb-3",
+      )}
+      animate={{
+        paddingTop: importLayout === "hero" ? 56 : importLayout === "transition" ? 28 : 16,
+      }}
+      transition={layoutMotion}
+    >
+      <motion.div
+        layout
+        className={cn(
+          "mx-auto flex w-full gap-4",
+          importLayout === "standard"
+            ? "max-w-none items-center justify-between gap-3"
+            : "max-w-3xl flex-col items-center",
+        )}
+        transition={layoutMotion}
+      >
+        <motion.div
+          layout
+          className={cn(
+            "flex min-w-0 gap-3",
+            importLayout === "standard" ? "items-center" : "flex-col items-center",
+          )}
+          transition={layoutMotion}
+        >
+          <motion.div
+            layout
+            className="flex h-14 w-14 flex-none items-center justify-center rounded-3xl border border-primary/30 bg-primary/20 text-primary shadow-[0_0_28px_var(--glow-primary),var(--shadow-2)]"
+            animate={{
+              width: importLayout === "hero" ? 64 : 56,
+              height: importLayout === "hero" ? 64 : 56,
+            }}
+            transition={layoutMotion}
+          >
+            <Upload className="h-7 w-7" />
+          </motion.div>
+          <div className={cn("min-w-0", importLayout !== "standard" && "space-y-1.5")}>
+            <h1
+              className={cn(
+                "font-bold text-foreground",
+                importLayout === "hero" ? "text-2xl md:text-3xl" : "text-lg",
+              )}
+            >
+              Importer des données
+            </h1>
+            <p
+              className={cn(
+                "text-muted-foreground",
+                importLayout !== "standard" ? "mx-auto max-w-lg text-sm" : "truncate text-sm",
+              )}
+            >
+              Vos données restent sur votre machine — aucun transfert en ligne.
+            </p>
+          </div>
+        </motion.div>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2",
+            importLayout === "standard" ? "justify-end" : "justify-center pt-1",
+          )}
+        >
+          {importActionButtons}
         </div>
-      </main>
+      </motion.div>
+    </motion.div>
+  );
 
+  const mainContent = (
+    <main
+      className={cn(
+        "relative z-10 flex-1 overflow-y-auto",
+        onboardingFocus && "flex items-center justify-center",
+      )}
+    >
+      <div className={gridClass}>
+        <section className="space-y-6">
+          <UploadDropzone
+            getRootProps={getRootProps}
+            getInputProps={getInputProps}
+            isDragActive={isDragActive}
+            canUpload={access.permissions.canUpload}
+            electronAvailable={electronAvailable}
+            dropNotice={dropNotice}
+            lanConnected={collaborationEnabled && lanConnected}
+            sharedDrop={collaborationEnabled ? sharedDrop : null}
+            onBrowse={importFromFiles}
+            onDismissSharedDrop={() => setSharedDrop(null)}
+            prominent={onboardingFocus}
+          />
+
+          {!onboardingFocus ? (
+            <>
+              <UploadedFilesPanel
+                order={order}
+                count={order.length}
+                selectedFileId={selectedFile?.id ?? null}
+                onSelect={setSelectedFileId}
+              />
+
+              {!(importLayout === "hero" && history.length === 0) ? (
+                <ImportHistoryPanel history={history} loading={historyLoading} />
+              ) : null}
+            </>
+          ) : null}
+        </section>
+
+        <aside className="space-y-4">
+          <UploadPipelineCard selectedFile={selectedFile} onBrowse={importFromFiles} />
+
+          {!onboardingFocus ? (
+            <UploadSummaryCard files={orderedFiles} totalStorageUsed={totalStorageUsed} />
+          ) : null}
+
+          {selectedFile?.issues.length ? (
+            <ValidationIssuesCard issues={selectedFile.issues} />
+          ) : null}
+
+          <ImportSettingsCard
+            encoding={encoding}
+            onEncodingChange={setEncoding}
+            disabled={importing || !access.permissions.canUpload}
+          />
+        </aside>
+      </div>
+    </main>
+  );
+
+  return (
+    <div className={pageShellClass}>
+      {backdrop}
+      {journeyActive ? journeyHeader : staticHeader}
+      {mainContent}
+      {chromelessShell ? (
+        <footer className="relative z-10 mt-auto flex justify-center border-t border-border/70 px-4 py-4 md:py-5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={signingOut || importing}
+            onClick={() => void handleSignOut()}
+            className="gap-2 text-muted-foreground hover:text-foreground"
+          >
+            {signingOut ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <LogOut className="size-4" />
+            )}
+            Se déconnecter
+          </Button>
+        </footer>
+      ) : null}
       <RejectRowsDialog
         files={rejectDialogFiles ?? []}
         onContinue={() => {
           setRejectDialogFiles(null);
-          router.push(getUploadSuccessPath());
+          const destination = getUploadSuccessPath();
+          if (firstImportRevealRef.current) {
+            beginWorkspaceReveal(destination);
+          } else {
+            router.push(destination);
+          }
         }}
       />
     </div>
@@ -577,6 +799,7 @@ function UploadDropzone({
   sharedDrop,
   onBrowse,
   onDismissSharedDrop,
+  prominent = false,
 }: {
   getRootProps: DropzoneRootGetter;
   getInputProps: DropzoneInputGetter;
@@ -588,6 +811,7 @@ function UploadDropzone({
   sharedDrop: ReturnType<typeof readSharedFileDrop>;
   onBrowse: () => void;
   onDismissSharedDrop: () => void;
+  prominent?: boolean;
 }) {
   return (
     <div
@@ -628,7 +852,12 @@ function UploadDropzone({
         }}
       />
 
-      <div className="relative flex min-h-[22rem] flex-col items-center justify-center gap-5 p-10 text-center">
+      <div
+        className={cn(
+          "relative flex flex-col items-center justify-center gap-5 p-10 text-center",
+          prominent ? "min-h-[min(28rem,50vh)] md:min-h-[30rem]" : "min-h-[22rem]",
+        )}
+      >
         {/* Big icon with glow */}
         <motion.div
           animate={isDragActive ? { scale: 1.1, y: -8 } : { scale: 1, y: 0 }}

@@ -8,14 +8,14 @@ import { cn } from "@/shared/utils";
 const TELECOM_BASE = "/dashboard/telecom-report";
 
 /** Report sections, in the order they appear across the top of the shell. */
-const TELECOM_TABS: ReadonlyArray<{ seg: string; label: string }> = [
+export const TELECOM_TABS: ReadonlyArray<{ seg: string; label: string }> = [
   { seg: "overview", label: "Vue d'ensemble" },
   { seg: "canals", label: "Canaux" },
   { seg: "analysis", label: "Analyse" },
-  { seg: "grid", label: "Transactions" },
-  { seg: "period", label: "Analyse par période" },
+  { seg: "grid", label: "Données brutes" },
+  { seg: "period", label: "Période" },
   { seg: "history", label: "Historique" },
-  { seg: "config", label: "Paramètres" },
+  { seg: "config", label: "Configuration" },
 ];
 
 /**
