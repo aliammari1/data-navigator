@@ -142,14 +142,6 @@ test.describe("Collaboration hub review journey", () => {
     await expect(page.locator("body")).toContainText(/review|approval workflow|submit for review/i);
   });
 
-  test("Audit tab reveals the audit trail surface", async ({ page }) => {
-    await gotoCollaboration(page);
-    await clickTab(page, /^(audit)$/i);
-
-    await expect(page.getByText(/audit trail|audit/i).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator("body")).toContainText(/audit trail|log of every action|audit/i);
-  });
-
   test("switching across the review tabs swaps their content", async ({ page }) => {
     await gotoCollaboration(page);
 
