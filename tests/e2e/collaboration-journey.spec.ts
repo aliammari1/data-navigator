@@ -34,6 +34,12 @@ async function gotoCollaboration(page: Page) {
   await page.goto(COLLAB_PATH, { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/dashboard\/collaborative/);
 
+  // If the workspace is in offline mode, activate online mode so Collaboration mounts.
+  const switchOnlineBtn = page.getByRole("button", { name: /switch to online mode/i });
+  if (await switchOnlineBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await switchOnlineBtn.click();
+  }
+
   // The route is `domcontentloaded` only — the CollaborationScreen mounts and
   // its tab strip renders after client hydration. Wait for the screen's stable
   // header text and its always-present "Overview" tab before tests assert on
@@ -42,7 +48,7 @@ async function gotoCollaboration(page: Page) {
   await expect(page.locator("body")).toContainText(/collaborative|collaboration|workspace/i, {
     timeout: 30_000,
   });
-  await expect(page.getByRole("button", { name: /^Overview\b/i })).toBeVisible({
+  await expect(page.getByRole("button", { name: /^Overview\b|vue d'ensemble/i })).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -84,8 +90,8 @@ test.describe("Collaboration hub review journey", () => {
     await expect(page.getByRole("heading", { name: /collaborative|collaboration/i })).toBeVisible();
 
     // The original tab strip should still be present after the merge.
-    await expect(page.getByRole("button", { name: /^Overview\b/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Comments\b/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Overview\b|vue d'ensemble/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Comments\b|commentaires/i })).toBeVisible();
   });
 
   test("new telecom-aware review tabs (Annotations, Approval, Audit) are present", async ({

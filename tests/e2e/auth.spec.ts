@@ -5,7 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test.describe("Authentication", () => {
   test("should display the current local authentication screen", async ({ page }) => {
     await page.goto("/login", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveTitle(/sign in/i);
+    await expect(page).toHaveTitle(/sign in|connexion/i);
 
     const submit = page.getByTestId("auth-submit-btn");
     await expect(submit).toBeVisible({ timeout: 30_000 });

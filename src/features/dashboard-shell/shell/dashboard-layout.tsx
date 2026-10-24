@@ -127,14 +127,16 @@ export function DashboardLayout({
   const desktopActive = desktopMode && pathname === "/dashboard";
   const canRunFirstImportJourney = permissions.canUpload;
 
-  const chromeHiddenForFirstImport = computeChromeHiddenForFirstImport({
-    canUpload: canRunFirstImportJourney,
-    framed,
-    desktopActive,
-    catalogBootstrapped,
-    datasetCount,
-    workspaceRevealPhase: workspaceReveal?.phase,
-  });
+  const chromeHiddenForFirstImport =
+    isDashboardUploadPath(pathname) &&
+    computeChromeHiddenForFirstImport({
+      canUpload: canRunFirstImportJourney,
+      framed,
+      desktopActive,
+      catalogBootstrapped,
+      datasetCount,
+      workspaceRevealPhase: workspaceReveal?.phase,
+    });
 
   const chromeRevealing =
     workspaceReveal?.phase === "revealing" || workspaceReveal?.phase === "settled";
@@ -143,7 +145,7 @@ export function DashboardLayout({
     if (!canRunFirstImportJourney || framed || desktopActive || !catalogBootstrapped) return;
     if (workspaceReveal) return;
     if (datasetCount > 0) return;
-    if (isDashboardUploadPath(pathname)) return;
+    if (pathname !== "/dashboard" && pathname !== "/dashboard/") return;
     router.replace(DASHBOARD_UPLOAD_PATH);
   }, [
     canRunFirstImportJourney,

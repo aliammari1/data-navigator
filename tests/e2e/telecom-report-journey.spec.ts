@@ -175,7 +175,7 @@ test.describe("Telecom report flagship journey", () => {
   test("base /dashboard/telecom-report routes into the report overview surface", async ({
     page,
   }) => {
-    await page.goto(TELECOM_BASE, { waitUntil: "domcontentloaded" });
+    await gotoTelecom(page, TELECOM_BASE, REPORT_SHELL);
 
     // The index page.tsx calls `redirect("/dashboard/telecom-report/overview")`.
     // In a real Electron/production build this surfaces as an HTTP redirect and

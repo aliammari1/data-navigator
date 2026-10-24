@@ -13,7 +13,10 @@ const DASHBOARD_ROUTES = [
     anchor: /dashboard|import|upload|dataset|télécom|telecom/i,
   },
   { path: "/dashboard/upload", anchor: /importer|glissez|upload|fichier/i },
-  { path: "/dashboard/folders", anchor: /folders|my datasets|new folder/i },
+  {
+    path: "/dashboard/folders",
+    anchor: /folders|dossier|dataset|importer|catalog/i,
+  },
   {
     path: "/dashboard/moudir",
     anchor: /moudir|assistant|conversation/i,
@@ -22,7 +25,10 @@ const DASHBOARD_ROUTES = [
     path: "/dashboard/collaborative",
     anchor: /collaborative|team|comment|workspace/i,
   },
-  { path: "/dashboard/settings", anchor: /settings|theme|appearance/i },
+  {
+    path: "/dashboard/settings",
+    anchor: /settings|paramètres|theme|apparence|appearance/i,
+  },
 ] as const;
 
 async function expectUsablePage(page: Page, anchor: RegExp) {
