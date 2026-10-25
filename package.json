@@ -12,9 +12,10 @@
     "url": "https://github.com/aliammari1/data-navigator/issues"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --concurrency 25",
     "dev:app": "pnpm --filter @dn/data-navigator run dev",
-    "dev:packages": "turbo run dev --filter=./packages/*",
+    "dev:web": "pnpm --filter @dn/data-navigator run next:dev",
+    "dev:packages": "turbo run dev --filter=./packages/* --concurrency 20",
     "build": "turbo run build",
     "build:packages": "turbo run build --filter=./packages/*",
     "build:app": "pnpm --filter @dn/data-navigator run build",

@@ -6,6 +6,7 @@
       "browser": { "dependencies": { "deny": ["native"] } }
     }
   },
+  "concurrency": "25",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
