@@ -2095,7 +2095,11 @@ async function startNextJSServer(): Promise<string> {
     ];
     process.env.BETTER_AUTH_TRUSTED_ORIGINS = Array.from(new Set(trustedOrigins)).join(",");
 
-    const standaloneServerScript = path.join(webDir, "server.js");
+    const monorepoServerScript = path.join(webDir, "apps", "data-navigator", "server.js");
+    const standardServerScript = path.join(webDir, "server.js");
+    const standaloneServerScript = existsSync(monorepoServerScript)
+      ? monorepoServerScript
+      : standardServerScript;
     if (existsSync(standaloneServerScript)) {
       bootLog(`starting standalone Next.js server via ${standaloneServerScript}`);
       process.env.PORT = nextJSPort.toString();

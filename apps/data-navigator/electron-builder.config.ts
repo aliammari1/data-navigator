@@ -290,6 +290,12 @@ function stageApplication(): void {
     if (fs.existsSync(monorepoAppDest)) {
       safeCopyDir(nextStaticDir, path.join(monorepoAppDest, ".next", "static"));
       safeCopyDir(publicDir, path.join(monorepoAppDest, "public"));
+      if (
+        fs.existsSync(path.join(monorepoAppDest, "server.js")) &&
+        !fs.existsSync(path.join(appDest, "server.js"))
+      ) {
+        fs.copyFileSync(path.join(monorepoAppDest, "server.js"), path.join(appDest, "server.js"));
+      }
     }
     if (fs.existsSync(modelsDir)) {
       safeCopyDir(modelsDir, path.join(appDest, "models"));
