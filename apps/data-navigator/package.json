@@ -47,6 +47,7 @@
     "test:eval": "vitest run --config vitest.eval.config.ts",
     "test:eval:live": "cross-env DN_EVAL_LIVE=1 vitest run --config vitest.eval.config.ts",
     "test:mutation": "stryker run",
+    "test:release-provenance": "node scripts/release-provenance.test.mjs",
     "test:smoke:collab": "node scripts/collab-smoke.mjs",
     "test:e2e": "playwright test",
     "test:e2e:electron": "playwright test --config=playwright.electron-e2e.config.ts",

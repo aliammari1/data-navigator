@@ -256,7 +256,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.changesets.outputs.releaseTag }}
         run: |
-          node scripts/release-provenance.mjs create release-assets release-assets/release-provenance.json
+          node apps/data-navigator/scripts/release-provenance.mjs create release-assets release-assets/release-provenance.json
           gh release upload "$RELEASE_TAG" release-assets/release-provenance.json --clobber
 
       - name: Verify published assets and provenance
@@ -267,7 +267,7 @@ jobs:
           mkdir verification-assets
           gh release download "$RELEASE_TAG" --dir verification-assets
           diff -u <(cd release-assets && sha256sum ./* | sort) <(cd verification-assets && sha256sum ./* | sort)
-          node scripts/release-provenance.mjs verify verification-assets verification-assets/release-provenance.json
+          node apps/data-navigator/scripts/release-provenance.mjs verify verification-assets verification-assets/release-provenance.json
 
       - name: Publish release after all gates pass
         env:

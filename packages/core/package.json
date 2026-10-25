@@ -1,7 +1,9 @@
 {
   "name": "@dn/core",
   "version": "0.0.0",
+  "description": "Portable application contracts and dependency-free primitives",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -19,7 +21,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "scripts": {
     "build": "tsdown",

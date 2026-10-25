@@ -15,6 +15,7 @@ import { LiveCursors } from "@/features/dashboard-shell/components/live-cursors"
 import type { DashboardUser } from "@/features/dashboard-shell/nav/nav-config";
 import { DashboardBoot } from "@/features/dashboard-shell/shell/dashboard-boot";
 import { DashboardLayout } from "@/features/dashboard-shell/shell/dashboard-layout";
+import { useFeatureAvailability } from "@/features/dashboard-shell/shell/feature-composition";
 import { SettingsEffects } from "@/features/settings/components/settings-effects";
 import { DashboardUserProvider } from "@/platform/auth/dashboard-access";
 import { loadRuntimeMode, setRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
@@ -34,6 +35,8 @@ export function DashboardClientShell({
   // before the dashboard shows: they exist to view someone else's shared data.
   const deviceRole = useSettingsStore((s) => s.role);
   const online = useRuntimeMode((s) => s.mode === "online");
+  const collaborationAvailable = useFeatureAvailability("collaboration");
+  const showCollaboration = online && collaborationAvailable;
 
   useEffect(() => {
     if (user?.isGuest) {
@@ -63,7 +66,7 @@ export function DashboardClientShell({
             the Settings screen (blueprint §4). */}
         <SettingsEffects />
         <DashboardBoot />
-        {online ? (
+        {online && collaborationAvailable ? (
           <LanAccessGate isAdmin={Boolean(user) && !user?.isGuest && deviceRole !== "viewer"}>
             {children}
           </LanAccessGate>
@@ -71,16 +74,16 @@ export function DashboardClientShell({
           children
         )}
 
-        {online && <CollabShellBar />}
+        {showCollaboration && <CollabShellBar />}
         {/* Multiplayer cursors + presence page sync (renders only while connected). */}
-        {online && <LiveCursors />}
+        {showCollaboration && <LiveCursors />}
         {/* Global follow requests and follow mode banner. */}
-        {online && <CollabGlobalOverlay />}
+        {showCollaboration && <CollabGlobalOverlay />}
         {/* Show join-request approval dialog globally so the Admin sees it from
             any dashboard screen, not only from the Collaboration page. */}
-        {online && !user?.isGuest && <JoinRequestDialog />}
-        {online && <TabCollabSearchDialog />}
-        {online && <LocalCursorChat />}
+        {showCollaboration && !user?.isGuest && <JoinRequestDialog />}
+        {showCollaboration && <TabCollabSearchDialog />}
+        {showCollaboration && <LocalCursorChat />}
       </DashboardLayout>
     </DashboardUserProvider>
   );

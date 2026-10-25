@@ -12,6 +12,8 @@
  * friendly desktop OS instead of a dark-SaaS console.
  */
 
+import type { FeaturePluginDescriptor, ScreenContribution } from "@dn/collaboration/plugin";
+import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
 import {
   BarChart3,
   Database,
@@ -33,6 +35,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import { isFeatureAvailable } from "@/features/dashboard-shell/shell/feature-composition";
 import { useRuntimeMode } from "@/platform/runtime-mode";
 
 const loading = () => (
@@ -71,6 +74,10 @@ export interface DesktopApp {
    * renders bare chrome when framed, so the route appears window-native.
    */
   route?: string;
+  /** Associated feature plugin descriptor if this app is contributed by or associated with a plugin */
+  pluginDescriptor?: FeaturePluginDescriptor;
+  /** Screen contribution definition if associated with a plugin screen */
+  screenContribution?: ScreenContribution;
 }
 
 const d = (loader: () => Promise<{ default: Screen } | Record<string, Screen>>, name?: string) =>
@@ -80,6 +87,8 @@ const d = (loader: () => Promise<{ default: Screen } | Record<string, Screen>>, 
       : (loader as () => Promise<{ default: Screen }>),
     { ssr: false, loading },
   );
+
+const collabScreenContribution = collaborationPluginDescriptor.contributions?.screens?.[0];
 
 export const DESKTOP_APPS: DesktopApp[] = [
   {
@@ -132,14 +141,17 @@ export const DESKTOP_APPS: DesktopApp[] = [
     Component: d(() => import("@/features/folders/screens/FoldersScreen")),
   },
   {
-    id: "collaboration",
-    title: "Collaboration",
+    id: collaborationPluginDescriptor.id,
+    title: collabScreenContribution?.title ?? "Collaboration",
     blurb: "Équipe & commentaires",
     icon: Users,
     hue: 258,
     defaultSize: { w: 1020, h: 760 },
     inLauncher: true,
+    route: collabScreenContribution?.route ?? "/dashboard/collaborative",
     Component: d(() => import("@/features/collaboration/screens/CollaborationHostedScreen")),
+    pluginDescriptor: collaborationPluginDescriptor,
+    screenContribution: collabScreenContribution,
   },
   {
     id: "diagnostics",
@@ -283,9 +295,25 @@ export const DESKTOP_APPS: DesktopApp[] = [
 ];
 
 const APP_MAP = new Map(DESKTOP_APPS.map((a) => [a.id, a]));
+if (collabScreenContribution?.id) {
+  APP_MAP.set(collabScreenContribution.id, APP_MAP.get(collaborationPluginDescriptor.id)!);
+}
 
 export function getApp(appId: string): DesktopApp | undefined {
-  if (appId === "collaboration" && useRuntimeMode.getState().mode !== "online") return undefined;
+  if (
+    (appId === "collaboration" ||
+      appId === "collaboration.workspace" ||
+      appId === collabScreenContribution?.id) &&
+    (useRuntimeMode.getState().mode !== "online" || !isFeatureAvailable("collaboration"))
+  ) {
+    return undefined;
+  }
+  if (
+    appId === "collaboration.workspace" ||
+    (collabScreenContribution?.id && appId === collabScreenContribution.id)
+  ) {
+    return APP_MAP.get("collaboration");
+  }
   if (appId === "moudir") return APP_MAP.get("moudir-chat");
   return APP_MAP.get(appId);
 }

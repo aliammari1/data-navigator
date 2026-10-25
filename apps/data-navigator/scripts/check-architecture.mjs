@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,10 +8,11 @@ const appRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(appRoot, "../..");
 const src = path.join(appRoot, "src");
 const packagesDir = path.join(repoRoot, "packages");
+const appsDir = path.join(repoRoot, "apps");
 const sourceExt = new Set([".ts", ".tsx"]);
 
 // Hard failures (block CI): the legacy-module retirement, moved feature UI,
-// the shared-layer dependency budget, and package independence are actively enforced invariants.
+// the shared-layer dependency budget, package independence, and portable constraints are actively enforced invariants.
 const errors = [];
 // Advisory only (printed, non-fatal): the core/platform independence rules
 // mirror dependency-cruiser's `core-stays-independent` / `platform-stays-independent`,
@@ -18,6 +20,35 @@ const errors = [];
 // legitimately reaches platform infra (drizzle/duckdb); keep this visible as
 // debt without failing the build, so the two checkers stay consistent.
 const warnings = [];
+
+const portablePackages = new Set(["core", "data", "ui", "analytics", "storage", "plugin-sdk"]);
+
+const forbiddenNativeModules = new Set([
+  "electron",
+  "@duckdb/node-api",
+  "node-llama-cpp",
+  "sqlite-vec",
+  "better-sqlite3",
+  "better-sqlite3-multiple-ciphers",
+  "@hocuspocus/server",
+  "bonjour-service",
+]);
+
+const nodeBuiltins = new Set(builtinModules);
+
+function isForbiddenNative(specifier) {
+  for (const mod of forbiddenNativeModules) {
+    if (specifier === mod || specifier.startsWith(`${mod}/`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isNodeBuiltin(specifier) {
+  if (specifier.startsWith("node:")) return true;
+  return nodeBuiltins.has(specifier);
+}
 
 function walk(dir) {
   if (!existsSync(dir)) return [];
@@ -109,12 +140,16 @@ function checkImport(file, specifier, line) {
 }
 
 function checkPackageImport(file, specifier, line) {
-  const location = `${rel(file)}:${line}`;
+  const relative = rel(file);
+  const location = `${relative}:${line}`;
+  const parts = relative.split("/");
+  const pkgName = parts[0] === "packages" ? parts[1] : "";
 
   if (
     specifier.startsWith("@/") ||
     specifier === "@dn/data-navigator" ||
-    specifier.startsWith("@dn/data-navigator/")
+    specifier.startsWith("@dn/data-navigator/") ||
+    specifier.includes("apps/data-navigator")
   ) {
     errors.push(`${location} package must not import host module ${specifier}`);
   }
@@ -123,8 +158,47 @@ function checkPackageImport(file, specifier, line) {
     errors.push(`${location} package must not import host path ${specifier}`);
   }
 
+  if (specifier.startsWith("@dn/app-")) {
+    errors.push(`${location} package must not import application module ${specifier}`);
+  }
+
   if (specifier.startsWith("@/lib/") || specifier.includes("/lib/legacy")) {
     errors.push(`${location} package imports retired legacy module ${specifier}`);
+  }
+
+  if (portablePackages.has(pkgName)) {
+    if (isForbiddenNative(specifier)) {
+      errors.push(
+        `${location} portable package @dn/${pkgName} must not import native/electron runtime module ${specifier}`,
+      );
+    }
+    if (isNodeBuiltin(specifier)) {
+      errors.push(
+        `${location} portable package @dn/${pkgName} must not import Node runtime module ${specifier}`,
+      );
+    }
+  }
+}
+
+function checkAppImport(file, specifier, line) {
+  const relative = rel(file);
+  const location = `${relative}:${line}`;
+  const parts = relative.split("/");
+  const appName = parts[0] === "apps" ? parts[1] : "";
+
+  if (
+    specifier.startsWith("@/") ||
+    specifier === "@dn/data-navigator" ||
+    specifier.startsWith("@dn/data-navigator/") ||
+    specifier.includes("apps/data-navigator")
+  ) {
+    errors.push(
+      `${location} app ${appName} must not import data-navigator host module ${specifier}`,
+    );
+  }
+
+  if (specifier.startsWith("../") && specifier.includes("/apps/data-navigator")) {
+    errors.push(`${location} app ${appName} must not import data-navigator host path ${specifier}`);
   }
 }
 
@@ -160,9 +234,19 @@ function analyzeFiles(files, checker) {
 // 1. Check host app files
 analyzeFiles(walk(src), checkImport);
 
-// 2. Check packages for independence from host
+// 2. Check packages for independence from host and portable constraints
 if (existsSync(packagesDir)) {
   analyzeFiles(walk(packagesDir), checkPackageImport);
+}
+
+// 3. Check sibling apps for independence from data-navigator host
+if (existsSync(appsDir)) {
+  const appEntries = readdirSync(appsDir, { withFileTypes: true });
+  for (const entry of appEntries) {
+    if (entry.isDirectory() && entry.name !== "data-navigator") {
+      analyzeFiles(walk(path.join(appsDir, entry.name)), checkAppImport);
+    }
+  }
 }
 
 if (warnings.length > 0) {

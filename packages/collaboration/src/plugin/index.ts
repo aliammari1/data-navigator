@@ -16,7 +16,7 @@ export const collaborationPluginDescriptor: FeaturePluginDescriptor = {
       {
         id: "collaboration.workspace",
         title: "Collaborative Workspace",
-        route: "/workspace/collab",
+        route: "/dashboard/collaborative",
         icon: "Users",
         component: CollaborationWorkspace,
         order: 50,
@@ -32,6 +32,7 @@ export const collaborationPluginDescriptor: FeaturePluginDescriptor = {
         description: "Open the collaborator invitation dialog",
         category: "Collaboration",
         keybinding: "Mod+Alt+I",
+        handler: () => ({ action: "open_invite_dialog" }),
       },
       {
         id: "collab.toggle-panel",
@@ -39,13 +40,14 @@ export const collaborationPluginDescriptor: FeaturePluginDescriptor = {
         description: "Show or hide the real-time collaboration side panel",
         category: "Collaboration",
         keybinding: "Mod+Alt+C",
+        handler: () => ({ action: "toggle_panel" }),
       },
     ],
     navigation: [
       {
         id: "nav.collaboration",
         label: "Collaboration",
-        path: "/workspace/collab",
+        path: "/dashboard/collaborative",
         icon: "Users",
         order: 50,
       },
@@ -60,8 +62,8 @@ export type {
   FeaturePluginDescriptor,
   NavigationContribution,
   PluginContributions,
+  PluginLifecycleHooks,
   ScreenContribution,
   ServiceCheckResult,
   SettingsContribution,
 } from "@dn/plugin-sdk";
-export { createPluginRegistry, PluginRegistry } from "@dn/plugin-sdk";

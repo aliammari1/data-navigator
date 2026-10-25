@@ -35,7 +35,13 @@
     "check": "pnpm run check:workspaces && pnpm run check:static && pnpm run test",
     "test:coverage": "pnpm --filter @dn/data-navigator run test:coverage",
     "test:e2e": "pnpm --filter @dn/data-navigator run test:e2e",
+    "test:eval": "pnpm --filter @dn/data-navigator run test:eval",
+    "test:mutation": "pnpm --filter @dn/data-navigator run test:mutation",
+    "test:release-provenance": "pnpm --filter @dn/data-navigator run test:release-provenance",
+    "audit:security": "pnpm audit --prod",
+    "audit:security:full": "pnpm audit",
     "bench:duckdb": "pnpm --filter @dn/data-navigator run bench:duckdb",
+    "bench:engines": "pnpm --filter @dn/data-navigator run bench:engines",
     "desktop:build": "pnpm --filter @dn/data-navigator run desktop:build",
     "storybook:build": "pnpm --filter @dn/data-navigator run storybook:build",
     "storybook:test:ci": "pnpm --filter @dn/data-navigator run storybook:test:ci",
@@ -46,9 +52,11 @@
     "prepare": "lefthook install && pnpm run build:packages"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "2.5.2",
     "@turbo/gen": "2.11.10",
     "lefthook": "2.1.9",
+    "publint": "^0.3.25",
     "turbo": "2.11.10",
     "typescript": "catalog:"
   },

@@ -6,6 +6,7 @@ import { memo } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TabCollabTrigger } from "@/features/collaboration/components/TabCollabTrigger";
 import { NAV_BADGE_TONE_CLASSES, type NavItem } from "@/features/dashboard-shell/nav/nav-config";
+import { useFeatureAvailability } from "@/features/dashboard-shell/shell/feature-composition";
 import { cn } from "@/shared/utils";
 
 /**
@@ -36,6 +37,7 @@ export const NavButton = memo(function NavButton({
 }) {
   const Icon = item.icon;
   const locked = item.locked === true;
+  const collabAvailable = useFeatureAvailability("collaboration");
 
   const inner = (
     <>
@@ -53,7 +55,9 @@ export const NavButton = memo(function NavButton({
       {!collapsed && (
         <>
           <span className="flex-1 truncate text-left">{item.title}</span>
-          {!locked && <TabCollabTrigger href={item.href} title={item.title} active={active} />}
+          {!locked && collabAvailable && (
+            <TabCollabTrigger href={item.href} title={item.title} active={active} />
+          )}
           {locked ? (
             <Lock className="size-3 flex-none text-muted-foreground/50" aria-hidden="true" />
           ) : item.badge ? (

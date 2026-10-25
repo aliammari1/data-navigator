@@ -30,6 +30,7 @@ import {
   type DashboardUser,
   NAV_BADGE_TONE_CLASSES,
 } from "@/features/dashboard-shell/nav/nav-config";
+import { useFeatureAvailability } from "@/features/dashboard-shell/shell/feature-composition";
 import { useShellActions } from "@/features/dashboard-shell/shell/shell-store";
 import { DatasetPicker } from "@/features/dashboard-shell/topbar/dataset-picker";
 import { ModelStatusPill } from "@/features/dashboard-shell/topbar/model-status-pill";
@@ -68,6 +69,7 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
   const [mounted, setMounted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const collaborationEnabled = useCollaborationEnabled();
+  const collaborationAvailable = useFeatureAvailability("collaboration");
 
   const enterDesktop = () => {
     setDesktopMode(true);
@@ -207,7 +209,7 @@ export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?
         />
       )}
 
-      {collaborationEnabled && <TopbarPresence />}
+      {collaborationEnabled && collaborationAvailable && <TopbarPresence />}
 
       {user?.isGuest && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">

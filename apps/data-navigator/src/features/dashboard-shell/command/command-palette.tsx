@@ -17,6 +17,7 @@ import {
   type NavItem,
   navItemVisibleForRole,
 } from "@/features/dashboard-shell/nav/nav-config";
+import { useFeatureAvailability } from "@/features/dashboard-shell/shell/feature-composition";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import { useRuntimeMode } from "@/platform/runtime-mode";
@@ -140,6 +141,7 @@ function CommandBody({
   const canBrowseCatalog = !isGuest || user?.permissions?.includes("uploadData") === true;
   const navRole = isGuest ? guestNavAccessRole(user?.permissions) : role;
   const online = useRuntimeMode((s) => s.mode === "online");
+  const collabAvailable = useFeatureAvailability("collaboration");
 
   const pages = useMemo<NavItem[]>(() => {
     const matches = query.trim() ? navFuse.search(query).map((r) => r.item) : ALL_ITEMS;
@@ -150,10 +152,10 @@ function CommandBody({
       .filter(
         (item) =>
           navItemVisibleForRole(item, navRole) &&
-          (online || item.href !== "/dashboard/collaborative"),
+          (item.href !== "/dashboard/collaborative" || (online && collabAvailable)),
       )
       .slice(0, 8);
-  }, [query, navRole, online, isGuest, user?.permissions]);
+  }, [query, navRole, online, collabAvailable, isGuest, user?.permissions]);
 
   const datasetMatches = useMemo(() => {
     const q = query.trim().toLowerCase();

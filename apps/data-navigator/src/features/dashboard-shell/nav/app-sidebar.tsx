@@ -21,6 +21,7 @@ import {
 } from "@/features/dashboard-shell/nav/nav-config";
 import { NavGroup } from "@/features/dashboard-shell/nav/nav-group";
 import { SidebarCollabTracker } from "@/features/dashboard-shell/nav/sidebar-collab-tracker";
+import { useFeatureAvailability } from "@/features/dashboard-shell/shell/feature-composition";
 import { useEngineInfo } from "@/features/dashboard-shell/shell/use-engine-info";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
 import { getLANPeers, type LANPeer, subscribeLAN } from "@/platform/lan/lan-collab";
@@ -60,12 +61,16 @@ export function AppSidebar({
   const isGuest = user?.isGuest === true;
   const navRole = isGuest ? guestNavAccessRole(guestPermissions) : role;
   const online = useRuntimeMode((s) => s.mode === "online");
+  const collaborationAvailable = useFeatureAvailability("collaboration");
+  const isCollabVisible = online && collaborationAvailable;
   const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
 
   const visibleAllItems = useMemo(() => {
-    const base = ALL_ITEMS.filter((item) => online || item.href !== "/dashboard/collaborative");
+    const base = ALL_ITEMS.filter(
+      (item) => isCollabVisible || item.href !== "/dashboard/collaborative",
+    );
     return isGuest ? filterNavItemsForGuestPermissions(base, guestPermissions) : base;
-  }, [guestPermissions, isGuest, online]);
+  }, [guestPermissions, isGuest, isCollabVisible]);
 
   const pinnedNavItems = useMemo(
     () =>
@@ -79,7 +84,7 @@ export function AppSidebar({
     const filtered = filterNavSectionsForRole(NAV_SECTIONS, navRole).map((section) => ({
       ...section,
       items: section.items
-        .filter((item) => online || item.href !== "/dashboard/collaborative")
+        .filter((item) => isCollabVisible || item.href !== "/dashboard/collaborative")
         .map((item) => {
           if (item.href === "/dashboard/collaborative" && peers.length > 0) {
             return {
@@ -94,7 +99,7 @@ export function AppSidebar({
     return isGuest
       ? filterNavSectionsForGuestPermissions(filtered, guestPermissions)
       : filtered.filter((section) => section.items.length > 0);
-  }, [navRole, isGuest, guestPermissions, online, peers.length]);
+  }, [navRole, isGuest, guestPermissions, isCollabVisible, peers.length]);
 
   const sections = roleFilteredSections;
   const footerItems = useMemo(() => {

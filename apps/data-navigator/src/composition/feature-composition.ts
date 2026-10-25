@@ -225,16 +225,13 @@ export class FeatureCompositionSeam<
     }
 
     // 2. Derive navigation contributions
-    const navigation: ComposedNavigationItem[] = [];
+    const navigationMap = new Map<string, ComposedNavigationItem>();
     // 3. Derive command contributions
-    const commands: ComposedCommandItem[] = [];
-    // 4. Derive screen contributions
-    const screens: ComposedScreenItem[] = [];
-    // 5. Derive settings contributions
-    const settings: ComposedSettingsItem[] = [];
-
     const commandMap = new Map<string, ComposedCommandItem>();
+    // 4. Derive screen contributions
     const screenMap = new Map<string, ComposedScreenItem>();
+    // 5. Derive settings contributions
+    const settingsMap = new Map<string, ComposedSettingsItem>();
 
     for (const plugin of this.plugins.values()) {
       const contribs = plugin.contributions;
@@ -242,7 +239,8 @@ export class FeatureCompositionSeam<
 
       if (Array.isArray(contribs.navigation)) {
         for (const nav of contribs.navigation) {
-          navigation.push({
+          const navId = nav.id || nav.path || nav.label;
+          navigationMap.set(navId, {
             ...nav,
             pluginId: plugin.id,
             title: nav.label,
@@ -257,7 +255,6 @@ export class FeatureCompositionSeam<
             ...cmd,
             pluginId: plugin.id,
           };
-          commands.push(item);
           commandMap.set(cmd.id, item);
         }
       }
@@ -268,20 +265,25 @@ export class FeatureCompositionSeam<
             ...scr,
             pluginId: plugin.id,
           };
-          screens.push(item);
           screenMap.set(scr.id, item);
         }
       }
 
       if (Array.isArray(contribs.settings)) {
         for (const set of contribs.settings) {
-          settings.push({
+          const setId = set.id || set.section || set.title;
+          settingsMap.set(setId, {
             ...set,
             pluginId: plugin.id,
           });
         }
       }
     }
+
+    const navigation = Array.from(navigationMap.values());
+    const commands = Array.from(commandMap.values());
+    const screens = Array.from(screenMap.values());
+    const settings = Array.from(settingsMap.values());
 
     // Sort navigation by order ascending
     navigation.sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
@@ -313,21 +315,57 @@ export class FeatureCompositionSeam<
       },
       getScreen: (id: string) => screenMap.get(id),
       activateAll: async <TContext = unknown>(context?: TContext) => {
+        const activatedPlugins: FeaturePluginDescriptor[] = [];
         for (const plugin of pluginList) {
-          if (typeof plugin.activate === "function") {
-            await plugin.activate(context, boundServices);
-          } else if (typeof plugin.contributions?.activate === "function") {
-            await plugin.contributions.activate(context, boundServices);
+          try {
+            if (typeof plugin.activate === "function") {
+              await plugin.activate(context, boundServices);
+            } else if (typeof plugin.contributions?.activate === "function") {
+              await plugin.contributions.activate(context, boundServices);
+            }
+            activatedPlugins.push(plugin);
+          } catch (activationError) {
+            for (let i = activatedPlugins.length - 1; i >= 0; i--) {
+              const p = activatedPlugins[i];
+              try {
+                if (typeof p.deactivate === "function") {
+                  await p.deactivate(context);
+                } else if (typeof p.contributions?.deactivate === "function") {
+                  await p.contributions.deactivate(context);
+                }
+              } catch (rollbackError) {
+                console.warn(
+                  `[FeatureComposition] Error during rollback of plugin "${p.id}":`,
+                  rollbackError,
+                );
+              }
+            }
+            throw activationError;
           }
         }
       },
       deactivateAll: async <TContext = unknown>(context?: TContext) => {
-        for (const plugin of pluginList) {
-          if (typeof plugin.deactivate === "function") {
-            await plugin.deactivate(context);
-          } else if (typeof plugin.contributions?.deactivate === "function") {
-            await plugin.contributions.deactivate(context);
+        const errors: unknown[] = [];
+        for (let i = pluginList.length - 1; i >= 0; i--) {
+          const plugin = pluginList[i];
+          try {
+            if (typeof plugin.deactivate === "function") {
+              await plugin.deactivate(context);
+            } else if (typeof plugin.contributions?.deactivate === "function") {
+              await plugin.contributions.deactivate(context);
+            }
+          } catch (err) {
+            errors.push(err);
           }
+        }
+        if (errors.length > 0) {
+          if (typeof AggregateError !== "undefined") {
+            throw new AggregateError(
+              errors,
+              `Errors occurred while deactivating plugins: ${errors.map((e) => (e instanceof Error ? e.message : String(e))).join("; ")}`,
+            );
+          }
+          throw errors[0];
         }
       },
     };

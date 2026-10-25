@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useFeatureAvailability } from "@/features/dashboard-shell/shell/feature-composition";
 import {
   getLANPeers,
   getLANStatus,
@@ -33,6 +34,7 @@ function initials(name: string): string {
 export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   const online = useRuntimeMode((s) => s.mode === "online");
+  const collaborationAvailable = useFeatureAvailability("collaboration");
   const status = useSyncExternalStore(subscribeLAN, getLANStatus, () => "off" as LANStatus);
   const peers = useSyncExternalStore(subscribeLAN, getLANPeers, getEmptyPeers);
   const settings = useMemo(() => (typeof window !== "undefined" ? readLANSettings() : null), []);
@@ -40,7 +42,7 @@ export function SidebarCollabTracker({ collapsed }: { collapsed: boolean }) {
 
   const isConnected = status === "connected";
 
-  if (!online) {
+  if (!online || !collaborationAvailable) {
     return null;
   }
 

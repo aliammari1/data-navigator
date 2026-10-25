@@ -1,6 +1,14 @@
+const fs = require("node:fs");
 const path = require("node:path");
 
 const APP = "(?:apps/data-navigator/)?";
+
+// Dynamic tsConfig resolution: if running from within a subfolder with its own tsconfig.json,
+// use that; otherwise default to apps/data-navigator/tsconfig.json.
+const appTsConfig = path.resolve(__dirname, "apps/data-navigator/tsconfig.json");
+const cwdTsConfig = path.resolve(process.cwd(), "tsconfig.json");
+const tsConfigPath =
+  process.cwd() !== __dirname && fs.existsSync(cwdTsConfig) ? cwdTsConfig : appTsConfig;
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -10,20 +18,25 @@ module.exports = {
       severity: "error",
       comment:
         "Source-level enforcement while Turbo includes the root host in transitive package graphs.",
-      from: { path: "^packages/(?:core|data)/src/" },
+      from: { path: "^packages/(?:core|data|storage|plugin-sdk)/src/" },
       to: { path: "(?:^packages/ui/|node_modules/(?:react|react-dom|radix-ui)(?:/|$))" },
     },
     {
       name: "packages-do-not-import-host",
       severity: "error",
-      comment: "Reusable packages cannot reach back into the desktop host.",
+      comment:
+        "Reusable packages under packages/* must not import from apps/data-navigator/** or any application under apps/*.",
       from: { path: "^packages/" },
-      to: { path: `(?:^apps/|^${APP}(?:src|electron)/|@dn/data-navigator)` },
+      to: {
+        path: `(?:^apps/(?:data-navigator/)?|^apps/|^${APP}(?:src|electron)/|@dn/data-navigator(?:/|$)|@dn/app-)`,
+      },
     },
     {
       name: "portable-packages-no-privileged-runtime",
       severity: "error",
-      from: { path: "^packages/(?:core|data|ui)/src/" },
+      comment:
+        "Portable packages (@dn/core, @dn/data, @dn/ui, @dn/analytics, @dn/storage, @dn/plugin-sdk) must not import Node core builtins.",
+      from: { path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk)/src/" },
       to: {
         dependencyTypes: ["core"],
       },
@@ -31,9 +44,21 @@ module.exports = {
     {
       name: "portable-packages-no-native-dependencies",
       severity: "error",
-      from: { path: "^packages/(?:core|data|ui)/src/" },
+      comment:
+        "Portable packages (@dn/core, @dn/data, @dn/ui, @dn/analytics, @dn/storage, @dn/plugin-sdk) must not import native/electron runtime modules (electron, @duckdb/node-api, node-llama-cpp, sqlite-vec, etc.).",
+      from: { path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk)/" },
       to: {
-        path: `(?:^${APP}electron/|node_modules/(?:electron|@duckdb/node-api|better-sqlite3|node-llama-cpp)(?:/|$))`,
+        path: `(?:^${APP}electron/|node_modules/(?:[.]pnpm/)?(?:electron|@duckdb/node-api|@duckdb[+]node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec)(?:[@/]|$))`,
+      },
+    },
+    {
+      name: "apps-do-not-import-sibling-apps",
+      severity: "error",
+      comment: "Applications under apps/* cannot import from sibling applications.",
+      from: { path: "^apps/([^/]+)/" },
+      to: {
+        path: "^apps/([^/]+)/",
+        pathNot: "^apps/$1/",
       },
     },
     {
@@ -268,7 +293,7 @@ module.exports = {
       path: [`^${APP}src/app/favicon[.]ico$`, `^${APP}src/app/globals[.]css$`, "(?:^|/)dist/"],
     },
     tsConfig: {
-      fileName: path.resolve(__dirname, "apps/data-navigator/tsconfig.json"),
+      fileName: tsConfigPath,
     },
     tsPreCompilationDeps: "specify",
     enhancedResolveOptions: {
