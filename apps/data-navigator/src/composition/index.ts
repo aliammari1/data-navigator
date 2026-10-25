@@ -1,2 +1,2 @@
-export * from "./feature-composition.js";
-export * from "./plugins.config.js";
+export * from "./feature-composition";
+export * from "./plugins.config";

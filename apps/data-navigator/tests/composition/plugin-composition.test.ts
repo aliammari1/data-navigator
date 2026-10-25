@@ -8,7 +8,7 @@ import {
   createFeatureComposition,
   FeatureCompositionSeam,
   MissingServiceDependencyError,
-} from "../../src/composition/index.js";
+} from "../../src/composition/index";
 
 describe("Host Feature Composition Seam", () => {
   const mockCollaborationService = {
