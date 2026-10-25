@@ -12,11 +12,7 @@
  * friendly desktop OS instead of a dark-SaaS console.
  */
 
-import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
-import { catalogPluginDescriptor } from "@dn/data-catalog/plugin";
-import { importPluginDescriptor } from "@dn/data-import/plugin";
 import type { FeaturePluginDescriptor, ScreenContribution } from "@dn/plugin-sdk";
-import { settingsPluginDescriptor } from "@dn/settings/plugin";
 import {
   BarChart3,
   Database,
@@ -38,6 +34,14 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import {
+  catalogPluginDescriptor,
+  collaborationPluginDescriptor,
+  getPluginForAppId,
+  HOST_PLUGINS,
+  importPluginDescriptor,
+  settingsPluginDescriptor,
+} from "@/composition/plugins.config";
 import { isFeatureAvailable } from "@/features/dashboard-shell/shell/feature-composition";
 import { useRuntimeMode } from "@/platform/runtime-mode";
 
@@ -92,9 +96,6 @@ const d = (loader: () => Promise<{ default: Screen } | Record<string, Screen>>, 
   );
 
 const collabScreenContribution = collaborationPluginDescriptor.contributions?.screens?.[0];
-const catalogScreenContribution = catalogPluginDescriptor.contributions?.screens?.[0];
-const settingsScreenContribution = settingsPluginDescriptor.contributions?.screens?.[0];
-const importScreenContribution = importPluginDescriptor.contributions?.screens?.[0];
 
 export const DESKTOP_APPS: DesktopApp[] = [
   {
@@ -135,8 +136,8 @@ export const DESKTOP_APPS: DesktopApp[] = [
     defaultSize: { w: 820, h: 700 },
     inLauncher: true,
     Component: d(() => import("@/features/data-import/screens/DataImportScreen")),
-    pluginDescriptor: importPluginDescriptor,
-    screenContribution: importScreenContribution,
+    pluginDescriptor: getPluginForAppId("upload")?.descriptor,
+    screenContribution: getPluginForAppId("upload")?.descriptor.contributions?.screens?.[0],
   },
   {
     id: "folders",
@@ -147,8 +148,8 @@ export const DESKTOP_APPS: DesktopApp[] = [
     defaultSize: { w: 980, h: 720 },
     inLauncher: true,
     Component: d(() => import("@/features/folders/screens/FoldersScreen")),
-    pluginDescriptor: catalogPluginDescriptor,
-    screenContribution: catalogScreenContribution,
+    pluginDescriptor: getPluginForAppId("folders")?.descriptor,
+    screenContribution: getPluginForAppId("folders")?.descriptor.contributions?.screens?.[0],
   },
   {
     id: collaborationPluginDescriptor.id,
@@ -160,8 +161,9 @@ export const DESKTOP_APPS: DesktopApp[] = [
     inLauncher: true,
     route: collabScreenContribution?.route ?? "/dashboard/collaborative",
     Component: d(() => import("@/features/collaboration/screens/CollaborationHostedScreen")),
-    pluginDescriptor: collaborationPluginDescriptor,
-    screenContribution: collabScreenContribution,
+    pluginDescriptor: getPluginForAppId(collaborationPluginDescriptor.id)?.descriptor,
+    screenContribution: getPluginForAppId(collaborationPluginDescriptor.id)?.descriptor
+      .contributions?.screens?.[0],
   },
   {
     id: "diagnostics",
@@ -199,8 +201,8 @@ export const DESKTOP_APPS: DesktopApp[] = [
     inLauncher: true,
     pinned: true,
     Component: d(() => import("@/features/settings/screens/SettingsScreen")),
-    pluginDescriptor: settingsPluginDescriptor,
-    screenContribution: settingsScreenContribution,
+    pluginDescriptor: getPluginForAppId("settings")?.descriptor,
+    screenContribution: getPluginForAppId("settings")?.descriptor.contributions?.screens?.[0],
   },
   {
     id: "pdf-viewer",
@@ -307,58 +309,53 @@ export const DESKTOP_APPS: DesktopApp[] = [
 ];
 
 const APP_MAP = new Map(DESKTOP_APPS.map((a) => [a.id, a]));
-if (collabScreenContribution?.id) {
-  APP_MAP.set(collabScreenContribution.id, APP_MAP.get(collaborationPluginDescriptor.id)!);
-}
-if (catalogScreenContribution?.id) {
-  const catalogApp = APP_MAP.get("folders");
-  if (catalogApp) APP_MAP.set(catalogScreenContribution.id, catalogApp);
-}
-if (settingsScreenContribution?.id) {
-  const settingsApp = APP_MAP.get("settings");
-  if (settingsApp) APP_MAP.set(settingsScreenContribution.id, settingsApp);
-}
-if (importScreenContribution?.id) {
-  const importApp = APP_MAP.get("upload");
-  if (importApp) APP_MAP.set(importScreenContribution.id, importApp);
+
+// Dynamically bind all screens from active plugins in HOST_PLUGINS
+for (const entry of HOST_PLUGINS) {
+  if (entry.enabled === false) continue;
+  const targetId = entry.desktopAppId ?? entry.descriptor.id;
+  const app = APP_MAP.get(targetId);
+  if (!app) continue;
+
+  const screens = entry.descriptor.contributions?.screens ?? [];
+  for (const screen of screens) {
+    if (screen.id) {
+      APP_MAP.set(screen.id, app);
+    }
+  }
 }
 
 export function getApp(appId: string): DesktopApp | undefined {
-  if (
-    (appId === "collaboration" ||
-      appId === "collaboration.workspace" ||
-      appId === collabScreenContribution?.id) &&
-    (useRuntimeMode.getState().mode !== "online" || !isFeatureAvailable("collaboration"))
-  ) {
-    return undefined;
+  // Check if appId corresponds to a plugin screen or plugin ID
+  for (const entry of HOST_PLUGINS) {
+    const plugin = entry.descriptor;
+    const isCollab = plugin.id === "collaboration";
+    const matchesScreen = plugin.contributions?.screens?.some((s) => s.id === appId) ?? false;
+    const matchesPlugin = appId === plugin.id || matchesScreen;
+
+    if (matchesPlugin) {
+      if (entry.enabled === false || !isFeatureAvailable(plugin.id)) {
+        return undefined;
+      }
+      if (isCollab && useRuntimeMode.getState().mode !== "online") {
+        return undefined;
+      }
+      const targetId = entry.desktopAppId ?? plugin.id;
+      return APP_MAP.get(targetId);
+    }
   }
-  if (
-    appId === "collaboration.workspace" ||
-    (collabScreenContribution?.id && appId === collabScreenContribution.id)
-  ) {
-    return APP_MAP.get("collaboration");
-  }
-  if (
-    appId === "catalog.explorer" ||
-    (catalogScreenContribution?.id && appId === catalogScreenContribution.id)
-  ) {
-    return APP_MAP.get("folders");
-  }
-  if (
-    appId === "settings.view" ||
-    (settingsScreenContribution?.id && appId === settingsScreenContribution.id)
-  ) {
-    return APP_MAP.get("settings");
-  }
-  if (
-    appId === "import.wizard" ||
-    (importScreenContribution?.id && appId === importScreenContribution.id)
-  ) {
-    return APP_MAP.get("upload");
-  }
+
   if (appId === "moudir") return APP_MAP.get("moudir-chat");
   return APP_MAP.get(appId);
 }
 
 export const LAUNCHER_APPS = DESKTOP_APPS.filter((a) => a.inLauncher !== false);
 export const PINNED_APPS = DESKTOP_APPS.filter((a) => a.pinned);
+
+// Re-export plugin descriptors for backwards compatibility
+export {
+  catalogPluginDescriptor,
+  collaborationPluginDescriptor,
+  importPluginDescriptor,
+  settingsPluginDescriptor,
+};

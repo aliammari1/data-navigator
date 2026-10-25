@@ -1,14 +1,11 @@
 import { InMemoryCollaborationService } from "@dn/collaboration";
-import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
-import { catalogPluginDescriptor } from "@dn/data-catalog/plugin";
-import { importPluginDescriptor } from "@dn/data-import/plugin";
-import { settingsPluginDescriptor } from "@dn/settings/plugin";
 import { create } from "zustand";
 import {
   type ComposedFeatures,
   createFeatureComposition,
   FeatureCompositionSeam,
 } from "@/composition";
+import { ACTIVE_PLUGIN_DESCRIPTORS, isPluginConfigured } from "@/composition/plugins.config";
 
 /**
  * Zustand store to enable/disable composed features dynamically (e.g. in tests or feature toggles).
@@ -19,12 +16,9 @@ export interface FeatureCompositionState {
   reset: () => void;
 }
 
-const DEFAULT_ENABLED_FEATURES: Record<string, boolean> = {
-  [collaborationPluginDescriptor.id]: true,
-  [settingsPluginDescriptor.id]: true,
-  [catalogPluginDescriptor.id]: true,
-  [importPluginDescriptor.id]: true,
-};
+const DEFAULT_ENABLED_FEATURES: Record<string, boolean> = Object.fromEntries(
+  ACTIVE_PLUGIN_DESCRIPTORS.map((p) => [p.id, true]),
+);
 
 export const useFeatureCompositionStore = create<FeatureCompositionState>((set) => ({
   enabledFeatures: { ...DEFAULT_ENABLED_FEATURES },
@@ -40,15 +34,10 @@ export const useFeatureCompositionStore = create<FeatureCompositionState>((set) 
 
 /**
  * Production host feature composition seam.
- * Binds available plugins and host services.
+ * Binds available plugins from the central plugin configuration.
  */
 export const hostFeatureComposition: FeatureCompositionSeam = createFeatureComposition({
-  plugins: [
-    collaborationPluginDescriptor,
-    settingsPluginDescriptor,
-    catalogPluginDescriptor,
-    importPluginDescriptor,
-  ],
+  plugins: ACTIVE_PLUGIN_DESCRIPTORS,
   services: {
     collaborationService: new InMemoryCollaborationService(),
   },
@@ -68,6 +57,10 @@ export function getComposedFeatures(): ComposedFeatures {
  */
 export function isFeatureAvailable(featureId: string): boolean {
   try {
+    if (!isPluginConfigured(featureId)) {
+      return false;
+    }
+
     const storeState = useFeatureCompositionStore.getState();
     if (storeState.enabledFeatures[featureId] === false) {
       return false;
