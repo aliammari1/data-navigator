@@ -46,9 +46,9 @@
 
 # next.js
 
-/.next/
+.next/
 
-/out/
+out/
 
 
 
