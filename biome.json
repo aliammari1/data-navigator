@@ -133,7 +133,7 @@
 
   "overrides": [
     {
-      "includes": ["src/components/ui/**", "components/ui/**"],
+      "includes": ["**/src/components/ui/**", "**/components/ui/**"],
       "linter": {
         "rules": {
           "a11y": {
@@ -152,9 +152,12 @@
       }
     },
     {
-      "includes": ["scripts/**", "*.mjs", "*.cjs"],
+      "includes": ["**/scripts/**", "scripts/**", "**/*.mjs", "**/*.cjs"],
       "linter": {
         "rules": {
+          "style": {
+            "useTemplate": "off"
+          },
           "suspicious": {
             "noAssignInExpressions": "off",
             "noControlCharactersInRegex": "off"
@@ -163,7 +166,14 @@
       }
     },
     {
-      "includes": ["tests/**", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      "includes": [
+        "**/tests/**",
+        "tests/**",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.spec.ts",
+        "**/*.spec.tsx"
+      ],
       "linter": {
         "rules": {
           "correctness": {
@@ -176,18 +186,18 @@
       }
     },
     {
-      "includes": [".storybook/**", "storybook/**"],
+      "includes": ["**/.storybook/**", ".storybook/**", "storybook/**"],
       "linter": {
         "rules": {
           "correctness": {
-            "noUnusedImports": "warn",
-            "noUnusedVariables": "warn"
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
           }
         }
       }
     },
     {
-      "includes": ["evals/**", "**/*.eval.ts"],
+      "includes": ["**/evals/**", "evals/**", "**/*.eval.ts"],
       "linter": {
         "rules": {
           "suspicious": {

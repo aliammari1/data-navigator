@@ -1,0 +1,27 @@
+const STATEMENT_SEPARATOR = /;/;
+const SQL_COMMENT = /--|\/\*|\*\//;
+const STATEMENT_KEYWORD =
+  /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA|SET)\b/i;
+const FILE_IO_FUNCTION =
+  /\b(read_csv(_auto)?|read_parquet|parquet_\w+|read_json(_auto|_objects)?|read_ndjson(_auto)?|read_text|read_blob|sniff_csv|glob|getenv)\s*\(/i;
+
+export function stripStringLiterals(sql: string): string {
+  return sql.replace(/'(?:[^']|'')*'/g, "''");
+}
+
+export function assertSafeFilterFragment(where: string): string {
+  const code = stripStringLiterals(where);
+  if (STATEMENT_SEPARATOR.test(code)) {
+    throw new Error("Unsafe filter: statement separator (;) is not allowed.");
+  }
+  if (SQL_COMMENT.test(code)) {
+    throw new Error("Unsafe filter: SQL comments are not allowed.");
+  }
+  if (STATEMENT_KEYWORD.test(code)) {
+    throw new Error("Unsafe filter: statement keywords are not allowed.");
+  }
+  if (FILE_IO_FUNCTION.test(code)) {
+    throw new Error("Unsafe filter: file/IO functions are not allowed.");
+  }
+  return where;
+}

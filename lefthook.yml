@@ -16,7 +16,7 @@ pre-commit:
     # 3. Typecheck: Project-wide verification whenever TypeScript files are touched
     typecheck:
       glob: "*.{ts,tsx}"
-      run: ./node_modules/.bin/tsc --noEmit
+      run: pnpm run typecheck
 
 pre-push:
   parallel: false

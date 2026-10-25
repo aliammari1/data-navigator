@@ -59,6 +59,9 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Workspace boundaries and package tests
+        run: pnpm run check:workspaces && pnpm run test:packages
+
       - name: Biome Lint
         run: pnpm run lint
 

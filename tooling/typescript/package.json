@@ -1,0 +1,16 @@
+{
+  "name": "@dn/typescript-config",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "*.json"
+  ],
+  "exports": {
+    "./base.json": "./base.json",
+    "./library.json": "./library.json",
+    "./react.json": "./react.json",
+    "./node.json": "./node.json",
+    "./electron.json": "./electron.json",
+    "./worker.json": "./worker.json"
+  }
+}
