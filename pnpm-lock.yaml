@@ -176,6 +176,9 @@ importers:
       '@dn/electron-bridge':
         specifier: workspace:*
         version: link:../../packages/electron-bridge
+      '@dn/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
       '@dn/settings':
         specifier: workspace:*
         version: link:../../packages/settings
@@ -674,6 +677,9 @@ importers:
 
   packages/analytics:
     dependencies:
+      '@dn/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@dn/ui':
         specifier: workspace:*
         version: link:../ui
@@ -793,6 +799,9 @@ importers:
       '@dn/core':
         specifier: workspace:*
         version: link:../core
+      '@dn/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@dn/ui':
         specifier: workspace:*
         version: link:../ui
@@ -848,6 +857,9 @@ importers:
       '@dn/core':
         specifier: workspace:*
         version: link:../core
+      '@dn/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@dn/ui':
         specifier: workspace:*
         version: link:../ui
@@ -925,6 +937,9 @@ importers:
 
   packages/documents:
     dependencies:
+      '@dn/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@dn/ui':
         specifier: workspace:*
         version: link:../ui
@@ -995,6 +1010,9 @@ importers:
       '@dn/core':
         specifier: workspace:*
         version: link:../core
+      '@dn/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@dn/ui':
         specifier: workspace:*
         version: link:../ui

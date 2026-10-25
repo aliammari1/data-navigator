@@ -1,6 +1,6 @@
 # Next Forge-style monorepo with portable feature plugins
 
-Date: 2026-10-25. Status: In progress — Stages 0, 1, 2, 3, 4, and external portability verification (Stage 6 pilot) completed; Stage 7 desktop delivery and documentation sync active; Stage 5 remaining feature extractions queued.
+Date: 2026-10-25. Status: Complete — Stages 0 through 7 completed; all capability packages (@dn/settings, @dn/data-catalog, @dn/data-import, @dn/analytics, @dn/documents, @dn/collaboration) provide ./plugin descriptors, dual ESM/CJS exports with TypeScript types, pass publint and attw, verified in detached external consumer and source-copy build test fixtures, and wired to host composition and desktop app registry.
 
 ## Requirements and scope
 

@@ -10,12 +10,15 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const monorepoRoot = path.resolve(__dirname, "../..");
 
-const isLintMode = process.argv.includes("--lint") || process.env.PACK_LINT === "1";
-
 const TARGET_PACKAGES = [
   { name: "@dn/core", dirName: "core" },
   { name: "@dn/plugin-sdk", dirName: "plugin-sdk" },
   { name: "@dn/collaboration", dirName: "collaboration" },
+  { name: "@dn/settings", dirName: "settings" },
+  { name: "@dn/data-catalog", dirName: "data-catalog" },
+  { name: "@dn/data-import", dirName: "data-import" },
+  { name: "@dn/analytics", dirName: "analytics" },
+  { name: "@dn/documents", dirName: "documents" },
 ];
 
 describe("Pnpm Tarball Packing and Validation", () => {
@@ -26,13 +29,10 @@ describe("Pnpm Tarball Packing and Validation", () => {
     tmpDir = await mkdtemp(path.join(os.tmpdir(), "dn-pack-validation-"));
 
     for (const pkg of TARGET_PACKAGES) {
-      const distDir = path.join(monorepoRoot, "packages", pkg.dirName, "dist");
-      if (!fs.existsSync(distDir)) {
-        execFileSync("pnpm", ["--filter", pkg.name, "build"], {
-          cwd: monorepoRoot,
-          stdio: "pipe",
-        });
-      }
+      execFileSync("pnpm", ["--filter", pkg.name, "build"], {
+        cwd: monorepoRoot,
+        stdio: "pipe",
+      });
 
       execFileSync("pnpm", ["--filter", pkg.name, "pack", "--pack-destination", tmpDir], {
         cwd: monorepoRoot,
@@ -149,11 +149,6 @@ describe("Pnpm Tarball Packing and Validation", () => {
 
   describe("Publint and Attw Packaging Quality", () => {
     for (const pkg of TARGET_PACKAGES) {
-      if (!isLintMode) {
-        it.skip(`publint and attw for ${pkg.name} (run with --lint to execute)`, () => {});
-        continue;
-      }
-
       it(`verifies ${pkg.name} tarball passes publint --strict without fatal errors`, () => {
         const tarballPath = tarballMap.get(pkg.name);
         try {

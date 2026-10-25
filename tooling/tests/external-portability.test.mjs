@@ -99,12 +99,16 @@ let packDir = null;
 const tarballMap = new Map();
 
 async function ensurePackedTarballs() {
-  if (packDir && tarballMap.size >= 3) return;
+  if (packDir && tarballMap.size >= 7) return;
 
   const packagesToBuildAndPack = [
     { name: "@dn/core", dirName: "core" },
     { name: "@dn/ui", dirName: "ui" },
+    { name: "@dn/plugin-sdk", dirName: "plugin-sdk" },
     { name: "@dn/collaboration", dirName: "collaboration" },
+    { name: "@dn/settings", dirName: "settings" },
+    { name: "@dn/data-catalog", dirName: "data-catalog" },
+    { name: "@dn/data-import", dirName: "data-import" },
   ];
 
   for (const { name, dirName } of packagesToBuildAndPack) {
@@ -164,7 +168,11 @@ async function getOrCreateDetachedConsumer() {
   const tarballPaths = [
     tarballMap.get("@dn/core"),
     tarballMap.get("@dn/ui"),
+    tarballMap.get("@dn/plugin-sdk"),
     tarballMap.get("@dn/collaboration"),
+    tarballMap.get("@dn/settings"),
+    tarballMap.get("@dn/data-catalog"),
+    tarballMap.get("@dn/data-import"),
   ];
 
   try {
@@ -188,11 +196,12 @@ async function getOrCreateDetachedConsumer() {
     }
   }
 
-  for (const dep of ["clsx", "class-variance-authority", "radix-ui", "tailwind-merge"]) {
+  for (const dep of ["clsx", "class-variance-authority", "radix-ui", "tailwind-merge", "zod"]) {
     const dest = path.join(consumerDir, "node_modules", dep);
     if (!fs.existsSync(dest)) {
       try {
         const src = getDepDir(dep, [
+          path.join(monorepoRoot, "packages/settings"),
           path.join(monorepoRoot, "packages/ui"),
           path.join(monorepoRoot, "apps/collaboration"),
           monorepoRoot,
@@ -207,7 +216,15 @@ async function getOrCreateDetachedConsumer() {
   // Disallow workspace symlinks into the monorepo root
   const dnNmDir = path.join(consumerDir, "node_modules", "@dn");
   assert.ok(fs.existsSync(dnNmDir), "Consumer node_modules/@dn directory must exist");
-  for (const pkgShort of ["core", "ui", "collaboration"]) {
+  for (const pkgShort of [
+    "core",
+    "ui",
+    "plugin-sdk",
+    "collaboration",
+    "settings",
+    "data-catalog",
+    "data-import",
+  ]) {
     const installedPath = path.join(dnNmDir, pkgShort);
     assert.ok(fs.existsSync(installedPath), `@dn/${pkgShort} must exist in consumer`);
     const lstat = fs.lstatSync(installedPath);
@@ -429,10 +446,314 @@ console.log("EXTERNAL PLUGIN CONSUMER VERIFICATION SUCCESSFUL");
   );
 }
 
+async function runMultiFeaturePluginConsumerTest() {
+  const consumerDir = await getOrCreateDetachedConsumer();
+  const multiFeatureScript = path.join(consumerDir, "run-multi-feature.mjs");
+  await writeFile(
+    multiFeatureScript,
+    `
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { PluginRegistry } from "@dn/plugin-sdk";
+import {
+  collaborationPluginDescriptor,
+} from "@dn/collaboration/plugin";
+import {
+  InMemoryCollaborationService,
+  canPerformAction,
+  CollaborationWorkspace,
+} from "@dn/collaboration";
+import {
+  settingsPluginDescriptor,
+  SettingsView,
+} from "@dn/settings/plugin";
+import {
+  clampNumericSetting,
+  parseNumericSetting,
+  ThemeSchema,
+  DensityModeSchema,
+  AccentColorSchema,
+} from "@dn/settings";
+import {
+  catalogPluginDescriptor,
+  CatalogExplorerView,
+} from "@dn/data-catalog/plugin";
+import {
+  sortNodes,
+  flattenTree,
+} from "@dn/data-catalog";
+import {
+  importPluginDescriptor,
+  DataImportWizard,
+} from "@dn/data-import/plugin";
+import {
+  sniffDelimiter,
+} from "@dn/data-import";
+
+// -------------------------------------------------------------
+// 1. Assert zero workspace symlinks inside consumer node_modules
+// -------------------------------------------------------------
+const packagesToCheck = [
+  "core",
+  "ui",
+  "plugin-sdk",
+  "collaboration",
+  "settings",
+  "data-catalog",
+  "data-import",
+];
+for (const pkg of packagesToCheck) {
+  const pkgPath = path.join(process.cwd(), "node_modules/@dn", pkg);
+  assert.ok(fs.existsSync(pkgPath), "Package node_modules/@dn/" + pkg + " must exist");
+  const stat = fs.lstatSync(pkgPath);
+  assert.ok(!stat.isSymbolicLink(), "node_modules/@dn/" + pkg + " must not be a symbolic link");
+}
+
+// -------------------------------------------------------------
+// 2. Exercise @dn/settings and @dn/settings/plugin
+// -------------------------------------------------------------
+assert.equal(typeof SettingsView, "function", "SettingsView must be a React component function");
+assert.equal(clampNumericSetting("defaultRowLimit", 50000), 50000);
+assert.equal(clampNumericSetting("defaultRowLimit", -1), 10000);
+const parsedNumeric = parseNumericSetting("maxMemoryMB", 1024);
+assert.equal(parsedNumeric.success, true);
+if (parsedNumeric.success) assert.equal(parsedNumeric.value, 1024);
+assert.equal(ThemeSchema.parse("dark"), "dark");
+assert.equal(DensityModeSchema.parse("compact"), "compact");
+assert.equal(AccentColorSchema.parse("indigo"), "indigo");
+
+assert.ok(settingsPluginDescriptor && typeof settingsPluginDescriptor === "object");
+assert.equal(settingsPluginDescriptor.id, "settings");
+assert.equal(settingsPluginDescriptor.name, "Settings");
+assert.equal(settingsPluginDescriptor.version, "1.0.0");
+assert.ok(settingsPluginDescriptor.contributions, "settingsPluginDescriptor must have contributions");
+
+// Screens
+const settingsScreens = settingsPluginDescriptor.contributions.screens;
+assert.ok(Array.isArray(settingsScreens) && settingsScreens.length > 0, "Settings screens contributions missing");
+const settingsViewScreen = settingsScreens.find((s) => s.id === "settings.view");
+assert.ok(settingsViewScreen, "settings.view screen not found");
+assert.equal(typeof settingsViewScreen.component, "function");
+assert.equal(settingsViewScreen.route, "/dashboard/settings");
+
+// Commands
+const settingsCommands = settingsPluginDescriptor.contributions.commands;
+assert.ok(Array.isArray(settingsCommands) && settingsCommands.length > 0, "Settings commands contributions missing");
+const settingsOpenCmd = settingsCommands.find((c) => c.id === "settings.open");
+assert.ok(settingsOpenCmd && typeof settingsOpenCmd.handler === "function");
+const settingsOpenRes = settingsOpenCmd.handler();
+assert.equal(settingsOpenRes?.action, "open_settings");
+assert.equal(settingsOpenRes?.route, "/dashboard/settings");
+
+// Navigation
+const settingsNav = settingsPluginDescriptor.contributions.navigation;
+assert.ok(Array.isArray(settingsNav) && settingsNav.length > 0, "Settings navigation contributions missing");
+const navSettings = settingsNav.find((n) => n.id === "nav.settings");
+assert.ok(navSettings && navSettings.path === "/dashboard/settings");
+
+// -------------------------------------------------------------
+// 3. Exercise @dn/data-catalog and @dn/data-catalog/plugin
+// -------------------------------------------------------------
+assert.equal(typeof CatalogExplorerView, "function", "CatalogExplorerView must be a React component function");
+const testNodes = [
+  { id: "folder-1", parentId: null, name: "alpha-folder", type: "folder", size: 0, updatedAt: new Date("2026-01-02") },
+  { id: "file-1", parentId: null, name: "zeta.csv", type: "file", size: 500, updatedAt: new Date("2026-01-01") },
+  { id: "file-2", parentId: "folder-1", name: "beta.parquet", type: "file", size: 200, updatedAt: new Date("2026-01-03") },
+];
+const sortedCatalogNodes = sortNodes(testNodes);
+assert.equal(sortedCatalogNodes[0].id, "folder-1", "Folders must sort before files");
+assert.equal(sortedCatalogNodes[1].id, "file-2", "Files should be sorted alphabetically");
+
+const flattened = flattenTree(testNodes, new Set(["folder-1"]));
+assert.ok(Array.isArray(flattened) && flattened.length > 0);
+
+assert.ok(catalogPluginDescriptor && typeof catalogPluginDescriptor === "object");
+assert.equal(catalogPluginDescriptor.id, "catalog");
+assert.equal(catalogPluginDescriptor.name, "Data Catalog");
+assert.equal(catalogPluginDescriptor.version, "1.0.0");
+assert.ok(catalogPluginDescriptor.contributions, "catalogPluginDescriptor must have contributions");
+
+// Screens
+const catalogScreens = catalogPluginDescriptor.contributions.screens;
+assert.ok(Array.isArray(catalogScreens) && catalogScreens.length > 0, "Catalog screens contributions missing");
+const catalogScreen = catalogScreens.find((s) => s.id === "catalog.explorer");
+assert.ok(catalogScreen, "catalog.explorer screen not found");
+assert.equal(typeof catalogScreen.component, "function");
+assert.equal(catalogScreen.route, "/dashboard/catalog");
+
+// Commands
+const catalogCommands = catalogPluginDescriptor.contributions.commands;
+assert.ok(Array.isArray(catalogCommands) && catalogCommands.length > 0, "Catalog commands contributions missing");
+const catalogFolderCmd = catalogCommands.find((c) => c.id === "catalog.new-folder");
+assert.ok(catalogFolderCmd && typeof catalogFolderCmd.handler === "function");
+const catalogFolderRes = catalogFolderCmd.handler();
+assert.equal(catalogFolderRes?.action, "create_folder");
+
+// Navigation
+const catalogNav = catalogPluginDescriptor.contributions.navigation;
+assert.ok(Array.isArray(catalogNav) && catalogNav.length > 0, "Catalog navigation contributions missing");
+const navCatalog = catalogNav.find((n) => n.id === "nav.catalog");
+assert.ok(navCatalog && navCatalog.path === "/dashboard/catalog");
+
+// -------------------------------------------------------------
+// 4. Exercise @dn/data-import and @dn/data-import/plugin
+// -------------------------------------------------------------
+assert.equal(typeof DataImportWizard, "function", "DataImportWizard must be a React component function");
+const sniffedDelim = sniffDelimiter("col1,col2,col3\\nval1,val2,val3\\nval4,val5,val6");
+assert.equal(sniffedDelim, ",");
+const tsvDelim = sniffDelimiter("col1\\tcol2\\tcol3\\nval1\\tval2\\tval3");
+assert.equal(tsvDelim, "\\t");
+
+assert.ok(importPluginDescriptor && typeof importPluginDescriptor === "object");
+assert.equal(importPluginDescriptor.id, "data-import");
+assert.equal(importPluginDescriptor.name, "Data Import");
+assert.equal(importPluginDescriptor.version, "1.0.0");
+assert.ok(importPluginDescriptor.contributions, "importPluginDescriptor must have contributions");
+
+// Screens
+const importScreens = importPluginDescriptor.contributions.screens;
+assert.ok(Array.isArray(importScreens) && importScreens.length > 0, "Import screens contributions missing");
+const importScreen = importScreens.find((s) => s.id === "import.wizard");
+assert.ok(importScreen, "import.wizard screen not found");
+assert.equal(typeof importScreen.component, "function");
+assert.equal(importScreen.route, "/dashboard/import");
+
+// Commands
+const importCommands = importPluginDescriptor.contributions.commands;
+assert.ok(Array.isArray(importCommands) && importCommands.length > 0, "Import commands contributions missing");
+const importFileCmd = importCommands.find((c) => c.id === "import.open-file");
+assert.ok(importFileCmd && typeof importFileCmd.handler === "function");
+const importFileRes = importFileCmd.handler();
+assert.equal(importFileRes?.action, "open_file");
+
+// Navigation
+const importNav = importPluginDescriptor.contributions.navigation;
+assert.ok(Array.isArray(importNav) && importNav.length > 0, "Import navigation contributions missing");
+const navImport = importNav.find((n) => n.id === "nav.import");
+assert.ok(navImport && navImport.path === "/dashboard/import");
+
+// -------------------------------------------------------------
+// 5. Exercise @dn/collaboration and @dn/collaboration/plugin
+// -------------------------------------------------------------
+assert.equal(typeof CollaborationWorkspace, "function", "CollaborationWorkspace must be a React component function");
+assert.equal(canPerformAction("host", "archive_room"), true);
+assert.equal(canPerformAction("viewer", "archive_room"), false);
+assert.equal(canPerformAction("editor", "edit"), true);
+assert.equal(canPerformAction("commenter", "edit"), false);
+
+const collabService = new InMemoryCollaborationService({
+  currentUser: { id: "ext-host-user", name: "Ext Host", role: "host", color: "#10B981" },
+});
+await collabService.connect("external-room-session");
+const participants = collabService.getParticipants();
+assert.equal(participants.length, 1);
+assert.equal(participants[0].id, "ext-host-user");
+
+await collabService.addComment(null, "Portable test comment across multi-feature consumer");
+const threads = collabService.getCommentThreads();
+assert.equal(threads.length, 1);
+assert.equal(threads[0].content, "Portable test comment across multi-feature consumer");
+
+await collabService.resolveComment(threads[0].id);
+assert.equal(collabService.getCommentThreads()[0].resolved, true);
+
+await collabService.disconnect();
+assert.equal(collabService.getWorkspaceId(), null);
+
+assert.ok(collaborationPluginDescriptor && typeof collaborationPluginDescriptor === "object");
+assert.equal(collaborationPluginDescriptor.id, "collaboration");
+assert.equal(collaborationPluginDescriptor.name, "Real-time Collaboration");
+assert.equal(collaborationPluginDescriptor.version, "1.0.0");
+assert.ok(
+  Array.isArray(collaborationPluginDescriptor.requiredServices) &&
+  collaborationPluginDescriptor.requiredServices.includes("collaborationService")
+);
+
+const collabScreens = collaborationPluginDescriptor.contributions.screens;
+assert.ok(Array.isArray(collabScreens) && collabScreens.length > 0);
+const collabScreen = collabScreens.find((s) => s.id === "collaboration.workspace");
+assert.ok(collabScreen && typeof collabScreen.component === "function");
+assert.equal(collabScreen.route, "/dashboard/collaborative");
+
+const collabCommands = collaborationPluginDescriptor.contributions.commands;
+assert.ok(Array.isArray(collabCommands) && collabCommands.length > 0);
+const inviteCmd = collabCommands.find((c) => c.id === "collab.invite");
+assert.ok(inviteCmd && typeof inviteCmd.handler === "function");
+assert.equal(inviteCmd.handler()?.action, "open_invite_dialog");
+
+const toggleCmd = collabCommands.find((c) => c.id === "collab.toggle-panel");
+assert.ok(toggleCmd && typeof toggleCmd.handler === "function");
+assert.equal(toggleCmd.handler()?.action, "toggle_panel");
+
+const collabNav = collaborationPluginDescriptor.contributions.navigation;
+assert.ok(Array.isArray(collabNav) && collabNav.length > 0);
+const navCollab = collabNav.find((n) => n.id === "nav.collaboration");
+assert.ok(navCollab && navCollab.path === "/dashboard/collaborative");
+
+// -------------------------------------------------------------
+// 6. Verify all plugin descriptors register in an isolated PluginRegistry
+// -------------------------------------------------------------
+const registry = new PluginRegistry();
+registry.register(collaborationPluginDescriptor);
+registry.register(settingsPluginDescriptor);
+registry.register(catalogPluginDescriptor);
+registry.register(importPluginDescriptor);
+
+assert.equal(registry.size, 4, "Registry must contain 4 registered feature plugins");
+assert.equal(registry.hasPlugin("collaboration"), true);
+assert.equal(registry.hasPlugin("settings"), true);
+assert.equal(registry.hasPlugin("catalog"), true);
+assert.equal(registry.hasPlugin("data-import"), true);
+
+// Verify aggregated contributions across all plugins in registry
+const allScreens = registry.getContributions("screens");
+assert.equal(allScreens.length, 4, "Registry must aggregate screens from all 4 plugins");
+assert.ok(allScreens.some((s) => s.id === "collaboration.workspace"));
+assert.ok(allScreens.some((s) => s.id === "settings.view"));
+assert.ok(allScreens.some((s) => s.id === "catalog.explorer"));
+assert.ok(allScreens.some((s) => s.id === "import.wizard"));
+
+const allCommands = registry.getContributions("commands");
+assert.ok(allCommands.length >= 5, "Registry must aggregate commands from all plugins");
+assert.ok(allCommands.some((c) => c.id === "collab.invite"));
+assert.ok(allCommands.some((c) => c.id === "collab.toggle-panel"));
+assert.ok(allCommands.some((c) => c.id === "settings.open"));
+assert.ok(allCommands.some((c) => c.id === "catalog.new-folder"));
+assert.ok(allCommands.some((c) => c.id === "import.open-file"));
+
+const allNavigation = registry.getContributions("navigation");
+assert.equal(allNavigation.length, 4, "Registry must aggregate navigation from all 4 plugins");
+assert.ok(allNavigation.some((n) => n.id === "nav.collaboration"));
+assert.ok(allNavigation.some((n) => n.id === "nav.settings"));
+assert.ok(allNavigation.some((n) => n.id === "nav.catalog"));
+assert.ok(allNavigation.some((n) => n.id === "nav.import"));
+
+console.log("EXTERNAL MULTI-FEATURE CONSUMER VERIFICATION SUCCESSFUL");
+`,
+    "utf8",
+  );
+
+  const output = execFileSync("node", ["run-multi-feature.mjs"], {
+    cwd: consumerDir,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  assert.ok(
+    output.includes("EXTERNAL MULTI-FEATURE CONSUMER VERIFICATION SUCCESSFUL"),
+    `Multi-feature consumer execution did not log success: ${output}`,
+  );
+}
+
 if (isPluginMode) {
   describe("External Consumer Plugin Portability", () => {
     it("imports and executes @dn/collaboration/plugin descriptor in external consumer with zero host dependencies", async () => {
       await runPluginCollaborationConsumerTest();
+    });
+
+    it("imports and exercises multi-feature plugins in external consumer with zero host dependencies", async () => {
+      await runMultiFeaturePluginConsumerTest();
     });
   });
 } else {
@@ -440,6 +761,9 @@ if (isPluginMode) {
     const packagesToTest = [
       { name: "@dn/core", dirName: "core" },
       { name: "@dn/collaboration", dirName: "collaboration" },
+      { name: "@dn/settings", dirName: "settings" },
+      { name: "@dn/data-catalog", dirName: "data-catalog" },
+      { name: "@dn/data-import", dirName: "data-import" },
     ];
 
     before(async () => {
@@ -588,6 +912,10 @@ if (isPluginMode) {
       it("imports and executes @dn/collaboration/plugin descriptor in a simulated external consumer", async () => {
         await runPluginCollaborationConsumerTest();
       });
+
+      it("imports and exercises multi-feature plugins (@dn/collaboration, @dn/settings, @dn/data-catalog, @dn/data-import) in an isolated external consumer with PluginRegistry", async () => {
+        await runMultiFeaturePluginConsumerTest();
+      });
     });
 
     describe("Source-Copy Export Simulation and Closure Verification", () => {
@@ -610,6 +938,18 @@ if (isPluginMode) {
         assert.ok(collabSourceClosure.has("@dn/core"));
         assert.ok(collabSourceClosure.has("@dn/ui"));
         assert.ok(collabSourceClosure.has("@dn/plugin-sdk"));
+
+        const multiFeatureSourceClosure = resolveWorkspaceClosure(
+          ["@dn/collaboration", "@dn/settings", "@dn/data-catalog", "@dn/data-import"],
+          { includeDev: true },
+        );
+        assert.ok(multiFeatureSourceClosure.has("@dn/collaboration"));
+        assert.ok(multiFeatureSourceClosure.has("@dn/settings"));
+        assert.ok(multiFeatureSourceClosure.has("@dn/data-catalog"));
+        assert.ok(multiFeatureSourceClosure.has("@dn/data-import"));
+        assert.ok(multiFeatureSourceClosure.has("@dn/core"));
+        assert.ok(multiFeatureSourceClosure.has("@dn/ui"));
+        assert.ok(multiFeatureSourceClosure.has("@dn/plugin-sdk"));
 
         // Verify absence of undeclared or desktop packages in either closure
         const bannedPackages = [
@@ -634,13 +974,32 @@ if (isPluginMode) {
             `Workspace closure must not contain desktop/unrelated package: ${banned}`,
           );
         }
+
+        for (const banned of [
+          "@dn/data-navigator",
+          "@dn/desktop-shell",
+          "@dn/electron-bridge",
+          "@dn/ai-assistant",
+          "@dn/ai-engine",
+          "@dn/data-engine",
+          "@dn/storage",
+          "@dn/visualization",
+        ]) {
+          assert.ok(
+            !multiFeatureSourceClosure.has(banned),
+            `Multi-feature closure must not contain desktop/unrelated package: ${banned}`,
+          );
+        }
       });
 
       it("simulates source-copy export: package bundle closure has zero unresolvable imports or monorepo leaks", async () => {
         const exportStagingDir = await createTempDir("dn-source-export-");
-        const closure = resolveWorkspaceClosure(["@dn/collaboration", "@dn/core"], {
-          includeDev: true,
-        });
+        const closure = resolveWorkspaceClosure(
+          ["@dn/collaboration", "@dn/core", "@dn/settings", "@dn/data-catalog", "@dn/data-import"],
+          {
+            includeDev: true,
+          },
+        );
 
         // Copy source trees of the closure into staging
         for (const pkgName of closure) {

@@ -12,8 +12,11 @@
  * friendly desktop OS instead of a dark-SaaS console.
  */
 
-import type { FeaturePluginDescriptor, ScreenContribution } from "@dn/collaboration/plugin";
 import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
+import { catalogPluginDescriptor } from "@dn/data-catalog/plugin";
+import { importPluginDescriptor } from "@dn/data-import/plugin";
+import type { FeaturePluginDescriptor, ScreenContribution } from "@dn/plugin-sdk";
+import { settingsPluginDescriptor } from "@dn/settings/plugin";
 import {
   BarChart3,
   Database,
@@ -89,6 +92,9 @@ const d = (loader: () => Promise<{ default: Screen } | Record<string, Screen>>, 
   );
 
 const collabScreenContribution = collaborationPluginDescriptor.contributions?.screens?.[0];
+const catalogScreenContribution = catalogPluginDescriptor.contributions?.screens?.[0];
+const settingsScreenContribution = settingsPluginDescriptor.contributions?.screens?.[0];
+const importScreenContribution = importPluginDescriptor.contributions?.screens?.[0];
 
 export const DESKTOP_APPS: DesktopApp[] = [
   {
@@ -129,6 +135,8 @@ export const DESKTOP_APPS: DesktopApp[] = [
     defaultSize: { w: 820, h: 700 },
     inLauncher: true,
     Component: d(() => import("@/features/data-import/screens/DataImportScreen")),
+    pluginDescriptor: importPluginDescriptor,
+    screenContribution: importScreenContribution,
   },
   {
     id: "folders",
@@ -139,6 +147,8 @@ export const DESKTOP_APPS: DesktopApp[] = [
     defaultSize: { w: 980, h: 720 },
     inLauncher: true,
     Component: d(() => import("@/features/folders/screens/FoldersScreen")),
+    pluginDescriptor: catalogPluginDescriptor,
+    screenContribution: catalogScreenContribution,
   },
   {
     id: collaborationPluginDescriptor.id,
@@ -189,6 +199,8 @@ export const DESKTOP_APPS: DesktopApp[] = [
     inLauncher: true,
     pinned: true,
     Component: d(() => import("@/features/settings/screens/SettingsScreen")),
+    pluginDescriptor: settingsPluginDescriptor,
+    screenContribution: settingsScreenContribution,
   },
   {
     id: "pdf-viewer",
@@ -298,6 +310,18 @@ const APP_MAP = new Map(DESKTOP_APPS.map((a) => [a.id, a]));
 if (collabScreenContribution?.id) {
   APP_MAP.set(collabScreenContribution.id, APP_MAP.get(collaborationPluginDescriptor.id)!);
 }
+if (catalogScreenContribution?.id) {
+  const catalogApp = APP_MAP.get("folders");
+  if (catalogApp) APP_MAP.set(catalogScreenContribution.id, catalogApp);
+}
+if (settingsScreenContribution?.id) {
+  const settingsApp = APP_MAP.get("settings");
+  if (settingsApp) APP_MAP.set(settingsScreenContribution.id, settingsApp);
+}
+if (importScreenContribution?.id) {
+  const importApp = APP_MAP.get("upload");
+  if (importApp) APP_MAP.set(importScreenContribution.id, importApp);
+}
 
 export function getApp(appId: string): DesktopApp | undefined {
   if (
@@ -313,6 +337,24 @@ export function getApp(appId: string): DesktopApp | undefined {
     (collabScreenContribution?.id && appId === collabScreenContribution.id)
   ) {
     return APP_MAP.get("collaboration");
+  }
+  if (
+    appId === "catalog.explorer" ||
+    (catalogScreenContribution?.id && appId === catalogScreenContribution.id)
+  ) {
+    return APP_MAP.get("folders");
+  }
+  if (
+    appId === "settings.view" ||
+    (settingsScreenContribution?.id && appId === settingsScreenContribution.id)
+  ) {
+    return APP_MAP.get("settings");
+  }
+  if (
+    appId === "import.wizard" ||
+    (importScreenContribution?.id && appId === importScreenContribution.id)
+  ) {
+    return APP_MAP.get("upload");
   }
   if (appId === "moudir") return APP_MAP.get("moudir-chat");
   return APP_MAP.get(appId);

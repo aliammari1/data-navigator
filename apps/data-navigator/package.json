@@ -160,6 +160,7 @@
     "zod": "4.6.7",
     "zustand": "5.0.14",
     "@dn/core": "workspace:*",
+    "@dn/plugin-sdk": "workspace:*",
     "@dn/ui": "workspace:*",
     "@dn/data": "workspace:*",
     "@dn/collaboration": "workspace:*",

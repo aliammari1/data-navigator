@@ -1,4 +1,7 @@
 import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
+import { catalogPluginDescriptor } from "@dn/data-catalog/plugin";
+import { importPluginDescriptor } from "@dn/data-import/plugin";
+import { settingsPluginDescriptor } from "@dn/settings/plugin";
 import { describe, expect, it, vi } from "vitest";
 import {
   composeFeatures,
@@ -507,6 +510,64 @@ describe("Host Feature Composition Seam", () => {
       }
 
       expect(p2.deactivate).toHaveBeenCalled();
+    });
+  });
+
+  describe("Multi-feature plugin composition across portable packages", () => {
+    it("composes capability plugins and derives unified navigation, screens, and commands", () => {
+      const seam = createFeatureComposition();
+      seam.registerPlugins([
+        collaborationPluginDescriptor,
+        settingsPluginDescriptor,
+        catalogPluginDescriptor,
+        importPluginDescriptor,
+      ]);
+      seam.bindService("collaborationService", mockCollaborationService);
+
+      const composed = seam.compose();
+
+      // All 4 plugins are registered
+      expect(composed.plugins).toHaveLength(4);
+      const pluginIds = composed.plugins.map((p) => p.id);
+      expect(pluginIds).toContain("collaboration");
+      expect(pluginIds).toContain("settings");
+      expect(pluginIds).toContain("catalog");
+      expect(pluginIds).toContain("data-import");
+
+      // Verify screens across plugins
+      expect(composed.getScreen("collaboration.workspace")).toBeDefined();
+      expect(composed.getScreen("settings.view")).toBeDefined();
+      expect(composed.getScreen("catalog.explorer")).toBeDefined();
+      expect(composed.getScreen("import.wizard")).toBeDefined();
+
+      // Verify commands across plugins
+      expect(composed.getCommand("collab.invite")).toBeDefined();
+      expect(composed.getCommand("settings.open")).toBeDefined();
+      expect(composed.getCommand("catalog.new-folder")).toBeDefined();
+      expect(composed.getCommand("import.open-file")).toBeDefined();
+
+      // Verify navigation across plugins
+      const navIds = composed.navigation.map((n) => n.id);
+      expect(navIds).toContain("nav.collaboration");
+      expect(navIds).toContain("nav.settings");
+      expect(navIds).toContain("nav.catalog");
+      expect(navIds).toContain("nav.import");
+    });
+
+    it("activates and deactivates all capability plugins cleanly", async () => {
+      const seam = createFeatureComposition();
+      seam.registerPlugins([
+        collaborationPluginDescriptor,
+        settingsPluginDescriptor,
+        catalogPluginDescriptor,
+        importPluginDescriptor,
+      ]);
+      seam.bindService("collaborationService", mockCollaborationService);
+
+      const composed = seam.compose();
+
+      await expect(composed.activateAll({ user: "test-user" })).resolves.toBeUndefined();
+      await expect(composed.deactivateAll({ user: "test-user" })).resolves.toBeUndefined();
     });
   });
 });

@@ -79,6 +79,25 @@ function resolveTransitiveClosure(startPackages, { includeDev = true } = {}) {
   return closure;
 }
 
+const BASE_REACT_PACKAGE_TSCONFIG = {
+  compilerOptions: {
+    target: "ES2022",
+    module: "ESNext",
+    moduleResolution: "Bundler",
+    lib: ["ES2022", "DOM", "DOM.Iterable"],
+    jsx: "react-jsx",
+    strict: true,
+    skipLibCheck: true,
+    esModuleInterop: true,
+    forceConsistentCasingInFileNames: true,
+    verbatimModuleSyntax: true,
+    noEmit: true,
+    rootDir: ".",
+    types: ["react", "react-dom", "node"],
+  },
+  include: ["src", "tests"],
+};
+
 const SELF_CONTAINED_TSCONFIGS = {
   core: {
     compilerOptions: {
@@ -132,25 +151,22 @@ const SELF_CONTAINED_TSCONFIGS = {
     },
     include: ["src/**/*.ts", "src/**/*.tsx"],
   },
-  collaboration: {
-    compilerOptions: {
-      target: "ES2022",
-      module: "ESNext",
-      moduleResolution: "Bundler",
-      lib: ["ES2022", "DOM", "DOM.Iterable"],
-      jsx: "react-jsx",
-      strict: true,
-      skipLibCheck: true,
-      esModuleInterop: true,
-      forceConsistentCasingInFileNames: true,
-      verbatimModuleSyntax: true,
-      noEmit: true,
-      rootDir: ".",
-      types: ["react", "react-dom", "node"],
-    },
-    include: ["src", "tests"],
-  },
+  collaboration: BASE_REACT_PACKAGE_TSCONFIG,
+  settings: BASE_REACT_PACKAGE_TSCONFIG,
+  "data-catalog": BASE_REACT_PACKAGE_TSCONFIG,
+  "data-import": BASE_REACT_PACKAGE_TSCONFIG,
+  analytics: BASE_REACT_PACKAGE_TSCONFIG,
+  documents: BASE_REACT_PACKAGE_TSCONFIG,
 };
+
+const TARGET_CAPABILITY_PACKAGES = [
+  "@dn/collaboration",
+  "@dn/settings",
+  "@dn/data-catalog",
+  "@dn/data-import",
+  "@dn/analytics",
+  "@dn/documents",
+];
 
 describe("Detached Source-Copy Build & Typecheck Validation", () => {
   let detachedDir;
@@ -158,8 +174,8 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
   const packagesInClosure = [];
 
   before(async () => {
-    // 1. Calculate transitive closure
-    closure = resolveTransitiveClosure(["@dn/collaboration"], { includeDev: true });
+    // 1. Calculate transitive closure for all capability packages
+    closure = resolveTransitiveClosure(TARGET_CAPABILITY_PACKAGES, { includeDev: true });
     for (const pkgName of closure) {
       packagesInClosure.push({
         name: pkgName,
@@ -211,13 +227,12 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
 
       // Supply self-contained tsconfig.json
       const selfContained = SELF_CONTAINED_TSCONFIGS[folderName];
-      if (selfContained) {
-        await writeFile(
-          path.join(destDir, "tsconfig.json"),
-          JSON.stringify(selfContained, null, 2),
-          "utf8",
-        );
-      }
+      assert.ok(selfContained, `Self-contained tsconfig missing for ${folderName}`);
+      await writeFile(
+        path.join(destDir, "tsconfig.json"),
+        JSON.stringify(selfContained, null, 2),
+        "utf8",
+      );
     }
 
     // 6. Install dependencies in detached workspace
@@ -243,17 +258,25 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
       });
     }
 
-    // 7. Run build in detached workspace
+    // 7. Run build across detached workspace
     execFileSync("pnpm", ["-r", "build"], {
       cwd: detachedDir,
       stdio: "pipe",
     });
 
-    // 8. Run typecheck in detached workspace
+    // 8. Run typecheck across detached workspace
     execFileSync("pnpm", ["-r", "typecheck"], {
       cwd: detachedDir,
       stdio: "pipe",
     });
+
+    // 9. Run targeted builds for specific capability packages
+    for (const pkg of ["@dn/settings", "@dn/data-catalog", "@dn/data-import"]) {
+      execFileSync("pnpm", ["--filter", pkg, "build"], {
+        cwd: detachedDir,
+        stdio: "pipe",
+      });
+    }
   });
 
   describe("Transitive Package Closure Calculation", () => {
@@ -265,6 +288,56 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         Array.from(expected).sort(),
         "Transitive closure must match expected package set",
       );
+    });
+
+    it("calculates closure for @dn/settings (@dn/settings, @dn/core, @dn/ui, @dn/plugin-sdk)", () => {
+      const calculated = resolveTransitiveClosure(["@dn/settings"], { includeDev: true });
+      const expected = new Set(["@dn/settings", "@dn/core", "@dn/ui", "@dn/plugin-sdk"]);
+      assert.deepEqual(
+        Array.from(calculated).sort(),
+        Array.from(expected).sort(),
+        "Transitive closure for @dn/settings must match core, ui, plugin-sdk",
+      );
+    });
+
+    it("calculates closure for @dn/data-catalog (@dn/data-catalog, @dn/core, @dn/ui, @dn/plugin-sdk)", () => {
+      const calculated = resolveTransitiveClosure(["@dn/data-catalog"], { includeDev: true });
+      const expected = new Set(["@dn/data-catalog", "@dn/core", "@dn/ui", "@dn/plugin-sdk"]);
+      assert.deepEqual(
+        Array.from(calculated).sort(),
+        Array.from(expected).sort(),
+        "Transitive closure for @dn/data-catalog must match core, ui, plugin-sdk",
+      );
+    });
+
+    it("calculates closure for @dn/data-import (@dn/data-import, @dn/core, @dn/ui, @dn/plugin-sdk)", () => {
+      const calculated = resolveTransitiveClosure(["@dn/data-import"], { includeDev: true });
+      const expected = new Set(["@dn/data-import", "@dn/core", "@dn/ui", "@dn/plugin-sdk"]);
+      assert.deepEqual(
+        Array.from(calculated).sort(),
+        Array.from(expected).sort(),
+        "Transitive closure for @dn/data-import must match core, ui, plugin-sdk",
+      );
+    });
+
+    it("calculates exact transitive closure for all capability packages including settings, data-catalog, and data-import closures", () => {
+      const calculated = resolveTransitiveClosure(TARGET_CAPABILITY_PACKAGES, { includeDev: true });
+      const expected = new Set([
+        "@dn/core",
+        "@dn/ui",
+        "@dn/plugin-sdk",
+        "@dn/collaboration",
+        "@dn/settings",
+        "@dn/data-catalog",
+        "@dn/data-import",
+        "@dn/analytics",
+        "@dn/documents",
+      ]);
+      assert.deepEqual(
+        Array.from(calculated).sort(),
+        Array.from(expected).sort(),
+        "Transitive closure must match expected 9-package capability closure",
+      );
 
       // Verify no unrelated monorepo packages are included
       const bannedPackages = [
@@ -273,12 +346,7 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         "@dn/electron-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
-        "@dn/analytics",
         "@dn/data-engine",
-        "@dn/data-catalog",
-        "@dn/data-import",
-        "@dn/documents",
-        "@dn/settings",
         "@dn/storage",
         "@dn/visualization",
         "electron",
@@ -312,6 +380,28 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         );
       }
     });
+
+    it("verifies standalone tsconfigs exist explicitly for packages/settings, packages/data-catalog, and packages/data-import", async () => {
+      const targetPackagePaths = [
+        "packages/settings",
+        "packages/data-catalog",
+        "packages/data-import",
+        "packages/analytics",
+        "packages/documents",
+      ];
+      for (const relPath of targetPackagePaths) {
+        const tsconfigPath = path.join(detachedDir, relPath, "tsconfig.json");
+        assert.ok(
+          fs.existsSync(tsconfigPath),
+          `Standalone tsconfig must exist at ${relPath}/tsconfig.json`,
+        );
+        const content = await readFile(tsconfigPath, "utf8");
+        assert.ok(
+          !content.includes("tooling/typescript"),
+          `${relPath} tsconfig must not reference tooling/typescript`,
+        );
+      }
+    });
   });
 
   describe("Detached Build and Typecheck Integrity", () => {
@@ -321,6 +411,40 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         assert.ok(fs.existsSync(distDir), `dist directory must exist for ${name}`);
         const files = await readdir(distDir);
         assert.ok(files.length > 0, `dist directory must not be empty for ${name}`);
+      }
+    });
+
+    it("verifies dist directories exist explicitly for packages/settings, packages/data-catalog, and packages/data-import", async () => {
+      const targetPackagePaths = [
+        "packages/settings",
+        "packages/data-catalog",
+        "packages/data-import",
+        "packages/analytics",
+        "packages/documents",
+      ];
+      for (const relPath of targetPackagePaths) {
+        const distDir = path.join(detachedDir, relPath, "dist");
+        assert.ok(fs.existsSync(distDir), `dist directory must exist at ${relPath}/dist`);
+        const files = await readdir(distDir);
+        assert.ok(files.length > 0, `dist directory at ${relPath}/dist must not be empty`);
+      }
+    });
+
+    it("runs build and typecheck cleanly for @dn/settings, @dn/data-catalog, and @dn/data-import in detached workspace", () => {
+      for (const pkg of ["@dn/settings", "@dn/data-catalog", "@dn/data-import"]) {
+        const buildOut = execFileSync("pnpm", ["--filter", pkg, "build"], {
+          cwd: detachedDir,
+          encoding: "utf8",
+          stdio: "pipe",
+        });
+        assert.ok(!buildOut.includes("ERR_PNPM"), `Build failed for ${pkg}`);
+
+        const typecheckOut = execFileSync("pnpm", ["--filter", pkg, "typecheck"], {
+          cwd: detachedDir,
+          encoding: "utf8",
+          stdio: "pipe",
+        });
+        assert.ok(!typecheckOut.includes("error TS"), `Typecheck failed for ${pkg}`);
       }
     });
 
@@ -389,6 +513,11 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
       { name: "@dn/plugin-sdk", folderName: "plugin-sdk" },
       { name: "@dn/ui", folderName: "ui" },
       { name: "@dn/collaboration", folderName: "collaboration" },
+      { name: "@dn/settings", folderName: "settings" },
+      { name: "@dn/data-catalog", folderName: "data-catalog" },
+      { name: "@dn/data-import", folderName: "data-import" },
+      { name: "@dn/analytics", folderName: "analytics" },
+      { name: "@dn/documents", folderName: "documents" },
     ]) {
       it(`verifies ${name} dist outputs contain expected declaration files`, async () => {
         const distDir = path.join(detachedDir, "packages", folderName, "dist");
@@ -400,6 +529,27 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
           files.length > 0,
           `${name} must emit TypeScript declaration files (.d.ts/.d.cts/.d.mts)`,
         );
+      });
+    }
+
+    for (const { folderName, name } of [
+      { name: "@dn/collaboration", folderName: "collaboration" },
+      { name: "@dn/settings", folderName: "settings" },
+      { name: "@dn/data-catalog", folderName: "data-catalog" },
+      { name: "@dn/data-import", folderName: "data-import" },
+      { name: "@dn/analytics", folderName: "analytics" },
+      { name: "@dn/documents", folderName: "documents" },
+    ]) {
+      it(`verifies ${name} plugin export contains declaration file`, async () => {
+        const pluginDts = path.join(
+          detachedDir,
+          "packages",
+          folderName,
+          "dist",
+          "plugin",
+          "index.d.ts",
+        );
+        assert.ok(fs.existsSync(pluginDts), `${name} must emit dist/plugin/index.d.ts`);
       });
     }
 
@@ -425,6 +575,11 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
               "@dn/core": "workspace:*",
               "@dn/ui": "workspace:*",
               "@dn/plugin-sdk": "workspace:*",
+              "@dn/settings": "workspace:*",
+              "@dn/data-catalog": "workspace:*",
+              "@dn/data-import": "workspace:*",
+              "@dn/analytics": "workspace:*",
+              "@dn/documents": "workspace:*",
             },
             devDependencies: {
               typescript: "catalog:",
@@ -474,7 +629,12 @@ import {
 } from "@dn/collaboration";
 import type { Participant, ParticipantRole, PresenceState } from "@dn/collaboration";
 import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
-import type { FeaturePluginDescriptor } from "@dn/collaboration/plugin";
+import { settingsPluginDescriptor, SettingsView } from "@dn/settings/plugin";
+import { catalogPluginDescriptor, CatalogExplorerView } from "@dn/data-catalog/plugin";
+import { importPluginDescriptor, DataImportWizard } from "@dn/data-import/plugin";
+import { analyticsPluginDescriptor, AnalyticsSummaryGrid } from "@dn/analytics/plugin";
+import { documentsPluginDescriptor, OfficeTemplateCard } from "@dn/documents/plugin";
+import type { FeaturePluginDescriptor } from "@dn/plugin-sdk";
 import { formatBytes } from "@dn/core";
 import type { ParsedData } from "@dn/core";
 import { Button, cn } from "@dn/ui";
@@ -503,15 +663,31 @@ const user: Participant = {
 const service = new InMemoryCollaborationService({ currentUser: user });
 const actionAllowed: boolean = canPerformAction("editor", "edit");
 
-// 3. Plugin SDK and descriptor
-const desc: FeaturePluginDescriptor = collaborationPluginDescriptor;
+// 3. Plugin SDK and descriptor registration across all capability packages
 const registry: PluginRegistry = createPluginRegistry();
-registry.register(desc);
+registry.register(collaborationPluginDescriptor);
+registry.register(settingsPluginDescriptor);
+registry.register(catalogPluginDescriptor);
+registry.register(importPluginDescriptor);
+registry.register(analyticsPluginDescriptor);
+registry.register(documentsPluginDescriptor);
 
 // 4. UI components and utilities
 const className: string = cn("flex", "items-center");
 
-export { service, actionAllowed, formatted, desc, registry, className, data };
+export {
+  service,
+  actionAllowed,
+  formatted,
+  registry,
+  className,
+  data,
+  SettingsView,
+  CatalogExplorerView,
+  DataImportWizard,
+  AnalyticsSummaryGrid,
+  OfficeTemplateCard,
+};
 `,
         "utf8",
       );

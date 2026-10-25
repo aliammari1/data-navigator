@@ -1,5 +1,8 @@
 import { InMemoryCollaborationService } from "@dn/collaboration";
 import { collaborationPluginDescriptor } from "@dn/collaboration/plugin";
+import { catalogPluginDescriptor } from "@dn/data-catalog/plugin";
+import { importPluginDescriptor } from "@dn/data-import/plugin";
+import { settingsPluginDescriptor } from "@dn/settings/plugin";
 import { create } from "zustand";
 import {
   type ComposedFeatures,
@@ -18,6 +21,9 @@ export interface FeatureCompositionState {
 
 const DEFAULT_ENABLED_FEATURES: Record<string, boolean> = {
   [collaborationPluginDescriptor.id]: true,
+  [settingsPluginDescriptor.id]: true,
+  [catalogPluginDescriptor.id]: true,
+  [importPluginDescriptor.id]: true,
 };
 
 export const useFeatureCompositionStore = create<FeatureCompositionState>((set) => ({
@@ -37,7 +43,12 @@ export const useFeatureCompositionStore = create<FeatureCompositionState>((set) 
  * Binds available plugins and host services.
  */
 export const hostFeatureComposition: FeatureCompositionSeam = createFeatureComposition({
-  plugins: [collaborationPluginDescriptor],
+  plugins: [
+    collaborationPluginDescriptor,
+    settingsPluginDescriptor,
+    catalogPluginDescriptor,
+    importPluginDescriptor,
+  ],
   services: {
     collaborationService: new InMemoryCollaborationService(),
   },

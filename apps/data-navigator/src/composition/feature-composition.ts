@@ -4,7 +4,7 @@ import type {
   NavigationContribution,
   ScreenContribution,
   SettingsContribution,
-} from "@dn/collaboration/plugin";
+} from "@dn/plugin-sdk";
 
 /**
  * Actionable error thrown when a feature plugin's required host services are missing.
