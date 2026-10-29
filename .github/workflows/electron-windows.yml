@@ -28,6 +28,9 @@ on:
     paths:
       - "apps/data-navigator/**"
       - "packages/**"
+      - "tooling/**"
+      - "turbo.json"
+      - "pnpm-workspace.yaml"
       - "app/**"
       - "src/**"
       - "electron/**"
@@ -237,9 +240,9 @@ jobs:
         shell: pwsh
         run: |
           if ($env:FAST_WINDOWS_SMOKE -eq 'true') {
-            pnpm exec electron-builder --config apps/data-navigator/electron-builder.config.ts --win nsis --x64 --publish never
+            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win nsis --x64 --publish never
           } else {
-            pnpm exec electron-builder --config apps/data-navigator/electron-builder.config.ts --win --x64 --publish never
+            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win --x64 --publish never
           }
         env:
           NODE_ENV: production

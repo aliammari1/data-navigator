@@ -11,7 +11,7 @@ Run:
 pnpm changeset
 ```
 
-Select `data-navigator`, choose the SemVer impact, and write a concise
+Select `@dn/data-navigator`, choose the SemVer impact, and write a concise
 user-facing summary:
 
 - `patch`: fixes and compatible improvements
@@ -25,12 +25,19 @@ that does not affect the shipped application does not require a changeset.
 
 1. Changesets accumulate on `main`.
 2. `.github/workflows/release.yml` creates or updates the release pull request.
-3. The release pull request updates `package.json`, `pnpm-lock.yaml`, and
-   `CHANGELOG.md`.
+3. The release pull request updates `apps/data-navigator/package.json` and its
+   `CHANGELOG.md`, synchronizes the root `package.json` to the app version,
+   and updates `pnpm-lock.yaml`. The root version determines the desktop
+   installer version, while the app package owns the release version.
 4. Merging the release pull request creates a `vX.Y.Z` Git tag and a GitHub Release.
 
 This package is private. The release workflow versions and tags the application
 but never publishes it to npm.
+
+The private release command only validates the two versions and release notes,
+then emits the package marker expected by the pinned Changesets action. The
+workflow creates the product tag after its quality gates. Release automation
+uses the pinned Changesets CLI as a root development tool.
 
 ## Recover a failed release
 

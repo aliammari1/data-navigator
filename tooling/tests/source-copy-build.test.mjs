@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, execSync } from "node:child_process";
 import fs from "node:fs";
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -9,8 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const monorepoRoot = path.resolve(__dirname, "../..");
-
-const isTypesMode = process.argv.includes("--types") || process.env.SOURCE_COPY_TYPES === "1";
 
 const tempDirs = [];
 
@@ -38,6 +36,27 @@ async function collectFiles(dir, filter = () => true) {
     }
   }
   return results;
+}
+
+async function assertNoRepositoryPackageLinks(nodeModulesDir) {
+  const repositoryPath = fs.realpathSync(monorepoRoot);
+  const checkLink = (installed) => {
+    const resolved = fs.realpathSync(installed);
+    assert.ok(
+      resolved !== repositoryPath && !resolved.startsWith(`${repositoryPath}${path.sep}`),
+      `Detached dependency ${installed} resolves into the repository: ${resolved}`,
+    );
+  };
+
+  for (const entry of await readdir(nodeModulesDir, { withFileTypes: true })) {
+    const installed = path.join(nodeModulesDir, entry.name);
+    checkLink(installed);
+    if (entry.name.startsWith("@") && entry.isDirectory()) {
+      for (const scopedPackage of await readdir(installed)) {
+        checkLink(path.join(installed, scopedPackage));
+      }
+    }
+  }
 }
 
 function resolveTransitiveClosure(startPackages, { includeDev = true } = {}) {
@@ -68,7 +87,6 @@ function resolveTransitiveClosure(startPackages, { includeDev = true } = {}) {
         typeof version === "string" &&
         (version.startsWith("workspace:") || version === "*")
       ) {
-        if (dep === "@dn/typescript-config") continue;
         if (!closure.has(dep)) {
           queue.push(dep);
         }
@@ -78,86 +96,6 @@ function resolveTransitiveClosure(startPackages, { includeDev = true } = {}) {
 
   return closure;
 }
-
-const BASE_REACT_PACKAGE_TSCONFIG = {
-  compilerOptions: {
-    target: "ES2022",
-    module: "ESNext",
-    moduleResolution: "Bundler",
-    lib: ["ES2022", "DOM", "DOM.Iterable"],
-    jsx: "react-jsx",
-    strict: true,
-    skipLibCheck: true,
-    esModuleInterop: true,
-    forceConsistentCasingInFileNames: true,
-    verbatimModuleSyntax: true,
-    noEmit: true,
-    rootDir: ".",
-    types: ["react", "react-dom", "node"],
-  },
-  include: ["src", "tests"],
-};
-
-const SELF_CONTAINED_TSCONFIGS = {
-  core: {
-    compilerOptions: {
-      target: "ES2022",
-      module: "ESNext",
-      moduleResolution: "Bundler",
-      lib: ["ES2022"],
-      strict: true,
-      skipLibCheck: true,
-      esModuleInterop: true,
-      forceConsistentCasingInFileNames: true,
-      verbatimModuleSyntax: true,
-      noEmit: true,
-      rootDir: "src",
-      types: [],
-    },
-    include: ["src/**/*.ts"],
-  },
-  "plugin-sdk": {
-    compilerOptions: {
-      target: "ES2022",
-      module: "ESNext",
-      moduleResolution: "Bundler",
-      lib: ["ES2022"],
-      strict: true,
-      skipLibCheck: true,
-      esModuleInterop: true,
-      forceConsistentCasingInFileNames: true,
-      verbatimModuleSyntax: true,
-      noEmit: true,
-      rootDir: ".",
-      types: ["node"],
-    },
-    include: ["src", "tests"],
-  },
-  ui: {
-    compilerOptions: {
-      target: "ES2022",
-      module: "ESNext",
-      moduleResolution: "Bundler",
-      lib: ["ES2022", "DOM", "DOM.Iterable"],
-      jsx: "react-jsx",
-      strict: true,
-      skipLibCheck: true,
-      esModuleInterop: true,
-      forceConsistentCasingInFileNames: true,
-      verbatimModuleSyntax: true,
-      noEmit: true,
-      rootDir: "src",
-      types: ["react", "react-dom"],
-    },
-    include: ["src/**/*.ts", "src/**/*.tsx"],
-  },
-  collaboration: BASE_REACT_PACKAGE_TSCONFIG,
-  settings: BASE_REACT_PACKAGE_TSCONFIG,
-  "data-catalog": BASE_REACT_PACKAGE_TSCONFIG,
-  "data-import": BASE_REACT_PACKAGE_TSCONFIG,
-  analytics: BASE_REACT_PACKAGE_TSCONFIG,
-  documents: BASE_REACT_PACKAGE_TSCONFIG,
-};
 
 const TARGET_CAPABILITY_PACKAGES = [
   "@dn/collaboration",
@@ -202,7 +140,17 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
     );
     await writeFile(
       path.join(detachedDir, "package.json"),
-      JSON.stringify({ name: "dn-detached-source-copy-root", private: true }, null, 2),
+      JSON.stringify(
+        {
+          name: "dn-detached-source-copy-root",
+          private: true,
+          packageManager: JSON.parse(
+            await readFile(path.join(monorepoRoot, "package.json"), "utf8"),
+          ).packageManager,
+        },
+        null,
+        2,
+      ),
       "utf8",
     );
 
@@ -214,24 +162,15 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
       await cp(srcDir, destDir, {
         recursive: true,
         filter: (src) =>
-          !src.includes("node_modules") && !src.includes(".turbo") && !src.includes("dist"),
+          !path
+            .relative(srcDir, src)
+            .split(path.sep)
+            .some((part) => ["node_modules", ".turbo", "dist"].includes(part)),
       });
 
-      // Sanitize package.json: remove @dn/typescript-config
-      const pkgJsonPath = path.join(destDir, "package.json");
-      const pkgJson = JSON.parse(await readFile(pkgJsonPath, "utf8"));
-      if (pkgJson.devDependencies) {
-        delete pkgJson.devDependencies["@dn/typescript-config"];
-      }
-      await writeFile(pkgJsonPath, JSON.stringify(pkgJson, null, 2), "utf8");
-
-      // Supply self-contained tsconfig.json
-      const selfContained = SELF_CONTAINED_TSCONFIGS[folderName];
-      assert.ok(selfContained, `Self-contained tsconfig missing for ${folderName}`);
-      await writeFile(
-        path.join(destDir, "tsconfig.json"),
-        JSON.stringify(selfContained, null, 2),
-        "utf8",
+      assert.ok(
+        !fs.existsSync(path.join(destDir, "dist")),
+        `${folderName} must build without copied dist`,
       );
     }
 
@@ -257,6 +196,13 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         stdio: "pipe",
       });
     }
+
+    for (const { folderName } of packagesInClosure) {
+      const packageDir = path.join(detachedDir, "packages", folderName);
+      assert.ok(!fs.lstatSync(packageDir).isSymbolicLink(), `${folderName} source must be copied`);
+      await assertNoRepositoryPackageLinks(path.join(packageDir, "node_modules"));
+    }
+    await assertNoRepositoryPackageLinks(path.join(detachedDir, "node_modules"));
 
     // 7. Run build across detached workspace
     execFileSync("pnpm", ["-r", "build"], {
@@ -342,7 +288,7 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
       // Verify no unrelated monorepo packages are included
       const bannedPackages = [
         "@dn/data-navigator",
-        "@dn/desktop-shell",
+        "@dn/desktop",
         "@dn/electron-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
@@ -375,7 +321,7 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
           `${name} tsconfig.json must not reference tooling/typescript`,
         );
         assert.ok(
-          !parsed.extends || !parsed.extends.includes("tooling/typescript"),
+          !parsed.extends?.includes("tooling/typescript"),
           `${name} tsconfig extends must not point to tooling/typescript`,
         );
       }
@@ -405,6 +351,21 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
   });
 
   describe("Detached Build and Typecheck Integrity", () => {
+    it("rejects a nested scoped dependency link into the repository", async () => {
+      const fixtureDir = await createTempDir("dn-source-copy-link-fixture-");
+      const scopeDir = path.join(fixtureDir, "node_modules", "@dn");
+      await mkdir(scopeDir, { recursive: true });
+      await symlink(
+        path.join(monorepoRoot, "packages", "core"),
+        path.join(scopeDir, "core"),
+        "dir",
+      );
+      await assert.rejects(
+        assertNoRepositoryPackageLinks(path.join(fixtureDir, "node_modules")),
+        /resolves into the repository/,
+      );
+    });
+
     it("verifies all copied packages have generated dist outputs in detached copy", async () => {
       for (const { folderName, name } of packagesInClosure) {
         const distDir = path.join(detachedDir, "packages", folderName, "dist");
@@ -551,11 +512,6 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         );
         assert.ok(fs.existsSync(pluginDts), `${name} must emit dist/plugin/index.d.ts`);
       });
-    }
-
-    if (!isTypesMode) {
-      it.skip("verifies exported .d.ts declarations resolve and typecheck cleanly in consumer (run with --types to execute)", () => {});
-      return;
     }
 
     it("verifies exported declarations resolve and typecheck cleanly in a consumer workspace package", async () => {

@@ -259,7 +259,7 @@ jobs:
           node-version: "24"
 
       - name: Install Chromium with system dependencies
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm --filter @dn/data-navigator exec playwright install --with-deps chromium
 
       - name: Storybook component, interaction, and accessibility tests
         run: pnpm run storybook:test:ci

@@ -58,6 +58,9 @@ jobs:
       - name: Workspace boundaries and package tests
         run: pnpm run check:workspaces && pnpm run test:packages
 
+      - name: Detached package portability
+        run: pnpm run check:portability
+
       - name: Lint (biome)
         run: pnpm exec biome lint . --max-diagnostics=2000
 

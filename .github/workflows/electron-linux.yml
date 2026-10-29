@@ -16,6 +16,9 @@ on:
     paths:
       - "apps/data-navigator/**"
       - "packages/**"
+      - "tooling/**"
+      - "turbo.json"
+      - "pnpm-workspace.yaml"
       - "app/**"
       - "src/**"
       - "electron/**"
@@ -132,7 +135,7 @@ jobs:
           NODE_ENV: production
 
       - name: Make Linux packages (.AppImage + .deb)
-        run: pnpm exec electron-builder --config apps/data-navigator/electron-builder.config.ts --linux --x64 --publish never
+        run: pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --linux --x64 --publish never
         env:
           NODE_ENV: production
           FORCE_COLOR: "0"

@@ -31,7 +31,9 @@ test("creates a portable workspace with a package manifest and usable source ent
   assert.equal(manifest.private, true);
   assert.equal(manifest.exports["."].import.default, "./dist/index.mjs");
   assert.equal(manifest.exports["."].require.default, "./dist/index.cjs");
-  assert.equal(config.extends, "../../tooling/typescript/library.json");
+  assert.equal(config.extends, undefined);
+  assert.equal(config.compilerOptions.moduleResolution, "Bundler");
+  assert.equal(manifest.devDependencies["@dn/typescript-config"], undefined);
   assert.deepEqual(turbo.tags, ["portable"]);
   assert.deepEqual(await readdir(path.join(packageDir, "src")), ["index.test.ts", "index.ts"]);
   assert.equal(manifest.scripts.test, "vitest run");
@@ -55,8 +57,12 @@ test("selects browser and native TypeScript configurations", async () => {
     await readFile(path.join(root, "packages/native-tools/turbo.json"), "utf8"),
   );
 
-  assert.equal(browserConfig.extends, "../../tooling/typescript/react.json");
-  assert.equal(nativeConfig.extends, "../../tooling/typescript/node.json");
+  assert.equal(browserConfig.extends, undefined);
+  assert.equal(browserConfig.compilerOptions.jsx, "react-jsx");
+  assert.deepEqual(browserConfig.compilerOptions.lib, ["ES2022", "DOM", "DOM.Iterable"]);
+  assert.equal(nativeConfig.extends, undefined);
+  assert.equal(nativeConfig.compilerOptions.module, "NodeNext");
+  assert.deepEqual(nativeConfig.compilerOptions.types, ["node"]);
   assert.deepEqual(browserTags.tags, ["browser"]);
   assert.deepEqual(nativeTags.tags, ["native"]);
 });

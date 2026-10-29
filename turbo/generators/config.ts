@@ -66,7 +66,6 @@ export async function createWorkspace({ root, name, runtime }: WorkspaceInput): 
       ? { peerDependencies: { react: "^19.2.7", "react-dom": "^19.2.7" } }
       : {}),
     devDependencies: {
-      "@dn/typescript-config": "workspace:*",
       tsdown: "catalog:",
       typescript: "catalog:",
       vitest: "catalog:",
@@ -82,8 +81,18 @@ export async function createWorkspace({ root, name, runtime }: WorkspaceInput): 
     },
   };
   const tsconfig = {
-    extends: `../../tooling/typescript/${configByRuntime[runtime]}.json`,
     compilerOptions: {
+      target: "ES2022",
+      strict: true,
+      skipLibCheck: true,
+      esModuleInterop: true,
+      forceConsistentCasingInFileNames: true,
+      verbatimModuleSyntax: true,
+      noEmit: true,
+      module: runtime === "native" ? "NodeNext" : "ESNext",
+      moduleResolution: runtime === "native" ? "NodeNext" : "Bundler",
+      lib: runtime === "browser" ? ["ES2022", "DOM", "DOM.Iterable"] : ["ES2022"],
+      ...(runtime === "browser" ? { jsx: "react-jsx" } : {}),
       rootDir: "src",
       types: runtime === "native" ? ["node"] : runtime === "browser" ? ["react"] : [],
     },

@@ -34,9 +34,10 @@ module.exports = {
     {
       name: "portable-packages-no-privileged-runtime",
       severity: "error",
-      comment:
-        "Portable packages (@dn/core, @dn/data, @dn/ui, @dn/analytics, @dn/storage, @dn/plugin-sdk) must not import Node core builtins.",
-      from: { path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk)/src/" },
+      comment: "Portable and browser capability packages must not import Node core builtins.",
+      from: {
+        path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk|collaboration|data-catalog|data-import|desktop-shell|settings|ai-assistant|documents|visualization)/src/",
+      },
       to: {
         dependencyTypes: ["core"],
       },
@@ -45,8 +46,10 @@ module.exports = {
       name: "portable-packages-no-native-dependencies",
       severity: "error",
       comment:
-        "Portable packages (@dn/core, @dn/data, @dn/ui, @dn/analytics, @dn/storage, @dn/plugin-sdk) must not import native/electron runtime modules (electron, @duckdb/node-api, node-llama-cpp, sqlite-vec, etc.).",
-      from: { path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk)/" },
+        "Portable and browser capability packages must not import native/electron runtime modules (electron, @duckdb/node-api, node-llama-cpp, sqlite-vec, etc.).",
+      from: {
+        path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk|collaboration|data-catalog|data-import|desktop-shell|settings|ai-assistant|documents|visualization)/",
+      },
       to: {
         path: `(?:^${APP}electron/|node_modules/(?:[.]pnpm/)?(?:electron|@duckdb/node-api|@duckdb[+]node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec)(?:[@/]|$))`,
       },

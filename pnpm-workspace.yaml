@@ -2,7 +2,6 @@ packages:
   - apps/*
   - packages/*
   - packages/*/*
-  - tooling/*
 
 catalog:
   "class-variance-authority": "0.7.1"
