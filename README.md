@@ -112,7 +112,7 @@ pnpm dev
 ```
 
 This concurrently orchestrates:
-1. `pnpm run worker:build` – Bundles WebWorkers (Pyodide, inference) via esbuild.
+1. `pnpm --filter @dn/data-navigator run worker:build` – Bundles application workers via Rolldown.
 2. `pnpm run next:dev` – Boots Next.js on `http://0.0.0.0:3000`.
 3. `pnpm run electron:dev` – Watches and builds Electron TypeScript entrypoints with `tsup` and starts Electron with remote debugging enabled.
 
@@ -127,7 +127,7 @@ This concurrently orchestrates:
 | `pnpm dev` | Starts full development workflow (Workers + Next.js + Electron) |
 | `pnpm run build` | Compiles workers and generates Next.js production build |
 | `pnpm run desktop:build` | Builds production Next.js standalone bundle + workers + Electron main process |
-| `pnpm run worker:build` | Builds standalone WebWorker bundles with esbuild |
+| `pnpm --filter @dn/data-navigator run worker:build` | Builds application worker bundles with Rolldown |
 | `pnpm run storybook:dev` | Starts Storybook component explorer on `http://localhost:6006` |
 | `pnpm run dev:lan` | Launches standalone Hocuspocus/LAN collaboration relay server |
 

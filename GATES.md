@@ -1,5 +1,7 @@
 # Gates: Full Platform Capability Packages Migration
 
+> Historical record from an earlier migration. Its package names and completion claims do not describe the current workspace; see `docs/architecture/package-ownership.md` for current ownership.
+
 OWNS: packages/**, apps/**, tooling/**, src/**, docs/**, package.json, pnpm-workspace.yaml, turbo.json, tsconfig.json
 
 Scope: Extract all domain and engine capabilities from src/ and electron/ into independently buildable, testable packages (@dn/data-catalog, @dn/settings, @dn/data-import, @dn/storage, @dn/visualization, @dn/analytics, @dn/documents, @dn/data-engine, @dn/ai-engine, @dn/electron-bridge) with zero cross-feature imports and verified isolation.
@@ -89,7 +91,7 @@ Scope: Extract all domain and engine capabilities from src/ and electron/ into i
   EXPECT: APP TESTS PASSED OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=a5b42880983bf60c95c825003d3dc45f3ee4781b489493b19230b5cbb43cad7a; exit=0; EXPECT=matched; output-sha256=61f7044981919912dcca2853e3dd108c2e39bcabc2263e856870c92b7fb19e85; output-bytes=115; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
 
-- [x] G21: Standalone collaboration demo proof app builds and verifies zero desktop imports
+- [x] G21 (historical; demo removed): Standalone collaboration demo proof app builds and verifies zero desktop imports
   CHECK: pnpm --filter @dn/app-collaboration-demo test && echo "STANDALONE PROOF OK"
   EXPECT: STANDALONE PROOF OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=d4d2ef141ca35c7e378313621df818c494aa54e228b01f1dc0a93a545fc67379; exit=0; EXPECT=matched; output-sha256=186406124e7058dcf2a418193eb3894a65af9eabd2ae994657f579bde3b06ee8; output-bytes=462; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries

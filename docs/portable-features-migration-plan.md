@@ -1,6 +1,6 @@
 # Next Forge-style monorepo with portable feature plugins
 
-Date: 2026-10-25. Status: Complete — Stages 0 through 7 completed; all capability packages (@dn/settings, @dn/data-catalog, @dn/data-import, @dn/analytics, @dn/documents, @dn/collaboration) provide ./plugin descriptors, dual ESM/CJS exports with TypeScript types, pass publint and attw, verified in detached external consumer and source-copy build test fixtures, and wired to host composition and desktop app registry.
+Date: 2026-10-25. Historical plan; its completion claim was superseded by the later migration audit. The collaboration demo has been removed, and `apps/data-navigator` is the only product app. Package descriptors alone do not establish production adoption or portability; see [package ownership](architecture/package-ownership.md) for the current inventory.
 
 ## Requirements and scope
 

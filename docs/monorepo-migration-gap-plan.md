@@ -1,5 +1,7 @@
 # Monorepo migration review and gap-closure plan
 
+> Historical review: the proposed collaboration demo was removed. The only product app is `apps/data-navigator`; collaboration remains a package used by that app. See [package ownership](architecture/package-ownership.md) for the current inventory.
+
 Date: 2026-10-25. Reviewed HEAD: `f06f7e0` (working tree clean at review start).
 Status: review complete; follow-up implementation proposed, not executed.
 
