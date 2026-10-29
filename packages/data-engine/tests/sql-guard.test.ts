@@ -23,4 +23,11 @@ describe("data-engine sql-guard", () => {
     );
     expect(() => assertReadOnlySql("ATTACH 'evil.db' AS evil")).toThrow();
   });
+
+  it("rejects SET configuration mutations", () => {
+    expect(() => assertReadOnlySql("SELECT 1 WHERE 1=0; SET memory_limit TO '16GB'")).toThrow(
+      /multiple statements|SET configuration/,
+    );
+    expect(() => assertReadOnlySql("SET memory_limit = '16GB'")).toThrow(/SET configuration/);
+  });
 });

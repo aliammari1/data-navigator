@@ -14,6 +14,10 @@ export function sanitizeSql(sql: string): string {
 
 export function assertReadOnlySql(sql: string): string {
   const trimmed = sanitizeSql(sql);
+  const setConfig = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*(=|TO)(?=\s|'|$)/i;
+  if (setConfig.test(trimmed)) {
+    throw new Error("AI SQL rejected: SET configuration is not allowed.");
+  }
   if (!/^\s*(select|with)\b/i.test(trimmed)) {
     throw new Error("AI SQL rejected: only SELECT/WITH queries are allowed.");
   }
