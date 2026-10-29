@@ -65,7 +65,18 @@ export function isEnabled(): boolean {
   return process.env.DN_DUCKDB_UTILITY !== "0";
 }
 
-// ─── Broker state ─────────────────────────────────────────────────────────────
+function utilityChildEnv(): Record<string, string> {
+  const env: Record<string, string> = {
+    PATH: process.env.PATH ?? "",
+    HOME: process.env.HOME ?? os.homedir(),
+    TMPDIR: process.env.TMPDIR ?? os.tmpdir(),
+    NODE_ENV: process.env.NODE_ENV ?? "production",
+    DN_DUCKDB_UTILITY_CHILD: "1",
+  };
+  if (process.env.LANG) env.LANG = process.env.LANG;
+  if (process.env.LC_ALL) env.LC_ALL = process.env.LC_ALL;
+  return env;
+}
 
 interface Pending {
   resolve: (value: UtilityResponse) => void;
@@ -119,6 +130,7 @@ function ensureSpawned(): Promise<void> {
       serviceName: "data-navigator-duckdb",
       // Keep the child lean; it must never inherit a debug/inspect posture.
       stdio: "inherit",
+      env: utilityChildEnv(),
     });
 
     child = forked;

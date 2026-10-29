@@ -17,14 +17,17 @@
  */
 
 import crypto from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "../src/db/schema";
+import { migratePlaintextToEncrypted } from "../src/platform/auth/auth-database";
 import {
+  decideAuthDbPlan,
   isAuthDbEncryptionRequested,
+  looksLikePlaintextSqlite,
   resolveDekFromEnv,
 } from "../src/platform/auth/auth-db-encryption";
 import { openSqliteHandle } from "../src/platform/storage/db-bootstrap";
@@ -88,6 +91,26 @@ export function configureAuthStore(databasesDir: string): void {
   baseDir = databasesDir;
 }
 
+function readAuthDbHeader(filePath: string, length: number): Buffer | null {
+  let fd: number | null = null;
+  try {
+    fd = openSync(filePath, "r");
+    const buffer = Buffer.alloc(length);
+    const bytesRead = readSync(fd, buffer, 0, length, 0);
+    return buffer.subarray(0, bytesRead);
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd);
+      } catch {
+        /* best-effort */
+      }
+    }
+  }
+}
+
 /**
  * Open or return the cached SQLite connection for authentication.
  */
@@ -111,14 +134,35 @@ function getDb(): {
   let prePragmas: ((sqlite: Database.Database) => void) | undefined;
 
   if (encryptionRequested) {
+    const databaseExists = existsSync(dbPath);
+    const header = databaseExists ? readAuthDbHeader(dbPath, 16) : null;
+    const isAlreadyEncrypted =
+      databaseExists && header !== null && !looksLikePlaintextSqlite(header);
     const key = resolveDekFromEnv();
-    if (key) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      customDriver = require("better-sqlite3-multiple-ciphers") as typeof Database;
-      prePragmas = (sqlite) => {
-        sqlite.pragma(`key = "x'${key}'"`);
-      };
+
+    const plan = decideAuthDbPlan({
+      databaseExists,
+      isAlreadyEncrypted,
+      key,
+      encryptionRequested,
+    });
+
+    if (plan.mode !== "encrypted") {
+      throw new Error("Auth database encryption key is required when encryption is enabled.");
     }
+
+    if (plan.needsMigration) {
+      const migrated = migratePlaintextToEncrypted(dbPath, plan.key);
+      if (!migrated) {
+        throw new Error("Auth database encryption migration failed.");
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    customDriver = require("better-sqlite3-multiple-ciphers") as typeof Database;
+    prePragmas = (sqlite) => {
+      sqlite.pragma(`key = "x'${plan.key}'"`);
+    };
   }
 
   const handle = openSqliteHandle({

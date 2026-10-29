@@ -3,6 +3,8 @@
  * This file is usable on both Server and Client (no "use client" directive).
  */
 
+import { getNextLocalMidnight } from "@/platform/auth/session-expiry";
+
 export type LANRole = "host" | "editor" | "reviewer" | "viewer";
 
 /**
@@ -195,7 +197,8 @@ export async function signSessionToken(
   payload: Omit<SessionPayload, "iss" | "aud" | "jti" | "iat">,
   secret: string,
 ): Promise<string> {
-  return signWithType("dn-session", "data-navigator", "guest-session", payload, null, secret);
+  const exp = getNextLocalMidnight().getTime();
+  return signWithType("dn-session", "data-navigator", "guest-session", payload, exp, secret);
 }
 
 export async function verifySessionToken(
@@ -208,7 +211,7 @@ export async function verifySessionToken(
     "guest-session",
     "data-navigator",
     secret,
-    false,
+    true,
   );
   return payload as SessionPayload | null;
 }
@@ -276,21 +279,6 @@ export async function getHostSecretAsync(): Promise<string> {
       .then((s: string) => {
         if (s) cachedElectronSecret = s;
         return s;
-      })
-      .catch(() => getOrCreateHostSecretSync());
-    electronSecretPromise = p;
-    return p;
-  }
-
-  if (typeof window !== "undefined" && typeof window.location !== "undefined") {
-    const p = fetch("/api/guest/secret", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.secret) {
-          cachedElectronSecret = data.secret;
-          return data.secret;
-        }
-        return getOrCreateHostSecretSync();
       })
       .catch(() => getOrCreateHostSecretSync());
     electronSecretPromise = p;

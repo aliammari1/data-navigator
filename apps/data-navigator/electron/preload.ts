@@ -436,6 +436,16 @@ export type CollabHubStatus = {
   startedAt: string | null;
 };
 
+export type CollabTlsSetupStatus = {
+  directory: string;
+  hasCert: boolean;
+  hasKey: boolean;
+  hasRootCa: boolean;
+  ready: boolean;
+  mkcertOnPath: boolean;
+  insecureTransportAllowed: boolean;
+};
+
 export type DiscoveredHub = {
   name: string;
   host: string;
@@ -465,6 +475,16 @@ const electronCollab = {
   getDiscovered: (): Promise<DiscoveredHub[]> => ipcRenderer.invoke("collabHub:getDiscovered"),
 
   getHostSecret: (): Promise<string> => ipcRenderer.invoke("collabHub:getHostSecret"),
+
+  fetchLanStatus: (baseHttpUrl: string): Promise<Record<string, unknown>> =>
+    ipcRenderer.invoke("collabHub:fetchLanStatus", baseHttpUrl),
+
+  getTlsStatus: (): Promise<CollabTlsSetupStatus> => ipcRenderer.invoke("collabHub:getTlsStatus"),
+
+  provisionTls: (): Promise<CollabTlsSetupStatus> => ipcRenderer.invoke("collabHub:provisionTls"),
+
+  exportGuestTrust: (): Promise<{ ok: true; path: string } | { ok: false; canceled?: boolean }> =>
+    ipcRenderer.invoke("collabHub:exportGuestTrust"),
 
   /**
    * Subscribe to live mDNS discovery up/down events. Returns an unsubscribe

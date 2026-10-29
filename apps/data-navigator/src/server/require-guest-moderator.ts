@@ -4,6 +4,7 @@ import {
   readSessionTokenFromCookieStore,
   resolveDashboardSession,
 } from "@/platform/auth/resolve-dashboard-session";
+import { isInstallOwnerSession } from "@/server/install-owner";
 
 const GUEST_SESSION_COOKIE = "dn_guest_session";
 
@@ -19,7 +20,7 @@ export async function requireGuestModerator(): Promise<NextResponse | null> {
   }
   const token = readSessionTokenFromCookieStore((name) => cookieStore.get(name));
   const session = resolveDashboardSession(token);
-  if (!session) {
+  if (!session || !isInstallOwnerSession(session)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   return null;

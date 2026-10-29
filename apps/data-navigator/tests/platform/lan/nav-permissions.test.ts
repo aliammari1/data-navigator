@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
+import { guestMayAccessPath } from "@/features/dashboard-shell/nav/guest-route-guard";
 import {
   filterNavItemsForGuestPermissions,
   type GuestPermission,
   lockNavItemsByPermission,
   type NavItem,
 } from "@/features/dashboard-shell/nav/nav-config";
-import { guestMayAccessPath } from "@/platform/auth/guest-route-guard";
 
 const icon = (() => undefined) as unknown as ComponentType;
 

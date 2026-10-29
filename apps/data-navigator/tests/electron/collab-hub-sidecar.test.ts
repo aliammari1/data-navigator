@@ -114,6 +114,7 @@ describe("handleSidecarRequest (embedded hub HTTP sidecar)", () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.headers["cross-origin-resource-policy"]).toBe("cross-origin");
+      expect(response.headers["access-control-allow-origin"]).toBeUndefined();
       expect(response.headers["content-type"]).toBe("application/json");
 
       const payload = response.json();

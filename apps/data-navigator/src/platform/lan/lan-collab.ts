@@ -195,6 +195,16 @@ export interface ElectronCollabStatus {
   startedAt: string | null;
 }
 
+export type CollabTlsSetupStatus = {
+  directory: string;
+  hasCert: boolean;
+  hasKey: boolean;
+  hasRootCa: boolean;
+  ready: boolean;
+  mkcertOnPath: boolean;
+  insecureTransportAllowed: boolean;
+};
+
 interface ElectronDiscoveredHub {
   name: string;
   host: string;
@@ -218,6 +228,10 @@ interface ElectronCollabBridge {
   status(): Promise<ElectronCollabStatus>;
   discover(): Promise<ElectronDiscoveredHub[]>;
   getDiscovered(): Promise<ElectronDiscoveredHub[]>;
+  fetchLanStatus?(baseHttpUrl: string): Promise<LANDiscovery>;
+  getTlsStatus?(): Promise<CollabTlsSetupStatus>;
+  provisionTls?(): Promise<CollabTlsSetupStatus>;
+  exportGuestTrust?(): Promise<{ ok: true; path: string } | { ok: false; canceled?: boolean }>;
   onDiscovered(
     cb: (event: { type: "up" | "down"; hub: ElectronDiscoveredHub }) => void,
   ): () => void;
@@ -248,6 +262,34 @@ function httpFromWs(url: string): string {
 
 function wsFromHttp(url: string): string {
   return url.replace(/^http:/, "ws:").replace(/^https:/, "wss:");
+}
+
+async function fetchLanDiscoveryPayload(
+  httpBase: string,
+  options?: { timeoutMs?: number; signal?: AbortSignal },
+): Promise<LANDiscovery> {
+  const normalized = httpFromWs(httpBase).replace(/\/$/, "");
+  const bridge = electronCollab();
+  if (bridge?.fetchLanStatus) {
+    return (await bridge.fetchLanStatus(normalized)) as LANDiscovery;
+  }
+
+  if (typeof window === "undefined") {
+    const { fetchLanStatusFromSidecar } = await import("@/platform/lan/fetch-lan-status");
+    return (await fetchLanStatusFromSidecar(normalized, {
+      timeoutMs: options?.timeoutMs,
+    })) as unknown as LANDiscovery;
+  }
+
+  const res = await fetch("/api/lan/discover", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    cache: "no-store",
+    signal: options?.signal,
+    body: JSON.stringify({ baseUrl: normalized }),
+  });
+  if (!res.ok) throw new Error(`LAN discovery failed: ${res.status}`);
+  return (await res.json()) as LANDiscovery;
 }
 
 // ─── Signed JWTs moved to lan-common.ts ────────────────────────────────
@@ -484,6 +526,16 @@ function detachUnloadCleanup() {
   window.removeEventListener("pagehide", handlePageHide);
 }
 
+function assertOnlineHubUsesEncryptedTransport(url: string): void {
+  if (useRuntimeMode.getState().mode !== "online") return;
+  if (!hasCollabHubBridge()) return;
+  if (/^ws:\/\//i.test(url.trim())) {
+    throw new Error(
+      "Online LAN collaboration requires wss://. On the host run `pnpm collab:mkcert`, copy TLS files into userData, then restart the hub.",
+    );
+  }
+}
+
 export async function connectLAN(settings: LANSettings): Promise<void> {
   if (useRuntimeMode.getState().mode !== "online") {
     lastAuthError = "Collaboration requires Online workspace mode.";
@@ -507,6 +559,7 @@ export async function connectLAN(settings: LANSettings): Promise<void> {
     emit();
     throw new Error(lastAuthError);
   }
+  assertOnlineHubUsesEncryptedTransport(settings.url);
   status = "connecting";
   activeSettings = settings;
   lastAuthError = null;
@@ -1054,6 +1107,34 @@ export async function getInAppHubStatus(): Promise<ElectronCollabStatus | null> 
   }
 }
 
+export async function getCollabTlsStatus(): Promise<CollabTlsSetupStatus | null> {
+  const bridge = electronCollab();
+  if (!bridge?.getTlsStatus) return null;
+  try {
+    return await bridge.getTlsStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function provisionCollabTls(): Promise<CollabTlsSetupStatus> {
+  const bridge = electronCollab();
+  if (!bridge?.provisionTls) {
+    throw new Error("LAN TLS setup is only available in the Electron app.");
+  }
+  return bridge.provisionTls();
+}
+
+export async function exportCollabGuestTrust(): Promise<
+  { ok: true; path: string } | { ok: false; canceled?: boolean }
+> {
+  const bridge = electronCollab();
+  if (!bridge?.exportGuestTrust) {
+    throw new Error("LAN trust export is only available on the Electron host.");
+  }
+  return bridge.exportGuestTrust();
+}
+
 function assertWorkspaceOnlineForLanNetwork(action: string): void {
   if (useRuntimeMode.getState().mode !== "online") {
     throw new Error(`${action} requires Online workspace mode.`);
@@ -1062,14 +1143,7 @@ function assertWorkspaceOnlineForLanNetwork(action: string): void {
 
 export async function discoverLAN(url: string): Promise<LANDiscovery> {
   assertWorkspaceOnlineForLanNetwork("LAN discovery");
-  // The HTTP sidecar fetch is a cross-origin request from the COEP:require-corp
-  // renderer; it only succeeds if the hub sends `Cross-Origin-Resource-Policy:
-  // cross-origin`. Prefer Electron mDNS discovery (discoverHubs) where possible.
-  const res = await fetch(`${httpFromWs(url).replace(/\/$/, "")}/lan/status`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`LAN discovery failed: ${res.status}`);
-  return (await res.json()) as LANDiscovery;
+  return fetchLanDiscoveryPayload(httpFromWs(url));
 }
 
 export async function scanLANSubnet({
@@ -1117,13 +1191,11 @@ export async function scanLANSubnet({
         const started = performance.now();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          const res = await fetch(`${httpFromWs(url)}/lan/status`, {
-            cache: "no-store",
+          const discovery = await fetchLanDiscoveryPayload(httpFromWs(url), {
+            timeoutMs,
             signal: controller.signal,
           });
           clearTimeout(timer);
-          if (!res.ok) return { url, status: "miss" };
-          const discovery = (await res.json()) as LANDiscovery;
           return {
             url: wsFromHttp(url),
             status: "found",
@@ -1132,6 +1204,10 @@ export async function scanLANSubnet({
           };
         } catch (error) {
           clearTimeout(timer);
+          const message = String((error as Error).message ?? error);
+          if (/LAN discovery failed: HTTP/i.test(message)) {
+            return { url: wsFromHttp(url), status: "miss" };
+          }
           return {
             url: wsFromHttp(url),
             status: "error",

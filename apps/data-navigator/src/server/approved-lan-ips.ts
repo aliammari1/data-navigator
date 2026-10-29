@@ -54,7 +54,9 @@ export function mayRequestLanPath(value: string | null | undefined, path: string
   if (
     pathname === "/api/guest/approve" ||
     pathname === "/api/guest/deny" ||
-    pathname === "/api/guest/pending"
+    pathname === "/api/guest/pending" ||
+    pathname === "/api/guest/secret" ||
+    pathname === "/api/lan/discover"
   )
     return false;
   if (isApprovedLanIp(value)) return true;

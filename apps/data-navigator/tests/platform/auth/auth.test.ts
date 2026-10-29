@@ -3,6 +3,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.hoisted(() => {
+  process.env.BETTER_AUTH_SECRET = "test-better-auth-secret-with-sufficient-length-32chars";
+});
+
 // ---------------------------------------------------------------------------
 // Mock all external dependencies before importing the target module.
 // vi.mock() factories are hoisted automatically by Vitest.
@@ -90,14 +94,7 @@ describe("auth.ts — authConfig shape", () => {
     expect(authConfig.plugins[0]).toEqual({ name: "next-cookies-plugin" });
   });
 
-  it("uses the default secret when BETTER_AUTH_SECRET env var is not set at load time", async () => {
-    // Asserting on the top-level `authConfig` singleton here would be
-    // environment-dependent: local dev checkouts commonly have a `.env` with
-    // a real BETTER_AUTH_SECRET, which Vite/Vitest's config bootstrap loads
-    // into `process.env` before this file's top-level import even runs. So
-    // instead of relying on ambient env state, explicitly clear the var and
-    // re-import a fresh module instance — same isolation pattern as the
-    // "secret branch" describe block below.
+  it("throws when BETTER_AUTH_SECRET is missing at load time", async () => {
     vi.resetModules();
     vi.stubEnv("BETTER_AUTH_SECRET", undefined as unknown as string);
 
@@ -125,8 +122,7 @@ describe("auth.ts — authConfig shape", () => {
       authDatabasePath: "/mock/auth.db",
     }));
 
-    const mod = await import("@/platform/auth/auth");
-    expect(mod.authConfig.secret).toBe("data-navigator-local-dev-secret-change-me");
+    await expect(import("@/platform/auth/auth")).rejects.toThrow(/BETTER_AUTH_SECRET/i);
   });
 
   it("uses the default baseURL when BETTER_AUTH_URL env var is not set at load time", () => {
@@ -158,8 +154,8 @@ describe("auth.ts — secret branch: BETTER_AUTH_SECRET is set", () => {
     vi.resetModules();
   });
 
-  it("uses BETTER_AUTH_SECRET from env when defined", async () => {
-    vi.stubEnv("BETTER_AUTH_SECRET", "my-custom-secret");
+  it("uses BETTER_AUTH_SECRET from env when at least 32 characters", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", "my-custom-secret-with-enough-characters-32");
 
     vi.doMock("@better-auth/drizzle-adapter", () => ({
       drizzleAdapter: vi.fn().mockReturnValue({}),
@@ -174,10 +170,10 @@ describe("auth.ts — secret branch: BETTER_AUTH_SECRET is set", () => {
     vi.doMock("@/platform/auth/auth-database", () => ({ authDb: {} }));
 
     const mod = await import("@/platform/auth/auth");
-    expect(mod.authConfig.secret).toBe("my-custom-secret");
+    expect(mod.authConfig.secret).toBe("my-custom-secret-with-enough-characters-32");
   });
 
-  it("falls back to default secret when BETTER_AUTH_SECRET is not set", async () => {
+  it("throws when BETTER_AUTH_SECRET is not set", async () => {
     vi.stubEnv("BETTER_AUTH_SECRET", undefined as unknown as string);
 
     vi.doMock("@better-auth/drizzle-adapter", () => ({
@@ -192,8 +188,7 @@ describe("auth.ts — secret branch: BETTER_AUTH_SECRET is set", () => {
     vi.doMock("@/db/schema", () => ({ user: {} }));
     vi.doMock("@/platform/auth/auth-database", () => ({ authDb: {} }));
 
-    const mod = await import("@/platform/auth/auth");
-    expect(mod.authConfig.secret).toBe("data-navigator-local-dev-secret-change-me");
+    await expect(import("@/platform/auth/auth")).rejects.toThrow(/BETTER_AUTH_SECRET/i);
   });
 });
 

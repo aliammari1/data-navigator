@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
-import { getHostSecret } from "@/platform/lan/lan-common";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** Host signing secret is Electron-only (collabHub:getHostSecret). Never expose over HTTP. */
 export async function GET() {
-  return NextResponse.json(
-    { secret: getHostSecret() },
-    { headers: { "cache-control": "no-store" } },
-  );
+  return NextResponse.json({ error: "not found" }, { status: 404 });
 }

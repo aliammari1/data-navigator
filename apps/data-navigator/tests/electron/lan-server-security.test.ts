@@ -107,6 +107,7 @@ describe("standalone LAN server metadata boundary", () => {
     expect(payload.files).toEqual([]);
     expect(payload.inboxDir).toBeUndefined();
     expect(JSON.stringify(payload)).not.toContain(root);
+    expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 
   it.each(["/lan/audit", "/lan/files"])("requires the full code for %s", async (route) => {

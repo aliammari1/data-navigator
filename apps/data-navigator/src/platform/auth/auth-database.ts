@@ -98,7 +98,7 @@ function readFileHeader(filePath: string, length: number): Buffer | null {
  *
  * Strategy (never destroys recoverable data):
  *  1. Confirm the source really is plaintext (header probe) — bail otherwise.
- *  2. Copy the plaintext DB to a `.plaintext.bak` backup.
+ *  2. Copy the plaintext DB to a `.plaintext.bak` backup (removed after successful swap).
  *  3. Use `sqlcipher_export` into a fresh encrypted temp copy.
  *  4. VERIFY the encrypted copy opens with the key AND a sentinel query reads.
  *  5. Only then atomically swap the temp file in over the original.
@@ -108,7 +108,7 @@ function readFileHeader(filePath: string, length: number): Buffer | null {
  *
  * @returns true if the DB at `databasePath` is now encrypted; false on failure.
  */
-function migratePlaintextToEncrypted(databasePath: string, keyHex: string): boolean {
+export function migratePlaintextToEncrypted(databasePath: string, keyHex: string): boolean {
   const header = readFileHeader(databasePath, 16);
   if (!header || !looksLikePlaintextSqlite(header)) {
     // Not confidently plaintext — refuse to run a destructive migration.
@@ -151,8 +151,13 @@ function migratePlaintextToEncrypted(databasePath: string, keyHex: string): bool
       verify.close();
     }
 
-    // 4) Atomic swap: encrypted temp becomes the live DB. Backup is retained.
+    // 4) Atomic swap: encrypted temp becomes the live DB; drop plaintext backup after verify.
     renameSync(tempPath, databasePath);
+    try {
+      if (existsSync(backupPath)) rmSync(backupPath, { force: true });
+    } catch {
+      /* best-effort — live DB is encrypted even if backup removal fails */
+    }
     return true;
   } catch {
     // Any failure → preserve the plaintext DB and backup, drop temp, fail closed.

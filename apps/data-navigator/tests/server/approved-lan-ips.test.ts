@@ -34,6 +34,8 @@ describe("LAN Next proxy access", () => {
     approveLanIp("192.168.1.20");
     expect(mayRequestLanPath("::ffff:192.168.1.20", "/dashboard")).toBe(true);
     expect(mayRequestLanPath("192.168.1.20", "/api/guest/approve")).toBe(false);
+    expect(mayRequestLanPath("192.168.1.20", "/api/guest/secret")).toBe(false);
+    expect(mayRequestLanPath("192.168.1.20", "/api/lan/discover")).toBe(false);
     expect(mayRequestLanPath("192.168.1.21", "/dashboard")).toBe(false);
     clearApprovedLanIps();
     expect(mayRequestLanPath("192.168.1.20", "/dashboard")).toBe(false);

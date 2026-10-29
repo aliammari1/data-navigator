@@ -81,6 +81,7 @@ import {
   setChatMigrationsFolder,
 } from "./chat-store";
 import * as collabHubService from "./collab-hub-service";
+import * as collabTlsSetup from "./collab-tls-setup";
 import * as duckdbService from "./duckdb-service";
 import * as embeddingService from "./embedding-service";
 import { installCollabLanCertificateTrust } from "./install-collab-cert-trust";
@@ -1829,6 +1830,54 @@ ipcMain.handle("collabHub:getDiscovered", async (event) =>
 
 ipcMain.handle("collabHub:getHostSecret", async (event) =>
   withTrustedSender(event, () => collabHubService.getHostSecret()),
+);
+
+ipcMain.handle("collabHub:fetchLanStatus", async (event, baseHttpUrl: unknown) =>
+  withTrustedSender(event, () => {
+    if (runtimeMode !== "online") {
+      throw new Error("LAN discovery requires Online mode.");
+    }
+    if (typeof baseHttpUrl !== "string" || !baseHttpUrl.trim()) {
+      throw new Error("LAN discovery base URL is required.");
+    }
+    return collabHubService.fetchLanSidecarStatus(baseHttpUrl.trim());
+  }),
+);
+
+function collabUserDataPath(): string {
+  return app.getPath("userData");
+}
+
+function refreshCollabLanCertificateTrust(): void {
+  installCollabLanCertificateTrust(session.defaultSession, collabUserDataPath());
+}
+
+ipcMain.handle("collabHub:getTlsStatus", async (event) =>
+  withTrustedSender(event, () => collabTlsSetup.getCollabTlsSetupStatus(collabUserDataPath())),
+);
+
+ipcMain.handle("collabHub:provisionTls", async (event) =>
+  withTrustedSender(event, () => {
+    collabTlsSetup.provisionCollabTls(collabUserDataPath());
+    refreshCollabLanCertificateTrust();
+    return collabTlsSetup.getCollabTlsSetupStatus(collabUserDataPath());
+  }),
+);
+
+ipcMain.handle("collabHub:exportGuestTrust", async (event) =>
+  withTrustedSender(event, async () => {
+    const result = await dialog.showSaveDialog({
+      title: "Export rootCA for browser guests",
+      defaultPath: "data-navigator-collab-rootCA.pem",
+      filters: [{ name: "Certificate", extensions: ["pem", "crt"] }],
+    });
+    if (result.canceled || !result.filePath) {
+      return { ok: false as const, canceled: true as const };
+    }
+    pathAccess.rememberSavePath(result.filePath);
+    collabTlsSetup.exportGuestTrustToPath(collabUserDataPath(), result.filePath);
+    return { ok: true as const, path: result.filePath };
+  }),
 );
 
 // ─── Window ──────────────────────────────────────────────────────────────────

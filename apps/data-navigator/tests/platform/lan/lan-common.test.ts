@@ -89,7 +89,7 @@ describe("invite tokens", () => {
 });
 
 describe("session tokens", () => {
-  it("round-trips without expiry enforcement", async () => {
+  it("round-trips and rejects expired sessions", async () => {
     const token = await signSessionToken(
       {
         sub: "guest-1",
@@ -103,6 +103,16 @@ describe("session tokens", () => {
     );
     const payload = await verifySessionToken(token, SECRET);
     expect(payload).toMatchObject({ role: "editor", permissions: ["viewReports", "uploadData"] });
+
+    const payloadB64 = token.split(".")[1];
+    const exp = JSON.parse(Buffer.from(payloadB64, "base64url").toString()).exp as number;
+    const realNow = Date.now;
+    try {
+      Date.now = () => exp + 1000;
+      await expect(verifySessionToken(token, SECRET)).resolves.toBeNull();
+    } finally {
+      Date.now = realNow;
+    }
   });
 });
 

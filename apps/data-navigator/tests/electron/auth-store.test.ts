@@ -52,6 +52,15 @@ describe("Password Hashing & Verification", () => {
 });
 
 describe("Auth Lifecycle & Single-Owner Enforcement", () => {
+  it("refuses to open auth.db when encryption is enabled without a DEK", () => {
+    vi.stubEnv("DN_ENCRYPT_AUTH_DB", "1");
+    vi.stubEnv("DN_AUTH_DB_KEY", "");
+    closeAuthStore();
+    expect(() => hasOwner()).toThrow(/encryption key/i);
+    closeAuthStore();
+    vi.unstubAllEnvs();
+  });
+
   it("initially has no owner and app is locked", () => {
     expect(hasOwner()).toBe(false);
     expect(getOwnerInfo()).toEqual({ exists: false });

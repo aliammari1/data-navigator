@@ -33,6 +33,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { app } from "electron";
+import { fetchLanStatusFromSidecar } from "../src/platform/lan/fetch-lan-status";
+import {
+  collabAuthRateLimitExceeded,
+  recordCollabAuthFailure,
+  resetCollabAuthRateLimit,
+} from "./collab-auth-rate-limit";
 import {
   deriveRoleFromCodes,
   generatePairingCode,
@@ -40,9 +46,10 @@ import {
   parseCollabToken,
 } from "./collab-pairing";
 import {
+  assertCollabTlsPolicy,
   type CollabTlsMaterial,
+  collabInsecureTransportAllowed,
   collabWebSocketScheme,
-  resolveCollabTlsMaterial,
 } from "./collab-tls";
 import { withTlsPatchedHttpCreateServer } from "./patch-http-for-tls";
 
@@ -350,7 +357,7 @@ function headerValue(
   return Array.isArray(value) ? value[0] : value;
 }
 
-/** Cross-origin discovery and code-gated uploads need CORS; private metadata does not. */
+/** Code-gated file uploads need CORS from the renderer; discovery uses main-process fetch instead. */
 function sidecarHeaders(contentType: string, cors = false): Record<string, string> {
   return {
     "content-type": contentType,
@@ -387,8 +394,11 @@ function sidecarStatusPayload(ctx: SidecarContext): Record<string, unknown> {
     pairingRequired: true,
     allowGuests: ctx.allowGuests,
     ips,
-    websocketUrls: ips.map((ip) => `ws://${ip.address}:${ctx.port}`),
-    httpUrls: ips.map((ip) => `http://${ip.address}:${ctx.port}`),
+    httpUrls: ips.map((ip) => {
+      const httpScheme = activeWsScheme === "wss" ? "https" : "http";
+      return `${httpScheme}://${ip.address}:${ctx.port}`;
+    }),
+    websocketUrls: ips.map((ip) => `${activeWsScheme}://${ip.address}:${ctx.port}`),
     rooms: [],
     audit: [],
     files: [],
@@ -433,6 +443,11 @@ export function getHostSecret(): string {
     ephemeralHostSecret = randomBytes(32).toString("base64url");
   }
   return ephemeralHostSecret;
+}
+
+/** Trusted main-process fetch for `/lan/status` (avoids browser CORS on discovery). */
+export async function fetchLanSidecarStatus(baseHttpUrl: string): Promise<Record<string, unknown>> {
+  return fetchLanStatusFromSidecar(baseHttpUrl);
 }
 
 interface PendingGuestRecord {
@@ -890,15 +905,11 @@ export async function handleSidecarRequest(
       sendJson(response, 200, { status: "denied" });
       return;
     }
-    sendJson(response, 200, {
-      status: guest.status,
-      name: guest.name,
-      defaultRole: guest.role,
-    });
+    sendJson(response, 200, { status: guest.status });
     return;
   }
   if (url.pathname === "/lan/status" || url.pathname === "/lan/discover") {
-    sendJson(response, 200, sidecarStatusPayload(ctx), true);
+    sendJson(response, 200, sidecarStatusPayload(ctx), false);
     return;
   }
   if (url.pathname === "/lan/audit") {
@@ -953,7 +964,8 @@ export async function start(input: CollabHubStartInput = {}): Promise<CollabHubS
   const guestCode = input.guestCode?.trim() || generatePairingCode();
   const room = input.room ?? "telecom-default";
 
-  activeTls = resolveCollabTlsMaterial(app.getPath("userData"));
+  resetCollabAuthRateLimit();
+  activeTls = assertCollabTlsPolicy(app.getPath("userData"));
   activeWsScheme = collabWebSocketScheme(activeTls);
 
   const { Server } = (await import("@hocuspocus/server")) as {
@@ -1011,15 +1023,23 @@ export async function start(input: CollabHubStartInput = {}): Promise<CollabHubS
           documentName: string;
           socketId: string;
         }): Promise<HubContext> {
+          if (collabAuthRateLimitExceeded()) {
+            throw new Error("Too many failed authentication attempts");
+          }
           const parsed = parseCollabToken(payload.token);
-          // Legacy fallback: pre-token clients sent the code as a query param.
-          const presented = parsed.code || payload.requestParameters.get("pairingCode");
+          const legacyCode = payload.requestParameters.get("pairingCode");
+          if (legacyCode && !collabInsecureTransportAllowed()) {
+            recordCollabAuthFailure();
+            throw new Error("URL pairing parameters are disabled");
+          }
+          const presented = parsed.code || (collabInsecureTransportAllowed() ? legacyCode : null);
           const requestedRole = parsed.role ?? payload.requestParameters.get("role");
           const peerId = parsed.peerId ?? payload.requestParameters.get("peerId") ?? randomUUID();
           const peerName =
             parsed.peerName ?? payload.requestParameters.get("peerName") ?? "Unknown peer";
           const access = deriveRoleFromCodes({ pairingCode, guestCode }, presented, requestedRole);
           if (!access) {
+            recordCollabAuthFailure();
             addAudit(sidecar, "pairing.rejected", { room: payload.documentName, peerId, peerName });
             throw new Error("Invalid access code");
           }
@@ -1156,6 +1176,7 @@ export async function stop(): Promise<{ stopped: boolean }> {
   dbPath = null;
   activeTls = null;
   activeWsScheme = "ws";
+  resetCollabAuthRateLimit();
   return { stopped: true };
 }
 
