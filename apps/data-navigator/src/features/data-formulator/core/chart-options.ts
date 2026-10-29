@@ -1,4 +1,4 @@
-import { flagOutliers, linearTrendline } from "@/features/data-formulator/core/ai";
+import { flagOutliers, linearTrendline } from "@/features/data-formulator/core/chart-statistics";
 import { PALETTE } from "./constants";
 import { fmtVal } from "./helpers";
 import type { ChartSpec } from "./types";

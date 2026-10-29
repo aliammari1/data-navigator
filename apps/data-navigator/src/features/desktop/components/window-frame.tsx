@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  rectForZone,
+  type SnapViewport,
+  type SnapZoneName,
+  snapForPointer,
+} from "@dn/desktop/model";
 import { Camera, Maximize2, Minimize2, Pin, PinOff } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,14 +22,7 @@ import {
   WINDOW_DROP_EVENT,
   type WindowDropDetail,
 } from "@/features/desktop/core/dnd";
-
 import { WindowProvider } from "@/features/desktop/core/menu/window-context";
-import {
-  rectForZone,
-  type SnapViewport,
-  type SnapZoneName,
-  snapForPointer,
-} from "@/features/desktop/core/snap";
 import type { DesktopWindow, WindowRect } from "@/features/desktop/core/types";
 import {
   useDesktopActions,

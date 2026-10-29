@@ -19,6 +19,7 @@ export default defineConfig(({ watch }) => ({
   dts: false,
 
   deps: {
+    alwaysBundle: ["@dn/data-import/model"],
     neverBundle: ["electron"],
   },
 }));

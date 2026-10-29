@@ -15,7 +15,7 @@ export {
   comboKey,
   parseCanalRuleReportGroup,
   ruleMatchSummary,
-} from "@/features/telecom/lib/canal-rule-domain";
+} from "@/features/telecom/lib/canal-rules";
 export * from "@/features/telecom/lib/canal-tab-layout";
 export {
   attachCanalPresetIcons,
@@ -81,7 +81,7 @@ export {
   mergeStatusMappings,
   removeStatusMapping,
   upsertStatusMapping,
-} from "@/features/telecom/lib/status-mapping-domain";
+} from "@/features/telecom/lib/status-mapping";
 export {
   kpiHeaderSuccessRateClass,
   presentStatusBadge,

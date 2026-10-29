@@ -749,7 +749,14 @@ export default function DataImportScreen() {
   );
 
   return (
-    <div className={pageShellClass}>
+    <motion.div
+      className={pageShellClass}
+      initial={
+        animationsEnabled && importLayout !== "standard" ? { opacity: 0, scale: 0.985 } : false
+      }
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.75, ease: JOURNEY_EASE }}
+    >
       {backdrop}
       {journeyActive ? journeyHeader : staticHeader}
       {mainContent}
@@ -784,7 +791,7 @@ export default function DataImportScreen() {
           }
         }}
       />
-    </div>
+    </motion.div>
   );
 }
 

@@ -11,6 +11,7 @@ import {
   Power,
   Radio,
   RefreshCw,
+  Shield,
   Users,
   Wifi,
   WifiOff,
@@ -24,8 +25,11 @@ import { useInternetStatus } from "@/features/dashboard-shell/shell/use-internet
 import { copyTextToClipboard } from "@/platform/collab/copy-text";
 import {
   buildLANCommand,
+  type CollabTlsSetupStatus,
   connectLAN,
   disconnectLAN,
+  exportCollabGuestTrust,
+  getCollabTlsStatus,
   getInAppHubStatus,
   getLANAuthError,
   getLANPeers,
@@ -35,6 +39,7 @@ import {
   type LANRole,
   type LANScanResult,
   makeJoinHttpUrl,
+  provisionCollabTls,
   readLANSettings,
   saveLANSettings,
   scanLANSubnet,
@@ -84,6 +89,15 @@ function getPortFromUrl(url: string, fallback = 1234): number {
   return fallback;
 }
 
+function getWsSchemeFromUrl(url: string): "ws" | "wss" {
+  if (url.startsWith("wss://")) return "wss";
+  try {
+    return new URL(url).protocol === "wss:" ? "wss" : "ws";
+  } catch {
+    return "ws";
+  }
+}
+
 export function LanControlCenter() {
   const workspaceOnline = useCollaborationEnabled();
   const router = useRouter();
@@ -106,7 +120,21 @@ export function LanControlCenter() {
   // hub keeps broadcasting over mDNS even after this device disconnects its
   // own client, so "Stop hosting" must track the hub's lifecycle, not ours.
   const [hubRunning, setHubRunning] = useState(false);
+  const [tlsStatus, setTlsStatus] = useState<CollabTlsSetupStatus | null>(null);
+  const [tlsBusy, setTlsBusy] = useState(false);
+  const [tlsNotice, setTlsNotice] = useState("");
   const scanRef = useRef(false);
+
+  const refreshTlsStatus = () => {
+    if (!hasCollabHubBridge()) return;
+    getCollabTlsStatus().then((st) => {
+      if (st) setTlsStatus(st);
+    });
+  };
+
+  useEffect(() => {
+    refreshTlsStatus();
+  }, []);
 
   useEffect(() => {
     return subscribeLAN(() => {
@@ -138,8 +166,12 @@ export function LanControlCenter() {
           const isCurrentHostValid = st.ips.some((ip) => ip.address === currentHost);
 
           if (!prev.url || !isCurrentHostValid) {
-            const port = getPortFromUrl(prev.url, 1234);
-            const initial = `ws://${st.ips[0].address}:${port}`;
+            const port = getPortFromUrl(prev.url, st.port ?? 1234);
+            const sample =
+              st.websocketUrls.find((u) => getHostFromUrl(u) === st.ips[0]?.address) ??
+              st.websocketUrls[0];
+            const scheme = sample ? getWsSchemeFromUrl(sample) : getWsSchemeFromUrl(prev.url);
+            const initial = sample ?? `${scheme}://${st.ips[0].address}:${port}`;
             const next = { ...prev, url: initial };
             saveLANSettings(next);
             return next;
@@ -321,8 +353,44 @@ export function LanControlCenter() {
   const handleSelectInterface = (val: string) => {
     if (val === "custom") return;
     const port = getPortFromUrl(settings.url, 1234);
-    persist({ url: `ws://${val}:${port}` });
+    const scheme = getWsSchemeFromUrl(settings.url);
+    persist({ url: `${scheme}://${val}:${port}` });
   };
+
+  const runTls = (action: () => Promise<void>) => {
+    setTlsBusy(true);
+    setError("");
+    setTlsNotice("");
+    action()
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        setTlsBusy(false);
+        refreshTlsStatus();
+      });
+  };
+
+  const setupHostTls = () =>
+    runTls(async () => {
+      await provisionCollabTls();
+    });
+
+  const sendTrustToBrowsers = () =>
+    runTls(async () => {
+      const result = await exportCollabGuestTrust();
+      if (result.ok) {
+        setTlsNotice(
+          "rootCA.pem exporté. Sur chaque poste invité (navigateur uniquement) : installez ce certificat " +
+            "dans le magasin « autorités de certification » du système (double-clic ou outil OS), " +
+            "puis rouvrez le lien ou QR d’invitation.",
+        );
+        return;
+      }
+      if (!result.canceled) {
+        throw new Error("Export failed.");
+      }
+    });
 
   if (!workspaceOnline) return null;
 
@@ -421,6 +489,63 @@ export function LanControlCenter() {
             </div>
           )}
 
+          {canStartInAppHub && !tlsStatus?.insecureTransportAllowed && (
+            <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <Shield className="h-3.5 w-3.5 text-cyan-600" />
+                Confiance LAN sécurisée (TLS)
+              </div>
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Seul Data Navigator (Electron) tourne sur cet ordinateur en tant qu’hôte. Le mode
+                production exige <span className="font-mono">wss://</span> ; les collègues
+                rejoignent via le navigateur et doivent faire confiance à{" "}
+                <span className="font-mono">rootCA.pem</span> sur leur machine.
+              </p>
+              {tlsStatus && (
+                <p className="text-[10px] text-muted-foreground">
+                  {tlsStatus.ready
+                    ? "Certificats prêts sur l’hôte — vous pouvez démarrer le hub."
+                    : tlsStatus.mkcertOnPath
+                      ? "mkcert détecté — générez les certificats avant de démarrer le hub."
+                      : "Installez mkcert sur PATH (https://github.com/FiloSottile/mkcert)."}
+                </p>
+              )}
+              {tlsNotice ? (
+                <p className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[10px] leading-relaxed text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-100">
+                  {tlsNotice}
+                </p>
+              ) : null}
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={setupHostTls}
+                  disabled={busy || tlsBusy || !tlsStatus?.mkcertOnPath}
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-2 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  title={
+                    tlsStatus?.mkcertOnPath
+                      ? undefined
+                      : "Installez mkcert (https://github.com/FiloSottile/mkcert)"
+                  }
+                >
+                  {tlsBusy ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Shield className="h-3 w-3" />
+                  )}
+                  Configurer l’hôte (mkcert)
+                </button>
+                <button
+                  type="button"
+                  onClick={sendTrustToBrowsers}
+                  disabled={busy || tlsBusy || !tlsStatus?.hasRootCa}
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-2 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                >
+                  Exporter rootCA (navigateurs invités)
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Step 2: settings */}
           {!connected && (
             <div className="space-y-2">
@@ -483,7 +608,7 @@ export function LanControlCenter() {
                   <input
                     value={settings.url}
                     onChange={(e) => persist({ url: e.target.value })}
-                    placeholder="ws://192.168.1.10:1234"
+                    placeholder="wss://192.168.1.10:1234"
                     className="h-8 w-full rounded-md border border-border bg-background px-2 font-mono text-xs"
                   />
                 </div>

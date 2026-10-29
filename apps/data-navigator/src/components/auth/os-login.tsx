@@ -157,21 +157,21 @@ function LaunchModeSelector({
       <p
         className={`text-xs font-semibold uppercase tracking-wide ${dark ? "text-slate-400" : "text-slate-600"}`}
       >
-        Mode de travail
+        Workspace mode
       </p>
       <div role="group" aria-label="Workspace mode" className="grid grid-cols-2 gap-2.5">
         {[
           {
             mode: "offline" as const,
             icon: WifiOff,
-            title: "Seul (défaut)",
-            detail: "Données sur cet ordinateur uniquement",
+            title: "Offline",
+            detail: "This device only",
           },
           {
             mode: "online" as const,
             icon: Wifi,
-            title: "Invités LAN",
-            detail: "Héberger une session pour navigateurs",
+            title: "Online",
+            detail: "Local network sharing",
           },
         ].map((option) => {
           const Icon = option.icon;
@@ -207,9 +207,6 @@ function LaunchModeSelector({
           );
         })}
       </div>
-      <p className={`text-[11px] ${dark ? "text-slate-500" : "text-slate-500"}`}>
-        Le partage ne démarre que si vous ouvrez une session Invités LAN après connexion.
-      </p>
     </div>
   );
 }

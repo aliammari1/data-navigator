@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,10 @@ import { useDataCatalogBootstrap } from "@/core/stores/use-data-catalog-bootstra
 import { CommandPalette } from "@/features/dashboard-shell/command/command-palette";
 import { WorkspaceRevealController } from "@/features/dashboard-shell/components/workspace-reveal-controller";
 import { AppSidebar } from "@/features/dashboard-shell/nav/app-sidebar";
+import {
+  defaultGuestDashboardPath,
+  guestMayAccessPath,
+} from "@/features/dashboard-shell/nav/guest-route-guard";
 import type { DashboardUser } from "@/features/dashboard-shell/nav/nav-config";
 import {
   computeChromeHiddenForFirstImport,
@@ -28,7 +32,6 @@ import {
   onSessionExpiringSoon,
 } from "@/platform/auth/auth-ipc-client";
 import { useDashboardAccess } from "@/platform/auth/dashboard-access";
-import { defaultGuestDashboardPath, guestMayAccessPath } from "@/platform/auth/guest-route-guard";
 import { cn } from "@/shared/utils";
 
 /**
@@ -188,18 +191,30 @@ export function DashboardLayout({
       ? {
           initial: { x: -300, opacity: 0 },
           animate: { x: 0, opacity: 1 },
+          exit: { x: -300, opacity: 0 },
           transition: { duration: 1.15, ease: JOURNEY_EASE },
         }
-      : { initial: false, animate: { x: 0, opacity: 1 } };
+      : {
+          initial: false,
+          animate: { x: 0, opacity: 1 },
+          exit: animationsEnabled ? { x: -300, opacity: 0 } : undefined,
+          transition: { duration: 0.8, ease: JOURNEY_EASE },
+        };
 
   const topbarMotion =
     chromeRevealing && animationsEnabled
       ? {
           initial: { y: -64, opacity: 0 },
           animate: { y: 0, opacity: 1 },
+          exit: { y: -64, opacity: 0 },
           transition: { duration: 1.05, ease: JOURNEY_EASE, delay: 0.12 },
         }
-      : { initial: false, animate: { y: 0, opacity: 1 } };
+      : {
+          initial: false,
+          animate: { y: 0, opacity: 1 },
+          exit: animationsEnabled ? { y: -64, opacity: 0 } : undefined,
+          transition: { duration: 0.6, ease: JOURNEY_EASE },
+        };
 
   const contentMotion =
     chromeRevealing && animationsEnabled
@@ -220,17 +235,21 @@ export function DashboardLayout({
       >
         Aller au contenu principal
       </a>
-      {!chromeHiddenForFirstImport ? (
-        <motion.div className="flex h-full flex-none" {...sidebarMotion}>
-          <AppSidebar collapsed={collapsed} onToggle={toggleSidebar} user={user} />
-        </motion.div>
-      ) : null}
-      <motion.div className="flex min-w-0 flex-1 flex-col overflow-hidden" {...contentMotion}>
+      <AnimatePresence initial={false}>
         {!chromeHiddenForFirstImport ? (
-          <motion.div className="flex-none" {...topbarMotion}>
-            <Topbar onCmdPalette={() => setCmdOpen(true)} user={user} />
+          <motion.div key="shell-sidebar" className="flex h-full flex-none" {...sidebarMotion}>
+            <AppSidebar collapsed={collapsed} onToggle={toggleSidebar} user={user} />
           </motion.div>
         ) : null}
+      </AnimatePresence>
+      <motion.div className="flex min-w-0 flex-1 flex-col overflow-hidden" {...contentMotion}>
+        <AnimatePresence initial={false}>
+          {!chromeHiddenForFirstImport ? (
+            <motion.div key="shell-topbar" className="flex-none" {...topbarMotion}>
+              <Topbar onCmdPalette={() => setCmdOpen(true)} user={user} />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
         <main
           id="main-content"
           className={cn(

@@ -375,6 +375,7 @@ export function createConfiguration(): Configuration {
       "node_modules/**/*",
       "app/node_modules/**/*",
       "app/.next/node_modules/**/*",
+      "app/apps/data-navigator/.next/node_modules/**/*",
       "!**/*.map",
       "!**/*.d.ts",
       "!**/*.{c,cc,cpp,h,hpp,o,a,obj}",

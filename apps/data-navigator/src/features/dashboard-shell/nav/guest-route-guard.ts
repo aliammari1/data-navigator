@@ -1,11 +1,11 @@
+import type { GuestPermission } from "@/platform/lan/lan-common";
 import {
   ALL_ITEMS,
   filterNavItemsForGuestPermissions,
   guestNavAccessRole,
   isNavItemActive,
   navItemVisibleForRole,
-} from "@/features/dashboard-shell/nav/nav-config";
-import type { GuestPermission } from "@/platform/lan/lan-common";
+} from "./nav-config";
 
 /** First dashboard path this guest may open (for redirects). */
 export function defaultGuestDashboardPath(permissions: readonly string[]): string {

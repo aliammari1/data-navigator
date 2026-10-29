@@ -24,7 +24,6 @@
  * runs it through `runReadOnlyQuery` and shapes the rows into a typed union.
  */
 
-import type { ColumnInfo } from "@/features/data-formulator/core/types";
 import { quoteIdent, runReadOnlyQuery } from "./duckdb";
 
 // ─── Public types ─────────────────────────────────────────────────────────────
@@ -56,8 +55,11 @@ interface CategoricalColumnStats {
 
 export type ColumnStats = NumericColumnStats | CategoricalColumnStats;
 
-/** A column identity the builder needs — a subset of {@link ColumnInfo}. */
-export type StatColumn = Pick<ColumnInfo, "name" | "type">;
+/** The column information needed to build a statistics query. */
+export interface StatColumn {
+  name: string;
+  type: string;
+}
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -227,7 +229,7 @@ function shapeCategorical(rows: Record<string, unknown>[]): CategoricalColumnSta
  * "view"`). Throws the DuckDB error message on failure so the caller can show
  * it verbatim.
  */
-export async function fetchColumnStats(baseSql: string, column: ColumnInfo): Promise<ColumnStats> {
+export async function fetchColumnStats(baseSql: string, column: StatColumn): Promise<ColumnStats> {
   const { kind, sql } = buildColumnStatsSQL(baseSql, column);
   let rows: Record<string, unknown>[];
   try {

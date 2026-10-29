@@ -12,28 +12,30 @@
  * reflow never drift.
  */
 
+import {
+  type CanvasBox,
+  DESKTOP_DOCK_INSET,
+  DESKTOP_MENU_HEIGHT,
+  DESKTOP_MIN_WINDOW_HEIGHT,
+  DESKTOP_MIN_WINDOW_WIDTH,
+  DESKTOP_WINDOW_MARGIN,
+  defaultWindowRect,
+  fitRectToCanvas,
+  maximizedRectForCanvas,
+} from "@dn/desktop/model";
 import type { WindowRect } from "@/features/desktop/core/types";
 
-/** Menu-bar height (`h-7` = 1.75rem). */
-export const MENU_BAR_H = 28;
-/** Bottom strip reserved for the floating dock so windows stay clear of it. */
-export const DOCK_INSET = 96;
-/** Breathing room kept around a window inside the canvas. */
-export const WINDOW_MARGIN = 8;
-/** Minimum window size — mirrors the Rnd `minWidth`/`minHeight` in window-frame. */
-export const MIN_WIN_W = 420;
-export const MIN_WIN_H = 280;
-/** Keep at least this much of a window's top edge grabbable when clamping. */
-const TITLE_VISIBLE = 80;
+export type { CanvasBox } from "@dn/desktop/model";
 
-export interface CanvasBox {
-  /** Full canvas width (≈ viewport width). */
-  w: number;
-  /** Full canvas height below the menu bar (the dock floats over the bottom). */
-  h: number;
-  /** Usable height that is NOT covered by the dock — what a maximised window fills. */
-  usableH: number;
-}
+/** Menu-bar height (`h-7` = 1.75rem). */
+export const MENU_BAR_H = DESKTOP_MENU_HEIGHT;
+/** Bottom strip reserved for the floating dock so windows stay clear of it. */
+export const DOCK_INSET = DESKTOP_DOCK_INSET;
+/** Breathing room kept around a window inside the canvas. */
+export const WINDOW_MARGIN = DESKTOP_WINDOW_MARGIN;
+/** Minimum window size — mirrors the Rnd `minWidth`/`minHeight` in window-frame. */
+export const MIN_WIN_W = DESKTOP_MIN_WINDOW_WIDTH;
+export const MIN_WIN_H = DESKTOP_MIN_WINDOW_HEIGHT;
 
 const FALLBACK: CanvasBox = {
   w: 1280,
@@ -62,12 +64,7 @@ export function getDesktopCanvas(): CanvasBox {
 
 /** The rect a maximised window fills: the usable canvas minus a small inset. */
 export function maximizedRect(canvas: CanvasBox = getDesktopCanvas()): WindowRect {
-  return {
-    x: WINDOW_MARGIN,
-    y: WINDOW_MARGIN,
-    w: Math.max(MIN_WIN_W, canvas.w - WINDOW_MARGIN * 2),
-    h: Math.max(MIN_WIN_H, canvas.usableH - WINDOW_MARGIN * 2),
-  };
+  return maximizedRectForCanvas(canvas);
 }
 
 /**
@@ -79,16 +76,7 @@ export function clampRectToCanvas(
   rect: WindowRect,
   canvas: CanvasBox = getDesktopCanvas(),
 ): WindowRect {
-  const maxW = Math.max(MIN_WIN_W, canvas.w - WINDOW_MARGIN * 2);
-  const maxH = Math.max(MIN_WIN_H, canvas.h - WINDOW_MARGIN * 2);
-  const w = Math.min(rect.w, maxW);
-  const h = Math.min(rect.h, maxH);
-  const maxX = Math.max(WINDOW_MARGIN, canvas.w - w - WINDOW_MARGIN);
-  // Keep the titlebar on-screen even for windows taller than the usable canvas.
-  const maxY = Math.max(WINDOW_MARGIN, canvas.usableH - TITLE_VISIBLE);
-  const x = Math.min(Math.max(WINDOW_MARGIN, rect.x), maxX);
-  const y = Math.min(Math.max(WINDOW_MARGIN, rect.y), maxY);
-  return { x, y, w, h };
+  return fitRectToCanvas(rect, canvas);
 }
 
 /**
@@ -101,12 +89,5 @@ export function defaultRectForCanvas(
   seed: number,
   canvas: CanvasBox = getDesktopCanvas(),
 ): WindowRect {
-  const w = Math.max(MIN_WIN_W, Math.min(preferred.w, canvas.w - WINDOW_MARGIN * 2));
-  const h = Math.max(MIN_WIN_H, Math.min(preferred.h, canvas.usableH - WINDOW_MARGIN * 2));
-  const off = (seed % 6) * 28;
-  // Centre as the baseline, then nudge by the cascade offset so stacked opens
-  // don't perfectly overlap — and clamp the whole thing back onto the canvas.
-  const baseX = Math.max(WINDOW_MARGIN, Math.round((canvas.w - w) / 2));
-  const baseY = Math.max(WINDOW_MARGIN, Math.round((canvas.usableH - h) / 3));
-  return clampRectToCanvas({ x: baseX + off, y: baseY + off, w, h }, canvas);
+  return defaultWindowRect(preferred, seed, canvas);
 }

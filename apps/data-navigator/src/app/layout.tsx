@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fira_Code, Fraunces, JetBrains_Mono, Outfit, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 import { QueryProvider } from "@/components/query-provider";
 import { SWRegister } from "@/components/sw-register";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -9,42 +9,48 @@ import { ModelRequiredDialog } from "@/platform/ai/models/ModelRequiredDialog";
 import { cn } from "@/shared/utils";
 import "./globals.css";
 
-// Outfit — top-tier modern enterprise UI sans for the whole app (chrome,
-// headings, KPI numbers, labels). Self-hosted by next/font for offline resilience.
-const outfit = Outfit({
-  subsets: ["latin"],
+// Bundled font files keep desktop builds and the installed app independent of
+// Google Fonts availability. The original families, weights, and CSS variables
+// remain the same for existing styles.
+const outfit = localFont({
+  src: "./fonts/outfit.woff2",
+  weight: "100 900",
   variable: "--font-data-navigator-sans",
   display: "swap",
 });
 
-// Poppins — companion modern geometric display font for prominent headings & badges
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+const poppins = localFont({
+  src: [
+    { path: "./fonts/poppins-400.woff2", weight: "400" },
+    { path: "./fonts/poppins-500.woff2", weight: "500" },
+    { path: "./fonts/poppins-600.woff2", weight: "600" },
+    { path: "./fonts/poppins-700.woff2", weight: "700" },
+    { path: "./fonts/poppins-800.woff2", weight: "800" },
+    { path: "./fonts/poppins-900.woff2", weight: "900" },
+  ],
   variable: "--font-data-navigator-display",
   display: "swap",
 });
 
-const firaCode = Fira_Code({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const firaCode = localFont({
+  src: "./fonts/fira-code.woff2",
+  weight: "400 700",
   variable: "--font-moudir-mono",
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["SOFT", "WONK", "opsz"],
+const fraunces = localFont({
+  src: [
+    { path: "./fonts/fraunces.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/fraunces-italic.woff2", weight: "100 900", style: "italic" },
+  ],
   variable: "--font-edition-serif",
   display: "swap",
 });
 
-// Developer "nerd"-style font for the desktop chrome (menu bar, dock, spotlight,
-// window titles). Self-hosted by next/font so it works fully offline.
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
+  weight: "400 700",
   variable: "--font-nerd",
   display: "swap",
 });

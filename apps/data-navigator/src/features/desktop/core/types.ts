@@ -8,7 +8,7 @@
  * the dock and the AI commander never drift.
  */
 
-import type { WindowRect } from "@dn/desktop-shell";
+import type { WindowRect } from "@dn/desktop";
 
 export type { WindowRect };
 

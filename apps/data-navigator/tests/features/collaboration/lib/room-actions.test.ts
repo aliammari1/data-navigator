@@ -1,3 +1,4 @@
+import { contributionCounts, hourlyActivity } from "@dn/collaboration/model";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import type {
@@ -10,8 +11,6 @@ import type {
 import {
   addComment,
   addReply,
-  contributionCounts,
-  hourlyActivity,
   type LocalPeer,
   recordChange,
   resolveComment,

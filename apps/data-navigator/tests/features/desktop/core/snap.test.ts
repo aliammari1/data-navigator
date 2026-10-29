@@ -16,7 +16,7 @@ import {
   type SnapViewport,
   type SnapZoneName,
   snapForPointer,
-} from "@/features/desktop/core/snap";
+} from "@dn/desktop/model";
 
 // ─── Constant values ─────────────────────────────────────────────────────────
 

@@ -1,1 +1,1 @@
-export { nullRateFromSummary, numberOrUndefined } from "@dn/data";
+export { nullRateFromSummary, numberOrUndefined } from "@dn/data-engine";

@@ -6,6 +6,7 @@ import {
   resolveDashboardSession,
 } from "@/platform/auth/resolve-dashboard-session";
 import { getHostSecret, verifySessionToken } from "@/platform/lan/lan-common";
+import { isInstallOwnerSession } from "@/server/install-owner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   const session = resolveDashboardSession(token);
 
   if (!session) redirect("/login?reason=expired");
+  if (!isInstallOwnerSession(session)) redirect("/login?reason=unauthorized");
 
   return <DashboardClientShell user={session.user}>{children}</DashboardClientShell>;
 }

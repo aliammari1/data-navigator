@@ -16,7 +16,7 @@ const getLocalIPs = () => {
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.resolve(__dirname, "../../"),
-  transpilePackages: ["@dn/core", "@dn/ui", "@dn/data"],
+  transpilePackages: ["@dn/core", "@dn/ui", "@dn/data-engine"],
   devIndicators: false,
   reactStrictMode: true,
   // Allow HMR and host-header validation to pass for all local network interfaces.

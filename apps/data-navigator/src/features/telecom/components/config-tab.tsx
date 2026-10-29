@@ -6,7 +6,7 @@ import { memo } from "react";
 import type { ConfigSection } from "@/features/telecom/hooks/use-config-tab";
 import { useConfigTab } from "@/features/telecom/hooks/use-config-tab";
 import { ALL_CANAL_RULES } from "@/features/telecom/lib/canal-rule-defaults";
-import { mergeCanalRules } from "@/features/telecom/lib/canal-rule-domain";
+import { mergeCanalRules } from "@/features/telecom/lib/canal-rules";
 import { hasUnmappedStatuses } from "@/features/telecom/lib/telecom-presentation";
 import type * as Types from "@/features/telecom/types";
 import type { ServiceCodeRow } from "@/features/telecom/types";

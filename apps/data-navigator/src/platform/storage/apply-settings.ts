@@ -31,7 +31,7 @@ import {
   type DensityModeValue,
   ThemeSchema,
   type ThemeValue,
-} from "@/features/settings/lib/settings-schema";
+} from "@dn/settings";
 
 // ─── Input shape (structurally matches the settings store; not imported to
 // avoid coupling the platform layer to a core store) ──────────────────────────

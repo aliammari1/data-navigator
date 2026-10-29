@@ -11,9 +11,8 @@
  * anchors and what it does with the rect.
  */
 
+import { type SnapViewport } from "@dn/desktop/model";
 import { motion } from "motion/react";
-
-import { type SnapViewport } from "../core/snap";
 import type { WindowRect } from "../core/types";
 
 /** Fractional tile inside a unit (0..1) layout cell. */

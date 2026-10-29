@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flagOutliers, linearTrendline } from "@/features/data-formulator/core/ai";
+import { flagOutliers, linearTrendline } from "@/features/data-formulator/core/chart-statistics";
 
 // ─── flagOutliers ─────────────────────────────────────────────────────────────
 

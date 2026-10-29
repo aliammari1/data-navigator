@@ -6,7 +6,7 @@ import {
   emptyStatusAssignments,
   getUnknownStatusView,
   pendingStatusKey,
-} from "@/features/telecom/lib/status-mapping-domain";
+} from "@/features/telecom/lib/status-mapping";
 import type * as Types from "@/features/telecom/types";
 
 export function useUnknownStatusDialog(

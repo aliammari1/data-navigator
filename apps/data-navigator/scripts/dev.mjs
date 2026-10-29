@@ -13,6 +13,9 @@ const env = { ...process.env };
 if (!env.DATA_NAVIGATOR_HOST_SECRET || env.DATA_NAVIGATOR_HOST_SECRET.length < 32) {
   env.DATA_NAVIGATOR_HOST_SECRET = randomBytes(32).toString("base64url");
 }
+if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
+  env.BETTER_AUTH_SECRET = randomBytes(32).toString("hex");
+}
 
 // Next.js dev compilation plus Electron can briefly pressure the default V8 heap.
 // Keep any existing NODE_OPTIONS while ensuring the dev processes have enough

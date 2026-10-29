@@ -6,7 +6,7 @@
  * uses native OffscreenCanvas/createImageBitmap — see `src/workers/svg-raster.ts`
  * — so there is no wasm binary to self-host anymore).
  *
- * Invoked from `esbuild.workers.mjs` (worker:build) so it runs on every build,
+ * Invoked from `build-workers.mjs` (worker:build) so it runs on every build,
  * and safe to run standalone: `node scripts/copy-worker-assets.mjs`.
  */
 

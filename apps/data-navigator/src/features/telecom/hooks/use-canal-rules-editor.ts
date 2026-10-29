@@ -10,7 +10,7 @@ import {
   emptyCanalRuleDraft,
   mergeCanalRules,
   validateAndBuildCanalRule,
-} from "@/features/telecom/lib/canal-rule-domain";
+} from "@/features/telecom/lib/canal-rules";
 import type { CanalRule, ColumnMapping, UnclassifiedCanalCombo } from "@/features/telecom/types";
 
 export interface UseCanalRulesEditorOptions {

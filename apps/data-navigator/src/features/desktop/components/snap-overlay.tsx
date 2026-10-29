@@ -9,8 +9,8 @@
  *  - Draws a glass-accent ghost over the active snap target rect
  */
 
+import { computeSnapZones, type SnapViewport, type SnapZoneName } from "@dn/desktop/model";
 import { AnimatePresence, motion } from "motion/react";
-import { computeSnapZones, type SnapViewport, type SnapZoneName } from "../core/snap";
 
 export interface SnapOverlayProps {
   /** Resolved zone, or `null` to hide the active preview. */

@@ -1,5 +1,5 @@
+import { findFreeIconPosition, layoutDesktopIcons } from "@dn/desktop/model";
 import { describe, expect, it } from "vitest";
-import { findFreeIconPosition, layoutDesktopIcons } from "@/features/desktop/core/icon-layout";
 
 const bounds = { width: 400, height: 360 };
 

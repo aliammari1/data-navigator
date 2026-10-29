@@ -1,7 +1,7 @@
+import type { SnapViewport } from "@dn/desktop/model";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SnapOverlay } from "@/features/desktop/components/snap-overlay";
-import type { SnapViewport } from "@/features/desktop/core/snap";
 
 describe("Milestone 46: Desktop Multi-Window Snap Zones Visual Guide / Overlay", () => {
   const viewport: SnapViewport = {

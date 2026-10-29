@@ -18,9 +18,9 @@
  *    chat, audit) so large histories render at 60fps.
  */
 
+import { contributionCounts, hourlyActivity } from "@dn/collaboration/model";
 import {
   Activity,
-  BarChart3,
   CheckCircle2,
   ClipboardList,
   GitBranch,
@@ -36,7 +36,6 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type * as Y from "yjs";
 import { Card, CardContent } from "@/components/ui/card";
 import { useDataStore } from "@/core/stores/data-store";
 import { useAppCommands } from "@/features/desktop/core/menu/app-commands";
@@ -61,22 +60,12 @@ import {
 } from "../components/CommentCard";
 import { InviteDialog } from "../components/InviteDialog";
 import { PresenceBar } from "../components/PresenceBar";
-import { HubLoading, REPORT_SECTIONS, ReportAnnotations } from "../components/ReportAnnotations";
+import { HubLoading, ReportAnnotations } from "../components/ReportAnnotations";
 import { VirtualList } from "../components/VirtualList";
 import { useCurrentPage } from "../hooks/use-current-page";
 import {
-  changeFromYMap,
-  chatFromYMap,
-  commentFromYMap,
-  type RoomChange,
-  type RoomChatMessage,
-  type RoomComment,
-} from "../lib/room";
-import {
   addComment,
   addReply,
-  contributionCounts,
-  hourlyActivity,
   recordChange,
   resolveComment,
   sendChat,
@@ -86,7 +75,7 @@ import {
 import { useLocalPeer, useRoom } from "../lib/room-provider";
 import { useLAN, useLANAudit } from "../lib/use-lan";
 import { usePresence } from "../lib/use-presence";
-import { shallowArrayEqual, useYArray } from "../lib/use-y";
+import { useRoomRecords } from "../lib/use-room-records";
 
 function quoteIdentifier(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
@@ -106,24 +95,7 @@ export default function CollaborationScreen() {
   const me = useLocalPeer();
 
   // ── CRDT-backed collaborative state (selector hooks → minimal re-renders) ──
-  const comments = useYArray<Y.Map<unknown>, RoomComment[]>(
-    room.comments,
-    (arr) => arr.map(commentFromYMap),
-    shallowArrayEqual,
-    true,
-  );
-  const changes = useYArray<Y.Map<unknown>, RoomChange[]>(
-    room.changes,
-    (arr) => arr.map(changeFromYMap),
-    shallowArrayEqual,
-    true,
-  );
-  const chat = useYArray<Y.Map<unknown>, RoomChatMessage[]>(
-    room.chat,
-    (arr) => arr.map(chatFromYMap),
-    shallowArrayEqual,
-    true,
-  );
+  const { comments, changes, chat } = useRoomRecords(room);
 
   // ── Real presence (room awareness) + LAN status/audit ──
   const peers = usePresence(room.awareness);

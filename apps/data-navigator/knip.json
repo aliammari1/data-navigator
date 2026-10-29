@@ -10,7 +10,7 @@
     "src/features/**/workers/*.worker.ts",
     "src/features/**/worker/*.worker.ts",
     "src/features/**/core/**/*.worker.ts",
-    "esbuild.workers.mjs",
+    "build-workers.mjs",
     "scripts/**/*.{ts,mjs}",
     "src/**/*.stories.{ts,tsx}",
     "src/db/schema.ts",

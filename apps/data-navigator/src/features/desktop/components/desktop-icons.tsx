@@ -1,6 +1,12 @@
 "use client";
 
 import {
+  findFreeIconPosition,
+  ICON_HEIGHT,
+  ICON_WIDTH,
+  layoutDesktopIcons,
+} from "@dn/desktop/model";
+import {
   FileSpreadsheet,
   FileText,
   FolderClosed,
@@ -24,12 +30,6 @@ import {
 import { useContextBusActions } from "@/features/desktop/core/context-bus";
 import { buildDatasetMenu, buildFolderMenu } from "@/features/desktop/core/data-context-menus";
 import { type DesktopDragPayload, readDrag, serializeDrag } from "@/features/desktop/core/dnd";
-import {
-  findFreeIconPosition,
-  ICON_HEIGHT,
-  ICON_WIDTH,
-  layoutDesktopIcons,
-} from "@/features/desktop/core/icon-layout";
 import { askMoudir as askMoudirBridge } from "@/features/desktop/core/moudir-bridge";
 import {
   copyToClipboard,

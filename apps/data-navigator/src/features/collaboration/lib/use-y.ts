@@ -27,10 +27,10 @@ export function useYArray<T, S>(
   selectRef.current = select;
   const equalRef = useRef(isEqual);
   equalRef.current = isEqual;
-  const cacheRef = useRef<{ value: S } | null>(null);
+  const cacheRef = useRef<{ source: Y.Array<T>; value: S } | null>(null);
 
-  if (cacheRef.current === null) {
-    cacheRef.current = { value: selectRef.current(yarr.toArray()) };
+  if (cacheRef.current?.source !== yarr) {
+    cacheRef.current = { source: yarr, value: selectRef.current(yarr.toArray()) };
   }
 
   const subscribe = useCallback(
@@ -39,7 +39,7 @@ export function useYArray<T, S>(
         const next = selectRef.current(yarr.toArray());
         const cache = cacheRef.current;
         if (!cache || !equalRef.current(cache.value, next)) {
-          cacheRef.current = { value: next };
+          cacheRef.current = { source: yarr, value: next };
           onChange();
         }
       };
