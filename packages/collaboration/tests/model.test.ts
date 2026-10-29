@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canPerformAction, type ParticipantRole } from "../src/domain/index.js";
+import { canPerformAction, type ParticipantRole } from "../src/model/index.js";
 
 describe("Collaboration Domain Permissions", () => {
   it("enforces strict permission boundaries across roles", () => {

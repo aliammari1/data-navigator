@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { clampNumericSetting, parseNumericSetting, ThemeSchema } from "../src/index.js";
+import {
+  clampNumericSetting,
+  parseNullDisplay,
+  parseNumericSetting,
+  SettingsBackupSchema,
+  SettingsExportEnvelopeSchema,
+  ThemeSchema,
+} from "../src/index.js";
 
 describe("Settings Schema & Clamping", () => {
   it("validates themes strictly", () => {
@@ -23,5 +30,16 @@ describe("Settings Schema & Clamping", () => {
     expect(parseNumericSetting("duckdbWorkers", 128)).toEqual({
       success: false,
     });
+  });
+
+  it("applies the production null-display length limit", () => {
+    expect(parseNullDisplay("12345678")).toEqual({ success: true, value: "12345678" });
+    expect(parseNullDisplay("123456789")).toEqual({ success: false });
+  });
+
+  it("validates known backup fields and permits future fields", () => {
+    expect(SettingsBackupSchema.safeParse({ theme: "dark", future: true }).success).toBe(true);
+    expect(SettingsBackupSchema.safeParse({ theme: "invalid" }).success).toBe(false);
+    expect(SettingsExportEnvelopeSchema.safeParse({ settings: { key: 1 } }).success).toBe(true);
   });
 });

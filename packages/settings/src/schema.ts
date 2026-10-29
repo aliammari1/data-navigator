@@ -60,3 +60,37 @@ export function parseNumericSetting(
   const parsed = NumericFields[field].schema.safeParse(raw);
   return parsed.success ? { success: true, value: parsed.data } : { success: false };
 }
+
+const NullDisplaySchema = z.string().max(8);
+
+export function parseNullDisplay(
+  raw: string,
+): { success: true; value: string } | { success: false } {
+  const parsed = NullDisplaySchema.safeParse(raw);
+  return parsed.success ? { success: true, value: parsed.data } : { success: false };
+}
+
+/** The known settings payload fields; unknown future fields remain valid. */
+export const SettingsBackupSchema = z
+  .object({
+    theme: ThemeSchema.optional(),
+    accentColor: AccentColorSchema.optional(),
+    density: DensityModeSchema.optional(),
+    animationsEnabled: z.boolean().optional(),
+    sidebarPinned: z.boolean().optional(),
+    showBreadcrumbs: z.boolean().optional(),
+    compactNumbers: z.boolean().optional(),
+    data: z.record(z.string(), z.unknown()).optional(),
+    performance: z.record(z.string(), z.unknown()).optional(),
+    notifications: z.record(z.string(), z.unknown()).optional(),
+    pinnedItems: z.array(z.string()).optional(),
+  })
+  .passthrough();
+
+export type SettingsBackup = z.infer<typeof SettingsBackupSchema>;
+
+export const SettingsExportEnvelopeSchema = z
+  .object({ settings: z.record(z.string(), z.unknown()).optional() })
+  .passthrough();
+
+export type SettingsExportEnvelope = z.infer<typeof SettingsExportEnvelopeSchema>;

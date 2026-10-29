@@ -1,4 +1,4 @@
-import type { CollaborationEvent, CommentThread, Participant } from "../domain/index.js";
+import type { CollaborationEvent, CommentThread, Participant } from "../model/index.js";
 
 export interface CollaborationServices {
   connect(workspaceId: string): Promise<void>;

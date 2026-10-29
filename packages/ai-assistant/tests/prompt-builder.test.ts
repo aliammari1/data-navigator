@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMoudirSystemPrompt } from "../src/domain/prompt-builder.js";
+import { buildMoudirSystemPrompt } from "../src/model/prompt-builder.js";
 
 describe("Moudir Prompt Builder", () => {
   it("generates an expert system prompt including schemas and guidelines", () => {

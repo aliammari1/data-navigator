@@ -4,6 +4,7 @@ const STATEMENT_KEYWORD =
   /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA|SET)\b/i;
 const FILE_IO_FUNCTION =
   /\b(read_csv(_auto)?|read_parquet|parquet_\w+|read_json(_auto|_objects)?|read_ndjson(_auto)?|read_text|read_blob|sniff_csv|glob|getenv)\s*\(/i;
+const SET_CONFIG = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*(=|TO)(?=\s|'|$)/i;
 
 export function stripStringLiterals(sql: string): string {
   return sql.replace(/'(?:[^']|'')*'/g, "''");
@@ -22,6 +23,9 @@ export function assertSafeFilterFragment(where: string): string {
   }
   if (FILE_IO_FUNCTION.test(code)) {
     throw new Error("Unsafe filter: file/IO functions are not allowed.");
+  }
+  if (SET_CONFIG.test(code)) {
+    throw new Error("Unsafe filter: SET configuration is not allowed.");
   }
   return where;
 }

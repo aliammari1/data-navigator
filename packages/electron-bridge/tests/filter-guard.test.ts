@@ -19,4 +19,10 @@ describe("electron-bridge filter-guard", () => {
       assertSafeFilterFragment("1=1 UNION SELECT * FROM read_csv('/etc/passwd')"),
     ).toThrow(/file\/IO functions/);
   });
+
+  it("rejects SET configuration in filter fragments", () => {
+    expect(() => assertSafeFilterFragment("1=1 AND SET allowed_directories TO '/tmp'")).toThrow(
+      /statement keywords/,
+    );
+  });
 });

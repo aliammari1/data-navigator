@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import type { Participant } from "../domain/index.js";
 import { usePresence } from "../hooks/index.js";
+import type { Participant } from "../model/index.js";
 
 export interface PresenceAvatarsProps {
   maxVisible?: number;

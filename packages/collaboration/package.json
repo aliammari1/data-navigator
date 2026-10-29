@@ -1,7 +1,7 @@
 {
   "name": "@dn/collaboration",
   "version": "0.0.0",
-  "description": "Independently reusable collaboration capability package with headless domain and UI",
+  "description": "Reusable collaboration models and UI",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -17,6 +17,16 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./model": {
+      "import": {
+        "types": "./dist/model/index.d.ts",
+        "default": "./dist/model/index.js"
+      },
+      "require": {
+        "types": "./dist/model/index.d.cts",
+        "default": "./dist/model/index.cjs"
       }
     },
     "./plugin": {
@@ -42,6 +52,7 @@
   },
   "dependencies": {
     "@dn/core": "workspace:*",
+    "@dn/plugin-sdk": "workspace:*",
     "@dn/ui": "workspace:*"
   },
   "peerDependencies": {
@@ -49,7 +60,6 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@dn/plugin-sdk": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

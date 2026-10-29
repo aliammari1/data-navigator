@@ -3,7 +3,7 @@ import type {
   CommentItem,
   CommentThread,
   Participant,
-} from "../domain/index.js";
+} from "../model/index.js";
 import type { CollaborationServices } from "./collaboration-service.js";
 
 export interface InMemoryServiceOptions {

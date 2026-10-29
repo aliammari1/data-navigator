@@ -49,7 +49,6 @@
     "react-dom": "^19.2.7"
   },
   "devDependencies": {
-    "@dn/typescript-config": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

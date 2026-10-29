@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, type ReactNode, useContext, useEffect, useState } from "react";
-import type { CollaborationEvent, CommentThread, Participant } from "../domain/index.js";
+import type { CollaborationEvent, CommentThread, Participant } from "../model/index.js";
 import type { CollaborationServices } from "../services/index.js";
 
 export interface CollaborationContextValue {

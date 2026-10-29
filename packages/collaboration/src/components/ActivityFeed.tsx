@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import type { CollaborationEvent } from "../domain/index.js";
 import { useCollaboration } from "../hooks/index.js";
+import type { CollaborationEvent } from "../model/index.js";
 
 export interface ActivityFeedProps {
   maxItems?: number;

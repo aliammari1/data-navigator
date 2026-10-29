@@ -1,5 +1,5 @@
 import type { AIProvider, ChatMessage, DataContextProvider } from "../contracts/index.js";
-import { buildMoudirSystemPrompt } from "../domain/prompt-builder.js";
+import { buildMoudirSystemPrompt } from "../model/prompt-builder.js";
 
 export interface MoudirAssistantOptions {
   provider: AIProvider;

@@ -1,10 +1,16 @@
 {
-  "extends": "../../tooling/typescript/base.json",
+  "include": ["src", "tests"],
   "compilerOptions": {
+    "target": "ES2022",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "rootDir": ".",
     "types": ["node"]
-  },
-  "include": ["src", "tests"]
+  }
 }

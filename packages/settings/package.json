@@ -1,7 +1,7 @@
 {
   "name": "@dn/settings",
   "version": "0.0.0",
-  "description": "Portable configuration schemas, clamping helpers, and settings domain capability package",
+  "description": "Portable settings schemas and helpers",
   "private": true,
   "type": "module",
   "main": "./dist/index.cjs",

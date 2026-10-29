@@ -1,7 +1,18 @@
 {
-  "extends": "../../tooling/typescript/react.json",
+  "include": ["src", "tests"],
   "compilerOptions": {
+    "target": "ES2022",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["react", "react-dom"],
+    "jsx": "react-jsx",
     "rootDir": "."
-  },
-  "include": ["src", "tests"]
+  }
 }
