@@ -1,7 +1,0 @@
-{
-  "extends": "../../tooling/typescript/react.json",
-  "compilerOptions": {
-    "rootDir": "."
-  },
-  "include": ["src", "tests"]
-}
