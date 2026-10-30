@@ -1,27 +1,11 @@
 {
-  "extends": "@tsconfig/next/tsconfig.json",
   "compilerOptions": {
-    "baseUrl": ".",
-    "ignoreDeprecations": "6.0",
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "strict": true,
-    "noUncheckedIndexedAccess": false,
-    "exactOptionalPropertyTypes": false,
-    "target": "ES2020", // keep — bases don't set one
-    "jsx": "react-jsx", // keep, or switch to "preserve" to match Next's own default — functionally equivalent here since noEmit is on
-    "plugins": [{ "name": "next" }],
-    "paths": {
-      "@/*": ["./src/*"],
-      "@storybook-test/*": [".storybook/*"]
-    }
+    "skipLibCheck": true
   },
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    "electron/**/*.ts"
-  ],
-  "exclude": ["node_modules", "out", "dist", "tests", "scratch"]
+  "include": ["tooling/**/*.ts", "tooling/**/*.mjs", "*.ts", "*.mjs"],
+  "exclude": ["node_modules", "apps", "packages"]
 }

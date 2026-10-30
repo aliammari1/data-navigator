@@ -1,6 +1,69 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+const APP = "(?:apps/data-navigator/)?";
+
+// Dynamic tsConfig resolution: if running from within a subfolder with its own tsconfig.json,
+// use that; otherwise default to apps/data-navigator/tsconfig.json.
+const appTsConfig = path.resolve(__dirname, "apps/data-navigator/tsconfig.json");
+const cwdTsConfig = path.resolve(process.cwd(), "tsconfig.json");
+const tsConfigPath =
+  process.cwd() !== __dirname && fs.existsSync(cwdTsConfig) ? cwdTsConfig : appTsConfig;
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    {
+      name: "portable-packages-no-browser-dependencies",
+      severity: "error",
+      comment:
+        "Source-level enforcement while Turbo includes the root host in transitive package graphs.",
+      from: { path: "^packages/(?:core|data|storage|plugin-sdk)/src/" },
+      to: { path: "(?:^packages/ui/|node_modules/(?:react|react-dom|radix-ui)(?:/|$))" },
+    },
+    {
+      name: "packages-do-not-import-host",
+      severity: "error",
+      comment:
+        "Reusable packages under packages/* must not import from apps/data-navigator/** or any application under apps/*.",
+      from: { path: "^packages/" },
+      to: {
+        path: `(?:^apps/(?:data-navigator/)?|^apps/|^${APP}(?:src|electron)/|@dn/data-navigator(?:/|$)|@dn/app-)`,
+      },
+    },
+    {
+      name: "portable-packages-no-privileged-runtime",
+      severity: "error",
+      comment: "Portable and browser capability packages must not import Node core builtins.",
+      from: {
+        path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk|collaboration|data-catalog|data-import|desktop-shell|settings|ai-assistant|documents|visualization)/src/",
+      },
+      to: {
+        dependencyTypes: ["core"],
+      },
+    },
+    {
+      name: "portable-packages-no-native-dependencies",
+      severity: "error",
+      comment:
+        "Portable and browser capability packages must not import native/electron runtime modules (electron, @duckdb/node-api, node-llama-cpp, sqlite-vec, etc.).",
+      from: {
+        path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk|collaboration|data-catalog|data-import|desktop-shell|settings|ai-assistant|documents|visualization)/",
+      },
+      to: {
+        path: `(?:^${APP}electron/|node_modules/(?:[.]pnpm/)?(?:electron|@duckdb/node-api|@duckdb[+]node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec)(?:[@/]|$))`,
+      },
+    },
+    {
+      name: "apps-do-not-import-sibling-apps",
+      severity: "error",
+      comment: "Applications under apps/* cannot import from sibling applications.",
+      from: { path: "^apps/([^/]+)/" },
+      to: {
+        path: "^apps/([^/]+)/",
+        pathNot: "^apps/$1/",
+      },
+    },
     {
       name: "no-circular",
       severity: "warn",
@@ -26,37 +89,37 @@ module.exports = {
       name: "not-to-test",
       severity: "error",
       comment: "Production code must not import tests.",
-      from: { pathNot: "^(tests|src/.+[.](?:test|spec)[.])" },
-      to: { path: "^(tests|src/.+[.](?:test|spec)[.])" },
+      from: { pathNot: "(?:(^|/)tests/|[.](?:test|spec)[.])" },
+      to: { path: "(?:(^|/)tests/|[.](?:test|spec)[.])" },
     },
     {
       name: "not-to-story",
       severity: "error",
       comment: "Application code must not import Storybook-only stories.",
-      from: { pathNot: "([.]stories[.](?:ts|tsx|mdx)$|^\\.storybook/)" },
+      from: { pathNot: "([.]stories[.](?:ts|tsx|mdx)$|(?:^|/)\\.storybook/)" },
       to: { path: "[.]stories[.](?:ts|tsx|mdx)$" },
     },
     {
       name: "core-stays-independent",
       severity: "warn",
       comment: "Core modules must not depend on app, feature, platform, or component layers.",
-      from: { path: "^src/core/" },
-      to: { path: "^src/(app|features|platform|components)/" },
+      from: { path: `^${APP}src/core/` },
+      to: { path: `^${APP}src/(app|features|platform|components)/` },
     },
     {
       name: "platform-stays-independent",
       severity: "warn",
       comment: "Platform modules must not depend on app, feature, or component layers.",
-      from: { path: "^src/platform/" },
-      to: { path: "^src/(app|features|components)/" },
+      from: { path: `^${APP}src/platform/` },
+      to: { path: `^${APP}src/(app|features|components)/` },
     },
     {
       name: "shared-stays-light",
       severity: "warn",
       comment: "Shared utilities stay dependency-light and must not reach into product layers.",
-      from: { path: "^src/shared/" },
+      from: { path: `^${APP}src/shared/` },
       to: {
-        path: "^src/(app|core|features|platform|components|design|workers)/",
+        path: `^${APP}src/(app|core|features|platform|components|design|workers)/`,
       },
     },
     {
@@ -64,17 +127,17 @@ module.exports = {
       severity: "error",
       comment: "Browser production code must not import packages declared only as devDependencies.",
       from: {
-        path: "^src/",
+        path: `^${APP}src/`,
         pathNot: [
           "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           // Dev-only profiler: react-scan is gated behind `NODE_ENV !== "production"`
           // and loaded via dynamic `import()` so it is dead-code-eliminated from prod
           // bundles (see react-scan-dev.ts). It correctly stays a devDependency and
           // never ships, so this single file is exempt from the prod-import rule.
-          "^src/platform/perf/react-scan-dev[.]ts$",
+          `^${APP}src/platform/perf/react-scan-dev[.]ts$`,
           // Same pattern for the React Query devtools island: NODE_ENV-gated
           // dynamic import, dead-code-eliminated from production bundles.
-          "^src/components/query-devtools[.]tsx$",
+          `^${APP}src/components/query-devtools[.]tsx$`,
         ],
       },
       to: {
@@ -103,14 +166,14 @@ module.exports = {
       comment:
         "Local-LLM engine packages may only be imported under src/platform/ai, src/workers, or a genuine Web Worker entry point (a *.worker.ts / *-worker.ts module run off-thread). Everything else (UI/feature code) must consume @/platform/ai/provider so capability routing + the WebGPU-safety demotion apply uniformly. Worker entry points are excluded because they already run in an isolated thread and load the engine directly via new Worker(new URL(...)).",
       from: {
-        path: "^src/",
+        path: `^${APP}src/`,
         // Allowed homes for the heavy engine import:
         //  - src/platform/ai/** (the central provider/adapter layer)
         //  - src/workers/** (shared worker pool)
         //  - any genuine Web Worker entry point, identified by a
         //    `*.worker.ts` / `*-worker.ts` filename, regardless of folder.
         //    This intentionally does NOT broaden to all of src/features.
-        pathNot: ["^src/(?:platform/ai|workers)/", "[.-]worker[.]ts$"],
+        pathNot: [`^${APP}src/(?:platform/ai|workers)/`, "[.-]worker[.]ts$"],
       },
       to: { path: "(?:@mlc-ai/web-llm|@huggingface/transformers|@xenova/transformers)" },
     },
@@ -120,20 +183,20 @@ module.exports = {
       comment:
         "Renderer code under src/ must not import main-process-only native packages (these have no browser build and would crash the renderer / leak the privileged boundary). They belong in electron/, scripts, or a main-only adapter that the renderer reaches via IPC. EXCEPTIONS: electron/, scripts/, *.config.*, and src/platform/auth/auth-database.ts (a Node-only better-auth adapter loaded lazily in the main/server context, never bundled into the browser).",
       from: {
-        path: "^src/",
+        path: `^${APP}src/`,
         pathNot: [
           "[.]config[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           // Known main-only / server-only adapters consumed by the renderer via IPC
           // or only ever executed in the Node/server context, never bundled to the
           // browser. Keep this list tight so genuine renderer leaks are still caught.
-          "^src/platform/auth/auth-database[.]ts$",
+          `^${APP}src/platform/auth/auth-database[.]ts$`,
           // db-bootstrap's native access (better-sqlite3 require, node:sqlite
           // builtin) is function-scoped and guarded; its only importers are the
           // main-only auth-database adapter, electron/*, and tests — it is never
           // re-exported through src/platform/storage/index, so no renderer bundle
           // includes it.
-          "^src/platform/storage/db-bootstrap[.]ts$",
+          `^${APP}src/platform/storage/db-bootstrap[.]ts$`,
         ],
       },
       to: {
@@ -146,19 +209,19 @@ module.exports = {
       comment:
         "Renderer code under src/ must not import Node core builtins (node:* / fs, path, crypto, child_process, …). These only exist in the privileged main process; importing them in renderer code either crashes in the browser or signals a main↔renderer boundary leak. Use the preload-exposed IPC bridge instead. EXCEPTIONS: electron/, scripts/, *.config.*, and src/platform/auth/auth-database.ts (Node-only better-auth adapter loaded lazily in the main/server context).",
       from: {
-        path: "^src/",
+        path: `^${APP}src/`,
         pathNot: [
           "[.]config[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
-          "^src/platform/auth/auth-database[.]ts$",
+          `^${APP}src/platform/auth/auth-database[.]ts$`,
           // Same main-only standing: db-bootstrap's node:sqlite access is
           // function-scoped behind process.getBuiltinModule?.() and never
           // executes in the browser. See renderer-no-main-only-natives.
-          "^src/platform/storage/db-bootstrap[.]ts$",
+          `^${APP}src/platform/storage/db-bootstrap[.]ts$`,
           // Next.js server-side utilities (Node.js runtime only, never bundled to browser)
-          "^src/server/",
+          `^${APP}src/server/`,
           // Next.js server proxy / middleware (Node.js runtime only, never bundled to browser)
-          "^src/proxy[.]ts$",
+          `^${APP}src/proxy[.]ts$`,
         ],
       },
       to: {
@@ -171,11 +234,11 @@ module.exports = {
       comment:
         "Renderer code under src/ must not import the `electron` module. It only exists in the privileged main process; reaching for it from renderer code crashes in the browser and is a main↔renderer boundary leak. Use the preload-exposed IPC bridge instead. EXCEPTIONS: electron/, scripts/, *.config.*, and src/platform/auth/auth-database.ts.",
       from: {
-        path: "^src/",
+        path: `^${APP}src/`,
         pathNot: [
           "[.]config[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
-          "^src/platform/auth/auth-database[.]ts$",
+          `^${APP}src/platform/auth/auth-database[.]ts$`,
         ],
       },
       to: {
@@ -187,10 +250,10 @@ module.exports = {
       severity: "warn",
       comment:
         "A feature must not reach into another feature. Share via src/{platform,core,shared,components,design} instead. The telecom report engine is the product; support features must stay decoupled.",
-      from: { path: "^src/features/([^/]+)/" },
+      from: { path: `^${APP}src/features/([^/]+)/` },
       to: {
-        path: "^src/features/([^/]+)/",
-        pathNot: "^src/features/$1/",
+        path: `^${APP}src/features/([^/]+)/`,
+        pathNot: `^${APP}src/features/$1/`,
       },
     },
     {
@@ -198,8 +261,8 @@ module.exports = {
       severity: "warn",
       comment:
         "shadcn UI primitives (src/components/ui, src/design) must not import product layers, so they stay swappable and visually cohesive.",
-      from: { path: "^src/(components/ui|design)/" },
-      to: { path: "^src/(app|features|platform|core)/" },
+      from: { path: `^${APP}src/(components/ui|design)/` },
+      to: { path: `^${APP}src/(app|features|platform|core)/` },
     },
     {
       name: "no-orphans",
@@ -212,13 +275,16 @@ module.exports = {
           "[.]d[.]ts$",
           "[.]stories[.](?:ts|tsx|mdx)$",
           "[.](?:test|spec)[.](?:ts|tsx)$",
-          "(?:^|/)src/app/.+/(?:page|layout|loading|error|template|not-found|route|default|global-error)[.]tsx?$",
-          "(?:^|/)src/app/(?:layout|page|error|loading|not-found|global-error|sitemap|robots)[.]tsx?$",
-          "(?:^|/)src/types/",
-          "(?:^|/)src/workers/.+[.]worker[.]ts$",
-          "(?:^|/)next-env[.]d[.]ts$",
+          `^${APP}src/app/.+/(?:page|layout|loading|error|template|not-found|route|default|global-error)[.]tsx?$`,
+          `^${APP}src/app/(?:layout|page|error|loading|not-found|global-error|sitemap|robots)[.]tsx?$`,
+          `^${APP}src/types/`,
+          `^${APP}src/workers/.+[.]worker[.]ts$`,
+          "next-env[.]d[.]ts$",
           "[.]config[.](?:ts|js|mjs|cjs)$",
           "(?:^|/)[.]storybook/",
+          "^packages/[^/]+/src/index[.]ts$",
+          "^packages/[^/]+/src/plugin[.]ts$",
+          "(?:^|/)dist/",
         ],
       },
       to: {},
@@ -227,9 +293,11 @@ module.exports = {
   options: {
     doNotFollow: { path: ["node_modules"] },
     exclude: {
-      path: ["^src/app/favicon[.]ico$", "^src/app/globals[.]css$"],
+      path: [`^${APP}src/app/favicon[.]ico$`, `^${APP}src/app/globals[.]css$`, "(?:^|/)dist/"],
     },
-    tsConfig: { fileName: "tsconfig.json" },
+    tsConfig: {
+      fileName: tsConfigPath,
+    },
     tsPreCompilationDeps: "specify",
     enhancedResolveOptions: {
       conditionNames: ["import", "require", "node", "browser", "default", "types"],

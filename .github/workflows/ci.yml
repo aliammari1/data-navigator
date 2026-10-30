@@ -59,6 +59,9 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Workspace boundaries and package tests
+        run: pnpm run check:workspaces && pnpm run test:packages
+
       - name: Biome Lint
         run: pnpm run lint
 
@@ -109,7 +112,9 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: coverage-report
-          path: coverage
+          path: |
+            coverage
+            apps/data-navigator/coverage
           if-no-files-found: ignore
           retention-days: 7
 
@@ -144,7 +149,7 @@ jobs:
 
       - name: Run Engine Latency & Throughput Benchmarks
         run: |
-          node scripts/bench-engines.mjs | tee -a reports/benchmarks/engines-bench.log
+          pnpm run bench:engines | tee -a reports/benchmarks/engines-bench.log
 
       - name: Publish Performance Regression Summary
         if: always()
@@ -254,7 +259,7 @@ jobs:
           node-version: "24"
 
       - name: Install Chromium with system dependencies
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm --filter @dn/data-navigator exec playwright install --with-deps chromium
 
       - name: Storybook component, interaction, and accessibility tests
         run: pnpm run storybook:test:ci
@@ -268,7 +273,9 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: playwright-report
-          path: playwright-report
+          path: |
+            playwright-report
+            apps/data-navigator/playwright-report
           if-no-files-found: ignore
           retention-days: 7
 

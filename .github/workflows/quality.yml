@@ -55,6 +55,12 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
+      - name: Workspace boundaries and package tests
+        run: pnpm run check:workspaces && pnpm run test:packages
+
+      - name: Detached package portability
+        run: pnpm run check:portability
+
       - name: Lint (biome)
         run: pnpm exec biome lint . --max-diagnostics=2000
 
@@ -85,7 +91,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: coverage-node-${{ matrix.node }}
-          path: coverage
+          path: |
+            coverage
+            apps/data-navigator/coverage
           if-no-files-found: ignore
           retention-days: 7
 
@@ -101,7 +109,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mutation-report-node-${{ matrix.node }}
-          path: reports/mutation
+          path: |
+            reports/mutation
+            apps/data-navigator/reports/mutation
           if-no-files-found: ignore
           retention-days: 7
 
@@ -110,8 +120,8 @@ jobs:
 
       - name: Strip heavy runtime assets from Storybook build
         run: |
-          rm -rf storybook-static/models
-          rm -rf storybook-static/vad
+          rm -rf storybook-static/models apps/data-navigator/storybook-static/models
+          rm -rf storybook-static/vad apps/data-navigator/storybook-static/vad
 
       - name: Next build
         run: pnpm run build

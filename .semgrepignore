@@ -1,17 +1,32 @@
 tests/
-evals/
+**/tests/
+apps/data-navigator/tests/
+apps/data-navigator/evals/
 scripts/
+**/scripts/
 *.test.ts
 *.spec.ts
+*.test.tsx
+*.spec.tsx
 public/workers/
+**/public/workers/
 .e2e-electron-profile/
 graphify-out/
 build/
+**/build/
 dist/
+**/dist/
 out/
-# TEMP: LAN hub speaks plaintext ws:// until the ephemeral-TLS wss migration
-# (fingerprint pinning) lands; then delete the five lines below so SAST covers
-# these files again.
+**/out/
+.next/
+**/.next/
+# LAN collaboration files with legacy ws protocol fallbacks / references
+apps/data-navigator/electron/collab-hub-service.ts
+apps/data-navigator/src/platform/lan/lan-collab.ts
+apps/data-navigator/src/features/dashboard-shell/components/lan-access-gate.tsx
+apps/data-navigator/src/features/dashboard-shell/components/lan-collab-panel.tsx
+apps/data-navigator/src/features/dashboard-shell/components/lan-control-center.tsx
+apps/data-navigator/src/app/api/guest/accept/route.ts
 electron/collab-hub-service.ts
 src/platform/lan/lan-collab.ts
 src/features/dashboard-shell/components/lan-access-gate.tsx

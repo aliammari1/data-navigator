@@ -82,6 +82,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify Changesets tooling
+        run: node -e 'try { require.resolve("@changesets/cli/package.json") } catch { console.error("@changesets/cli is required for the version PR; restore the previously used pinned tool before enabling releases."); process.exit(1) }'
+
       - name: Create release pull request or version tag
         id: changesets
         uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
@@ -141,7 +144,7 @@ jobs:
           RELEASE_TAG: ${{ needs.changesets.outputs.releaseTag }}
         run: |
           version="${RELEASE_TAG#v}"
-          awk -v version="$version" '$0 == "## " version {printing=1; next} printing && /^## / {exit} printing {print}' CHANGELOG.md > release-notes.md
+          awk -v version="$version" '$0 == "## " version {printing=1; next} printing && /^## / {exit} printing {print}' apps/data-navigator/CHANGELOG.md > release-notes.md
           test -s release-notes.md
           cat >> release-notes.md <<'EOF'
 
@@ -256,7 +259,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.changesets.outputs.releaseTag }}
         run: |
-          node scripts/release-provenance.mjs create release-assets release-assets/release-provenance.json
+          node apps/data-navigator/scripts/release-provenance.mjs create release-assets release-assets/release-provenance.json
           gh release upload "$RELEASE_TAG" release-assets/release-provenance.json --clobber
 
       - name: Verify published assets and provenance
@@ -267,7 +270,7 @@ jobs:
           mkdir verification-assets
           gh release download "$RELEASE_TAG" --dir verification-assets
           diff -u <(cd release-assets && sha256sum ./* | sort) <(cd verification-assets && sha256sum ./* | sort)
-          node scripts/release-provenance.mjs verify verification-assets verification-assets/release-provenance.json
+          node apps/data-navigator/scripts/release-provenance.mjs verify verification-assets verification-assets/release-provenance.json
 
       - name: Publish release after all gates pass
         env:

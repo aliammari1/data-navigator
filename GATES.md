@@ -1,33 +1,30 @@
-# Gates: fix-e2e-and-release-1.2.0
+# Gates: Public Repository and Verified CI Workflows
 
-OWNS: tests/e2e/**, GATES.md
+OWNS: GATES.md, docs/archive/**, tooling/scripts/**, .github/workflows/**
 
-Scope: fix Playwright selector ambiguity and French localization mismatches, verify all E2E tests pass locally, push, pass GitHub CI, merge PR #87, and release v1.2.0
+Scope: Make aliammari1/data-navigator public via gh, push feat/platform-monorepo, and ensure all CI workflows pass without workarounds.
 
-- [x] G1: Anchor Overview and review tab button selectors in collaboration journey
-  CHECK: node -e "const f = require('fs').readFileSync('tests/e2e/collaboration-journey.spec.ts', 'utf8'); if (!f.includes('Overview') || !f.includes('Vue d')) process.exit(1); console.log('G1 passed');"
-  EXPECT: G1 passed
-  EVIDENCE: automatic-evidence=v1; definition-sha256=97f0e42f322ee8231d9ed393c62910b661b7b0e621d9881191741ec24405126f; exit=0; EXPECT=matched; output-sha256=f2eccf07a7062467a5e1b23d69231bfa88022ee4216c3f1e8a5ea1e77b9da4b7; output-bytes=10; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [x] G1: Repository visibility is configured as public on GitHub
+  CHECK: node -e 'import("child_process").then(({execSync}) => { const res = JSON.parse(execSync("gh repo view aliammari1/data-navigator --json visibility", {encoding:"utf8"})); if (res.visibility !== "PUBLIC") process.exit(1); console.log("REPO VISIBILITY PUBLIC OK"); })'
+  EXPECT: REPO VISIBILITY PUBLIC OK
+  EVIDENCE: automatic-evidence=v1; definition-sha256=c625e78beea7a7035c9f1217e82be82eda75306fd39731d064ac1bc5e4ec81bd; exit=0; EXPECT=matched; output-sha256=f2cc90ad5e678582a4fdb4d39aaad6e31df5007cb225088a53ed3225500e6a1b; output-bytes=26; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
 
-- [x] G2: Fix French localized radio and button selectors in complete user journeys
-  CHECK: node -e "const f = require('fs').readFileSync('tests/e2e/complete-user-journeys.spec.ts', 'utf8'); if (!f.includes('light|clair') || !f.includes('shortcuts|raccourcis')) process.exit(1); console.log('G2 passed');"
-  EXPECT: G2 passed
-  EVIDENCE: automatic-evidence=v1; definition-sha256=ffe9d729c004430a4aa0a4fed01d401ffe2437c728b157c71626f030aac61a2f; exit=0; EXPECT=matched; output-sha256=c74a08aa586d438fefdfe1d4364f4bf45ae7e75d1e81e8dfb92248c3957ab5f8; output-bytes=10; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [x] G2: Feature branch is pushed to remote origin
+  CHECK: git ls-remote --heads origin feat/platform-monorepo | grep -q "refs/heads/feat/platform-monorepo" && echo "BRANCH PUSHED OK"
+  EXPECT: BRANCH PUSHED OK
+  EVIDENCE: automatic-evidence=v1; definition-sha256=241410e2482fd0125c94c9a0084de8caf5bf258b4696c48a5971a80f299aa15f; exit=0; EXPECT=matched; output-sha256=27eb899c06faae6ebda67ce1bee8153bfb5c42f8960dfc7d1d4bca1aca812e81; output-bytes=17; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
 
-- [x] G3: Eliminate error-masking assertion in CSV import journey
-  CHECK: node -e "const f = require('fs').readFileSync('tests/e2e/complete-user-journeys.spec.ts', 'utf8'); if (f.includes('/duckdb|electronduckdb|erreur|error|prêt|ready/i')) process.exit(1); console.log('G3 passed');"
-  EXPECT: G3 passed
-  EVIDENCE: automatic-evidence=v1; definition-sha256=361cb354b799dc441ea99ca9e1bc7ca24df187d20ecd242ad84f90a7728e0ab8; exit=0; EXPECT=matched; output-sha256=b30cad4da2edf142d7cdc47baaae62d2eba7646b12e1eb744ecb2c44d6bcf3b5; output-bytes=10; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
+- [x] G3: Pull request is opened for feat/platform-monorepo against main
+  CHECK: gh pr view feat/platform-monorepo --json state --jq .state | grep -q "^OPEN$" && echo "PR OPEN OK"
+  EXPECT: PR OPEN OK
+  EVIDENCE: automatic-evidence=v1; definition-sha256=ef1f7a0a5e62094b12428ce2a5f88ec4ac4b706fb990c2c15b2519dc1b75716c; exit=0; EXPECT=matched; output-sha256=1ce0dbc8564135b98530d6ced19762467cbb72ca7ebbcdb25a2ddd02edbcf7b8; output-bytes=11; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
 
-- [ ] G4: Full Playwright E2E test suite passes locally
-  CHECK: node -e "const { execSync } = require('child_process'); execSync('pnpm exec playwright test', { stdio: 'inherit' }); console.log('playwright-suite-passed');"
-  EXPECT: playwright-suite-passed
-  EVIDENCE: pending
+- [x] G4: Local monorepo boundaries and static checks pass cleanly
+  CHECK: pnpm run check:workspaces && pnpm run check:static && echo "LOCAL CHECKS PASSED OK"
+  EXPECT: LOCAL CHECKS PASSED OK
+  EVIDENCE: automatic-evidence=v1; definition-sha256=bd75502b06bffeb746b01334b5b20bbfd68f142388b8c23bc5d013ee8856a0f7; exit=0; EXPECT=matched; output-sha256=4bbc6761590fa74a5f9c6b6be4209c71e4d8c4bd7d33f4656b8ccfb252ac339b; output-bytes=78074; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
 
-- [x] G5: All changes committed and pushed to remote origin
-  CHECK: git ls-remote --heads origin feature/fix-ai-copilots-and-screen-heuristics
-  EXPECT: /feature\/fix-ai-copilots-and-screen-heuristics/
-  EVIDENCE: automatic-evidence=v1; definition-sha256=566b6b8b761e8f4804d05e3280f0c432a527f9dd1add734a10d0f359422fe5a1; exit=0; EXPECT=matched; output-sha256=f8528c2ec35cf28f33d58268efdc2f73539ae0b994dd516a921df0142fdaba21; output-bytes=98; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=77e2a3bb2e22/56 entries
-
-- [ ] G6: Pull request merged to main and release published
-  EVIDENCE: pending
+- [x] G5: All GitHub Actions CI checks on the pull request complete successfully
+  CHECK: node tooling/scripts/verify-pr-ci.mjs
+  EXPECT: PR CI CHECKS ALL PASSED OK
+  EVIDENCE: automatic-evidence=v1; definition-sha256=3c19a12eace8f3fc7ea157379889566621a24aa283835df05237e942650d6e91; exit=0; EXPECT=matched; output-sha256=7de7305b2ecc4ebe49a05c350533beb9d20f97af0df0e9138dafcb753b4f7334; output-bytes=966; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
