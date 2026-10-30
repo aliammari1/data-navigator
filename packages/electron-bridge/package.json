@@ -1,6 +1,6 @@
 {
   "name": "@dn/electron-bridge",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Portable IPC filter guards, channel contracts, and desktop bridge schemas",
   "private": true,
   "type": "module",

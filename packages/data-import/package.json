@@ -1,6 +1,6 @@
 {
   "name": "@dn/data-import",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Portable data import and dataset ingestion capability package",
   "private": true,
   "type": "module",

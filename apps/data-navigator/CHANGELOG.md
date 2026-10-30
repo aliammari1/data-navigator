@@ -1,0 +1,21 @@
+# @dn/data-navigator
+
+## 1.4.0
+
+### Minor Changes
+
+- a289002: Migrate Data Navigator to modular platform monorepo with portable capability packages and hardened LAN collaboration security.
+
+### Patch Changes
+
+- Updated dependencies [a289002]
+  - @dn/data-engine@0.1.0
+  - @dn/desktop@0.1.0
+  - @dn/collaboration@0.1.0
+  - @dn/settings@0.1.0
+  - @dn/visualization@0.1.0
+  - @dn/ai-engine@0.1.0
+  - @dn/ai-assistant@0.1.0
+  - @dn/data-catalog@0.1.0
+  - @dn/data-import@0.1.0
+  - @dn/electron-bridge@0.0.1

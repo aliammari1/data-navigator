@@ -1,6 +1,6 @@
 {
   "name": "@dn/collaboration",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Reusable collaboration models and UI",
   "private": true,
   "license": "MIT",

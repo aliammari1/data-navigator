@@ -1,6 +1,6 @@
 {
   "name": "@dn/ai-engine",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Portable AI engine contracts, structured output parsing, and model interfaces",
   "private": true,
   "type": "module",
