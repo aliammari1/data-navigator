@@ -211,8 +211,9 @@ describe("auth.ts — secret branch: BETTER_AUTH_SECRET is set", () => {
     expect(mod.authConfig.secret.length).toBeGreaterThanOrEqual(32);
   });
 
-  it("uses test placeholder secret during PLAYWRIGHT_TEST when secret is unset", async () => {
+  it("uses test placeholder secret during PLAYWRIGHT_TEST in non-production when secret is unset", async () => {
     vi.stubEnv("BETTER_AUTH_SECRET", undefined as unknown as string);
+    vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("PLAYWRIGHT_TEST", "true");
 
     vi.doMock("@better-auth/drizzle-adapter", () => ({
@@ -229,6 +230,26 @@ describe("auth.ts — secret branch: BETTER_AUTH_SECRET is set", () => {
 
     const mod = await import("@/platform/auth/auth");
     expect(mod.authConfig.secret.length).toBeGreaterThanOrEqual(32);
+  });
+
+  it("throws when PLAYWRIGHT_TEST is true but NODE_ENV is production and BETTER_AUTH_SECRET is unset", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", undefined as unknown as string);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PLAYWRIGHT_TEST", "true");
+
+    vi.doMock("@better-auth/drizzle-adapter", () => ({
+      drizzleAdapter: vi.fn().mockReturnValue({}),
+    }));
+    vi.doMock("better-auth/next-js", () => ({
+      nextCookies: vi.fn().mockReturnValue({}),
+    }));
+    vi.doMock("better-auth/minimal", () => ({
+      betterAuth: vi.fn().mockImplementation((cfg) => ({ $Infer: { Session: null }, _cfg: cfg })),
+    }));
+    vi.doMock("@/db/schema", () => ({ user: {} }));
+    vi.doMock("@/platform/auth/auth-database", () => ({ authDb: {} }));
+
+    await expect(import("@/platform/auth/auth")).rejects.toThrow(/BETTER_AUTH_SECRET/i);
   });
 });
 

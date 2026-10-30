@@ -19,7 +19,7 @@ function resolveBetterAuthSecret(): string {
     // by Electron (ensureAuthSecretEnv) or the production environment.
     return "build-phase-placeholder-secret-64-character-token-entropy-guard-xyz";
   }
-  if (process.env.PLAYWRIGHT_TEST === "true") {
+  if (process.env.PLAYWRIGHT_TEST === "true" && process.env.NODE_ENV !== "production") {
     return "playwright-e2e-better-auth-secret-32-characters-minimum-long";
   }
   throw new Error(
