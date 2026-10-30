@@ -24,7 +24,7 @@ Scope: Make aliammari1/data-navigator public via gh, push feat/platform-monorepo
   EXPECT: LOCAL CHECKS PASSED OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=bd75502b06bffeb746b01334b5b20bbfd68f142388b8c23bc5d013ee8856a0f7; exit=0; EXPECT=matched; output-sha256=4bbc6761590fa74a5f9c6b6be4209c71e4d8c4bd7d33f4656b8ccfb252ac339b; output-bytes=78074; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
 
-- [ ] G5: All GitHub Actions CI checks on the pull request complete successfully
+- [x] G5: All GitHub Actions CI checks on the pull request complete successfully
   CHECK: node tooling/scripts/verify-pr-ci.mjs
   EXPECT: PR CI CHECKS ALL PASSED OK
-  EVIDENCE: pending
+  EVIDENCE: automatic-evidence=v1; definition-sha256=3c19a12eace8f3fc7ea157379889566621a24aa283835df05237e942650d6e91; exit=0; EXPECT=matched; output-sha256=7de7305b2ecc4ebe49a05c350533beb9d20f97af0df0e9138dafcb753b4f7334; output-bytes=966; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries

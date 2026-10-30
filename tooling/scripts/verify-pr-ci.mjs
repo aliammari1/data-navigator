@@ -43,6 +43,8 @@ for (const c of checks) {
   ) {
     pending++;
     console.log(`  ⏳ ${c.workflow || ""} -> ${c.name}: ${c.state}`);
+  } else if (c.state === "SKIPPED" || c.state === "NEUTRAL" || status === "skipping") {
+    console.log(`  - ${c.workflow || ""} -> ${c.name}: ${c.state} (skipped)`);
   } else {
     failed++;
     console.log(`  ✗ ${c.workflow || ""} -> ${c.name}: ${c.state} (${c.link})`);
