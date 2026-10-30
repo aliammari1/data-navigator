@@ -1,6 +1,6 @@
 {
   "name": "@dn/data-catalog",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Portable data catalog and file organization capability package",
   "private": true,
   "type": "module",

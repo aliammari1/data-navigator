@@ -1,6 +1,6 @@
 {
   "name": "@dn/visualization",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Portable statistical inference primitives and deterministic PRNG for reproducible visualizations",
   "private": true,
   "type": "module",
