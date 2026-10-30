@@ -1310,13 +1310,14 @@ export async function fetchSpecUnitAmountStats(
     };
   }
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
+  const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
+  const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
+  // PFE V4.1 §5.2.1–5.2.3 (Brand 166 / 163 / 167): "only successful transactions".
+  const successFilter = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);
   const scope =
     channels.length > 0
       ? `AND (${channels.map((ch) => `(${safeCondition(ch.condition, availableCols)})`).join(" OR ")})`
       : "";
-  const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
-  const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
-  const successFilter = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);
   try {
     const rows = await runReadOnlyQuery(`
       SELECT

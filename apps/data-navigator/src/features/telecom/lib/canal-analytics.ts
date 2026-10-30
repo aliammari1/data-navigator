@@ -20,6 +20,7 @@ export function fetchChannelStatusStats(
   dateFrom: string,
   dateTo: string,
   mapping?: ColumnMapping,
+  availableCols?: Set<string>,
 ) {
   return fetchSpecStatusStats(
     tableName,
@@ -27,7 +28,7 @@ export function fetchChannelStatusStats(
     dateFrom,
     dateTo,
     mapping,
-    undefined,
+    availableCols,
     channelStatusProfile(channels) === "voucherForPayment" ? "voucherForPayment" : "standard",
   );
 }
@@ -38,6 +39,7 @@ export function fetchChannelStatusMatrix(
   dateFrom: string,
   dateTo: string,
   mapping?: ColumnMapping,
+  availableCols?: Set<string>,
 ) {
   return fetchSpecCanalStatusMatrix(
     tableName,
@@ -45,7 +47,7 @@ export function fetchChannelStatusMatrix(
     dateFrom,
     dateTo,
     mapping,
-    undefined,
+    availableCols,
     channelStatusProfile(channels),
   );
 }
