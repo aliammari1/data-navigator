@@ -186,12 +186,12 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
     }
 
     try {
-      execFileSync("pnpm", ["install", "--prefer-offline", ...storeArgs], {
+      execFileSync("pnpm", ["install", "--no-frozen-lockfile", "--prefer-offline", ...storeArgs], {
         cwd: detachedDir,
         stdio: "pipe",
       });
     } catch {
-      execFileSync("pnpm", ["install"], {
+      execFileSync("pnpm", ["install", "--no-frozen-lockfile"], {
         cwd: detachedDir,
         stdio: "pipe",
       });
@@ -660,12 +660,16 @@ export {
       }
 
       try {
-        execFileSync("pnpm", ["install", "--prefer-offline", ...storeArgs], {
-          cwd: detachedDir,
-          stdio: "pipe",
-        });
+        execFileSync(
+          "pnpm",
+          ["install", "--no-frozen-lockfile", "--prefer-offline", ...storeArgs],
+          {
+            cwd: detachedDir,
+            stdio: "pipe",
+          },
+        );
       } catch {
-        execFileSync("pnpm", ["install"], {
+        execFileSync("pnpm", ["install", "--no-frozen-lockfile"], {
           cwd: detachedDir,
           stdio: "pipe",
         });

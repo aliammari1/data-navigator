@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   collabAuthRateLimitExceeded,
   recordCollabAuthFailure,
@@ -8,6 +8,7 @@ import {
 describe("collab auth rate limit", () => {
   afterEach(() => {
     resetCollabAuthRateLimit();
+    vi.useRealTimers();
   });
 
   it("allows bursts below the threshold", () => {
@@ -22,5 +23,19 @@ describe("collab auth rate limit", () => {
       recordCollabAuthFailure();
     }
     expect(collabAuthRateLimitExceeded()).toBe(true);
+  });
+
+  it("resets failure count after window has elapsed", () => {
+    vi.useFakeTimers();
+    for (let i = 0; i < 40; i += 1) {
+      recordCollabAuthFailure();
+    }
+    expect(collabAuthRateLimitExceeded()).toBe(true);
+
+    vi.advanceTimersByTime(65_000);
+    expect(collabAuthRateLimitExceeded()).toBe(false);
+
+    recordCollabAuthFailure();
+    expect(collabAuthRateLimitExceeded()).toBe(false);
   });
 });

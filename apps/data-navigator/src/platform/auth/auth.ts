@@ -13,6 +13,12 @@ function resolveBetterAuthSecret(): string {
   if (secret && secret.length >= MIN_BETTER_AUTH_SECRET_LENGTH) {
     return secret;
   }
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    // During Next.js route analysis & page data collection at build time,
+    // no auth requests are served. The runtime secret is injected at startup
+    // by Electron (ensureAuthSecretEnv) or the production environment.
+    return "build-phase-placeholder-secret-64-character-token-entropy-guard-xyz";
+  }
   throw new Error(
     "BETTER_AUTH_SECRET must be at least 32 characters. Set it in the environment or run `pnpm dev`.",
   );

@@ -18,7 +18,7 @@
  * - start()       — boot the embedded hub + begin mDNS advertise
  * - stop()        — destroy the hub + stop advertising
  * - status()      — running?, port, pairing code, LAN URLs
- * - discover()    — list mDNS-discovered peer hubs (ws:// candidates)
+ * - discover()    — list mDNS-discovered peer hubs (wss:// candidates)
  * - getDiscovered()
  *
  * HTTP sidecar (feature parity with scripts/lan-server.mjs): the hub also
@@ -76,7 +76,7 @@ export type CollabHubStatus = {
   room: string | null;
   advertising: boolean;
   discovering: boolean;
-  /** ws:// URLs this host is reachable on (one per LAN IPv4 NIC). */
+  /** WebSocket URLs this host is reachable on (one per LAN IPv4 NIC). */
   websocketUrls: string[];
   ips: Array<{ name: string; address: string }>;
   dbPath: string | null;
@@ -87,7 +87,7 @@ export type DiscoveredHub = {
   name: string;
   host: string;
   port: number;
-  /** ws:// URL built from the first IPv4 address. */
+  /** WebSocket URL built from the first IPv4 address. */
   url: string;
   addresses: string[];
   room?: string;

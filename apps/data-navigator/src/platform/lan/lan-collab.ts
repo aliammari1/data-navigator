@@ -554,7 +554,7 @@ export async function connectLAN(settings: LANSettings): Promise<void> {
   // — and reconnect against it forever. This is the single connect site, so
   // validate here and surface a real error instead.
   if (!/^wss?:\/\//i.test(settings.url.trim())) {
-    lastAuthError = "Invalid hub URL — must start with ws:// or wss://";
+    lastAuthError = "Invalid hub URL — must start with wss://";
     status = "error";
     emit();
     throw new Error(lastAuthError);
@@ -990,20 +990,20 @@ export function subscribeLANRoom(fn: () => void): () => void {
 /**
  * A discovered LAN hub candidate (from Electron mDNS). This is the COEP-safe
  * discovery path: the renderer never makes a cross-origin HTTP fetch, the main
- * process does mDNS and hands back `ws://` candidates over IPC.
+ * process does mDNS and hands back `wss://` candidates over IPC.
  */
 export interface LANHubCandidate {
   name: string;
   host: string;
   port: number;
-  /** ws:// URL ready to pass to connectLAN(). */
+  /** wss:// URL ready to pass to connectLAN(). */
   url: string;
   room?: string;
   pairingRequired: boolean;
 }
 
 /**
- * Discover LAN hubs via Electron mDNS (preferred). Returns `ws://` candidates
+ * Discover LAN hubs via Electron mDNS (preferred). Returns `wss://` candidates
  * with no cross-origin HTTP fetch. Empty array when the bridge is unavailable
  * (non-Electron / web build) — callers should fall back to `scanLANSubnet` or a
  * manual "enter IP" field.

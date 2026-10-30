@@ -324,7 +324,7 @@ export function LanAccessGate({
                 <input
                   value={settings.url}
                   onChange={(e) => persist({ url: e.target.value })}
-                  placeholder="ws://192.168.1.10:1234"
+                  placeholder="wss://192.168.1.10:1234"
                   className={`${inputCls} flex-1 font-mono text-xs`}
                 />
                 <button
@@ -439,7 +439,7 @@ export function LanAccessGate({
               <input
                 value={settings.url}
                 onChange={(e) => persist({ url: e.target.value })}
-                placeholder="ws://192.168.1.10:1234"
+                placeholder="wss://192.168.1.10:1234"
                 className={`${inputCls} font-mono text-xs`}
               />
 
