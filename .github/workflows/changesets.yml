@@ -57,7 +57,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "$HEAD_REF" = "changeset-release/main" ] || [[ "$HEAD_REF" == changeset-release/* ]]; then
+          if [ "$HEAD_REF" = "changeset-release/main" ] || [[ "$HEAD_REF" == changeset-release/* ]] || [[ "$HEAD_REF" == release/* ]]; then
             echo "Release branch $HEAD_REF detected; changesets are consumed by design."
             exit 0
           fi
