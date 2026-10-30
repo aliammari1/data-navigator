@@ -182,7 +182,7 @@ export function canalCaseExpr(m: ColumnMapping, availableCols?: Set<string>): st
 }
 
 /**
- * Voucher subtype classification expression based on code and serial lengths (PFE V4.0, p. 14).
+ * Voucher subtype classification expression based on code and serial lengths (PFE V4.1, "Notes finaux").
  */
 export function voucherSubtypeCaseExpr(): string {
   return `CASE

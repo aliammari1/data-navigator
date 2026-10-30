@@ -59,6 +59,7 @@ import {
 } from "@/features/telecom/lib/queries";
 import type { ChannelDef } from "@/features/telecom/lib/report-engine";
 import {
+  VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
   VOUCHER_FOR_PAYMENT_TYPE_ROWS,
 } from "@/features/telecom/lib/report-engine";
@@ -1239,6 +1240,15 @@ describe("fetchSpecUnitAmountStats", () => {
     await fetchSpecUnitAmountStats(TABLE, channels, "", "");
 
     expect(lastSql()).toContain("TRY_CAST(BRAND_D AS INT) = 1");
+  });
+
+  it("keeps success-only statuses for every unit-amount table, incl. Brand 167 (§5.2.3)", async () => {
+    for (const set of [channels, VOUCHER_CONVERGENT_CARTE_REFUND]) {
+      await fetchSpecUnitAmountStats(TABLE, set, "", "");
+
+      expect(lastSql()).toContain("'PST'");
+      expect(lastSql()).not.toContain("'RFD'");
+    }
   });
 });
 

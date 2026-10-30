@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchChannelStatusMatrix,
   fetchChannelStatusStats,
@@ -10,6 +10,7 @@ import { fetchAvailableDays } from "@/features/telecom/lib/period-queries";
 import {
   fetchSpecChannelStats as _fetchSpecChannelStats,
   fetchSpecUnitAmountStats as _fetchSpecUnitAmountStats,
+  detectAvailableColumns,
   type FetchSpecChannelStatsOptions,
   type SpecChRow,
   type SpecChStatusRow,
@@ -55,6 +56,33 @@ export function useCanalTab(getTableName: () => string, mapping: ColumnMapping) 
 
   const dateFilter = buildCanalDateFilterModel(availableDays, dateFrom, dateTo);
 
+  // Channel rules use ACCOUNT_LAYER_ID / ACCOUNT_GROUP_ID / ACCOUNT_MSISDN. Without the
+  // real column list the SQL builder blanks the layer/group columns to NULL, which zeroes
+  // every layer- or group-based canal (ATB, STB, USSD 136/170, Espaces TT, TOPNET…).
+  // Detect once per table + mapping and share the result with every query below.
+  const columnCache = useRef<{
+    owner: unknown[];
+    byTable: Map<string, Promise<Set<string> | undefined>>;
+  } | null>(null);
+  const resolveColumns = useCallback((): Promise<Set<string> | undefined> => {
+    const table = getTableName();
+    if (!table) return Promise.resolve(undefined);
+    const owner = [getTableName, mapping];
+    const cache = columnCache.current;
+    if (!cache || cache.owner[0] !== owner[0] || cache.owner[1] !== owner[1]) {
+      columnCache.current = { owner, byTable: new Map() };
+    }
+    const byTable = (columnCache.current as NonNullable<typeof columnCache.current>).byTable;
+    let pending = byTable.get(table);
+    if (!pending) {
+      pending = detectAvailableColumns(table).then((cols) =>
+        cols.length > 0 ? new Set(cols.map((c) => c.toUpperCase())) : undefined,
+      );
+      byTable.set(table, pending);
+    }
+    return pending;
+  }, [getTableName, mapping]);
+
   const fetchSpecChannelStats = useCallback(
     (
       channels: ChannelDef[],
@@ -62,26 +90,34 @@ export function useCanalTab(getTableName: () => string, mapping: ColumnMapping) 
       dt: string,
       options?: FetchSpecChannelStatsOptions,
     ): Promise<{ rows: SpecChRow[]; total: SpecChRow }> =>
-      _fetchSpecChannelStats(getTableName(), channels, df, dt, mapping, undefined, options),
-    [getTableName, mapping],
+      resolveColumns().then((cols) =>
+        _fetchSpecChannelStats(getTableName(), channels, df, dt, mapping, cols, options),
+      ),
+    [getTableName, mapping, resolveColumns],
   );
 
   const fetchSpecStatusStats = useCallback(
     (channels: ChannelDef[], df: string, dt: string) =>
-      fetchChannelStatusStats(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
+      resolveColumns().then((cols) =>
+        fetchChannelStatusStats(getTableName(), channels, df, dt, mapping, cols),
+      ),
+    [getTableName, mapping, resolveColumns],
   );
 
   const fetchSpecUnitAmountStats = useCallback(
     (channels: ChannelDef[], df: string, dt: string) =>
-      _fetchSpecUnitAmountStats(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
+      resolveColumns().then((cols) =>
+        _fetchSpecUnitAmountStats(getTableName(), channels, df, dt, mapping, cols),
+      ),
+    [getTableName, mapping, resolveColumns],
   );
 
   const fetchSpecCanalStatusMatrix = useCallback(
     (channels: ChannelDef[], df: string, dt: string): Promise<SpecChStatusRow[]> =>
-      fetchChannelStatusMatrix(getTableName(), channels, df, dt, mapping),
-    [getTableName, mapping],
+      resolveColumns().then((cols) =>
+        fetchChannelStatusMatrix(getTableName(), channels, df, dt, mapping, cols),
+      ),
+    [getTableName, mapping, resolveColumns],
   );
 
   return {

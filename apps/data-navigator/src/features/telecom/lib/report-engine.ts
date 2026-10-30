@@ -233,7 +233,7 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
 ];
 
 /**
- * Voucher length identification criteria (PFE specification V4.0, p. 14):
+ * Voucher length identification criteria (PFE specification V4.1, "Notes finaux"):
  * - Evoucher de Paiement:             LENGTH(VOUCHER_CODE) = 16 AND LENGTH(SERIAL_NUMBER) = 14
  * - Evoucher For Recharge on demand:  LENGTH(VOUCHER_CODE) = 12 AND LENGTH(SERIAL_NUMBER) = 15
  * - Legacy Voucher Mobile or Fixed:   LENGTH(VOUCHER_CODE) = 14 AND LENGTH(SERIAL_NUMBER) = 11

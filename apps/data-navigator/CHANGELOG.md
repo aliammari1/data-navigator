@@ -1,5 +1,11 @@
 # @dn/data-navigator
 
+## 1.4.1
+
+### Patch Changes
+
+- Align telecom canal queries, column detection, and voucher length criteria with PFE Specification V4.1
+
 ## 1.4.0
 
 ### Minor Changes
