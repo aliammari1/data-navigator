@@ -346,6 +346,7 @@ function stageApplication(): void {
       author: manufacturer,
       description:
         rootPkg.description ?? "AI-powered local data analysis and visualization platform",
+      homepage: rootPkg.homepage ?? "https://github.com/aliammari1/data-navigator#readme",
       main: "build/main.js",
     };
     fs.writeFileSync(path.join(stageDir, "package.json"), `${JSON.stringify(appPkg, null, 2)}\n`);
@@ -363,6 +364,9 @@ export function createConfiguration(): Configuration {
   return {
     appId,
     productName: appName,
+    extraMetadata: {
+      homepage: "https://github.com/aliammari1/data-navigator#readme",
+    },
     directories: {
       app: stageDir,
       output: "dist",
