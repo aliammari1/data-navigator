@@ -210,6 +210,26 @@ describe("auth.ts — secret branch: BETTER_AUTH_SECRET is set", () => {
     const mod = await import("@/platform/auth/auth");
     expect(mod.authConfig.secret.length).toBeGreaterThanOrEqual(32);
   });
+
+  it("uses test placeholder secret during PLAYWRIGHT_TEST when secret is unset", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", undefined as unknown as string);
+    vi.stubEnv("PLAYWRIGHT_TEST", "true");
+
+    vi.doMock("@better-auth/drizzle-adapter", () => ({
+      drizzleAdapter: vi.fn().mockReturnValue({}),
+    }));
+    vi.doMock("better-auth/next-js", () => ({
+      nextCookies: vi.fn().mockReturnValue({}),
+    }));
+    vi.doMock("better-auth/minimal", () => ({
+      betterAuth: vi.fn().mockImplementation((cfg) => ({ $Infer: { Session: null }, _cfg: cfg })),
+    }));
+    vi.doMock("@/db/schema", () => ({ user: {} }));
+    vi.doMock("@/platform/auth/auth-database", () => ({ authDb: {} }));
+
+    const mod = await import("@/platform/auth/auth");
+    expect(mod.authConfig.secret.length).toBeGreaterThanOrEqual(32);
+  });
 });
 
 describe("auth.ts — baseURL branch: BETTER_AUTH_URL is set", () => {

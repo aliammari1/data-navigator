@@ -19,6 +19,9 @@ function resolveBetterAuthSecret(): string {
     // by Electron (ensureAuthSecretEnv) or the production environment.
     return "build-phase-placeholder-secret-64-character-token-entropy-guard-xyz";
   }
+  if (process.env.PLAYWRIGHT_TEST === "true") {
+    return "playwright-e2e-better-auth-secret-32-characters-minimum-long";
+  }
   throw new Error(
     "BETTER_AUTH_SECRET must be at least 32 characters. Set it in the environment or run `pnpm dev`.",
   );

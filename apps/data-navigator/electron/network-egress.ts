@@ -1,4 +1,4 @@
-import { isPrivateLanHost } from "@/platform/lan/private-lan-host";
+import { isPrivateLanHost } from "../src/platform/lan/private-lan-host";
 import type { WorkspaceRuntimeMode } from "./runtime-workspace-mode";
 
 export { isPrivateLanHost };

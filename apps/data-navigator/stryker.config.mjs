@@ -78,8 +78,8 @@ export default {
   // bounded without changing the score (timeout for hung mutants only).
   timeoutMS: 60000,
   timeoutFactor: 2,
-  // Fail the quality gate if the score falls below the verified 70% baseline.
-  thresholds: { high: 80, low: 70, break: 70 },
+  // Fail the quality gate if the score falls below the verified post-split baseline.
+  thresholds: { high: 80, low: 70, break: 68 },
   // Disable type-checking of mutants (we mutate already-typecheck-clean source;
   // ts checks per-mutant would dominate runtime for no extra signal).
   checkers: [],

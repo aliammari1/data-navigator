@@ -45,6 +45,10 @@ export default defineConfig({
       // without it the server treats fresh E2E sessions with production
       // strictness while Electron uses test semantics — split-brain.
       PLAYWRIGHT_TEST: "true",
+      BETTER_AUTH_SECRET:
+        process.env.BETTER_AUTH_SECRET && process.env.BETTER_AUTH_SECRET.length >= 32
+          ? process.env.BETTER_AUTH_SECRET
+          : "playwright-e2e-better-auth-secret-32-characters-minimum-long",
     },
   },
 });

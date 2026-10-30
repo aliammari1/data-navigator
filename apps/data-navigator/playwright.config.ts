@@ -49,6 +49,10 @@ export default defineConfig({
       ...process.env,
       APP_USER_DATA: WEB_E2E_PROFILE,
       PLAYWRIGHT_TEST: "true",
+      BETTER_AUTH_SECRET:
+        process.env.BETTER_AUTH_SECRET && process.env.BETTER_AUTH_SECRET.length >= 32
+          ? process.env.BETTER_AUTH_SECRET
+          : "playwright-e2e-better-auth-secret-32-characters-minimum-long",
     },
   },
 });
