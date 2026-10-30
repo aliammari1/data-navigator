@@ -59,29 +59,21 @@ export function useCanalTab(getTableName: () => string, mapping: ColumnMapping) 
   // Channel rules use ACCOUNT_LAYER_ID / ACCOUNT_GROUP_ID / ACCOUNT_MSISDN. Without the
   // real column list the SQL builder blanks the layer/group columns to NULL, which zeroes
   // every layer- or group-based canal (ATB, STB, USSD 136/170, Espaces TT, TOPNET…).
-  // Detect once per table + mapping and share the result with every query below.
-  const columnCache = useRef<{
-    owner: unknown[];
-    byTable: Map<string, Promise<Set<string> | undefined>>;
-  } | null>(null);
-  const resolveColumns = useCallback((): Promise<Set<string> | undefined> => {
-    const table = getTableName();
+  // Detect once per table and share the result with every query below. Evict on empty to allow retries.
+  const columnCache = useRef<Map<string, Promise<Set<string> | undefined>>>(new Map());
+  const resolveColumns = useCallback((table: string): Promise<Set<string> | undefined> => {
     if (!table) return Promise.resolve(undefined);
-    const owner = [getTableName, mapping];
-    const cache = columnCache.current;
-    if (!cache || cache.owner[0] !== owner[0] || cache.owner[1] !== owner[1]) {
-      columnCache.current = { owner, byTable: new Map() };
-    }
-    const byTable = (columnCache.current as NonNullable<typeof columnCache.current>).byTable;
+    const byTable = columnCache.current;
     let pending = byTable.get(table);
     if (!pending) {
-      pending = detectAvailableColumns(table).then((cols) =>
-        cols.length > 0 ? new Set(cols.map((c) => c.toUpperCase())) : undefined,
-      );
+      pending = detectAvailableColumns(table).then((cols) => {
+        if (cols.length === 0) byTable.delete(table);
+        return cols.length > 0 ? new Set(cols.map((c) => c.toUpperCase())) : undefined;
+      });
       byTable.set(table, pending);
     }
     return pending;
-  }, [getTableName, mapping]);
+  }, []);
 
   const fetchSpecChannelStats = useCallback(
     (
@@ -89,34 +81,42 @@ export function useCanalTab(getTableName: () => string, mapping: ColumnMapping) 
       df: string,
       dt: string,
       options?: FetchSpecChannelStatsOptions,
-    ): Promise<{ rows: SpecChRow[]; total: SpecChRow }> =>
-      resolveColumns().then((cols) =>
-        _fetchSpecChannelStats(getTableName(), channels, df, dt, mapping, cols, options),
-      ),
+    ): Promise<{ rows: SpecChRow[]; total: SpecChRow }> => {
+      const table = getTableName();
+      return resolveColumns(table).then((cols) =>
+        _fetchSpecChannelStats(table, channels, df, dt, mapping, cols, options),
+      );
+    },
     [getTableName, mapping, resolveColumns],
   );
 
   const fetchSpecStatusStats = useCallback(
-    (channels: ChannelDef[], df: string, dt: string) =>
-      resolveColumns().then((cols) =>
-        fetchChannelStatusStats(getTableName(), channels, df, dt, mapping, cols),
-      ),
+    (channels: ChannelDef[], df: string, dt: string) => {
+      const table = getTableName();
+      return resolveColumns(table).then((cols) =>
+        fetchChannelStatusStats(table, channels, df, dt, mapping, cols),
+      );
+    },
     [getTableName, mapping, resolveColumns],
   );
 
   const fetchSpecUnitAmountStats = useCallback(
-    (channels: ChannelDef[], df: string, dt: string) =>
-      resolveColumns().then((cols) =>
-        _fetchSpecUnitAmountStats(getTableName(), channels, df, dt, mapping, cols),
-      ),
+    (channels: ChannelDef[], df: string, dt: string) => {
+      const table = getTableName();
+      return resolveColumns(table).then((cols) =>
+        _fetchSpecUnitAmountStats(table, channels, df, dt, mapping, cols),
+      );
+    },
     [getTableName, mapping, resolveColumns],
   );
 
   const fetchSpecCanalStatusMatrix = useCallback(
-    (channels: ChannelDef[], df: string, dt: string): Promise<SpecChStatusRow[]> =>
-      resolveColumns().then((cols) =>
-        fetchChannelStatusMatrix(getTableName(), channels, df, dt, mapping, cols),
-      ),
+    (channels: ChannelDef[], df: string, dt: string): Promise<SpecChStatusRow[]> => {
+      const table = getTableName();
+      return resolveColumns(table).then((cols) =>
+        fetchChannelStatusMatrix(table, channels, df, dt, mapping, cols),
+      );
+    },
     [getTableName, mapping, resolveColumns],
   );
 

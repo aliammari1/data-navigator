@@ -260,10 +260,20 @@ describe("PFE V4.1 — statuses", () => {
 
 describe("PFE V4.1 — voucher code / serial length criteria", () => {
   it("matches the final-notes table", () => {
-    expect(VOUCHER_LEN_CONDITIONS.payment).toMatch(/= 16.*= 14/);
-    expect(VOUCHER_LEN_CONDITIONS.evoucherOnDemand).toMatch(/= 12.*= 15/);
-    expect(VOUCHER_LEN_CONDITIONS.legacy).toMatch(/= 14.*= 11/);
-    expect(VOUCHER_LEN_CONDITIONS.code13Serial8to12).toMatch(/= 13.*IN \(8, 9, 10, 11, 12\)/);
-    expect(VOUCHER_LEN_CONDITIONS.tbtBatch).toMatch(/= 15.*= 13/);
+    expect(VOUCHER_LEN_CONDITIONS.payment).toBe(
+      "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 16 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 14",
+    );
+    expect(VOUCHER_LEN_CONDITIONS.evoucherOnDemand).toBe(
+      "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 12 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 15",
+    );
+    expect(VOUCHER_LEN_CONDITIONS.legacy).toBe(
+      "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 14 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 11",
+    );
+    expect(VOUCHER_LEN_CONDITIONS.code13Serial8to12).toBe(
+      "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 13 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) IN (8, 9, 10, 11, 12)",
+    );
+    expect(VOUCHER_LEN_CONDITIONS.tbtBatch).toBe(
+      "LENGTH(TRIM(CAST(VOUCHER_CODE AS VARCHAR))) = 15 AND LENGTH(TRIM(CAST(SERIAL_NUMBER AS VARCHAR))) = 13",
+    );
   });
 });

@@ -63,6 +63,7 @@ import {
   VOUCHER_FOR_PAYMENT,
   VOUCHER_FOR_PAYMENT_TYPE_ROWS,
 } from "@/features/telecom/lib/report-engine";
+import { SPEC_STATUS_CODES } from "@/features/telecom/lib/status-definitions";
 import type { CanalKey, ColumnMapping, FilterState } from "@/features/telecom/types";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -1246,8 +1247,13 @@ describe("fetchSpecUnitAmountStats", () => {
     for (const set of [channels, VOUCHER_CONVERGENT_CARTE_REFUND]) {
       await fetchSpecUnitAmountStats(TABLE, set, "", "");
 
-      expect(lastSql()).toContain("'PST'");
-      expect(lastSql()).not.toContain("'RFD'");
+      const sql = lastSql();
+      for (const code of SPEC_STATUS_CODES.success) {
+        expect(sql).toContain(`'${code}'`);
+      }
+      for (const code of [...SPEC_STATUS_CODES.refund, ...SPEC_STATUS_CODES.declined]) {
+        expect(sql).not.toContain(`'${code}'`);
+      }
     }
   });
 });
