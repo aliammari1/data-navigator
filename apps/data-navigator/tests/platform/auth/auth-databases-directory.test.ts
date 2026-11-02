@@ -35,6 +35,12 @@ describe("getAuthDatabasesDirectory", () => {
 
     process.env.APP_USER_DATA = path.join("/proj", ".data");
     expect(() => getAuthDatabasesDirectory({ cwd: "/proj" })).toThrow(/CRITICAL SAFETY ERROR/);
+
+    process.env.APP_USER_DATA = ".data";
+    expect(() => getAuthDatabasesDirectory({ cwd: "/proj" })).toThrow(/CRITICAL SAFETY ERROR/);
+
+    process.env.APP_USER_DATA = path.join("/proj", ".data", "nested");
+    expect(() => getAuthDatabasesDirectory({ cwd: "/proj" })).toThrow(/CRITICAL SAFETY ERROR/);
   });
 
   it("succeeds in PLAYWRIGHT_TEST mode when APP_USER_DATA is an isolated directory", () => {

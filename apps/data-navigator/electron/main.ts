@@ -474,21 +474,25 @@ if (app.isPackaged) {
 //    Uses project-local .data directory (apps/data-navigator/.data).
 function resolveAppUserDataDir(): string {
   if (process.env.PLAYWRIGHT_TEST) {
-    if (
-      !process.env.APP_USER_DATA ||
-      process.env.APP_USER_DATA === path.join(process.cwd(), ".data")
-    ) {
+    if (!process.env.APP_USER_DATA) {
       throw new Error(
         "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA set in os.tmpdir()",
       );
     }
-    return process.env.APP_USER_DATA;
-  }
-  if (process.env.APP_USER_DATA) {
-    return process.env.APP_USER_DATA;
+    const resolved = path.resolve(process.env.APP_USER_DATA);
+    const resolvedDataDir = path.resolve(process.cwd(), ".data");
+    if (resolved === resolvedDataDir || resolved.startsWith(resolvedDataDir + path.sep)) {
+      throw new Error(
+        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA configured outside .data!",
+      );
+    }
+    return resolved;
   }
   if (app.isPackaged) {
     return app.getPath("userData");
+  }
+  if (process.env.APP_USER_DATA) {
+    return path.resolve(process.env.APP_USER_DATA);
   }
   return path.join(process.cwd(), ".data");
 }

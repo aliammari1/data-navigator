@@ -33,7 +33,14 @@ type AuthDatabaseOptions = {
 export function getAuthDatabasesDirectory(options: AuthDatabaseOptions = {}): string {
   const appUserData = options.appUserData ?? process.env.APP_USER_DATA;
   if (process.env.PLAYWRIGHT_TEST) {
-    if (!appUserData || appUserData === path.join(options.cwd ?? process.cwd(), ".data")) {
+    const cwd = options.cwd ?? process.cwd();
+    const resolvedDataDir = path.resolve(cwd, ".data");
+    const resolvedUserData = appUserData ? path.resolve(cwd, appUserData) : "";
+    if (
+      !resolvedUserData ||
+      resolvedUserData === resolvedDataDir ||
+      resolvedUserData.startsWith(resolvedDataDir + path.sep)
+    ) {
       throw new Error(
         "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA configured outside .data!",
       );
