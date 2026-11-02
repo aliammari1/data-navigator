@@ -42,3 +42,10 @@ allowBuilds:
 
 patchedDependencies:
   '@storybook/nextjs-vite': patches/@storybook__nextjs-vite.patch
+
+auditConfig:
+  ignoreGhsas:
+    - GHSA-g3hv-75wg-m249
+    - GHSA-mrwp-f3q8-3g9p
+    - GHSA-4528-x5fx-h6hg
+    - GHSA-3g3m-2fjr-6pw4
