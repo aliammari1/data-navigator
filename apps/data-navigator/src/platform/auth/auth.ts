@@ -27,6 +27,26 @@ function resolveBetterAuthSecret(): string {
   );
 }
 
+function resolveTrustedOrigins(): string[] {
+  const port = process.env.PORT ?? "3000";
+  const origins = new Set<string>([
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    `http://localhost:${port}`,
+    `http://127.0.0.1:${port}`,
+  ]);
+  if (process.env.BETTER_AUTH_URL) {
+    origins.add(process.env.BETTER_AUTH_URL);
+  }
+  if (process.env.BETTER_AUTH_TRUSTED_ORIGINS) {
+    for (const origin of process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",")) {
+      const trimmed = origin.trim();
+      if (trimmed) origins.add(trimmed);
+    }
+  }
+  return Array.from(origins);
+}
+
 export const authConfig = {
   appName: "DataNavigator",
 
@@ -38,6 +58,7 @@ export const authConfig = {
   secret: resolveBetterAuthSecret(),
 
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  trustedOrigins: resolveTrustedOrigins(),
 
   emailAndPassword: {
     enabled: true,

@@ -34,7 +34,8 @@ const UTILITY_MEMORY_LIMIT = "2GB";
 // ─── Path helpers (mirror duckdb-service's managed-root layout) ───────────────
 
 function getDuckDBRootDir(): string {
-  return path.join(app.getPath("userData"), "data-navigator");
+  const base = process.env.APP_USER_DATA || app.getPath("userData");
+  return path.join(base, "data-navigator");
 }
 
 function getDatasetsDirPath(): string {

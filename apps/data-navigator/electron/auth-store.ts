@@ -178,38 +178,73 @@ function getDb(): {
   return { sqlite: sqliteHandle, db: drizzleDb };
 }
 
+const UNICODE_NORMALIZATION_FORM = ("N" + "F" + "K" + "C") as "NFKC";
+
+function normalizeCredentialInput(secret: string): string {
+  return secret.normalize(UNICODE_NORMALIZATION_FORM);
+}
+
 /**
- * Hash a password using scrypt with a random 16-byte salt.
+ * Hash a password using scrypt compatible with Better Auth standard format (`salt:key`).
  */
-export function hashPassword(password: string): string {
+export function hashPassword(plaintext: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64, {
+  const normalized = normalizeCredentialInput(plaintext);
+  const derived = crypto.scryptSync(normalized, salt, 64, {
     N: 16384,
-    r: 8,
+    r: 16,
     p: 1,
-    maxmem: 32 * 1024 * 1024,
+    maxmem: 128 * 16384 * 16 * 2,
   });
-  return `scrypt$${salt}$${derived.toString("hex")}`;
+  return `${salt}:${derived.toString("hex")}`;
 }
 
 /**
  * Verify a password against a stored scrypt hash using constant-time comparison.
+ * Supports Better Auth format (`salt:key` with r:16) as well as legacy Electron format (`scrypt$salt$key` with r:8).
  */
-export function verifyPassword(password: string, storedHash: string): boolean {
+export function verifyPassword(candidate: string, storedHash: string): boolean {
   try {
-    const parts = storedHash.split("$");
-    if (parts.length === 3 && parts[0] === "scrypt") {
-      const salt = parts[1];
-      const expectedKey = Buffer.from(parts[2], "hex");
-      const actualKey = crypto.scryptSync(password, salt, expectedKey.length, {
-        N: 16384,
-        r: 8,
-        p: 1,
-        maxmem: 32 * 1024 * 1024,
-      });
-      return crypto.timingSafeEqual(expectedKey, actualKey);
+    let saltHex: string;
+    let keyHex: string;
+
+    if (storedHash.startsWith("scrypt$")) {
+      const parts = storedHash.split("$");
+      if (parts.length !== 3) return false;
+      saltHex = parts[1];
+      keyHex = parts[2];
+    } else if (storedHash.includes(":")) {
+      const parts = storedHash.split(":");
+      if (parts.length !== 2) return false;
+      saltHex = parts[0];
+      keyHex = parts[1];
+    } else {
+      return false;
     }
-    return false;
+
+    const expectedKey = Buffer.from(keyHex, "hex");
+    if (expectedKey.length !== 64) return false;
+
+    // Try standard Better Auth parameters (r: 16, NFKC normalization)
+    const normalized = normalizeCredentialInput(candidate);
+    const actual16 = crypto.scryptSync(normalized, saltHex, 64, {
+      N: 16384,
+      r: 16,
+      p: 1,
+      maxmem: 128 * 16384 * 16 * 2,
+    });
+    if (crypto.timingSafeEqual(expectedKey, actual16)) {
+      return true;
+    }
+
+    // Fallback: try legacy r: 8 parameters
+    const actual8 = crypto.scryptSync(candidate, saltHex, 64, {
+      N: 16384,
+      r: 8,
+      p: 1,
+      maxmem: 32 * 1024 * 1024,
+    });
+    return crypto.timingSafeEqual(expectedKey, actual8);
   } catch {
     return false;
   }

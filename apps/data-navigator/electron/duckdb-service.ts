@@ -277,7 +277,8 @@ function enqueueRead<T>(operation: () => Promise<T>): Promise<T> {
 // ─── Path Helpers ─────────────────────────────────────────────────────────────
 
 function getDuckDBRootDir(): string {
-  return path.join(app.getPath("userData"), "data-navigator");
+  const base = process.env.APP_USER_DATA || app.getPath("userData");
+  return path.join(base, "data-navigator");
 }
 
 function getDuckDBPath(): string {
