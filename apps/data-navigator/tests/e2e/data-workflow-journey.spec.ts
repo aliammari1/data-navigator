@@ -11,24 +11,37 @@ test.describe("Data Import Workflow Journey", () => {
     await page.waitForLoadState("networkidle");
   });
 
-  test("should display upload page with dropzone", async ({ page }) => {
-    // Verify upload page elements
+  test("uploads a CSV dataset and verifies DuckDB parsing and catalog handoff", async ({
+    page,
+  }) => {
     await expect(page.locator("body")).toBeVisible();
 
-    // Look for upload-related text or icons
-    const uploadElements = page.locator("text=/upload|import|drop|drag/i");
-    const count = await uploadElements.count();
-    expect(count).toBeGreaterThan(0);
-  });
+    const fileInput = page.locator('input[type="file"]').first();
+    await expect(fileInput).toBeAttached();
 
-  test("should navigate from upload to folders", async ({ page }) => {
-    await expect(page).toHaveURL(/.*upload.*/);
+    const sampleCsv = [
+      "transaction_id,amount,canal,status",
+      "TXN1001,150.50,USSD,SUCCESS",
+      "TXN1002,49.99,AGENCY,SUCCESS",
+      "TXN1003,200.00,WEB,FAILED",
+    ].join("\n");
 
-    // Navigate to folders
+    await fileInput.setInputFiles({
+      name: "workflow-journey.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(sampleCsv),
+    });
+
+    // Verify dataset status indicator reports readiness
+    await expect(page.locator("body")).toContainText(/duckdb|prêt|ready|lignes|rows/i, {
+      timeout: 30_000,
+    });
+
+    // Navigate to folders and verify the catalog route
     await page.goto("/dashboard/folders");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
-    await expect(page.locator("body")).toBeVisible();
     await expect(page).toHaveURL(/.*folders.*/);
+    await expect(page.locator("body")).not.toContainText(/application error|404/i);
   });
 });

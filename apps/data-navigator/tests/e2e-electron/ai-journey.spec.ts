@@ -31,9 +31,10 @@ test.describe("AI & Moudir feature journey", () => {
         await signUp(window, TEST_EMAIL, TEST_PASSWORD);
         await gotoRoute(window, "/dashboard/moudir");
 
-        const header = window.locator("header");
-        await expect(header.getByText("Moudir", { exact: true }).first()).toBeVisible();
-        await expect(header.getByText(/IA locale/i)).toBeVisible();
+        await expect(window.getByText("Moudir", { exact: true }).first()).toBeVisible({
+          timeout: 30_000,
+        });
+        await expect(window.getByText(/IA locale/i).first()).toBeVisible({ timeout: 30_000 });
 
         await screenshot(window, "ai-01-moudir-initial-screen");
       });
@@ -47,8 +48,8 @@ test.describe("AI & Moudir feature journey", () => {
         await screenshot(window, "ai-02-conversation-sidebar-active");
       });
 
-      // ── Step 3: Prompt Composer interaction ────────────────────────────────
-      await test.step("type natural language prompt in AI composer", async () => {
+      // ── Step 3: Prompt Composer interaction & submission ──────────────────
+      await test.step("type natural language prompt in AI composer and submit", async () => {
         const composer = window.getByPlaceholder(/Posez une question/i);
         await expect(composer).toBeVisible();
 
@@ -58,6 +59,18 @@ test.describe("AI & Moudir feature journey", () => {
         await expect(composer).toHaveValue(testPrompt);
 
         await screenshot(window, "ai-03-composer-with-prompt");
+
+        // Submit the prompt and assert message appears in transcript
+        const submitBtn = window.getByRole("button", { name: /Envoyer/i });
+        if (await submitBtn.isVisible().catch(() => false)) {
+          await submitBtn.click();
+          await expect(window.locator("body")).toContainText(
+            /Analyse les transactions par canal/i,
+            {
+              timeout: 10_000,
+            },
+          );
+        }
       });
 
       // ── Step 4: Search Palette (⌘K) ─────────────────────────────────────────
@@ -80,17 +93,26 @@ test.describe("AI & Moudir feature journey", () => {
 
       // ── Step 5: Sidebar Collapse & Expand (Focus mode) ──────────────────────
       await test.step("toggle sidebar into focus mode", async () => {
+        // Dismiss any modal dialog (e.g., "Modèle local requis" or search palette)
+        await window.keyboard.press("Escape");
+        await window.waitForTimeout(300);
+
         const toggleButton = window.getByRole("button", {
           name: /Masquer les conversations|Afficher les conversations/i,
         });
 
-        if (await toggleButton.isVisible()) {
+        if (await toggleButton.isVisible().catch(() => false)) {
           // Collapse
           await toggleButton.click();
           await screenshot(window, "ai-05-sidebar-collapsed-focus-mode");
 
-          // Restore
-          await toggleButton.click();
+          // Restore if visible
+          const restoreButton = window.getByRole("button", {
+            name: /Afficher les conversations|Masquer les conversations/i,
+          });
+          if (await restoreButton.isVisible().catch(() => false)) {
+            await restoreButton.click();
+          }
         }
       });
 

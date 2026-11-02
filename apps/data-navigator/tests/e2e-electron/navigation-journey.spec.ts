@@ -84,25 +84,30 @@ test.describe("Navigation journey", () => {
 
     try {
       await signUp(window);
-      await navigateWithRetry(window, "/dashboard/settings");
+      await navigateWithRetry(window, "/dashboard/moudir");
 
       await test.step("open with shortcut and search", async () => {
-        // Shell must be hydrated before window-key shortcuts are wired.
-        await expect(window.locator("header")).toBeVisible({ timeout: 30_000 });
-        await window.keyboard.press("ControlOrMeta+K");
+        // Shell must be hydrated before search trigger is wired.
+        await expect(window.locator("header").first()).toBeVisible({ timeout: 30_000 });
 
-        const input = window.getByPlaceholder(/search pages, datasets, actions/i);
-        try {
-          await expect(input).toBeVisible({ timeout: 5_000 });
-        } catch {
-          // Shortcut missed: use the topbar search trigger instead.
-          await window.getByRole("button", { name: /search/i }).click();
-          await expect(input).toBeVisible({ timeout: 5_000 });
+        const searchBtn = window.getByRole("button", { name: /rechercher/i });
+        if (await searchBtn.isVisible().catch(() => false)) {
+          await searchBtn.click();
+        } else {
+          await window.keyboard.press("ControlOrMeta+k");
         }
 
+        const dialog = window.getByRole("dialog");
+        await expect(dialog).toBeVisible({ timeout: 10_000 });
+
+        const input = dialog.locator("input").first();
+        await expect(input).toBeVisible({ timeout: 5_000 });
         await input.fill("csv");
         await expect(input).toHaveValue("csv");
         await screenshot(window, "nav-command-palette-csv");
+
+        await window.keyboard.press("Escape");
+        await expect(dialog).toBeHidden({ timeout: 5_000 });
       });
 
       await test.step("sidebar collapse toggle", async () => {

@@ -20,16 +20,10 @@ test.describe("Dashboard Navigation Journey", () => {
     ];
 
     for (const navPage of pages) {
-      // Find sidebar link
       const link = page.locator("a", { hasText: new RegExp(navPage.label, "i") }).first();
-
-      if (await link.isVisible().catch(() => false)) {
-        await link.click();
-        await page.waitForURL(navPage.path, { timeout: 5000 }).catch(() => {});
-
-        // Verify we're on a dashboard page
-        await expect(page).toHaveURL(/.*dashboard.*/);
-      }
+      await expect(link).toBeVisible({ timeout: 10_000 });
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(navPage.path.replace(/\//g, "\\/")));
     }
   });
 
@@ -47,18 +41,15 @@ test.describe("Dashboard Navigation Journey", () => {
   });
 
   test("should navigate back to home from any page", async ({ page }) => {
-    // Go to a deep page
     await page.goto("/dashboard/settings");
     await page.waitForLoadState("networkidle");
 
-    // Find and click dashboard/home link
     const homeLink = page
       .locator("a", { hasText: /dashboard|home|overview|vue d'ensemble|bureau/i })
       .first();
 
-    if (await homeLink.isVisible().catch(() => false)) {
-      await homeLink.click();
-      await page.waitForURL(/.*dashboard.*/, { timeout: 5000 });
-    }
+    await expect(homeLink).toBeVisible({ timeout: 10_000 });
+    await homeLink.click();
+    await expect(page).toHaveURL(/\/dashboard\/?$/);
   });
 });

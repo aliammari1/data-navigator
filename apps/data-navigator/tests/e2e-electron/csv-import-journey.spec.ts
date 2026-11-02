@@ -1,4 +1,6 @@
 // tests/e2e-electron/csv-import-journey.spec.ts
+import { execSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import {
@@ -18,6 +20,15 @@ const CSV_PATH = path.resolve(process.cwd(), "DailyTransactions_20260301.csv");
 const CSV_NAME = "DailyTransactions_20260301.csv";
 
 test.describe("Daily transactions CSV import", () => {
+  test.beforeAll(() => {
+    if (!existsSync(CSV_PATH)) {
+      execSync(
+        `node scripts/generate-telecom-canal-coverage-csv.mjs --rows 300 --out "${CSV_PATH}"`,
+        { cwd: process.cwd() },
+      );
+    }
+  });
+
   test("imports the telecom CSV via dropzone and shows it ready", async () => {
     const { app, window } = await launchApp({
       testName: "csv-import-journey",
