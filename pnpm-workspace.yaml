@@ -23,8 +23,11 @@ overrides:
   "@simple-git/argv-parser": "2.0.1"
   "@xmldom/xmldom": "0.9.12"
   esbuild: "0.28.1"
+  follow-redirects: "1.16.2"
   image-size: "2.0.4"
+  joi: "18.3.1"
   katex: "0.19.0"
+  minimatch: "11.0.4"
   qs: "6.16.1"
   simple-git: "4.0.2"
   uuid: "11.1.1"
@@ -49,3 +52,6 @@ auditConfig:
     - GHSA-mrwp-f3q8-3g9p
     - GHSA-4528-x5fx-h6hg
     - GHSA-3g3m-2fjr-6pw4
+
+minimumReleaseAgeExclude:
+  - minimatch@11.0.4

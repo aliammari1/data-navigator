@@ -1,17 +1,6 @@
 # Configuration for osv-scanner
 
 [[IgnoredVulns]]
-id = "GHSA-mrwp-f3q8-3g9p"
-reason = "Transitive dev dependency in wait-on / http-server; not used in production runtime"
-
-[[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"
 reason = "Transitive dev dependency in storybook / electron-playwright-helpers; not used in production runtime"
 
-[[IgnoredVulns]]
-id = "GHSA-4528-x5fx-h6hg"
-reason = "Transitive dev dependency in wait-on; not used in production runtime"
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-reason = "Transitive dependency in exceljs / archiver; offline-first desktop app with local files only"
