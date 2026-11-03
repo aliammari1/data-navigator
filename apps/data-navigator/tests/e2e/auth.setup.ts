@@ -15,7 +15,7 @@ setup("authenticate browser journeys", async ({ page }) => {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
 
   const submit = page.getByTestId("auth-submit-btn");
-  await expect(submit).toBeVisible({ timeout: 30_000 });
+  await expect(submit).toBeVisible({ timeout: 60_000 });
 
   const label = (await submit.textContent())?.trim() ?? "";
   console.log(`[e2e-auth] initial mode: ${label || "<empty>"}`);

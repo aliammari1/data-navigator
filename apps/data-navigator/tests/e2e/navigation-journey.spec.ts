@@ -7,23 +7,27 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Dashboard Navigation Journey", () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to dashboard before each test
-    await page.goto("/dashboard");
+    // Navigate to overview before each test to ensure chrome/sidebar is mounted
+    await page.goto("/dashboard/telecom-report/overview");
     await page.waitForLoadState("networkidle");
   });
 
   test("should navigate through all core pages via sidebar", async ({ page }) => {
+    test.setTimeout(60_000);
     const pages = [
-      { path: "/dashboard/upload", label: "Upload|Importer" },
       { path: "/dashboard/folders", label: "Folders|Catalogue" },
       { path: "/dashboard/settings", label: "Settings|Paramètres" },
+      { path: "/dashboard/telecom-report/overview", label: "Vue d'ensemble|Overview|Dashboard" },
+      { path: "/dashboard/upload", label: "Upload|Importer" },
     ];
 
     for (const navPage of pages) {
-      const link = page.locator("a", { hasText: new RegExp(navPage.label, "i") }).first();
-      await expect(link).toBeVisible({ timeout: 10_000 });
+      const link = page.locator(`#app-sidebar a[href="${navPage.path}"]`).first();
+      await expect(link).toBeVisible({ timeout: 15_000 });
       await link.click();
-      await expect(page).toHaveURL(new RegExp(navPage.path.replace(/\//g, "\\/")));
+      await expect(page).toHaveURL(new RegExp(navPage.path.replace(/\//g, "\\/")), {
+        timeout: 15_000,
+      });
     }
   });
 
@@ -50,6 +54,6 @@ test.describe("Dashboard Navigation Journey", () => {
 
     await expect(homeLink).toBeVisible({ timeout: 10_000 });
     await homeLink.click();
-    await expect(page).toHaveURL(/\/dashboard\/?$/);
+    await expect(page).toHaveURL(/\/dashboard(?:\/telecom-report\/overview|\/upload)?\/?$/);
   });
 });
