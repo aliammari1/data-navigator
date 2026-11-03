@@ -197,6 +197,49 @@ if (!process.env.OMP_NUM_THREADS) {
   process.env.OMP_NUM_THREADS = String(Math.max(1, (os.cpus()?.length ?? 2) - 1));
 }
 
+// ─── Environment & Profile Directory Resolution ──────────────────────────────
+// There are three distinct runtime profiles:
+// 1. Packaged Production (app.isPackaged):
+//    Uses Electron's standard user data directory (~/.config/Data Navigator).
+// 2. Playwright Test Mode (process.env.PLAYWRIGHT_TEST === "true"):
+//    Uses an isolated ephemeral profile specified via process.env.APP_USER_DATA.
+//    MUST NEVER touch .data/ (dev) or ~/.config/Data Navigator (prod).
+// 3. Local Development Mode (!app.isPackaged && !process.env.PLAYWRIGHT_TEST):
+//    Uses project-local .data directory (apps/data-navigator/.data).
+function resolveAppUserDataDir(): string {
+  if (process.env.PLAYWRIGHT_TEST) {
+    if (!process.env.APP_USER_DATA) {
+      throw new Error(
+        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA set in os.tmpdir()",
+      );
+    }
+    const resolved = path.resolve(process.env.APP_USER_DATA);
+    const resolvedDataDir = path.resolve(process.cwd(), ".data");
+    if (resolved === resolvedDataDir || resolved.startsWith(resolvedDataDir + path.sep)) {
+      throw new Error(
+        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA configured outside .data!",
+      );
+    }
+    return resolved;
+  }
+  if (app.isPackaged) {
+    return app.getPath("userData");
+  }
+  if (process.env.APP_USER_DATA) {
+    return path.resolve(process.env.APP_USER_DATA);
+  }
+  return path.join(process.cwd(), ".data");
+}
+
+const resolvedUserDataDir = resolveAppUserDataDir();
+process.env.APP_USER_DATA = resolvedUserDataDir;
+
+try {
+  app.setPath("userData", resolvedUserDataDir);
+} catch {
+  // Ignore if already set or locked
+}
+
 // Lightweight boot tracer. Windowed Electron does not surface main-process
 // stdout, so packaged startup failures are otherwise invisible. Writes to
 // <userData>/boot.log when available; before app `ready` (when userData may not
@@ -461,49 +504,6 @@ if (app.isPackaged) {
     console.error("[electron] refusing to run a packaged build with a debug flag");
     app.quit();
   }
-}
-
-// ─── Environment & Profile Directory Resolution ──────────────────────────────
-// There are three distinct runtime profiles:
-// 1. Packaged Production (app.isPackaged):
-//    Uses Electron's standard user data directory (~/.config/Data Navigator).
-// 2. Playwright Test Mode (process.env.PLAYWRIGHT_TEST === "true"):
-//    Uses an isolated ephemeral profile specified via process.env.APP_USER_DATA.
-//    MUST NEVER touch .data/ (dev) or ~/.config/Data Navigator (prod).
-// 3. Local Development Mode (!app.isPackaged && !process.env.PLAYWRIGHT_TEST):
-//    Uses project-local .data directory (apps/data-navigator/.data).
-function resolveAppUserDataDir(): string {
-  if (process.env.PLAYWRIGHT_TEST) {
-    if (!process.env.APP_USER_DATA) {
-      throw new Error(
-        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA set in os.tmpdir()",
-      );
-    }
-    const resolved = path.resolve(process.env.APP_USER_DATA);
-    const resolvedDataDir = path.resolve(process.cwd(), ".data");
-    if (resolved === resolvedDataDir || resolved.startsWith(resolvedDataDir + path.sep)) {
-      throw new Error(
-        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA configured outside .data!",
-      );
-    }
-    return resolved;
-  }
-  if (app.isPackaged) {
-    return app.getPath("userData");
-  }
-  if (process.env.APP_USER_DATA) {
-    return path.resolve(process.env.APP_USER_DATA);
-  }
-  return path.join(process.cwd(), ".data");
-}
-
-const resolvedUserDataDir = resolveAppUserDataDir();
-process.env.APP_USER_DATA = resolvedUserDataDir;
-
-try {
-  app.setPath("userData", resolvedUserDataDir);
-} catch {
-  // Ignore if already set or locked
 }
 
 const DATA_DIR = path.join(resolvedUserDataDir, "data-navigator");
@@ -2033,7 +2033,7 @@ async function createWindow(): Promise<void> {
 
   if (isDev) {
     const devPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
-    const devHost = process.env.HOSTNAME || "127.0.0.1";
+    const devHost = "127.0.0.1";
     currentAppOrigin = `http://${devHost}:${devPort}`;
     await mainWindow.loadURL(`${currentAppOrigin}/login`);
     if (!process.env.PLAYWRIGHT_TEST && process.env.NODE_ENV !== "test") {

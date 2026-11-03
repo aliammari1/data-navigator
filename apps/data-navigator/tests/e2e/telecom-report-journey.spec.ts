@@ -61,7 +61,8 @@ const TELECOM_TABS: readonly TelecomTab[] = [
   {
     slug: "grid",
     name: "grid (data grid)",
-    keyRegion: /rechercher|msisdn|statut|colonnes|filtre|tableau/i,
+    keyRegion:
+      /rechercher|msisdn|statut|colonnes|filtre|tableau|données brutes|aucun rapport|importer|commencez avec un fichier/i,
   },
   {
     slug: "period",

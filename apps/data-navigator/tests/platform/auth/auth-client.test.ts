@@ -67,5 +67,8 @@ describe("auth-client.ts", () => {
       email: "test@example.com",
       password: "password",
     });
+
+    useSession();
+    expect(mockUseSession).toHaveBeenCalled();
   });
 });

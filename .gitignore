@@ -223,4 +223,4 @@ build/
 # Workspace install and task caches
 **/node_modules/
 .turbo/
-DailyTransactions*.csv
+apps/data-navigator/DailyTransactions*.csv

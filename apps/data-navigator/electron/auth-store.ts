@@ -8,7 +8,7 @@
  * 2. Mandatory Authentication: On every application launch, the desktop is
  *    locked until the verified owner enters their password.
  * 3. Cryptographic Storage: Passwords are never stored in plaintext. They are
- *    hashed using scrypt (N=16384, r=8, p=1, 64-byte key) with cryptographically
+ *    hashed using scrypt (N=16384, r=16, p=1, 64-byte key) with cryptographically
  *    random 128-bit salts. Verification uses crypto.timingSafeEqual.
  * 4. Audit Trail: Every authentication event (login success, login failure,
  *    signup, logout, password change, app lock) is recorded to audit_log.
