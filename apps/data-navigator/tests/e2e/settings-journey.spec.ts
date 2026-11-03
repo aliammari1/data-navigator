@@ -35,10 +35,13 @@ test.describe("Settings Configuration Journey", () => {
   });
 
   test("should navigate to settings from dashboard", async ({ page }) => {
-    await page.goto("/dashboard");
+    // Navigate from dashboard overview where sidebar chrome is rendered
+    await page.goto("/dashboard/telecom-report/overview");
     await page.waitForLoadState("networkidle");
 
-    const settingsLink = page.locator("a", { hasText: /settings|paramètres/i }).first();
+    const settingsLink = page
+      .locator('#app-sidebar a[href*="settings"], a[href*="settings"]')
+      .first();
     await expect(settingsLink).toBeVisible({ timeout: 15_000 });
     await settingsLink.click();
     await expect(page).toHaveURL(/.*settings.*/);
