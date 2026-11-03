@@ -52,10 +52,21 @@ test.describe("System settings & diagnostics journey (electron-playwright-helper
       });
 
       // ── Step 3: Visit /dashboard/settings overview ─────────────────────────
-      await test.step("render settings screen", async () => {
+      await test.step("render settings screen and interact with tabs", async () => {
         await gotoRoute(window, "/dashboard/settings");
         await expect(window).toHaveURL(/\/dashboard\/settings/);
-        await expect(window.locator("body")).not.toContainText(/application error|404/i);
+
+        // Verify settings header and navigation rail are rendered
+        await expect(
+          window.getByRole("heading", { name: /Paramètres|Settings/i }).first(),
+        ).toBeVisible({ timeout: 15_000 });
+
+        // Switch to Storage tab and verify panel content renders
+        const storageTab = window.getByRole("button", { name: /Stockage|Storage/i });
+        if (await storageTab.isVisible().catch(() => false)) {
+          await storageTab.click();
+          await expect(window).toHaveURL(/tab=storage/);
+        }
 
         await screenshot(window, "settings-main-view");
       });

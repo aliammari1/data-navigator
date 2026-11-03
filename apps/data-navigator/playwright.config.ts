@@ -1,8 +1,9 @@
+import os from "node:os";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const AUTH_STATE_PATH = ".playwright/auth.json";
-const WEB_E2E_PROFILE = path.resolve(process.cwd(), ".e2e-web-profile");
+const WEB_E2E_PROFILE = path.resolve(os.tmpdir(), "dn-e2e-web-profile");
 
 /**
  * Playwright Configuration
@@ -20,7 +21,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [["html", { open: "never" }], ["list"]],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "on-first-retry",
@@ -42,13 +43,15 @@ export default defineConfig({
 
   webServer: {
     command: "pnpm run next:dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    url: "http://127.0.0.1:3000",
+    reuseExistingServer: false,
     timeout: 120000,
     env: {
       ...process.env,
       APP_USER_DATA: WEB_E2E_PROFILE,
       PLAYWRIGHT_TEST: "true",
+      BETTER_AUTH_URL: "http://127.0.0.1:3000",
+      BETTER_AUTH_TRUSTED_ORIGINS: "http://127.0.0.1:3000,http://localhost:3000",
       BETTER_AUTH_SECRET:
         process.env.BETTER_AUTH_SECRET && process.env.BETTER_AUTH_SECRET.length >= 32
           ? process.env.BETTER_AUTH_SECRET

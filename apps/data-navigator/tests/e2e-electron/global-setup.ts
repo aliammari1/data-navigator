@@ -29,15 +29,15 @@ function isProfileAuthenticated(profileDir: string): boolean {
 
     // Verify Better Auth session is still unexpired
     const session = db
-      .prepare("SELECT expiresAt FROM session ORDER BY expiresAt DESC LIMIT 1")
-      .get() as { expiresAt: number | string } | undefined;
+      .prepare("SELECT expires_at FROM session ORDER BY expires_at DESC LIMIT 1")
+      .get() as { expires_at: number | string } | undefined;
 
     if (!session) return false;
 
     const expiresAtMs =
-      typeof session.expiresAt === "number"
-        ? session.expiresAt
-        : new Date(session.expiresAt).getTime();
+      typeof session.expires_at === "number"
+        ? session.expires_at
+        : new Date(session.expires_at).getTime();
 
     // Must be valid for at least another 60 seconds
     return expiresAtMs > Date.now() + 60_000;
@@ -51,7 +51,7 @@ function isProfileAuthenticated(profileDir: string): boolean {
 /**
  * Pre-warms core routes so bundlers compile them before Electron windows initialize.
  */
-async function prewarmRoutes(baseURL = "http://localhost:3000"): Promise<void> {
+async function prewarmRoutes(baseURL = "http://127.0.0.1:3000"): Promise<void> {
   const routes = ["/login", "/dashboard"];
   await Promise.allSettled(routes.map((route) => fetch(new URL(route, baseURL))));
 }

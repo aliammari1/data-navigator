@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -45,9 +46,37 @@ describe("Password Hashing & Verification", () => {
   it("hashes password with scrypt and verifies correctly", () => {
     const raw = "SuperSecretPassword123!";
     const hash = hashPassword(raw);
-    expect(hash.startsWith("scrypt$")).toBe(true);
+    expect(hash.includes(":")).toBe(true);
     expect(verifyPassword(raw, hash)).toBe(true);
     expect(verifyPassword("WrongPassword", hash)).toBe(false);
+  });
+
+  it("verifies legacy scrypt$ hashes correctly", () => {
+    const raw = "LegacyPassword123!";
+    const salt = "0123456789abcdef0123456789abcdef";
+    const key = crypto
+      .scryptSync(raw, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 32 * 1024 * 1024 })
+      .toString("hex");
+    const legacyHash = `scrypt$${salt}$${key}`;
+    expect(verifyPassword(raw, legacyHash)).toBe(true);
+    expect(verifyPassword("WrongPassword", legacyHash)).toBe(false);
+  });
+
+  it("interoperates bidirectionally with Better Auth password hashing", async () => {
+    const { hashPassword: baHashPassword, verifyPassword: baVerifyPassword } = await import(
+      "better-auth/crypto"
+    );
+    const password = "UnifiedPassword2026!";
+
+    // 1. Password hashed by Electron auth-store verifies under Better Auth
+    const electronHash = hashPassword(password);
+    const verifiedByBetterAuth = await baVerifyPassword({ hash: electronHash, password });
+    expect(verifiedByBetterAuth).toBe(true);
+
+    // 2. Password hashed by Better Auth verifies under Electron auth-store
+    const betterAuthHash = await baHashPassword(password);
+    const verifiedByElectron = verifyPassword(password, betterAuthHash);
+    expect(verifiedByElectron).toBe(true);
   });
 });
 

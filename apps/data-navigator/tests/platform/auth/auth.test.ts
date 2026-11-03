@@ -34,8 +34,15 @@ vi.mock("@/db/schema", () => ({
   verification: { tableName: "verification" },
 }));
 
+const { mockSelect } = vi.hoisted(() => ({
+  mockSelect: vi.fn(),
+}));
+
 vi.mock("@/platform/auth/auth-database", () => ({
-  authDb: { __isMock: true },
+  authDb: {
+    __isMock: true,
+    select: mockSelect,
+  },
   authSqlite: { __isMock: true },
   authDatabasePath: "/mock/auth.db",
 }));
@@ -127,6 +134,27 @@ describe("auth.ts — authConfig shape", () => {
 
   it("uses the default baseURL when BETTER_AUTH_URL env var is not set at load time", () => {
     expect(authConfig.baseURL).toBe("http://localhost:3000");
+  });
+
+  it("enforces single-owner registration via databaseHooks.user.create.before", async () => {
+    const hook = authConfig.databaseHooks?.user?.create?.before;
+    expect(hook).toBeDefined();
+
+    // When total is 0, hook succeeds
+    mockSelect.mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        get: vi.fn().mockReturnValue({ total: 0 }),
+      }),
+    });
+    await expect(hook!({} as any)).resolves.toBeUndefined();
+
+    // When total > 0, hook throws APIError
+    mockSelect.mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        get: vi.fn().mockReturnValue({ total: 1 }),
+      }),
+    });
+    await expect(hook!({} as any)).rejects.toThrow(/Owner account already registered/);
   });
 });
 

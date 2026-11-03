@@ -1,5 +1,6 @@
 // tests/e2e-electron/_harness.ts
 import { mkdirSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   test as base,
@@ -12,7 +13,7 @@ import * as eph from "electron-playwright-helpers";
 
 export const REPO_ROOT = process.cwd();
 const MAIN_JS_PATH = path.resolve(REPO_ROOT, "build", "main.js");
-export const SHARED_PROFILE_DIR = path.resolve(REPO_ROOT, ".e2e-electron-profile");
+export const SHARED_PROFILE_DIR = path.resolve(os.tmpdir(), "dn-e2e-electron-profile");
 export const TEST_EMAIL = "e2e-journeys@datanavigator.test";
 export const TEST_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "$Password123";
 
@@ -70,7 +71,12 @@ export async function launchElectron(
 
   const app = await electron.launch({
     args: [MAIN_JS_PATH, `--user-data-dir=${userDataDir}`],
-    env: { ...process.env, APP_USER_DATA: userDataDir, PLAYWRIGHT_TEST: "true" },
+    env: {
+      ...process.env,
+      APP_USER_DATA: userDataDir,
+      PLAYWRIGHT_TEST: "true",
+      DN_COLLAB_ALLOW_INSECURE_WS: "1",
+    },
     timeout: 60_000,
     ...(recordVideo ? { recordVideo } : {}),
   });
@@ -121,22 +127,26 @@ export async function authenticateSession(
     }
   }
 
-  const setupBtn = page.getByRole("button", { name: /complete administrator setup/i });
+  const setupBtn = page.getByRole("button", {
+    name: /complete administrator setup|create workspace/i,
+  });
   const unlockBtn = page.getByRole("button", { name: /unlock workspace/i });
-  const signInBtn = page.getByRole("button", { name: "Sign in", exact: true });
+  const signInBtn = page.getByRole("button", { name: /sign in|connexion/i });
 
   const anyActionBtn = setupBtn.or(unlockBtn).or(signInBtn);
   await expect(anyActionBtn).toBeVisible({ timeout: 30_000 });
 
   if (await setupBtn.isVisible()) {
     // Mode 1: Initial workspace setup
-    const nameField = page.getByPlaceholder(/administrator \(optional\)|your name/i);
-    if (await nameField.isVisible()) {
+    const nameField = page.getByPlaceholder(
+      /name \(optional\)|administrator \(optional\)|your name/i,
+    );
+    if (await nameField.isVisible().catch(() => false)) {
       await nameField.fill(name ?? "Administrator");
     }
     await page.getByPlaceholder(/admin@example\.com|email/i).fill(email);
     await page.getByPlaceholder(/^at least 8 characters/i).fill(password);
-    await page.getByPlaceholder(/re-enter.*password/i).fill(password);
+    await page.getByPlaceholder(/enter the password again|re-enter.*password/i).fill(password);
     await setupBtn.click();
   } else if (await unlockBtn.isVisible()) {
     // Mode 2: Returning workspace unlock
@@ -168,7 +178,7 @@ export async function authenticateSession(
  * Navigates to target route and automatically handles auth redirection recovery.
  */
 export async function navigateTo(page: Page, targetPath: string): Promise<void> {
-  const targetUrl = new URL(targetPath, "http://localhost:3000").toString();
+  const targetUrl = new URL(targetPath, "http://127.0.0.1:3000").toString();
   const pathRegex = new RegExp(targetPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 
   if (page.url() === targetUrl) return;

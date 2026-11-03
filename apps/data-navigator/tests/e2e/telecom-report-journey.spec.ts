@@ -46,45 +46,38 @@ const TELECOM_TABS: readonly TelecomTab[] = [
   {
     slug: "overview",
     name: "overview (KPIs)",
-    // KPI cards / overview labels when loaded; report shell otherwise.
-    keyRegion:
-      /kpi|transactions|réussite|taux|vue d'ensemble|aperçu|rapport|aucun rapport|importer/i,
+    keyRegion: /kpi|transactions|réussite|taux|vue d'ensemble|aperçu|rapport/i,
   },
   {
     slug: "canals",
     name: "canals (channel content)",
-    // Channel surface ("canal"/"canaux") or the channel loading panel.
-    keyRegion: /canal|canaux|chargement de la table|patientez|rapport|aucun rapport|importer/i,
+    keyRegion: /canal|canaux|chargement de la table|patientez|rapport/i,
   },
   {
     slug: "analysis",
     name: "analysis",
-    keyRegion: /analyse|opérateur|région|chargement de l'analyse|rapport|aucun rapport|importer/i,
+    keyRegion: /analyse|opérateur|région|chargement de l'analyse|rapport/i,
   },
   {
     slug: "grid",
     name: "grid (data grid)",
-    // Raw-data grid: search/filter bar and column controls, or shell fallback.
-    keyRegion: /rechercher|msisdn|statut|colonnes|filtre|rapport|aucun rapport|importer/i,
+    keyRegion:
+      /rechercher|msisdn|statut|colonnes|filtre|tableau|données brutes|aucun rapport|importer|commencez avec un fichier/i,
   },
   {
     slug: "period",
     name: "period",
-    keyRegion: /période|periode|comparaison|studio|rapport|aucun rapport|importer/i,
+    keyRegion: /période|periode|comparaison|studio|rapport/i,
   },
   {
     slug: "history",
     name: "history (audit / annotations)",
-    // History tab always mounts (no dataset required): analytics history copy,
-    // or the report shell as a safe fallback.
-    keyRegion: /historique|analytics|audit|annotation|sauvegard|rapport|importer/i,
+    keyRegion: /historique|analytics|audit|annotation|sauvegard/i,
   },
   {
     slug: "config",
     name: "config (controls)",
-    // Config controls: user management / status / settings, or loading panel.
-    keyRegion:
-      /paramètre|configuration|utilisateur|statut|chargement de la configuration|rapport|aucun rapport|importer/i,
+    keyRegion: /paramètre|configuration|utilisateur|statut|chargement de la configuration/i,
   },
 ] as const;
 

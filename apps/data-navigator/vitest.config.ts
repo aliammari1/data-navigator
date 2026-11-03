@@ -109,9 +109,7 @@ export default defineConfig({
         // not a blanket "logic-only" carve-out — tractable shell *logic* stays in
         // scope and is unit-tested (e.g. `analysis.worker.ts`'s exported math,
         // `electron/sql-guard.ts`, `upload-to-duckdb.ts`). Each exclusion is justified inline.
-        "src/features/eye-tracking/**", // webcam/MediaPipe hardware
         "src/platform/ai/pyodide-ml.ts", // Pyodide WASM bootstrap
-        "src/features/forecast-intelligence/core/forecast-pyodide.ts", // Pyodide forecast bootstrap
         "src/workers/chart.worker.ts", // Comlink Worker-realm entry shell
         "electron/workers/**", // electron utility-process workers
         "electron/duckdb-service.ts", // native DuckDB binding

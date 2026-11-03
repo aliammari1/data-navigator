@@ -11,7 +11,7 @@ import { useShellStore } from "@/features/dashboard-shell/shell/shell-store";
 
 export type ImportScreenLayout = "hero" | "transition" | "standard";
 
-function layoutForPhase(
+export function layoutForPhase(
   phase: WorkspaceRevealPhase | undefined,
   datasetCount: number,
   catalogBootstrapped: boolean,

@@ -51,35 +51,24 @@ describe("auth-client.ts", () => {
     expect(authClient).toHaveProperty("useSession");
   });
 
-  it("exports signIn bound from authClient", () => {
-    expect(signIn).toBe(mockSignIn);
-  });
+  it("delegates client actions to createAuthClient handlers", async () => {
+    mockSignIn.mockResolvedValueOnce({ data: { user: { id: "test-user" } }, error: null });
+    await signIn({ email: "test@example.com", password: "password" });
+    expect(mockSignIn).toHaveBeenCalledWith({ email: "test@example.com", password: "password" });
 
-  it("exports signOut bound from authClient", () => {
-    expect(signOut).toBe(mockSignOut);
-  });
+    mockSignOut.mockResolvedValueOnce({ success: true });
+    await signOut();
+    expect(mockSignOut).toHaveBeenCalled();
 
-  it("exports signUp bound from authClient", () => {
-    expect(signUp).toBe(mockSignUp);
-  });
+    mockSignUp.mockResolvedValueOnce({ data: { user: { id: "test-user" } }, error: null });
+    await signUp({ name: "User", email: "test@example.com", password: "password" });
+    expect(mockSignUp).toHaveBeenCalledWith({
+      name: "User",
+      email: "test@example.com",
+      password: "password",
+    });
 
-  it("exports useSession bound from authClient", () => {
-    expect(useSession).toBe(mockUseSession);
-  });
-
-  it("authClient.signIn is the same reference as the named signIn export", () => {
-    expect(authClient.signIn).toBe(signIn);
-  });
-
-  it("authClient.signOut is the same reference as the named signOut export", () => {
-    expect(authClient.signOut).toBe(signOut);
-  });
-
-  it("authClient.signUp is the same reference as the named signUp export", () => {
-    expect(authClient.signUp).toBe(signUp);
-  });
-
-  it("authClient.useSession is the same reference as the named useSession export", () => {
-    expect(authClient.useSession).toBe(useSession);
+    useSession();
+    expect(mockUseSession).toHaveBeenCalled();
   });
 });

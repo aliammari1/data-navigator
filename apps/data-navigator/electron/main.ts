@@ -197,6 +197,49 @@ if (!process.env.OMP_NUM_THREADS) {
   process.env.OMP_NUM_THREADS = String(Math.max(1, (os.cpus()?.length ?? 2) - 1));
 }
 
+// ─── Environment & Profile Directory Resolution ──────────────────────────────
+// There are three distinct runtime profiles:
+// 1. Packaged Production (app.isPackaged):
+//    Uses Electron's standard user data directory (~/.config/Data Navigator).
+// 2. Playwright Test Mode (process.env.PLAYWRIGHT_TEST === "true"):
+//    Uses an isolated ephemeral profile specified via process.env.APP_USER_DATA.
+//    MUST NEVER touch .data/ (dev) or ~/.config/Data Navigator (prod).
+// 3. Local Development Mode (!app.isPackaged && !process.env.PLAYWRIGHT_TEST):
+//    Uses project-local .data directory (apps/data-navigator/.data).
+function resolveAppUserDataDir(): string {
+  if (process.env.PLAYWRIGHT_TEST) {
+    if (!process.env.APP_USER_DATA) {
+      throw new Error(
+        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA set in os.tmpdir()",
+      );
+    }
+    const resolved = path.resolve(process.env.APP_USER_DATA);
+    const resolvedDataDir = path.resolve(process.cwd(), ".data");
+    if (resolved === resolvedDataDir || resolved.startsWith(resolvedDataDir + path.sep)) {
+      throw new Error(
+        "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA configured outside .data!",
+      );
+    }
+    return resolved;
+  }
+  if (app.isPackaged) {
+    return app.getPath("userData");
+  }
+  if (process.env.APP_USER_DATA) {
+    return path.resolve(process.env.APP_USER_DATA);
+  }
+  return path.join(process.cwd(), ".data");
+}
+
+const resolvedUserDataDir = resolveAppUserDataDir();
+process.env.APP_USER_DATA = resolvedUserDataDir;
+
+try {
+  app.setPath("userData", resolvedUserDataDir);
+} catch {
+  // Ignore if already set or locked
+}
+
 // Lightweight boot tracer. Windowed Electron does not surface main-process
 // stdout, so packaged startup failures are otherwise invisible. Writes to
 // <userData>/boot.log when available; before app `ready` (when userData may not
@@ -463,15 +506,13 @@ if (app.isPackaged) {
   }
 }
 
-// ─── Paths ────────────────────────────────────────────────────────────────────
-
-const DATA_DIR = path.join(app.getPath("userData"), "data-navigator");
+const DATA_DIR = path.join(resolvedUserDataDir, "data-navigator");
 
 // Directory holding per-domain SQLite files (auth, settings, chat). Must match
 // `getAuthDatabasesDirectory()` used by the embedded Next.js server.
 function getDatabasesDir(): string {
   return getAuthDatabasesDirectory({
-    appUserData: app.isPackaged ? app.getPath("userData") : process.env.APP_USER_DATA,
+    appUserData: resolvedUserDataDir,
     cwd: process.cwd(),
   });
 }
@@ -525,7 +566,13 @@ function assertTrustedSender(event: IpcMainInvokeEvent): void {
     sender !== mainWindow.webContents ||
     !frame ||
     frame !== sender.mainFrame ||
-    !isAllowedAppOrigin(frame.url, currentAppOrigin ?? undefined)
+    !(
+      isAllowedAppOrigin(frame.url, currentAppOrigin ?? undefined) ||
+      (!app.isPackaged &&
+        currentAppOrigin &&
+        (isAllowedAppOrigin(frame.url, currentAppOrigin.replace("127.0.0.1", "localhost")) ||
+          isAllowedAppOrigin(frame.url, currentAppOrigin.replace("localhost", "127.0.0.1"))))
+    )
   ) {
     throw new Error(`Blocked IPC call from untrusted sender: ${frame?.url ?? "unknown"}`);
   }
@@ -1986,8 +2033,9 @@ async function createWindow(): Promise<void> {
 
   if (isDev) {
     const devPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
-    currentAppOrigin = `http://localhost:${devPort}`;
-    await mainWindow.loadURL(`http://localhost:${devPort}/login`);
+    const devHost = "127.0.0.1";
+    currentAppOrigin = `http://${devHost}:${devPort}`;
+    await mainWindow.loadURL(`${currentAppOrigin}/login`);
     if (!process.env.PLAYWRIGHT_TEST && process.env.NODE_ENV !== "test") {
       mainWindow.webContents.openDevTools();
     }
@@ -2215,9 +2263,7 @@ async function startNextJSServer(): Promise<string> {
 app
   .whenReady()
   .then(async () => {
-    process.env.APP_USER_DATA = app.isPackaged
-      ? app.getPath("userData")
-      : path.join(process.cwd(), ".data");
+    process.env.APP_USER_DATA = resolvedUserDataDir;
     clearApprovedLanIps();
     // Ensure the host secret is consistent across all processes (main, hub, and Next server).
     // The renderer retrieves this via the collabHub:getHostSecret IPC.
@@ -2234,9 +2280,14 @@ app
       );
     }
 
-    // In dev mode, if .data/auth.db does not exist yet but Electron's userData/databases/auth.db exists,
+    // In dev mode, if .data/databases/auth.db does not exist yet but Electron's userData/databases/auth.db exists,
     // seamlessly copy it over so developer accounts and sessions are preserved.
-    if (!app.isPackaged) {
+    // Skip this migration entirely during Playwright tests so test profiles remain isolated.
+    const isDefaultDevData =
+      !app.isPackaged &&
+      (!process.env.APP_USER_DATA ||
+        process.env.APP_USER_DATA === path.join(process.cwd(), ".data"));
+    if (isDefaultDevData && !process.env.PLAYWRIGHT_TEST) {
       const databasesDir = getDatabasesDir();
       const devAuthDb = path.join(databasesDir, "auth.db");
       const legacyFlatDevAuthDb = path.join(process.cwd(), ".data", "auth.db");

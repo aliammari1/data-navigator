@@ -23,64 +23,46 @@ test.describe("Settings Configuration Journey", () => {
   });
 
   test("should allow toggling settings switches", async ({ page }) => {
-    // Find toggle switches
     const toggles = page.locator('[role="switch"]');
-    const toggleCount = await toggles.count();
+    await expect(toggles.first()).toBeVisible({ timeout: 15_000 });
 
-    if (toggleCount > 0) {
-      // Click first toggle
-      const firstToggle = toggles.first();
-      const _initialState = await firstToggle.getAttribute("aria-checked");
+    const firstToggle = toggles.first();
+    const initialState = await firstToggle.getAttribute("aria-checked");
+    const expectedState = initialState === "true" ? "false" : "true";
 
-      await firstToggle.click();
-      await page.waitForTimeout(300);
-
-      // State may have changed
-      const newState = await firstToggle.getAttribute("aria-checked");
-      // Don't assert exact state as it depends on implementation
-      expect(newState).toBeTruthy();
-    }
+    await firstToggle.click();
+    await expect(firstToggle).toHaveAttribute("aria-checked", expectedState, { timeout: 5000 });
   });
 
   test("should navigate to settings from dashboard", async ({ page }) => {
-    // Start at dashboard
-    await page.goto("/dashboard");
+    // Navigate from dashboard overview where sidebar chrome is rendered
+    await page.goto("/dashboard/telecom-report/overview");
     await page.waitForLoadState("networkidle");
 
-    // Find settings link in sidebar or header
-    const settingsLink = page.locator("a", { hasText: /settings|paramètres/i }).first();
-
-    if (await settingsLink.isVisible().catch(() => false)) {
-      await settingsLink.click();
-      await page.waitForURL(/.*settings.*/, { timeout: 5000 });
-      await expect(page).toHaveURL(/.*settings.*/);
-    } else {
-      // Direct navigation fallback
-      await page.goto("/dashboard/settings");
-      await expect(page).toHaveURL(/.*settings.*/);
-    }
+    const settingsLink = page
+      .locator('#app-sidebar a[href*="settings"], a[href*="settings"]')
+      .first();
+    await expect(settingsLink).toBeVisible({ timeout: 15_000 });
+    await settingsLink.click();
+    await expect(page).toHaveURL(/.*settings.*/);
   });
 
   test("should persist settings after page reload", async ({ page }) => {
-    // Interact with a toggle if available
     const toggle = page.locator('[role="switch"]').first();
+    await expect(toggle).toBeVisible({ timeout: 15_000 });
 
-    if (await toggle.isVisible().catch(() => false)) {
-      const _beforeState = await toggle.getAttribute("aria-checked");
-      await toggle.click();
-      await page.waitForTimeout(500);
+    const initialState = await toggle.getAttribute("aria-checked");
+    const toggledState = initialState === "true" ? "false" : "true";
 
-      // Reload page
-      await page.reload();
-      await page.waitForLoadState("networkidle");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", toggledState, { timeout: 5000 });
 
-      // Verify toggle state persisted
-      const afterToggle = page.locator('[role="switch"]').first();
-      if (await afterToggle.isVisible().catch(() => false)) {
-        const afterState = await afterToggle.getAttribute("aria-checked");
-        // The state should have changed from initial
-        expect(afterState).toBeTruthy();
-      }
-    }
+    // Reload page
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+
+    // Verify toggle state persisted
+    const afterToggle = page.locator('[role="switch"]').first();
+    await expect(afterToggle).toHaveAttribute("aria-checked", toggledState, { timeout: 5000 });
   });
 });

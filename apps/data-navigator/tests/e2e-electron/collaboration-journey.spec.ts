@@ -56,6 +56,7 @@ test.describe("Collaboration & LAN Hub journey (electron-playwright-helpers)", (
 
       // ── Step 4: Start collaboration hub on an ephemeral port ───────────────
       await test.step("start collaboration hub service", async () => {
+        await eph.ipcMainInvokeHandler(app, "runtime:setMode", "online");
         const startResult = (await eph.ipcMainInvokeHandler(app, "collabHub:start", {
           port: 14567,
           name: "Test Collab Node",
@@ -105,10 +106,18 @@ test.describe("Collaboration & LAN Hub journey (electron-playwright-helpers)", (
       });
 
       // ── Step 8: Visit /dashboard/collaborative UI screen ──────────────────
-      await test.step("render collaboration dashboard UI", async () => {
+      await test.step("render collaboration dashboard UI and verify mode interaction", async () => {
         await gotoRoute(window, "/dashboard/collaborative");
 
         await expect(window).toHaveURL(/\/dashboard\/collaborative/);
+
+        // If in offline mode, verify the offline prompt and switch to online mode
+        const switchOnlineBtn = window.getByRole("button", { name: /Switch to Online Mode/i });
+        if (await switchOnlineBtn.isVisible().catch(() => false)) {
+          await switchOnlineBtn.click();
+        }
+
+        // Collaboration room/screen should now be visible
         await expect(window.locator("body")).not.toContainText(/application error|404/i);
 
         await screenshot(window, "collab-dashboard-view");
