@@ -594,7 +594,7 @@ export const CanalTab = memo(function CanalTab({
             fetchSpecStatusStats={fetchSpecStatusStats}
           />
         </CL2>
-        <CL2 title="Montants par type (PFE §4.b)">
+        <CL2 title="Voucher For Payment — montants par type">
           <SpecChannelTable
             channels={VOUCHER_FOR_PAYMENT_TYPE_ROWS}
             dateFrom={dateFrom}

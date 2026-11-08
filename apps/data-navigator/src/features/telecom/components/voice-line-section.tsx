@@ -88,7 +88,7 @@ export function VoiceLineSection({
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Tous Vouchers (§6.1)
+              Tous Vouchers (Recharge Voix)
             </button>
             {lineType === "fixe" && evoucherOnDemand && (
               <button

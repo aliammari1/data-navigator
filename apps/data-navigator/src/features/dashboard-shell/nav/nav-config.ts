@@ -15,6 +15,7 @@
 import {
   BarChart3,
   CalendarDays,
+  CircleDollarSign,
   Folders,
   History,
   Layers,
@@ -123,6 +124,15 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Layers,
         description: "Analyse par canal transactionnel",
         keywords: ["canaux", "canal", "transactions"],
+        minRole: "viewer",
+        requiredPermission: "viewReports",
+      },
+      {
+        title: "Revenu",
+        href: "/dashboard/telecom-report/revenue",
+        icon: CircleDollarSign,
+        description: "KPI Revenu et Type Recharge (Revenu / Non Revenu)",
+        keywords: ["revenu", "revenue", "sabba", "non-revenu", "chiffre"],
         minRole: "viewer",
         requiredPermission: "viewReports",
       },

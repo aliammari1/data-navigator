@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, ListFilter, Settings2, Tag } from "lucide-react";
+import { CircleDollarSign, Database, ListFilter, Settings2, Tag } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo } from "react";
 import type { ConfigSection } from "@/features/telecom/hooks/use-config-tab";
@@ -13,6 +13,7 @@ import type { ServiceCodeRow } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 import { CanalDetectorPanel } from "./canal-detector-panel";
 import { CanalRulesPanel } from "./canal-rules-panel";
+import { RevenueConfigPanel } from "./revenue-config-panel";
 import { Section } from "./section";
 import { StatusConfigPanel } from "./status-config-panel";
 import { StorageInfoPanel } from "./storage-info-panel";
@@ -61,6 +62,12 @@ export const ConfigTab = memo(function ConfigTab({
             ? String(ALL_CANAL_RULES.length)
             : undefined,
       activeClass: "bg-cyan-600 dark:bg-cyan-500 text-white shadow-sm shadow-cyan-500/30",
+    },
+    {
+      key: "revenue",
+      label: "Config. Revenu",
+      icon: CircleDollarSign,
+      activeClass: "bg-emerald-600 dark:bg-emerald-500 text-white shadow-sm shadow-emerald-500/30",
     },
     {
       key: "canals",
@@ -132,6 +139,14 @@ export const ConfigTab = memo(function ConfigTab({
                 onRulesChange={setCanalRules}
                 fetchUnclassifiedCanalCombos={fetchUnclassifiedCanalCombos}
               />
+            </Section>
+          )}
+          {section === "revenue" && (
+            <Section
+              title="Configuration Type Recharge et KPI Revenu"
+              icon={<CircleDollarSign className="w-4 h-4" />}
+            >
+              <RevenueConfigPanel />
             </Section>
           )}
           {section === "canals" && (

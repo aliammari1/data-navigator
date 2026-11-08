@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- Align telecom canal queries, column detection, and voucher length criteria with PFE Specification V4.1
+- Align telecom canal queries, column detection, and voucher length criteria with rapport journalier channel rules
 
 ## 1.4.0
 
