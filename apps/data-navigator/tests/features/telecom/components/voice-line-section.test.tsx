@@ -80,7 +80,7 @@ describe("VoiceLineSection", () => {
     expect(tables.some((t) => t.getAttribute("data-channels") === "2")).toBe(true);
   });
 
-  it("renders mobile subtype CL3 headers in PFE order", () => {
+  it("renders mobile voucher subtype CL3 headers in document order", () => {
     render(<VoiceLineSection {...defaultProps} lineType="mobile" />);
 
     const groups = screen.getAllByTestId("summary-group-label").map((el) => el.textContent);

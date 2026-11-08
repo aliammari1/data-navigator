@@ -18,7 +18,7 @@ function serviceClassColumnExpr(m: ColumnMapping): string | null {
   return `"${col.replaceAll('"', '""')}"`;
 }
 
-/** Coarse canal when PFE BRAND_D / layer / MSISDN rules miss but SERVICE_CLASS_NAME is known. */
+/** Coarse canal when BRAND_D / layer / MSISDN rules miss but SERVICE_CLASS_NAME is known. */
 export interface ServiceClassCanalRule {
   label: string;
   /** SQL boolean expression; may reference the `svc` placeholder (uppercased service class). */
@@ -77,7 +77,7 @@ function serviceClassUpperExpr(m: ColumnMapping): string | null {
   return `UPPER(TRIM(CAST(${svcCol} AS VARCHAR)))`;
 }
 
-/** WHEN clauses appended after PFE channel predicates inside `canalCaseExpr`. */
+/** WHEN clauses appended after channel predicates inside `canalCaseExpr`. */
 export function serviceClassCanalFallbackWhenClauses(m: ColumnMapping): string {
   const svcExpr = serviceClassUpperExpr(m);
   if (!svcExpr) return "";
