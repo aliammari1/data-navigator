@@ -1,30 +1,30 @@
-# Gates: Public Repository and Verified CI Workflows
+# Gates: Refine and Redesign Revenue Tab into Unified Telecom Hub
 
-OWNS: GATES.md, docs/archive/**, tooling/scripts/**, .github/workflows/**
+OWNS: apps/data-navigator/src/features/telecom/**, apps/data-navigator/tests/features/telecom/**, docs/ideas/**, GATES.md
 
-Scope: Make aliammari1/data-navigator public via gh, push feat/platform-monorepo, and ensure all CI workflows pass without workarounds.
+Scope: Redesign and relayout the Revenu tab into a cohesive, 3-mode Unified Financial and Monetization Hub matching the platform design system, integrating Sabba revenue classification, global Revenue Groups, a visual waterfall cascade, and an interactive audit ledger.
 
-- [x] G1: Repository visibility is configured as public on GitHub
-  CHECK: node -e 'import("child_process").then(({execSync}) => { const res = JSON.parse(execSync("gh repo view aliammari1/data-navigator --json visibility", {encoding:"utf8"})); if (res.visibility !== "PUBLIC") process.exit(1); console.log("REPO VISIBILITY PUBLIC OK"); })'
-  EXPECT: REPO VISIBILITY PUBLIC OK
-  EVIDENCE: automatic-evidence=v1; definition-sha256=c625e78beea7a7035c9f1217e82be82eda75306fd39731d064ac1bc5e4ec81bd; exit=0; EXPECT=matched; output-sha256=f2cc90ad5e678582a4fdb4d39aaad6e31df5007cb225088a53ed3225500e6a1b; output-bytes=26; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
+- [x] G1: Revenue view model and helpers support waterfall breakdown and unified group metrics
+  CHECK: pnpm --filter @dn/data-navigator vitest run tests/features/telecom/lib/telecom-revenue-conformance.test.ts
+  EXPECT: 1 passed
+  EVIDENCE: automatic-evidence=v1; definition-sha256=fc6bcf8821e487843f46aee6cf06cc6446d7331c19dbf6b8d1456e7ae5b64ebb; exit=0; EXPECT=matched; output-sha256=3a1f0d22887f856d69ed7af97928abc5c46da2bea6cae2ede597a8b9abefe80d; output-bytes=725; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=5e772b167cc8/59 entries
 
-- [x] G2: Feature branch is pushed to remote origin
-  CHECK: git ls-remote --heads origin feat/platform-monorepo | grep -q "refs/heads/feat/platform-monorepo" && echo "BRANCH PUSHED OK"
-  EXPECT: BRANCH PUSHED OK
-  EVIDENCE: automatic-evidence=v1; definition-sha256=241410e2482fd0125c94c9a0084de8caf5bf258b4696c48a5971a80f299aa15f; exit=0; EXPECT=matched; output-sha256=27eb899c06faae6ebda67ce1bee8153bfb5c42f8960dfc7d1d4bca1aca812e81; output-bytes=17; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
+- [x] G2: RevenueTab renders unified scorecard, 3-mode switcher (Synthèse, Cascade, Grand Livre), revenue groups, and master-detail audit inspector
+  CHECK: pnpm --filter @dn/data-navigator vitest run tests/features/telecom/revenue-tab.test.tsx
+  EXPECT: 1 passed
+  EVIDENCE: automatic-evidence=v1; definition-sha256=20fa48c83420becfd80b7d1263c644723441310faf6763465327e563541f8c3e; exit=0; EXPECT=matched; output-sha256=9980f8e63e72f2fb779ad9d8fca81679356e91985013ad6c2b4ac6e77986a2d7; output-bytes=713; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=5e772b167cc8/59 entries
 
-- [x] G3: Pull request is opened for feat/platform-monorepo against main
-  CHECK: gh pr view feat/platform-monorepo --json state --jq .state | grep -q "^OPEN$" && echo "PR OPEN OK"
-  EXPECT: PR OPEN OK
-  EVIDENCE: automatic-evidence=v1; definition-sha256=ef1f7a0a5e62094b12428ce2a5f88ec4ac4b706fb990c2c15b2519dc1b75716c; exit=0; EXPECT=matched; output-sha256=1ce0dbc8564135b98530d6ced19762467cbb72ca7ebbcdb25a2ddd02edbcf7b8; output-bytes=11; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
+- [x] G3: Complete telecom test suite for revenue (navigation, config, tab, conformance) passes
+  CHECK: pnpm --filter @dn/data-navigator vitest run tests/features/telecom/revenue-navigation.test.ts tests/features/telecom/revenue-config.test.tsx tests/features/telecom/revenue-tab.test.tsx
+  EXPECT: 3 passed
+  EVIDENCE: automatic-evidence=v1; definition-sha256=d3a42ed42d34f6c0d55058e21b9e86a7375ad466bc0b3c18d23a3df457c01412; exit=0; EXPECT=matched; output-sha256=7cf93a5c291d6590d76fc5336ae56ed5d280d471722bdd06170e2bc9bf6ccb70; output-bytes=954; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=5e772b167cc8/59 entries
 
-- [x] G4: Local monorepo boundaries and static checks pass cleanly
-  CHECK: pnpm run check:workspaces && pnpm run check:static && echo "LOCAL CHECKS PASSED OK"
-  EXPECT: LOCAL CHECKS PASSED OK
-  EVIDENCE: automatic-evidence=v1; definition-sha256=bd75502b06bffeb746b01334b5b20bbfd68f142388b8c23bc5d013ee8856a0f7; exit=0; EXPECT=matched; output-sha256=4bbc6761590fa74a5f9c6b6be4209c71e4d8c4bd7d33f4656b8ccfb252ac339b; output-bytes=78074; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
+- [x] G4: Idea reference document is saved in docs/ideas/unified-telecom-revenue-hub.md
+  CHECK: test -f docs/ideas/unified-telecom-revenue-hub.md && echo "IDEA_DOC_EXISTS"
+  EXPECT: IDEA_DOC_EXISTS
+  EVIDENCE: automatic-evidence=v1; definition-sha256=d64cdc18c4122b7eec63212f6236427f421747d97a66e5f21d5200eb857c7a1d; exit=0; EXPECT=matched; output-sha256=04be2850445080d7691d6f2b97a0b60f2de78b91ea25e11789f9121e27f56b63; output-bytes=16; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=5e772b167cc8/59 entries
 
-- [x] G5: All GitHub Actions CI checks on the pull request complete successfully
-  CHECK: node tooling/scripts/verify-pr-ci.mjs
-  EXPECT: PR CI CHECKS ALL PASSED OK
-  EVIDENCE: automatic-evidence=v1; definition-sha256=3c19a12eace8f3fc7ea157379889566621a24aa283835df05237e942650d6e91; exit=0; EXPECT=matched; output-sha256=7de7305b2ecc4ebe49a05c350533beb9d20f97af0df0e9138dafcb753b4f7334; output-bytes=966; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=2e2df63d360c/59 entries
+- [x] G5: Entire workspace passes static typecheck and linting
+  CHECK: pnpm run check:static
+  EXPECT: 33 successful, 33 total
+  EVIDENCE: automatic-evidence=v1; definition-sha256=b51387dafbd2fc540bf5718ea5916fac332d778c09ca4beeb1f66d3ce3690e9a; exit=0; EXPECT=matched; output-sha256=912f336d6c224a78bcadf414745a8c98a5f1ac25b81639a2fb7f9e685f8cffd3; output-bytes=66855; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=5e772b167cc8/59 entries
