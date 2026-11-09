@@ -1,5 +1,11 @@
 # @dn/data-navigator
 
+## 1.5.0
+
+### Minor Changes
+
+- 7093e22: Add unified Telecom Revenue hub: Revenue vs Non-Revenue views with waterfall and audit ledger, Sabba revenue classification, and review fixes (detected columns for revenue queries, 3-mode Synthèse/Cascade/Grand Livre switcher, revenue groups rendering, inactive-channel classification, error surfacing, CSV and keyboard accessibility).
+
 ## 1.4.1
 
 ### Patch Changes
