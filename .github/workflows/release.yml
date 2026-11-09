@@ -57,7 +57,7 @@ jobs:
 
     outputs:
       published: ${{ steps.changesets.outputs.published }}
-      publishedPackages: ${{ steps.changesets.outputs.publishedPackages }}
+      publishedPackages: ${{ steps.changesets.outputs.published-packages }}
       releaseTag: ${{ steps.tag.outputs.releaseTag }}
 
     steps:
@@ -87,16 +87,15 @@ jobs:
 
       - name: Create release pull request or version tag
         id: changesets
-        uses: changesets/action@v1.9.0
+        uses: changesets/action@v2.1.2
         with:
-          version: pnpm run release:version
-          publish: pnpm run release:publish
-          title: "Release: version Data Navigator"
-          commit: "Prepare a traceable Data Navigator release"
-          commitMode: github-api
-          createGithubReleases: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm run release:version
+          publish-script: pnpm run release:publish
+          pr-title: "Release: version Data Navigator"
+          commit-message: "Prepare a traceable Data Navigator release"
+          create-github-releases: false
+          push-git-tags: false
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Resolve release tag
         id: tag
@@ -106,7 +105,8 @@ jobs:
           node -e 'const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(process.argv[1]); if (!m || (+m[1] < 1) || (+m[1] === 1 && +m[2] === 0 && +m[3] < 8)) { console.error("Releases before v1.0.8 are not supported by these gates."); process.exit(1); }' "$version"
           echo "releaseTag=v${version}" >> "$GITHUB_OUTPUT"
 
-      # changesets/action skips tag creation when createGithubReleases is false.
+      # changesets/action v2 creates git tags unless push-git-tags is false; the
+      # manual tag step below is kept so the tag provably matches the gated SHA.
       - name: Create release tag on GitHub
         if: steps.changesets.outputs.published == 'true'
         env:
