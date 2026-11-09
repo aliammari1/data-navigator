@@ -51,12 +51,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -95,12 +95,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -110,7 +110,7 @@ jobs:
       - name: Upload Test Coverage Artifacts
         if: always()
         continue-on-error: true # preserve the test result if artifact storage is full
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: coverage-report
           path: |
@@ -133,12 +133,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -172,7 +172,7 @@ jobs:
       - name: Upload Performance Benchmark Logs
         if: always()
         continue-on-error: true # benchmark result remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: duckdb-benchmark-report
           path: reports/benchmarks
@@ -193,12 +193,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -229,7 +229,7 @@ jobs:
       - name: Upload Eval Gate Artifacts
         if: always()
         continue-on-error: true # eval result remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: offline-llm-eval-report
           path: reports/evals
@@ -250,12 +250,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -271,7 +271,7 @@ jobs:
       - name: Upload Playwright Test Report
         if: always()
         continue-on-error: true # browser test result remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: playwright-report
           path: |
@@ -294,12 +294,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -358,7 +358,7 @@ jobs:
       - name: Upload Security & SBOM Artifacts
         if: always()
         continue-on-error: true # security audit remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: security-and-sbom-artifacts
           path: |

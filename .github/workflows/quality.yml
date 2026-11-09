@@ -46,12 +46,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@v4.4.0
         with:
           lfs: false
 
       - name: Set up pnpm + Node + caches
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: ${{ matrix.node }}
 
@@ -88,7 +88,7 @@ jobs:
       - name: Upload coverage report
         if: always()
         continue-on-error: true # coverage gate runs above; archival is supplemental
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: coverage-node-${{ matrix.node }}
           path: |
@@ -106,7 +106,7 @@ jobs:
       - name: Upload mutation report
         if: always()
         continue-on-error: true # mutation test result remains required
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: mutation-report-node-${{ matrix.node }}
           path: |
@@ -139,7 +139,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
 
@@ -156,4 +156,11 @@ jobs:
 
       - name: Lint workflows
         run: actionlint .github/workflows/*.yml
+
+      - name: Verify workflow lockfile
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh extension install github/gh-actions-lock || true
+          gh actions-lock --verify
 
