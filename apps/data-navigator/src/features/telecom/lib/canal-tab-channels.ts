@@ -1,5 +1,5 @@
 /**
- * Canal tab channel registry — single import for V4.x spec sections.
+ * Canal tab channel registry — imports grouped by product category.
  * Update report-engine / channel defs here only; UI layout reads these exports.
  */
 

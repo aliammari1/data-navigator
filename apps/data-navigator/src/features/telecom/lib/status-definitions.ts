@@ -80,7 +80,7 @@ export const SEMANTIC_STATUS_HINTS: Record<StatusSemantic, string> = {
 /**
  * Authoritative status code taxonomy derived directly from the telecom specification.
  *
- * STATUS groups (spec §III):
+ * STATUS groups (rapport journalier) :
  *   HOLD     → part of INSTANCE: HLD TPP TTO PRF RHL RTO STO STP SRV SRV1 SRTO RHD RHD3 RHD4
  *   DOUBT    → part of INSTANCE: DBT DBA RDBT RDBA SDT SRDT
  *   SUCCESS  → PST PST1 PST2 PST7 PST8 PST9

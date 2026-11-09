@@ -80,13 +80,11 @@ describe("VoiceLineSection", () => {
     expect(tables.some((t) => t.getAttribute("data-channels") === "2")).toBe(true);
   });
 
-  it("renders mobile subtype CL3 headers in PFE order", () => {
+  it("renders mobile voucher subtype CL3 headers in document order", () => {
     render(<VoiceLineSection {...defaultProps} lineType="mobile" />);
 
     const groups = screen.getAllByTestId("summary-group-label").map((el) => el.textContent);
-    expect(groups).toContain("Legacy Voucher");
-    expect(groups).toContain("TBT Voucher");
-    expect(groups).toContain("Evoucher On Demand");
+    expect(groups).toEqual(["TTCASH", "Legacy Voucher", "TBT Voucher", "Evoucher On Demand"]);
 
     expect(screen.getByRole("button", { name: /^Legacy Voucher$/i })).toBeDefined();
     expect(screen.getByRole("button", { name: /^TBT Voucher$/i })).toBeDefined();

@@ -7,11 +7,13 @@ import {
   RECHARGE_DATA_SABBA,
   RECHARGE_VOICE_FIXED_TTCASH,
   RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_CODE13,
   RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
   RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
   RECHARGE_VOICE_FIXED_VOUCHER_TBT,
   RECHARGE_VOICE_MOBILE_TTCASH,
   RECHARGE_VOICE_MOBILE_VOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_CODE13,
   RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
   RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
   RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
@@ -59,7 +61,7 @@ export const VOIX_FIXED_SUMMARY_GROUPS: ChannelGroup[] = [
   },
   {
     label: "Legacy Voucher",
-    channels: RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+    channels: [...RECHARGE_VOICE_FIXED_VOUCHER_LEGACY, ...RECHARGE_VOICE_FIXED_VOUCHER_CODE13],
     color: "#f9e2af",
   },
   {
@@ -69,7 +71,7 @@ export const VOIX_FIXED_SUMMARY_GROUPS: ChannelGroup[] = [
   },
 ];
 
-/** (1.1.1.2) Lignes Fixes — Sous-catégories de Vouchers (Image & Spécification PFE) */
+/** Lignes fixes — sous-catégories Voucher (Evoucher, Legacy, TBT). */
 export const VOIX_FIXED_VOUCHER_SUMMARY_GROUPS: ChannelGroup[] = [
   {
     label: "Evoucher On Demand",
@@ -78,7 +80,7 @@ export const VOIX_FIXED_VOUCHER_SUMMARY_GROUPS: ChannelGroup[] = [
   },
   {
     label: "Legacy Voucher",
-    channels: RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+    channels: [...RECHARGE_VOICE_FIXED_VOUCHER_LEGACY, ...RECHARGE_VOICE_FIXED_VOUCHER_CODE13],
     color: "#f9e2af",
   },
   {
@@ -93,7 +95,7 @@ export const VOIX_MOBILE_SUMMARY_GROUPS: ChannelGroup[] = [
   { label: "TTCASH", channels: RECHARGE_VOICE_MOBILE_TTCASH, color: "#89b4fa" },
   {
     label: "Legacy Voucher",
-    channels: RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+    channels: [...RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY, ...RECHARGE_VOICE_MOBILE_VOUCHER_CODE13],
     color: "#f9e2af",
   },
   { label: "TBT Voucher", channels: RECHARGE_VOICE_MOBILE_VOUCHER_TBT, color: "#cba6f7" },
@@ -108,7 +110,7 @@ export const VOIX_MOBILE_SUMMARY_GROUPS: ChannelGroup[] = [
 export const VOIX_MOBILE_VOUCHER_SUMMARY_GROUPS: ChannelGroup[] = [
   {
     label: "Legacy Voucher",
-    channels: RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+    channels: [...RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY, ...RECHARGE_VOICE_MOBILE_VOUCHER_CODE13],
     color: "#f9e2af",
   },
   {

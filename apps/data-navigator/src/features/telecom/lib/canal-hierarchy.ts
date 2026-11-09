@@ -61,7 +61,7 @@ const leafNode = (id: string, label: string, color: string, channels: ChannelDef
   channels,
 });
 
-// The V4.1 cancellation slices are status-specific. Keep all source statuses in
+// Voucher For Payment cancellation slices are status-specific. Keep all source statuses in
 // one of these disjoint channels so the sunburst total still matches VFP volume.
 const vfpRefund = `COALESCE(${SPEC_REFUND_FILTER}, FALSE)`;
 const vfpSuccess = `COALESCE(${SPEC_SUCCESS_FILTER}, FALSE)`;
@@ -211,7 +211,7 @@ export const CANAL_NODE_BY_ID: Map<string, CanalNode> = (() => {
 })();
 
 /**
- * Deep multi-level canal hierarchy aligned with PFE specification and domain taxonomy.
+ * Multi-level canal hierarchy by product category (Bill Payment, Recharge, Voucher, etc.).
  * Supports arbitrary nested drill-down:
  *   Niveau 2 (Catégorie) → Niveau 3 (Sous-canal) → Niveau 4 (Sous-sous-canal)
  *   → Niveau 5 (Sous-sous-sous-canal) → Niveau Détail (Canaux individuels).
@@ -388,13 +388,13 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
             children: [
               leafNode(
                 "conv:batch:act",
-                "Activation (Brand 163 — §5.2.2)",
+                "Activation des cartes de recharge convergente (Brand 163)",
                 "#f5d0fe",
                 VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
               ),
               leafNode(
                 "conv:batch:ann",
-                "Annulation suite Activation / Refund (Brand 167 — §5.2.3)",
+                "Annulation suite Activation (Brand 167)",
                 "#fae8ff",
                 VOUCHER_CONVERGENT_CARTE_REFUND,
               ),

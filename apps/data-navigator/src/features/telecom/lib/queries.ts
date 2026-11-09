@@ -101,7 +101,7 @@ export interface SpecChRow {
   montant: number;
 }
 
-/** When false, montants include rows matching each channel condition regardless of success (PFE §4.b type table). */
+/** When false, montants include rows matching each channel condition regardless of success (Voucher For Payment type table). */
 export interface FetchSpecChannelStatsOptions {
   amountSuccessOnly?: boolean;
 }
@@ -926,7 +926,7 @@ function safeCondition(cond: string, availableCols?: Set<string>): string {
       availableCols.has(col.toUpperCase()) ? col : "NULL",
     );
   }
-  // Canal tab / spec tables: assume full PFE export; keep ACCOUNT_MSISDN (main behavior pre-#84).
+  // Canal tab tables: full daily export shape; keep ACCOUNT_MSISDN (main behavior pre-#84).
   return cond.replace(LEGACY_NULL_WHEN_UNKNOWN_COLS, "NULL");
 }
 
@@ -1073,7 +1073,7 @@ export async function fetchSpecChannelStats(
   m?: ColumnMapping,
   availableCols?: Set<string>,
   options?: FetchSpecChannelStatsOptions,
-): Promise<{ rows: SpecChRow[]; total: SpecChRow }> {
+): Promise<{ rows: SpecChRow[]; total: SpecChRow; error?: string }> {
   const channelList = channels ?? [];
   if (!tableName || channelList.length === 0) {
     return {
@@ -1117,15 +1117,15 @@ export async function fetchSpecChannelStats(
       rows,
       total: { canal: "TOTAL (tous canaux)", nombre: tn, montant: tm },
     };
-  } catch {
-    const rows: SpecChRow[] = channelList.map((ch) => ({
-      canal: ch.name,
-      nombre: 0,
-      montant: 0,
-    }));
+  } catch (err) {
     return {
-      rows,
+      rows: channelList.map((ch) => ({
+        canal: ch.name,
+        nombre: 0,
+        montant: 0,
+      })),
       total: { canal: "TOTAL (tous canaux)", nombre: 0, montant: 0 },
+      error: err instanceof Error ? err.message : "Échec du chargement des canaux",
     };
   }
 }
@@ -1312,7 +1312,7 @@ export async function fetchSpecUnitAmountStats(
   const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
   const amountExpr = colExpr(m?.amount ?? "ORIGINAL_AMOUNT");
   const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
-  // PFE V4.1 §5.2.1–5.2.3 (Brand 166 / 163 / 167): "only successful transactions".
+  // Voucher Convergent (Brand 166 / 163 / 167): successful transactions only for amounts.
   const successFilter = buildRawStatusFilterForColumn(statusExpr, SPEC_STATUS_CODES.success);
   const scope =
     channels.length > 0

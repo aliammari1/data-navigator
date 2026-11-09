@@ -562,7 +562,7 @@ describe("canalCaseExpr — canal classification CASE", () => {
     expect(ctIdx).toBeLessThan(bpIdx);
   });
 
-  it("keeps PFE BRAND_D channel predicates and adds SERVICE_CLASS_NAME coarse fallbacks", () => {
+  it("keeps BRAND_D channel predicates and adds SERVICE_CLASS_NAME coarse fallbacks", () => {
     const sql = canalCaseExpr(mapping());
     expect(sql).not.toContain("Transfert de Solde");
     expect(sql).not.toContain("Facture Mobile Postpayé");
@@ -579,7 +579,7 @@ describe("canalCaseExpr — canal classification CASE", () => {
   });
 });
 
-describe("voucherSubtypeCaseExpr (PFE V4.0 p. 14 length identification)", () => {
+describe("voucherSubtypeCaseExpr (voucher length identification)", () => {
   it("opens with CASE and ends with END", () => {
     const sql = voucherSubtypeCaseExpr();
     expect(sql).toMatch(/^CASE/);
@@ -590,8 +590,9 @@ describe("voucherSubtypeCaseExpr (PFE V4.0 p. 14 length identification)", () => 
     const sql = voucherSubtypeCaseExpr();
     expect(sql).toContain("'Evoucher de Paiement'");
     expect(sql).toContain("'Evoucher On Demand'");
-    expect(sql).toContain("'Legacy Voucher'");
-    expect(sql).toContain("'Voucher code 13'");
+    // The code-length-13 arm and the legacy arm both map to Legacy Voucher.
+    expect(sql.match(/'Legacy Voucher'/g)?.length ?? 0).toBe(2);
+    expect(sql).toContain("= 13");
     expect(sql).toContain("'TBT Voucher'");
     expect(sql).toContain("ELSE 'Autre'");
   });

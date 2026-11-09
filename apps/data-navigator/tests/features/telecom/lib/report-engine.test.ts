@@ -252,14 +252,21 @@ describe("RECHARGE_VOICE_FIXED_TTCASH", () => {
 });
 
 describe("RECHARGE_VOICE_FIXED_VOUCHER", () => {
-  it("contains 6 channels", () => {
-    expect(RECHARGE_VOICE_FIXED_VOUCHER).toHaveLength(6);
+  it("contains the five fixed-line voucher channels", () => {
+    expect(RECHARGE_VOICE_FIXED_VOUCHER).toHaveLength(5);
   });
 
   it("includes USSD 123 and CallCenter/XV", () => {
     const names = RECHARGE_VOICE_FIXED_VOUCHER.map((c) => c.name);
     expect(names).toContain("USSD 123");
     expect(names).toContain("CallCenter/XV");
+  });
+
+  it("excludes USSD 170 (Sabba TTCASH only, non-revenue)", () => {
+    const names = RECHARGE_VOICE_FIXED_VOUCHER.map((c) => c.name);
+    expect(names).not.toContain("USSD 170");
+    const ttcash = RECHARGE_VOICE_FIXED_TTCASH.find((c) => c.name === "USSD 170");
+    expect(ttcash?.isRevenue).toBe(false);
   });
 
   it("USSD 123 uses spec ACCOUNT_MSISDN (2160123456789) on brand 108", () => {
@@ -270,7 +277,7 @@ describe("RECHARGE_VOICE_FIXED_VOUCHER", () => {
   });
 });
 
-describe("VOUCHER_LEN_CONDITIONS (PFE V4.0 p. 14)", () => {
+describe("VOUCHER_LEN_CONDITIONS", () => {
   it("defines correct lengths for payment vouchers (code 16, serial 14)", () => {
     expect(VOUCHER_LEN_CONDITIONS.payment).toContain("= 16");
     expect(VOUCHER_LEN_CONDITIONS.payment).toContain("= 14");
@@ -332,8 +339,8 @@ describe("RECHARGE_VOICE_MOBILE_TTCASH", () => {
 });
 
 describe("RECHARGE_VOICE_MOBILE_VOUCHER", () => {
-  it("contains 6 channels", () => {
-    expect(RECHARGE_VOICE_MOBILE_VOUCHER).toHaveLength(6);
+  it("contains the five mobile voucher channels", () => {
+    expect(RECHARGE_VOICE_MOBILE_VOUCHER).toHaveLength(5);
   });
 });
 
@@ -400,7 +407,7 @@ describe("VOUCHER_FOR_PAYMENT", () => {
   });
 });
 
-describe("VOUCHER_FOR_PAYMENT_TYPE_ROWS (PFE §4.b)", () => {
+describe("VOUCHER_FOR_PAYMENT_TYPE_ROWS", () => {
   it("defines four status-scoped amount rows", () => {
     expect(VOUCHER_FOR_PAYMENT_TYPE_ROWS).toHaveLength(4);
     for (const row of VOUCHER_FOR_PAYMENT_TYPE_ROWS) {

@@ -5,7 +5,7 @@ import { fetchUnclassifiedCanalCombos as fetchUnclassifiedCanalCombosQuery } fro
 import { useTelecomStore } from "@/features/telecom/store";
 import type * as Types from "@/features/telecom/types";
 
-export type ConfigSection = "status" | "rules" | "canals" | "storage";
+export type ConfigSection = "status" | "rules" | "revenue" | "canals" | "storage";
 
 export function useConfigTab(tableName: string) {
   const [section, setSection] = useState<ConfigSection>("status");

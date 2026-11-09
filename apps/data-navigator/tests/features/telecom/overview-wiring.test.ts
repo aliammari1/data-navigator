@@ -250,7 +250,7 @@ describe("overview-scorecard calculations & wiring", () => {
     expect(convNode?.amount).toBeCloseTo(27750.0, 2);
   });
 
-  it("carries both V4.1 cancellation counts through the selected VFP branches", () => {
+  it("carries annulation génération and annulation redemption counts through the selected VFP branches", () => {
     const leaf = (
       id: string,
       total: number,

@@ -11,6 +11,7 @@ const TELECOM_BASE = "/dashboard/telecom-report";
 export const TELECOM_TABS: ReadonlyArray<{ seg: string; label: string }> = [
   { seg: "overview", label: "Vue d'ensemble" },
   { seg: "canals", label: "Canaux" },
+  { seg: "revenue", label: "Revenu" },
   { seg: "analysis", label: "Analyse" },
   { seg: "grid", label: "Données brutes" },
   { seg: "period", label: "Période" },

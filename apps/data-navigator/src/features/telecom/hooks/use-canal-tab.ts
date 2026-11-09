@@ -58,7 +58,7 @@ export function useCanalTab(getTableName: () => string, mapping: ColumnMapping) 
 
   // Channel rules use ACCOUNT_LAYER_ID / ACCOUNT_GROUP_ID / ACCOUNT_MSISDN. Without the
   // real column list the SQL builder blanks the layer/group columns to NULL, which zeroes
-  // every layer- or group-based canal (ATB, STB, USSD 136/170, Espaces TT, TOPNET…).
+  // every layer- or group-based canal (ATB, USSD 136/170, Espaces TT, TOPNET…).
   // Detect once per table and share the result with every query below. Evict on empty to allow retries.
   const columnCache = useRef<Map<string, Promise<Set<string> | undefined>>>(new Map());
   const resolveColumns = useCallback((table: string): Promise<Set<string> | undefined> => {

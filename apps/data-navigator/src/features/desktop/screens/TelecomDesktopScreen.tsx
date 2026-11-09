@@ -3,6 +3,7 @@
 import {
   BarChart3,
   CalendarRange,
+  CircleDollarSign,
   History,
   LayoutDashboard,
   Network,
@@ -27,6 +28,7 @@ import { ConfigTab } from "@/features/telecom/components/config-tab";
 import { OverviewTab } from "@/features/telecom/components/overview-tab";
 import { PeriodStudioTab } from "@/features/telecom/components/period-studio-tab";
 import { RawDataTab } from "@/features/telecom/components/raw-data-tab";
+import { RevenueTab } from "@/features/telecom/components/revenue-tab";
 import {
   TelecomLoadingPanel,
   TelecomReportRuntimeProvider,
@@ -86,6 +88,17 @@ function TelecomTabContent({ activeTab }: { activeTab: string }) {
         return <TelecomLoadingPanel label="Patientez, chargement de la table…" />;
       return (
         <CanalTab
+          getTableName={report.getTableName}
+          mapping={report.mapping}
+          key={report.dashboardTableName}
+        />
+      );
+
+    case "revenue":
+      if (!report.dashboardLoaded)
+        return <TelecomLoadingPanel label="Patientez, chargement de la table…" />;
+      return (
+        <RevenueTab
           getTableName={report.getTableName}
           mapping={report.mapping}
           key={report.dashboardTableName}
@@ -155,6 +168,7 @@ function TelecomTabContent({ activeTab }: { activeTab: string }) {
 const TELECOM_PAGES: AppPage[] = [
   { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard },
   { id: "canals", label: "Canaux", icon: Network },
+  { id: "revenue", label: "Revenu", icon: CircleDollarSign },
   { id: "analysis", label: "Analyse", icon: BarChart3 },
   { id: "grid", label: "Données brutes", icon: TableIcon },
   { id: "period", label: "Studio période", icon: CalendarRange },

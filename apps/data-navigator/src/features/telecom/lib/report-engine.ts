@@ -118,6 +118,30 @@ const DECLINED_STATUSES = STATUS_MAP.DECLINED.subStatuses;
 export interface ChannelDef {
   name: string;
   condition: string;
+  isRevenue?: boolean;
+}
+
+export const NON_REVENUE_CHANNELS = new Set([
+  "USSD 170",
+  "Callcenter/XV",
+  "Bonus DTone",
+  "Bonus suite recharge DATA",
+  "Bonus suite recharge",
+]);
+
+function revenueFlaggedChannels(): ChannelDef[] {
+  return REVENUE_KPI_CHANNELS;
+}
+
+export function isRevenueChannel(channelName: string): boolean {
+  const flagged = revenueFlaggedChannels().filter(
+    (channel) => channel.name === channelName && channel.isRevenue !== undefined,
+  );
+  const first = flagged[0]?.isRevenue;
+  if (first !== undefined && flagged.every((channel) => channel.isRevenue === first)) {
+    return first;
+  }
+  return !NON_REVENUE_CHANNELS.has(channelName);
 }
 
 export const BILL_PAYMENT_CHANNELS: ChannelDef[] = [
@@ -152,67 +176,86 @@ export const RECHARGE_VOICE_FIXED_TTCASH: ChannelDef[] = [
   {
     name: "Espaces TT",
     condition: "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 12",
+    isRevenue: true,
   },
   {
     name: "USSD 136",
     condition: "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 9",
+    isRevenue: true,
   },
   {
     name: "USSD 170",
     condition: "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 6",
+    isRevenue: false,
   },
   {
     name: "ATB",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 9 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 14 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 152",
-  },
-  {
-    name: "STB",
-    condition:
-      "TRY_CAST(BRAND_D AS INT) = 9 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 14 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 162",
+    isRevenue: true,
   },
   {
     name: "SMT",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 9 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619111222'",
+      "TRY_CAST(BRAND_D AS INT) = 61 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619111222'",
+    isRevenue: true,
   },
   {
     name: "IZIPAY",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 61 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21699270724'",
+    isRevenue: true,
   },
   {
     name: "ENDATAO",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 61 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692509273'",
+    isRevenue: true,
   },
   {
     name: "RUNPAY",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (61, 147) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21693033354'",
+    isRevenue: true,
   },
   {
     name: "EDC",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 61 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21698276912'",
+    isRevenue: true,
   },
   {
     name: "PAYPOS",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 61 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692836704'",
+    isRevenue: true,
   },
-  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 118" },
-  { name: "PORTAILTT", condition: "TRY_CAST(BRAND_D AS INT) = 132" },
-  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 149" },
-  { name: "Eshop", condition: "TRY_CAST(BRAND_D AS INT) = 156" },
+  {
+    name: "POSTE MOBIDINAR",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 61 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885417'",
+    isRevenue: true,
+  },
+  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 118", isRevenue: true },
+  { name: "PORTAILTT", condition: "TRY_CAST(BRAND_D AS INT) = 132", isRevenue: true },
+  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 149", isRevenue: true },
+  { name: "Eshop", condition: "TRY_CAST(BRAND_D AS INT) = 156", isRevenue: true },
   {
     name: "Callcenter/XV",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 38 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885461'",
+    isRevenue: false,
   },
   {
     name: "TARAJI MOBILE",
     condition: "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+    isRevenue: true,
+  },
+  {
+    name: "TOPNET",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 61 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 696",
+    isRevenue: true,
   },
 ];
 
@@ -221,19 +264,16 @@ export const RECHARGE_VOICE_FIXED_VOUCHER: ChannelDef[] = [
     name: "USSD 123",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 108 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '2160123456789'",
+    isRevenue: true,
   },
-  {
-    name: "USSD 170",
-    condition: "TRY_CAST(BRAND_D AS INT) = 108 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 6",
-  },
-  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 122" },
-  { name: "PortailTT", condition: "TRY_CAST(BRAND_D AS INT) = 136" },
-  { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 162" },
-  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 153" },
+  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 122", isRevenue: true },
+  { name: "PortailTT", condition: "TRY_CAST(BRAND_D AS INT) = 136", isRevenue: true },
+  { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 162", isRevenue: true },
+  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 153", isRevenue: true },
 ];
 
 /**
- * Voucher length identification criteria (PFE specification V4.1, "Notes finaux"):
+ * Voucher length criteria (VOUCHER_CODE / SERIAL_NUMBER) for recharge voucher subtypes:
  * - Evoucher de Paiement:             LENGTH(VOUCHER_CODE) = 16 AND LENGTH(SERIAL_NUMBER) = 14
  * - Evoucher For Recharge on demand:  LENGTH(VOUCHER_CODE) = 12 AND LENGTH(SERIAL_NUMBER) = 15
  * - Legacy Voucher Mobile or Fixed:   LENGTH(VOUCHER_CODE) = 14 AND LENGTH(SERIAL_NUMBER) = 11
@@ -257,6 +297,7 @@ function withVoucherSubtype(channels: ChannelDef[], subtypeCond: string): Channe
   return channels.map((c) => ({
     name: c.name,
     condition: `(${c.condition}) AND (${subtypeCond})`,
+    ...(c.isRevenue === undefined ? {} : { isRevenue: c.isRevenue }),
   }));
 }
 
@@ -289,84 +330,234 @@ export const RECHARGE_VOICE_MOBILE_TTCASH: ChannelDef[] = [
     name: "Espaces TT",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 12",
+    isRevenue: true,
   },
   {
     name: "USSD 136",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 9",
+    isRevenue: true,
   },
   {
     name: "USSD 170",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 6",
+    isRevenue: false,
   },
   {
     name: "ATB",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (8, 31) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 14 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 152",
-  },
-  {
-    name: "STB",
-    condition:
-      "TRY_CAST(BRAND_D AS INT) IN (8, 31) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 14 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 162",
+    isRevenue: true,
   },
   {
     name: "SMT",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619111222'",
+    isRevenue: true,
   },
   {
     name: "IZIPAY",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21699270724'",
+    isRevenue: true,
   },
   {
     name: "ENDATAO",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692509273'",
+    isRevenue: true,
   },
   {
     name: "RUNPAY",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59, 146) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21693033354'",
+    isRevenue: true,
   },
   {
     name: "EDC",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21698276912'",
+    isRevenue: true,
   },
   {
     name: "PAYPOS",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692836704'",
+    isRevenue: true,
   },
-  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 117" },
-  { name: "PORTAILTT", condition: "TRY_CAST(BRAND_D AS INT) = 131" },
-  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 148" },
-  { name: "Eshop", condition: "TRY_CAST(BRAND_D AS INT) = 155" },
+  {
+    name: "POSTE MOBIDINAR",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885417'",
+    isRevenue: true,
+  },
+  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 117", isRevenue: true },
+  { name: "PORTAILTT", condition: "TRY_CAST(BRAND_D AS INT) = 131", isRevenue: true },
+  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 148", isRevenue: true },
+  { name: "Eshop", condition: "TRY_CAST(BRAND_D AS INT) = 155", isRevenue: true },
   {
     name: "Callcenter/XV",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (7, 37) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885461'",
+    isRevenue: false,
   },
   {
     name: "DTOne",
     condition: "TRY_CAST(BRAND_D AS INT) IN (42, 43, 44, 45, 46, 47)",
+    isRevenue: true,
   },
   {
     name: "Bonus DTone",
     condition:
-      "TRY_CAST(BRAND_D AS INT) = 48 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885410'",
+      "TRY_CAST(BRAND_D AS INT) IN (48, 51) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885410'",
+    isRevenue: false,
   },
   {
     name: "Bonus suite recharge DATA",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 96 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885467'",
+    isRevenue: false,
   },
   {
     name: "TARAJI MOBILE",
     condition:
       "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+    isRevenue: true,
+  },
+  {
+    name: "TOPNET",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 696",
+    isRevenue: true,
+  },
+];
+
+/**
+ * Recharge Voix TTCASH — lignes fixes et mobiles (critères fusionnés pour requêtes agrégées).
+ * Type Recharge (Revenu / Non Revenu) porté sur chaque canal.
+ */
+export const RECHARGE_SABBA_ALL_LINES: ChannelDef[] = [
+  {
+    name: "Espaces TT",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 12",
+    isRevenue: true,
+  },
+  {
+    name: "USSD 136",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 9",
+    isRevenue: true,
+  },
+  {
+    name: "USSD 170",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 6",
+    isRevenue: false,
+  },
+  {
+    name: "ATB",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (9, 8, 31) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 14 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 152",
+    isRevenue: true,
+  },
+  {
+    name: "SMT",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21619111222'",
+    isRevenue: true,
+  },
+  {
+    name: "IZIPAY",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21699270724'",
+    isRevenue: true,
+  },
+  {
+    name: "ENDATAO",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692509273'",
+    isRevenue: true,
+  },
+  {
+    name: "RUNPAY",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 147, 56, 57, 58, 59, 146) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21693033354'",
+    isRevenue: true,
+  },
+  {
+    name: "EDC",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21698276912'",
+    isRevenue: true,
+  },
+  {
+    name: "PAYPOS",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692836704'",
+    isRevenue: true,
+  },
+  {
+    name: "POSTE MOBIDINAR",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885417'",
+    isRevenue: true,
+  },
+  {
+    name: "MyTT",
+    condition: "TRY_CAST(BRAND_D AS INT) IN (118, 117)",
+    isRevenue: true,
+  },
+  {
+    name: "PORTAILTT",
+    condition: "TRY_CAST(BRAND_D AS INT) IN (132, 131)",
+    isRevenue: true,
+  },
+  {
+    name: "PO9",
+    condition: "TRY_CAST(BRAND_D AS INT) IN (149, 148)",
+    isRevenue: true,
+  },
+  {
+    name: "Eshop",
+    condition: "TRY_CAST(BRAND_D AS INT) IN (156, 155)",
+    isRevenue: true,
+  },
+  {
+    name: "Callcenter/XV",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (38, 7, 37) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885461'",
+    isRevenue: false,
+  },
+  {
+    name: "DTOne",
+    condition: "TRY_CAST(BRAND_D AS INT) IN (42, 43, 44, 45, 46, 47)",
+    isRevenue: true,
+  },
+  {
+    name: "Bonus DTone",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (48, 51) AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885410'",
+    isRevenue: false,
+  },
+  {
+    name: "Bonus suite recharge DATA",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) = 96 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692885467'",
+    isRevenue: false,
+  },
+  {
+    name: "TARAJI MOBILE",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 17",
+    isRevenue: true,
+  },
+  {
+    name: "TOPNET",
+    condition:
+      "TRY_CAST(BRAND_D AS INT) IN (61, 56, 57, 58, 59) AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 696",
+    isRevenue: true,
   },
 ];
 
@@ -375,15 +566,12 @@ export const RECHARGE_VOICE_MOBILE_VOUCHER: ChannelDef[] = [
     name: "USSD 123",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 109 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '2160123456789'",
+    isRevenue: true,
   },
-  {
-    name: "USSD 170",
-    condition: "TRY_CAST(BRAND_D AS INT) = 109 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 6",
-  },
-  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 121" },
-  { name: "PortailTT", condition: "TRY_CAST(BRAND_D AS INT) = 135" },
-  { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 161" },
-  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 152" },
+  { name: "MyTT", condition: "TRY_CAST(BRAND_D AS INT) = 121", isRevenue: true },
+  { name: "PortailTT", condition: "TRY_CAST(BRAND_D AS INT) = 135", isRevenue: true },
+  { name: "CallCenter/XV", condition: "TRY_CAST(BRAND_D AS INT) = 161", isRevenue: true },
+  { name: "PO9", condition: "TRY_CAST(BRAND_D AS INT) = 152", isRevenue: true },
 ];
 
 /** (1.1.2.2) Lignes Mobiles — Par Legacy Voucher (Longueur code: 14, série: 11) */
@@ -413,60 +601,70 @@ export const RECHARGE_DATA_SABBA: ChannelDef[] = [
   {
     name: "USSD 236",
     condition: "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 9",
+    isRevenue: true,
   },
   {
     name: "USSD 170",
     condition: "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 6",
+    isRevenue: false,
   },
   {
     name: "ESPACES TT",
     condition: "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 12",
+    isRevenue: true,
   },
-  { name: "PORTAIL TT", condition: "TRY_CAST(BRAND_D AS INT) = 137" },
-  { name: "MYTT", condition: "TRY_CAST(BRAND_D AS INT) = 123" },
+  { name: "PORTAIL TT", condition: "TRY_CAST(BRAND_D AS INT) = 137", isRevenue: true },
+  { name: "MYTT", condition: "TRY_CAST(BRAND_D AS INT) = 123", isRevenue: true },
   {
     name: "RUNPAY",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21693033354'",
+    isRevenue: true,
   },
   {
     name: "PAYSPOS",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692836704'",
+    isRevenue: true,
   },
   {
     name: "EDC",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21698276912'",
+    isRevenue: true,
   },
   {
     name: "ENDATAO",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21692509273'",
+    isRevenue: true,
   },
   {
     name: "IZIPAY",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21699270724'",
+    isRevenue: true,
   },
   {
     name: "TOPNET",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRY_CAST(ACCOUNT_LAYER_ID AS INT) = 5 AND TRY_CAST(ACCOUNT_GROUP_ID AS INT) = 696",
+    isRevenue: true,
   },
   {
     name: "TARAJI MOBILE",
     condition:
       "TRY_CAST(BRAND_D AS INT) = 95 AND TRIM(CAST(ACCOUNT_MSISDN AS VARCHAR)) = '21690082810'",
+    isRevenue: true,
   },
 ];
 
 export const RECHARGE_DATA_EVOUCHER: ChannelDef[] = [
-  { name: "USSD 227", condition: "TRY_CAST(BRAND_D AS INT) = 158" },
+  { name: "USSD 227", condition: "TRY_CAST(BRAND_D AS INT) = 158", isRevenue: true },
 ];
 
 /**
- * Voucher For Payment operations (PFE specification §Group 3):
+ * Voucher For Payment (catégorie produit) :
  * - Generation:               Brand_D = 98 AND TRANSACTION_STATUS = SUCCESS
  * - Refund after Generation:   Brand_D = 98 AND TRANSACTION_STATUS = REFUND
  * - Redemption:               Brand_D = 99 AND TRANSACTION_STATUS = SUCCESS
@@ -492,7 +690,7 @@ const voucherPaymentOperations = voucherPaymentStatusPredicates(
   `${RAW_TRANSACTION_STATUS_EXPR} IN (${sqlStatusInList(SPEC_STATUS_CODES.refund)})`,
 );
 
-/** PFE §4.b — montants par type avec statut explicite (Réussie / Refund). */
+/** Montants Voucher For Payment par type et statut (Réussie / Annulation). */
 export const VOUCHER_FOR_PAYMENT_TYPE_ROWS: ChannelDef[] = [
   {
     name: "Voucher For Payment Generation",
@@ -523,6 +721,87 @@ export const CREDIT_TRANSFER: ChannelDef[] = [
     name: "Credit_Elec_Personnel_TT",
     condition: "TRY_CAST(BRAND_D AS INT) = 159",
   },
+];
+
+/** Merge channel rows that share a canal label into one OR condition. */
+export function mergeChannelDefsByName(
+  ...layers: readonly (readonly ChannelDef[])[]
+): ChannelDef[] {
+  const byName = new Map<string, ChannelDef[]>();
+  for (const group of layers) {
+    for (const ch of group) {
+      byName.set(ch.name, [...(byName.get(ch.name) ?? []), ch]);
+    }
+  }
+  return [...byName.entries()].map(([name, defs]) => ({
+    name,
+    condition:
+      defs.length === 1 ? defs[0].condition : defs.map((d) => `(${d.condition})`).join(" OR "),
+    isRevenue: !defs.every((d) => d.isRevenue === false),
+  }));
+}
+
+export const RECHARGE_VOUCHER_ALL_LINES: ChannelDef[] = mergeChannelDefsByName(
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+);
+
+/**
+ * KPI Revenu — canaux pour montants sur transactions réussies uniquement.
+ * Bill Payment, Credit Transfer et Voucher For Payment (Rédemption) : revenu intégral ;
+ * Recharge : colonne Type Recharge (Revenu / Non Revenu).
+ */
+export const REVENUE_KPI_CHANNELS: ChannelDef[] = mergeChannelDefsByName(
+  RECHARGE_SABBA_ALL_LINES,
+  RECHARGE_VOUCHER_ALL_LINES,
+  RECHARGE_DATA_SABBA,
+  RECHARGE_DATA_EVOUCHER,
+  BILL_PAYMENT_CHANNELS.map((c) => ({ ...c, isRevenue: true })),
+  CREDIT_TRANSFER.map((c) => ({ ...c, isRevenue: true })),
+  [
+    {
+      name: "Voucher For Payment REDEMPTION",
+      condition: "TRY_CAST(BRAND_D AS INT) = 99",
+      isRevenue: true,
+    },
+  ],
+);
+
+export interface RevenueKpiSlice extends ChannelDef {
+  family: string;
+  isRevenue: boolean;
+}
+
+function revenueSlice(
+  family: string,
+  channels: readonly ChannelDef[],
+  revenue?: boolean,
+): RevenueKpiSlice[] {
+  return channels.map((channel) => ({
+    name: channel.name,
+    condition: channel.condition,
+    family,
+    isRevenue: revenue ?? channel.isRevenue ?? !NON_REVENUE_CHANNELS.has(channel.name),
+  }));
+}
+
+/** One row per source line, so a shared canal name is not booked entirely on the first family. */
+export const REVENUE_KPI_SLICES: RevenueKpiSlice[] = [
+  ...revenueSlice("Fixed by TTCASH", RECHARGE_VOICE_FIXED_TTCASH),
+  ...revenueSlice("Mobile by TTCASH", RECHARGE_VOICE_MOBILE_TTCASH),
+  ...revenueSlice("Fixed by Voucher", RECHARGE_VOICE_FIXED_VOUCHER),
+  ...revenueSlice("Mobile by Voucher", RECHARGE_VOICE_MOBILE_VOUCHER),
+  ...revenueSlice("Internet Sabba", RECHARGE_DATA_SABBA),
+  ...revenueSlice("Data by Voucher", RECHARGE_DATA_EVOUCHER),
+  ...revenueSlice("Bill Payment", BILL_PAYMENT_CHANNELS, true),
+  ...revenueSlice("Credit Transfer", CREDIT_TRANSFER, true),
+  ...revenueSlice("Voucher For Payment", [
+    {
+      name: "Voucher For Payment REDEMPTION",
+      condition: "TRY_CAST(BRAND_D AS INT) = 99",
+      isRevenue: true,
+    },
+  ]),
 ];
 
 export const EVOUCHER_ON_DEMAND_VOIX: ChannelDef[] = [

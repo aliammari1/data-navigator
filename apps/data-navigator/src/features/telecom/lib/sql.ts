@@ -182,14 +182,14 @@ export function canalCaseExpr(m: ColumnMapping, availableCols?: Set<string>): st
 }
 
 /**
- * Voucher subtype classification expression based on code and serial lengths (PFE V4.1, "Notes finaux").
+ * Voucher subtype classification from VOUCHER_CODE and SERIAL_NUMBER lengths.
  */
 export function voucherSubtypeCaseExpr(): string {
   return `CASE
     WHEN ${VOUCHER_LEN_CONDITIONS.payment} THEN 'Evoucher de Paiement'
     WHEN ${VOUCHER_LEN_CONDITIONS.evoucherOnDemand} THEN 'Evoucher On Demand'
     WHEN ${VOUCHER_LEN_CONDITIONS.legacy} THEN 'Legacy Voucher'
-    WHEN ${VOUCHER_LEN_CONDITIONS.code13Serial8to12} THEN 'Voucher code 13'
+    WHEN ${VOUCHER_LEN_CONDITIONS.code13Serial8to12} THEN 'Legacy Voucher'
     WHEN ${VOUCHER_LEN_CONDITIONS.tbtBatch} THEN 'TBT Voucher'
     ELSE 'Autre'
   END`;

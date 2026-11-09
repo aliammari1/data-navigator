@@ -6,12 +6,13 @@ import { cn } from "@/shared/utils";
 function Table({
   className,
   containerLabel,
+  containerClassName,
   ...props
-}: React.ComponentProps<"table"> & { containerLabel?: string }) {
+}: React.ComponentProps<"table"> & { containerLabel?: string; containerClassName?: string }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className={cn("relative w-full overflow-x-auto", containerClassName)}
       tabIndex={containerLabel ? 0 : undefined}
       aria-label={containerLabel}
     >

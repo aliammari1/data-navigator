@@ -41,7 +41,7 @@ describe("parseChannelConditionToMatch", () => {
 });
 
 describe("buildDefaultCanalRules", () => {
-  it("materializes every PFE registry channel as a default rule", () => {
+  it("materializes every CHANNEL_REGISTRY canal as a default rule", () => {
     const rules = buildDefaultCanalRules();
     expect(rules.length).toBeGreaterThan(50);
     expect(rules.every((r) => r.origin === "default" && r.enabled)).toBe(true);

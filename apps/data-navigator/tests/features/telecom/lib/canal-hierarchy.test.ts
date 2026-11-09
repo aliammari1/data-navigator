@@ -214,7 +214,7 @@ describe("CANAL_HIERARCHY — recharge section", () => {
 describe("CANAL_HIERARCHY — vfp (Voucher For Payment) section", () => {
   const vfp = byId("vfp");
 
-  it("shows both V4.1 cancellation categories as separate slices", () => {
+  it("shows annulation génération and annulation activation as separate slices", () => {
     expect(vfp?.children?.map((c) => [c.id, c.label])).toEqual([
       ["vfp:gen", "Génération"],
       ["vfp:annul-gen", "Annulation suite génération"],
