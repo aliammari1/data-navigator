@@ -12,6 +12,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v6.5.0'
         - 'actions/upload-artifact@v7.0.1'
+        - 'dorny/paths-filter@v4.0.3'
         - 'pnpm/action-setup@v4.3.0'
     '.github/workflows/electron-linux.yml':
         - 'actions/cache@v6.1.0'
@@ -106,6 +107,11 @@ dependencies:
         commit: 'sha1-a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d'
         owner_id: 51163350
         repo_id: 202093906
+    'dorny/paths-filter@v4.0.3':
+        ref: 'v4.0.3'
+        commit: 'sha1-ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d'
+        owner_id: 1588572
+        repo_id: 265601040
     'pnpm/action-setup@v4.3.0':
         ref: 'v4.3.0'
         commit: 'sha1-b906affcce14559ad1aafd4ab0e942779e9f58b1'
