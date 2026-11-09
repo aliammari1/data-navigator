@@ -13,9 +13,10 @@
 name: CI
 
 on:
+  # NOTE: `main` pushes are covered by release.yml calling this workflow
+  # (workflow_call), so a direct push trigger on main would double-run CI.
   push:
     branches:
-      - main
       - develop
   pull_request:
     branches:

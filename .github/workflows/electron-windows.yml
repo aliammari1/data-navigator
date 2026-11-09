@@ -60,16 +60,16 @@ on:
     outputs:
       msi_name:
         description: Filename of the release MSI.
-        value: ${{ jobs.build.outputs.msi_name }}
+        value: ${{ jobs.upload.outputs.msi_name }}
       msi_sha256:
         description: SHA-256 of the verified MSI.
-        value: ${{ jobs.build.outputs.msi_sha256 }}
+        value: ${{ jobs.upload.outputs.msi_sha256 }}
       exe_name:
         description: Filename of the release EXE.
-        value: ${{ jobs.build.outputs.exe_name }}
+        value: ${{ jobs.upload.outputs.exe_name }}
       exe_sha256:
         description: SHA-256 of the verified EXE.
-        value: ${{ jobs.build.outputs.exe_sha256 }}
+        value: ${{ jobs.upload.outputs.exe_sha256 }}
   workflow_dispatch:
     inputs:
       release:
@@ -106,8 +106,9 @@ jobs:
       exe_name: ${{ steps.verified_installers.outputs.exe_name }}
       exe_sha256: ${{ steps.verified_installers.outputs.exe_sha256 }}
 
+    # Build and verify only: the publish step in `upload` gets `contents: write`.
     permissions:
-      contents: write # attach the MSI to the GitHub Release (release runs only)
+      contents: read
 
     # `release: true` (from workflow_call by release.yml, or a manual dispatch) makes
     # this the publish build; otherwise (PR / default dispatch) it is a build-only smoke.
@@ -247,7 +248,6 @@ jobs:
         env:
           NODE_ENV: production
           FORCE_COLOR: "0"
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Record Windows installer outputs
         id: verified_installers
@@ -291,15 +291,77 @@ jobs:
             Write-Host "INSTALLER: $($m.FullName)  ($([math]::Round($m.Length/1MB,1)) MB)"
           }
 
+      # Upload the built installers for the verifying `upload` job (release runs).
+      - name: Upload release installers
+        if: env.IS_RELEASE == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: windows-installers
+          path: |
+            apps/data-navigator/dist/*.msi
+            apps/data-navigator/dist/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Release upload: separated so `contents: write` never reaches build code.
+  # ---------------------------------------------------------------------------
+  upload:
+    name: Upload Windows Installer
+    needs: [build]
+    if: inputs.release == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    outputs:
+      msi_name: ${{ steps.verified.outputs.msi_name }}
+      msi_sha256: ${{ steps.verified.outputs.msi_sha256 }}
+      exe_name: ${{ steps.verified.outputs.exe_name }}
+      exe_sha256: ${{ steps.verified.outputs.exe_sha256 }}
+
+    steps:
+      - name: Download release installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-installers
+          path: release-assets
+
+      - name: Verify installer hashes against build outputs
+        id: verified
+        env:
+          EXPECTED_MSI_NAME: ${{ needs.build.outputs.msi_name }}
+          EXPECTED_MSI_SHA256: ${{ needs.build.outputs.msi_sha256 }}
+          EXPECTED_EXE_NAME: ${{ needs.build.outputs.exe_name }}
+          EXPECTED_EXE_SHA256: ${{ needs.build.outputs.exe_sha256 }}
+        run: |
+          set -euo pipefail
+          for pair in "$EXPECTED_MSI_NAME:$EXPECTED_MSI_SHA256" "$EXPECTED_EXE_NAME:$EXPECTED_EXE_SHA256"; do
+            name="${pair%%:*}"; sha="${pair#*:}"
+            actual="$(sha256sum "release-assets/$name" | cut -d' ' -f1)"
+            if [ "$actual" != "$sha" ]; then
+              echo "::error::Installer digest mismatch during artifact transfer: $name"
+              exit 1
+            fi
+          done
+          echo "msi_name=$EXPECTED_MSI_NAME" >> "$GITHUB_OUTPUT"
+          echo "msi_sha256=$EXPECTED_MSI_SHA256" >> "$GITHUB_OUTPUT"
+          echo "exe_name=$EXPECTED_EXE_NAME" >> "$GITHUB_OUTPUT"
+          echo "exe_sha256=$EXPECTED_EXE_SHA256" >> "$GITHUB_OUTPUT"
+
       # Attach the Windows installers to the GitHub Release
       - name: Attach installer to GitHub Release
-        if: inputs.release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release-tag }}
-        shell: pwsh
         run: |
-          $installers = @(Get-ChildItem -Path apps/data-navigator/dist -File | Where-Object { $_.Extension -in '.msi', '.exe' } | Select-Object -ExpandProperty FullName)
-          if ($installers.Count -ne 2) { throw 'Expected one MSI and one EXE release asset.' }
-          gh release upload $env:RELEASE_TAG @installers --clobber
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          set -euo pipefail
+          files=(release-assets/*.msi release-assets/*.exe)
+          if [ "${#files[@]}" -ne 2 ]; then
+            echo "::error::Expected one MSI and one EXE release asset."
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber

@@ -6,8 +6,7 @@ name: OSV-Scanner
 # a third-party action's exact ref.
 
 on:
-  push:
-    branches: [main]
+  # `main` pushes run this via release.yml (workflow_call); avoid double runs.
   pull_request:
     branches: [main]
   schedule:
