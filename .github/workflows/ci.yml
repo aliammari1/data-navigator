@@ -88,14 +88,16 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          # Full history so Turborepo can compute the merge-base for --affected.
+          fetch-depth: 0
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
         uses: $/.github/actions/setup
         with:
           node-version: "24"
 
-      - name: Workspace boundaries and package tests
-        run: pnpm run check:workspaces && pnpm run test:packages
+      - name: Workspace boundaries and affected package tests
+        run: pnpm run check:workspaces && pnpm exec turbo run test --filter=./packages/* --affected
 
       - name: Biome Lint
         run: pnpm run lint
