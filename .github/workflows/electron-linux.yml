@@ -72,8 +72,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
+    # Build and verify only: the publish step in `upload` gets `contents: write`.
     permissions:
-      contents: write # attach the packages to the GitHub Release (release runs only)
+      contents: read
 
     env:
       IS_RELEASE: ${{ inputs.release == true }}
@@ -139,7 +140,6 @@ jobs:
         env:
           NODE_ENV: production
           FORCE_COLOR: "0"
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify packages were produced
         run: |
@@ -154,10 +154,61 @@ jobs:
           fi
           echo "AppImage: ${appimages[0]}"
           echo "Debian:   ${debs[0]}"
-      - name: Attach packages to GitHub Release
+          sha256sum apps/data-navigator/dist/*.AppImage apps/data-navigator/dist/*.deb > dist.sha256
+          cat dist.sha256
+      # Upload the built packages for the verifying `upload` job (release runs).
+      - name: Upload release packages
         if: env.IS_RELEASE == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: linux-packages
+          path: |
+            apps/data-navigator/dist/*.AppImage
+            apps/data-navigator/dist/*.deb
+            dist.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Release upload: separated so `contents: write` never reaches build code.
+  # ---------------------------------------------------------------------------
+  upload:
+    name: Upload Linux Packages
+    needs: [build]
+    if: inputs.release == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: linux-packages
+          path: release-assets
+
+      - name: Verify packages against build hashes
+        run: |
+          set -euo pipefail
+          while read -r expected name; do
+            actual="$(sha256sum "release-assets/$(basename "$name")" | cut -d' ' -f1)"
+            [ "$actual" = "$expected" ] || { echo "::error::Package digest mismatch: $name"; exit 1; }
+          done < release-assets/dist.sha256
+          echo "All Linux package digests match the build output."
+
+      # Attach the Linux packages to the GitHub Release
+      - name: Attach packages to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release-tag }}
         run: |
-          gh release upload "$RELEASE_TAG" apps/data-navigator/dist/*.AppImage apps/data-navigator/dist/*.deb --clobber
+          set -euo pipefail
+          files=(release-assets/*.AppImage release-assets/*.deb)
+          if [ "${#files[@]}" -ne 2 ]; then
+            echo "::error::Expected one AppImage and one .deb release asset."
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber

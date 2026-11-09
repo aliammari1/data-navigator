@@ -5,9 +5,9 @@ on:
     branches:
       - main
       - develop
+  # `main` pushes run this via release.yml (workflow_call); avoid double runs.
   push:
     branches:
-      - main
       - develop
   merge_group:
   workflow_dispatch:
