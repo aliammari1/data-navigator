@@ -1073,7 +1073,7 @@ export async function fetchSpecChannelStats(
   m?: ColumnMapping,
   availableCols?: Set<string>,
   options?: FetchSpecChannelStatsOptions,
-): Promise<{ rows: SpecChRow[]; total: SpecChRow }> {
+): Promise<{ rows: SpecChRow[]; total: SpecChRow; error?: string }> {
   const channelList = channels ?? [];
   if (!tableName || channelList.length === 0) {
     return {
@@ -1117,15 +1117,15 @@ export async function fetchSpecChannelStats(
       rows,
       total: { canal: "TOTAL (tous canaux)", nombre: tn, montant: tm },
     };
-  } catch {
-    const rows: SpecChRow[] = channelList.map((ch) => ({
-      canal: ch.name,
-      nombre: 0,
-      montant: 0,
-    }));
+  } catch (err) {
     return {
-      rows,
+      rows: channelList.map((ch) => ({
+        canal: ch.name,
+        nombre: 0,
+        montant: 0,
+      })),
       total: { canal: "TOTAL (tous canaux)", nombre: 0, montant: 0 },
+      error: err instanceof Error ? err.message : "Échec du chargement des canaux",
     };
   }
 }

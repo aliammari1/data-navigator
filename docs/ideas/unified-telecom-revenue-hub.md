@@ -8,7 +8,7 @@ How Might We transform the isolated, heterogeneous "Revenu" tab into a unified T
    - Integrate seamlessly into the report shell using standard `space-y-6` spacing, removing redundant standalone headers, duplicated CSV export, and ad-hoc container paddings.
    - Use standard typography (`text-lg font-semibold tracking-tight text-foreground`, subtitle `mt-1 text-sm leading-relaxed text-muted-foreground`).
 2. **Tri-Modal View Switcher**:
-   - **Vue Synthèse & Groupes** (Scorecard View): High-level financial KPIs (Net Monetized Revenue, Excluded Flow / Value Leakage, Monetization Rate, Average Ticket) paired with Revenue Group cards (`REVENUE_GROUPS`: Sabba, Wholesales/Vente en Gros, E-Voucher, Convergent Vouchers).
+   - **Vue Synthèse & Groupes** (Scorecard View): High-level financial KPIs (Net Monetized Revenue, Excluded Flow / Value Leakage, Monetization Rate, Average Ticket) paired with Revenue Group cards (`REVENUE_GROUPS`: Bill Payment, Recharge, Voucher For Payment, Credit Transfer, Voucher Convergent Management).
    - **Vue Cascade Monétaire** (Waterfall View): Dynamic breakdown charting Gross Ingested Volume down to Net Monetized Revenue by peeling back Internal/Maintenance flows (USSD 170), Customer Service compensations (Callcenter), and promotional/Data bonuses.
    - **Vue Grand Livre & Audit** (Master-Detail View): High-density, sortable, filterable channel table with an interactive inspection drawer detailing DuckDB SQL criteria and channel classification justifications.
 

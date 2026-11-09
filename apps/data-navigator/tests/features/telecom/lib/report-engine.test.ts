@@ -262,6 +262,13 @@ describe("RECHARGE_VOICE_FIXED_VOUCHER", () => {
     expect(names).toContain("CallCenter/XV");
   });
 
+  it("excludes USSD 170 (Sabba TTCASH only, non-revenue)", () => {
+    const names = RECHARGE_VOICE_FIXED_VOUCHER.map((c) => c.name);
+    expect(names).not.toContain("USSD 170");
+    const ttcash = RECHARGE_VOICE_FIXED_TTCASH.find((c) => c.name === "USSD 170");
+    expect(ttcash?.isRevenue).toBe(false);
+  });
+
   it("USSD 123 uses spec ACCOUNT_MSISDN (2160123456789) on brand 108", () => {
     const ussd = RECHARGE_VOICE_FIXED_VOUCHER.find((c) => c.name === "USSD 123");
     expect(ussd?.condition).toContain("2160123456789");

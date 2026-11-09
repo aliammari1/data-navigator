@@ -30,6 +30,7 @@ export interface RevenueChannelRowOutput {
   count: number;
   amount: number;
   shareOfTotal: number;
+  shareOfCount: number;
   shareOfRevenue: number;
 }
 
@@ -64,7 +65,7 @@ export function revenueClassificationShortLabel(channelName: string, isRevenue: 
   }
   if (channelName === "POSTE MOBIDINAR") return "Portefeuille La Poste · monétisé";
   if (channelName === "SMT") return "Brand 61 · monétisé";
-  return "Recharge commerciale · monétisé";
+  return "Transaction commerciale · monétisé";
 }
 
 /**
@@ -85,7 +86,7 @@ export function revenueClassificationReason(channelName: string, isRevenue: bool
   }
   if (channelName === "POSTE MOBIDINAR") return "Marqué Revenu. Critère MSISDN 21692885417.";
   if (channelName === "SMT") return "Marqué Revenu. Critère MSISDN 21619111222.";
-  return "Recharge commerciale directe, génératrice de chiffre d'affaires.";
+  return "Transaction commerciale directe, génératrice de chiffre d'affaires.";
 }
 
 export function revenueParts(row: RevenueInputRow): {
@@ -159,8 +160,14 @@ export function buildRevenueViewModel(rows: readonly RevenueInputRow[]): Revenue
   const channelRows: RevenueChannelRowOutput[] = rows
     .map((row) => {
       const parts = revenueParts(row);
-      const isRev = parts.nonRevenueAmount <= 0 && parts.revenueAmount > 0;
+      // Inactive channels (zero on both sides) keep their classification instead of
+      // being labelled Non Revenu only because they had no transactions on the period.
+      const hasActivity = parts.revenueAmount > 0 || parts.nonRevenueAmount > 0;
+      const isRev = hasActivity
+        ? parts.nonRevenueAmount <= 0 && parts.revenueAmount > 0
+        : (row.isRevenue ?? isRevenueChannel(row.name));
       const shareOfTotal = kpis.totalAmount > 0 ? (row.amount / kpis.totalAmount) * 100 : 0;
+      const shareOfCount = kpis.totalCount > 0 ? (row.count / kpis.totalCount) * 100 : 0;
       const shareOfRevenue =
         kpis.revenueAmount > 0 ? (parts.revenueAmount / kpis.revenueAmount) * 100 : 0;
 
@@ -171,6 +178,7 @@ export function buildRevenueViewModel(rows: readonly RevenueInputRow[]): Revenue
         count: row.count,
         amount: row.amount,
         shareOfTotal,
+        shareOfCount,
         shareOfRevenue,
       };
     })

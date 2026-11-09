@@ -4,7 +4,7 @@ OWNS: apps/data-navigator/src/features/telecom/**, apps/data-navigator/tests/fea
 
 Scope: Redesign and relayout the Revenu tab into a cohesive, 3-mode Unified Financial and Monetization Hub matching the platform design system, integrating Sabba revenue classification, global Revenue Groups, a visual waterfall cascade, and an interactive audit ledger.
 
-- [x] G1: Revenue view model and helpers support waterfall breakdown and unified group metrics
+- [x] G1: Revenue channel classification conformance matches the rapport journalier channel criteria
   CHECK: pnpm --filter @dn/data-navigator vitest run tests/features/telecom/lib/telecom-revenue-conformance.test.ts
   EXPECT: 1 passed
   EVIDENCE: automatic-evidence=v1; definition-sha256=fc6bcf8821e487843f46aee6cf06cc6446d7331c19dbf6b8d1456e7ae5b64ebb; exit=0; EXPECT=matched; output-sha256=3a1f0d22887f856d69ed7af97928abc5c46da2bea6cae2ede597a8b9abefe80d; output-bytes=725; shell=/bin/sh; cwd=/home/thethirdone/Work/Web/data-navigator-collab-snapshot; path=5e772b167cc8/59 entries

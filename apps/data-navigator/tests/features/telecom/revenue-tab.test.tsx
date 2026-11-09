@@ -5,6 +5,7 @@ import * as queries from "@/features/telecom/lib/queries";
 
 vi.mock("@/features/telecom/lib/queries", () => ({
   fetchSpecChannelStats: vi.fn(),
+  detectAvailableColumns: vi.fn().mockResolvedValue(["BRAND_D", "ACCOUNT_LAYER_ID"]),
 }));
 
 // Mock EChart to avoid canvas rendering issues in jsdom
@@ -15,7 +16,7 @@ vi.mock("@/features/telecom/components/echart", () => ({
 }));
 
 describe("RevenueTab component", () => {
-  it("renders revenue KPIs and channel classification table", async () => {
+  it("renders revenue KPIs and leaders in summary view", async () => {
     vi.mocked(queries.fetchSpecChannelStats).mockResolvedValue({
       rows: [
         { canal: "Espaces TT", nombre: 150, montant: 3000 },
@@ -31,15 +32,17 @@ describe("RevenueTab component", () => {
 
     expect(screen.getByRole("heading", { name: "Revenu" })).toBeInTheDocument();
 
-    // Check channels appear in the table
+    // Summary shows KPI ribbon and leader channels
     expect((await screen.findAllByText("POSTE MOBIDINAR")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Bonus DTone").length).toBeGreaterThanOrEqual(1);
-
-    // Check KPI labels
     expect(screen.getByText("Revenu net")).toBeInTheDocument();
-    expect(screen.getAllByText("Non-revenu").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Non-revenu/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Monétisation")).toBeInTheDocument();
     expect(screen.getByText("Volume total")).toBeInTheDocument();
+
+    // Ledger channels are not shown until the Grand Livre perspective is selected
+    expect(document.querySelector("tbody")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Grand Livre/i }));
+    expect(screen.getAllByText("Bonus DTone").length).toBeGreaterThanOrEqual(1);
   });
 
   it("filters channels by revenue type using toggle group", async () => {
@@ -53,6 +56,7 @@ describe("RevenueTab component", () => {
 
     render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
 
+    fireEvent.click(screen.getByRole("tab", { name: /Grand Livre/i }));
     expect((await screen.findAllByText("Espaces TT")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("USSD 170").length).toBeGreaterThanOrEqual(1);
 
@@ -60,7 +64,6 @@ describe("RevenueTab component", () => {
     const revenueToggle = screen.getByRole("button", { name: /^Revenu$/i });
     fireEvent.click(revenueToggle);
 
-    expect(screen.getAllByText("Espaces TT").length).toBeGreaterThan(0);
     // In table rows, USSD 170 should not be present
     const tableBody = document.querySelector("tbody");
     expect(tableBody?.textContent).toContain("Espaces TT");
@@ -85,6 +88,7 @@ describe("RevenueTab component", () => {
 
     render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
 
+    fireEvent.click(screen.getByRole("tab", { name: /Grand Livre/i }));
     const esp = await screen.findAllByText("Espaces TT");
     fireEvent.click(esp[0]);
 
@@ -103,9 +107,14 @@ describe("RevenueTab component", () => {
 
     render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
 
+    // Waterfall is hidden by default; selecting the Cascade tab reveals it.
+    expect(screen.queryByText("Volume brut")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Cascade/i }));
+
     expect(await screen.findByText("Cascade monétaire")).toBeInTheDocument();
     expect(screen.getByText("Volume brut")).toBeInTheDocument();
     expect(screen.getByText("Maintenance Interne (USSD 170)")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Cascade/i })).toHaveAttribute("aria-selected", "true");
   });
 
   it("renders revenue groups breakdown when global canals are provided", async () => {
@@ -115,13 +124,16 @@ describe("RevenueTab component", () => {
     });
 
     const mockCanals = [
-      { key: "recharge", total: 100, success: 95, failed: 5, amount: 2000, rate: 95 },
-      { key: "bill_payment", total: 40, success: 38, failed: 2, amount: 1500, rate: 95 },
-    ] as any;
+      { key: "voice_fixed_ttcash", total: 100, success: 95, amount: 2000, successRate: 95 },
+      { key: "bill_payment", total: 40, success: 38, amount: 1500, successRate: 95 },
+    ] as never[];
 
-    render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} canals={mockCanals} />);
+    render(
+      <RevenueTab getTableName={() => "test_telecom"} mapping={{}} canals={mockCanals as never} />,
+    );
 
-    expect(await screen.findByText("Répartition du revenu")).toBeInTheDocument();
-    expect(screen.getAllByText("Recharge").length).toBeGreaterThan(0);
+    expect(await screen.findByText("Groupes de revenu")).toBeInTheDocument();
+    expect(screen.getByText("Recharge")).toBeInTheDocument();
+    expect(screen.getByText("Bill Payment")).toBeInTheDocument();
   });
 });

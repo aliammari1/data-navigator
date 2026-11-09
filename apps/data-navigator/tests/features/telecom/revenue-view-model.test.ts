@@ -79,6 +79,21 @@ describe("revenue-view-model", () => {
     expect(totalDeductions).toBe(800);
   });
 
+  it("keeps revenue classification for inactive channels and computes count shares", () => {
+    const vm = buildRevenueViewModel([
+      ...sampleRows,
+      { name: "Espaces TT", count: 0, amount: 0, isRevenue: true },
+      { name: "Bonus DTone", count: 0, amount: 0, isRevenue: false },
+    ]);
+    const inactiveRevenue = vm.channelRows.find((r) => r.name === "Espaces TT" && r.amount === 0);
+    expect(inactiveRevenue?.isRevenue).toBe(true);
+    expect(inactiveRevenue?.typeLabel).toBe("Revenu");
+    const inactiveExcluded = vm.channelRows.find((r) => r.name === "Bonus DTone" && r.amount === 0);
+    expect(inactiveExcluded?.isRevenue).toBe(false);
+    // USSD 136 has 200 of 480 transactions -> 41.67% of volume
+    expect(vm.channelRows.find((r) => r.name === "USSD 136")?.shareOfCount).toBeCloseTo(41.67, 1);
+  });
+
   it("retrieves DuckDB SQL condition for a channel", () => {
     const ussdCondition = getChannelSqlCondition("USSD 170");
     expect(ussdCondition).toContain("ACCOUNT_LAYER_ID AS INT) = 6");

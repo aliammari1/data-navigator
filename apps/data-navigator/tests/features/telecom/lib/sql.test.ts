@@ -590,8 +590,9 @@ describe("voucherSubtypeCaseExpr (voucher length identification)", () => {
     const sql = voucherSubtypeCaseExpr();
     expect(sql).toContain("'Evoucher de Paiement'");
     expect(sql).toContain("'Evoucher On Demand'");
-    expect(sql).toContain("'Legacy Voucher'");
-    expect(sql).toContain("'Legacy Voucher'");
+    // The code-length-13 arm and the legacy arm both map to Legacy Voucher.
+    expect(sql.match(/'Legacy Voucher'/g)?.length ?? 0).toBe(2);
+    expect(sql).toContain("= 13");
     expect(sql).toContain("'TBT Voucher'");
     expect(sql).toContain("ELSE 'Autre'");
   });

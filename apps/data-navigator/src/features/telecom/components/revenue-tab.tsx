@@ -20,6 +20,7 @@ import {
   ledgerFamily,
   type RevenueFamilyTotal,
   type RevenueSortField,
+  type RevenueViewMode,
   useRevenueTab,
 } from "@/features/telecom/hooks/use-revenue-tab";
 import { fmtCurrencyDinars, fmtN, fmtPct } from "@/features/telecom/lib/format";
@@ -56,8 +57,11 @@ export const RevenueTab = memo(function RevenueTab({
     viewModel,
     counts,
     visibleRows,
+    viewMode,
+    setViewMode,
     waterfallData,
     families,
+    revenueGroupsData,
     typeFilter,
     setTypeFilter,
     search,
@@ -121,6 +125,32 @@ export const RevenueTab = memo(function RevenueTab({
     setSelectedChannel((current) => (current === name ? null : name));
   };
 
+  // Shared (snapshot) overviews have no local DuckDB table: live revenue queries cannot run.
+  if (!getTableName()) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 border-b border-border pb-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">Revenu</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Transactions réussies par Type Recharge : TTCASH Voix, Voucher, Internet Sabba,
+              Evoucher DATA, Bill Payment, Credit Transfer et Voucher For Payment (Rédemption).
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border/80 bg-card p-6 text-center shadow-2xs">
+          <p className="text-sm font-semibold text-foreground">
+            Revenu indisponible en mode partagé
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Les KPI de revenu exigent un ensemble de données local. Ouvrez le rapport avec votre
+            propre jeu de données pour consulter la ventilation Revenu / Non Revenu.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 border-b border-border pb-4 xl:flex-row xl:items-end xl:justify-between">
@@ -176,215 +206,229 @@ export const RevenueTab = memo(function RevenueTab({
         tone={tone}
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <div className="xl:col-span-2">
-          <FamilyMoneyCard families={families} loading={loading} />
-        </div>
-        <div className="xl:col-span-3">
-          <LeadersCard leaders={leaders} loading={loading} onSelect={selectChannel} />
-        </div>
-      </div>
+      <ViewModeSwitcher viewMode={viewMode} onChange={setViewMode} />
 
-      <RevenueWaterfallSection
-        waterfall={waterfallData}
-        loading={loading}
-        revenueRate={kpis.revenueRate}
-        tone={tone}
-      />
-
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
-        <div className="flex flex-col gap-3 border-b border-border/80 bg-muted/15 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
-              <Layers className="size-3.5" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-foreground">Inventaire des canaux</h3>
-              <span className="text-[10px] text-muted-foreground">
-                {listedRows.length}/{counts.all}
-                {hiddenInactive > 0 ? ` · ${hiddenInactive} sans activité masqués` : ""}
-                {" · familles repliables"}
-              </span>
-            </div>
+      {viewMode === "summary" && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+          <div className="xl:col-span-2">
+            {revenueGroupsData.length > 0 ? (
+              <RevenueGroupsCard groups={revenueGroupsData} loading={loading} />
+            ) : (
+              <FamilyMoneyCard families={families} loading={loading} />
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex rounded-lg border border-border/80 bg-background p-0.5 text-xs"
-              role="group"
-              aria-label="Type Recharge"
-            >
-              <FilterButton
-                active={typeFilter === "all"}
-                onClick={() => setTypeFilter("all")}
-                label="Tous"
-              />
-              <FilterButton
-                active={typeFilter === "revenue"}
-                onClick={() => setTypeFilter("revenue")}
-                label="Revenu"
-              />
-              <FilterButton
-                active={typeFilter === "non-revenue"}
-                onClick={() => setTypeFilter("non-revenue")}
-                label="Non-revenu"
-              />
-            </div>
-            <FilterButton
-              active={activeOnly}
-              onClick={() => setActiveOnly((current) => !current)}
-              label="Actifs"
-            />
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Canal"
-                aria-label="Rechercher un canal"
-                className="h-7 w-28 rounded-lg border border-border/80 bg-background pr-2 pl-7 text-xs text-foreground placeholder:text-muted-foreground/70 focus:ring-1 focus:ring-primary/40 focus:outline-hidden sm:w-36"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={exportCsv}
-              disabled={!hasData}
-              className="flex h-7 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
-            >
-              <Download className="size-3" /> CSV
-            </button>
+          <div className="xl:col-span-3">
+            <LeadersCard leaders={leaders} loading={loading} onSelect={selectChannel} />
           </div>
         </div>
+      )}
 
-        {selected && (
-          <ChannelInspector channel={selected} onClose={() => setSelectedChannel(null)} />
-        )}
+      {viewMode === "waterfall" && (
+        <RevenueWaterfallSection
+          waterfall={waterfallData}
+          loading={loading}
+          revenueRate={kpis.revenueRate}
+          tone={tone}
+        />
+      )}
 
-        <div ref={ledgerScrollRef} className="max-h-[32rem] overflow-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="sticky top-0 z-10 border-b border-border/80 bg-card text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                <SortHeader title="Canal" field="name" currentSort={sort} onSort={toggleSort} />
-                <th className="px-4 py-2.5 text-left">Type Recharge</th>
-                <SortHeader
-                  title="Volume (Tx)"
-                  field="count"
-                  currentSort={sort}
-                  onSort={toggleSort}
+      {viewMode === "ledger" && (
+        <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+          <div className="flex flex-col gap-3 border-b border-border/80 bg-muted/15 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Layers className="size-3.5" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-foreground">Inventaire des canaux</h3>
+                <span className="text-[10px] text-muted-foreground">
+                  {listedRows.length}/{counts.all}
+                  {hiddenInactive > 0 ? ` · ${hiddenInactive} sans activité masqués` : ""}
+                  {" · familles repliables"}
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-border/80 bg-background p-0.5 text-xs"
+                role="group"
+                aria-label="Type Recharge"
+              >
+                <FilterButton
+                  active={typeFilter === "all"}
+                  onClick={() => setTypeFilter("all")}
+                  label="Tous"
                 />
-                <th className="px-4 py-2.5 text-left">Part du volume</th>
-                <SortHeader
-                  title="Chiffre d'Affaires"
-                  field="amount"
-                  currentSort={sort}
-                  onSort={toggleSort}
-                  align="right"
+                <FilterButton
+                  active={typeFilter === "revenue"}
+                  onClick={() => setTypeFilter("revenue")}
+                  label="Revenu"
                 />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/30">
-              {loading ? (
-                Array.from({ length: 6 }).map((_, index) => (
-                  <tr key={index}>
-                    <td colSpan={5} className="px-4 py-3">
-                      <div className="h-4 w-full animate-pulse rounded-md bg-muted/40" />
+                <FilterButton
+                  active={typeFilter === "non-revenue"}
+                  onClick={() => setTypeFilter("non-revenue")}
+                  label="Non-revenu"
+                />
+              </div>
+              <FilterButton
+                active={activeOnly}
+                onClick={() => setActiveOnly((current) => !current)}
+                label="Actifs"
+              />
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Canal"
+                  aria-label="Rechercher un canal"
+                  className="h-7 w-28 rounded-lg border border-border/80 bg-background pr-2 pl-7 text-xs text-foreground placeholder:text-muted-foreground/70 focus:ring-1 focus:ring-primary/40 focus:outline-hidden sm:w-36"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => exportCsv(listedRows)}
+                disabled={!hasData}
+                className="flex h-7 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
+              >
+                <Download className="size-3" /> CSV
+              </button>
+            </div>
+          </div>
+
+          {selected && (
+            <ChannelInspector channel={selected} onClose={() => setSelectedChannel(null)} />
+          )}
+
+          <div ref={ledgerScrollRef} className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="sticky top-0 z-10 border-b border-border/80 bg-card text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  <SortHeader title="Canal" field="name" currentSort={sort} onSort={toggleSort} />
+                  <th className="px-4 py-2.5 text-left">Type Recharge</th>
+                  <SortHeader
+                    title="Volume (Tx)"
+                    field="count"
+                    currentSort={sort}
+                    onSort={toggleSort}
+                  />
+                  <th className="px-4 py-2.5 text-left">Part du volume</th>
+                  <SortHeader
+                    title="Chiffre d'Affaires"
+                    field="amount"
+                    currentSort={sort}
+                    onSort={toggleSort}
+                    align="right"
+                  />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/30">
+                {loading ? (
+                  Array.from({ length: 6 }).map((_, index) => (
+                    <tr key={index}>
+                      <td colSpan={5} className="px-4 py-3">
+                        <div className="h-4 w-full animate-pulse rounded-md bg-muted/40" />
+                      </td>
+                    </tr>
+                  ))
+                ) : listedRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                      Aucun canal pour ce filtre.
+                      {(search || typeFilter !== "all" || activeOnly) && (
+                        <button
+                          type="button"
+                          className="ml-2 font-semibold text-primary hover:underline"
+                          onClick={() => {
+                            setSearch("");
+                            setTypeFilter("all");
+                            setActiveOnly(false);
+                          }}
+                        >
+                          Réinitialiser
+                        </button>
+                      )}
                     </td>
                   </tr>
-                ))
-              ) : listedRows.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                    Aucun canal pour ce filtre.
-                    {(search || typeFilter !== "all" || activeOnly) && (
-                      <button
-                        type="button"
-                        className="ml-2 font-semibold text-primary hover:underline"
-                        onClick={() => {
-                          setSearch("");
-                          setTypeFilter("all");
-                          setActiveOnly(false);
-                        }}
-                      >
-                        Réinitialiser
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                <>
-                  {padTop > 0 && (
-                    <tr aria-hidden>
-                      <td colSpan={5} style={{ height: padTop, padding: 0 }} />
-                    </tr>
-                  )}
-                  {renderedLedger.map((entry) =>
-                    entry.kind === "group" ? (
-                      <tr key={`group-${entry.label}`} className="bg-muted/25">
-                        <td colSpan={5} className="p-0">
-                          <button
-                            type="button"
-                            aria-expanded={!collapsedFamilies.has(entry.label)}
-                            onClick={() =>
-                              setCollapsedFamilies((current) => {
-                                const next = new Set(current);
-                                if (next.has(entry.label)) next.delete(entry.label);
-                                else next.add(entry.label);
-                                return next;
-                              })
-                            }
-                            className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-muted/40"
-                          >
-                            <ChevronRight
-                              className={cn(
-                                "size-3.5 text-muted-foreground transition-transform",
-                                !collapsedFamilies.has(entry.label) && "rotate-90",
-                              )}
-                            />
-                            <span className="text-xs font-bold text-foreground">{entry.label}</span>
-                            <span className="text-[10px] font-medium text-muted-foreground">
-                              {entry.channels} canaux · {fmtN(entry.count)} tx
-                            </span>
-                            <span className="ml-auto text-xs font-bold text-foreground tabular-nums">
-                              {fmtCurrencyDinars(entry.amount).full}
-                            </span>
-                          </button>
-                        </td>
+                ) : (
+                  <>
+                    {padTop > 0 && (
+                      <tr aria-hidden>
+                        <td colSpan={5} style={{ height: padTop, padding: 0 }} />
                       </tr>
-                    ) : (
-                      <ChannelLedgerRow
-                        key={entry.channel.name}
-                        channel={entry.channel}
-                        selected={selectedChannel === entry.channel.name}
-                        onSelect={selectChannel}
-                      />
-                    ),
-                  )}
-                  {padBottom > 0 && (
-                    <tr aria-hidden>
-                      <td colSpan={5} style={{ height: padBottom, padding: 0 }} />
-                    </tr>
-                  )}
-                </>
+                    )}
+                    {renderedLedger.map((entry) =>
+                      entry.kind === "group" ? (
+                        <tr key={`group-${entry.label}`} className="bg-muted/25">
+                          <td colSpan={5} className="p-0">
+                            <button
+                              type="button"
+                              aria-expanded={!collapsedFamilies.has(entry.label)}
+                              onClick={() =>
+                                setCollapsedFamilies((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(entry.label)) next.delete(entry.label);
+                                  else next.add(entry.label);
+                                  return next;
+                                })
+                              }
+                              className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-muted/40"
+                            >
+                              <ChevronRight
+                                className={cn(
+                                  "size-3.5 text-muted-foreground transition-transform",
+                                  !collapsedFamilies.has(entry.label) && "rotate-90",
+                                )}
+                              />
+                              <span className="text-xs font-bold text-foreground">
+                                {entry.label}
+                              </span>
+                              <span className="text-[10px] font-medium text-muted-foreground">
+                                {entry.channels} canaux · {fmtN(entry.count)} tx
+                              </span>
+                              <span className="ml-auto text-xs font-bold text-foreground tabular-nums">
+                                {fmtCurrencyDinars(entry.amount).full}
+                              </span>
+                            </button>
+                          </td>
+                        </tr>
+                      ) : (
+                        <ChannelLedgerRow
+                          key={entry.channel.name}
+                          channel={entry.channel}
+                          selected={selectedChannel === entry.channel.name}
+                          onSelect={selectChannel}
+                        />
+                      ),
+                    )}
+                    {padBottom > 0 && (
+                      <tr aria-hidden>
+                        <td colSpan={5} style={{ height: padBottom, padding: 0 }} />
+                      </tr>
+                    )}
+                  </>
+                )}
+              </tbody>
+              {!loading && listedRows.length > 0 && (
+                <tfoot>
+                  <tr className="border-t border-border/80 bg-muted/15">
+                    <td className="px-4 py-2.5 text-xs font-bold" colSpan={2}>
+                      Total affiché
+                    </td>
+                    <td className="px-4 py-2.5 text-xs font-extrabold tabular-nums">
+                      {fmtN(listedCount)}
+                    </td>
+                    <td />
+                    <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums">
+                      {fmtCurrencyDinars(listedAmount).full}
+                    </td>
+                  </tr>
+                </tfoot>
               )}
-            </tbody>
-            {!loading && listedRows.length > 0 && (
-              <tfoot>
-                <tr className="border-t border-border/80 bg-muted/15">
-                  <td className="px-4 py-2.5 text-xs font-bold" colSpan={2}>
-                    Total affiché
-                  </td>
-                  <td className="px-4 py-2.5 text-xs font-extrabold tabular-nums">
-                    {fmtN(listedCount)}
-                  </td>
-                  <td />
-                  <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums">
-                    {fmtCurrencyDinars(listedAmount).full}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 });
@@ -412,6 +456,102 @@ function FilterButton({
     >
       {label}
     </button>
+  );
+}
+
+const VIEW_MODES: ReadonlyArray<{ mode: RevenueViewMode; label: string }> = [
+  { mode: "summary", label: "Synthèse" },
+  { mode: "waterfall", label: "Cascade" },
+  { mode: "ledger", label: "Grand Livre" },
+];
+
+function ViewModeSwitcher({
+  viewMode,
+  onChange,
+}: {
+  viewMode: RevenueViewMode;
+  onChange: (mode: RevenueViewMode) => void;
+}) {
+  return (
+    <div
+      className="inline-flex rounded-xl border border-border/80 bg-card p-1 text-xs shadow-2xs"
+      role="tablist"
+      aria-label="Perspective Revenu"
+    >
+      {VIEW_MODES.map(({ mode, label }) => (
+        <button
+          key={mode}
+          type="button"
+          role="tab"
+          aria-selected={viewMode === mode}
+          onClick={() => onChange(mode)}
+          className={cn(
+            "rounded-lg px-3 py-1.5 font-semibold transition-all",
+            viewMode === mode
+              ? "bg-primary text-primary-foreground shadow-2xs"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RevenueGroupsCard({
+  groups,
+  loading,
+}: {
+  groups: ReadonlyArray<{
+    group: string;
+    total: number;
+    success: number;
+    amount: number;
+    successRate: number;
+  }>;
+  loading: boolean;
+}) {
+  const listed = [...groups]
+    .filter((group) => group.amount > 0 || group.total > 0)
+    .sort((a, b) => b.amount - a.amount);
+  const totalAmount = listed.reduce((sum, group) => sum + group.amount, 0);
+
+  return (
+    <div className="h-full rounded-2xl border border-border/80 bg-card p-4 shadow-2xs">
+      <h3 className="text-xs font-bold text-foreground">Groupes de revenu</h3>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">
+        Montant par groupe de revenu global (REVENUE_GROUPS).
+      </p>
+      <ul className="mt-3 space-y-3">
+        {loading ? (
+          <li className="h-16 animate-pulse rounded-md bg-muted/40" />
+        ) : listed.length === 0 ? (
+          <li className="text-xs text-muted-foreground">Aucun montant sur la période.</li>
+        ) : (
+          listed.map((group) => {
+            const share = totalAmount > 0 ? (group.amount / totalAmount) * 100 : 0;
+            return (
+              <li key={group.group}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-xs font-bold text-foreground">{group.group}</span>
+                  <span className="text-xs font-bold text-foreground tabular-nums">
+                    {fmtCurrencyDinars(group.amount).full}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted/40">
+                  <div className="h-full bg-emerald-500" style={{ width: `${clampPct(share)}%` }} />
+                </div>
+                <div className="mt-1 flex justify-between text-[10px] font-semibold tabular-nums">
+                  <span className="text-emerald-500">{fmtPct(share)} du revenu</span>
+                  <span className="text-muted-foreground">{fmtN(group.total)} transactions</span>
+                </div>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </div>
   );
 }
 
@@ -777,7 +917,10 @@ function ChannelInspector({
           <div className="flex items-center gap-2">
             <span className="size-2 animate-pulse rounded-full bg-primary" />
             <h4 className="text-xs font-bold text-primary">{channel.name}</h4>
-            <TypeBadge revenue={channel.isRevenue} active />
+            <TypeBadge
+              revenue={channel.isRevenue}
+              active={channel.count > 0 || channel.amount > 0}
+            />
           </div>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             {revenueClassificationReason(channel.name, channel.isRevenue)}
@@ -798,7 +941,7 @@ function ChannelInspector({
         <Metric label="Ticket moyen" value={channel.count ? fmtCurrencyDinars(ticket).full : "—"} />
         <Metric
           label={channel.isRevenue ? "Part du revenu" : "Part du volume"}
-          value={fmtPct(channel.isRevenue ? channel.shareOfRevenue : channel.shareOfTotal)}
+          value={fmtPct(channel.isRevenue ? channel.shareOfRevenue : channel.shareOfCount)}
         />
       </dl>
       <p className="mt-3 overflow-x-auto rounded-lg border border-border/80 bg-background px-3 py-2 font-mono text-[11px] text-muted-foreground">
@@ -967,17 +1110,18 @@ function ChannelLedgerRow({
   const active = channel.count > 0 || channel.amount > 0;
   const ticket = channel.count > 0 ? channel.amount / channel.count : 0;
   return (
-    <tr
-      onClick={() => onSelect(channel.name)}
-      className={cn(
-        "cursor-pointer transition-colors hover:bg-muted/30",
-        selected && "bg-primary/5",
-      )}
-    >
+    <tr className={cn("transition-colors hover:bg-muted/30", selected && "bg-primary/5")}>
       <td className="py-1.5 pr-4 pl-9">
-        <div className="text-xs font-semibold text-foreground">{channel.name}</div>
+        <button
+          type="button"
+          onClick={() => onSelect(channel.name)}
+          aria-pressed={selected}
+          className="block text-left text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+        >
+          {channel.name}
+        </button>
         <div className="text-[10px] text-muted-foreground">
-          {channel.isRevenue ? "Recharge commerciale" : "Flux exclu"}
+          {channel.isRevenue ? "Transaction commerciale" : "Flux exclu"}
         </div>
       </td>
       <td className="px-4 py-1.5">
@@ -989,7 +1133,7 @@ function ChannelLedgerRow({
         </span>
       </td>
       <td className="px-4 py-1.5">
-        <ShareMeter value={channel.shareOfTotal} revenue={channel.isRevenue} active={active} />
+        <ShareMeter value={channel.shareOfCount} revenue={channel.isRevenue} active={active} />
       </td>
       <td className="px-4 py-1.5 text-right">
         <div className="text-xs font-bold text-foreground tabular-nums">

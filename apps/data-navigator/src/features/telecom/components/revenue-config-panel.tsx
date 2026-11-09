@@ -15,7 +15,7 @@ export const RevenueConfigPanel = memo(function RevenueConfigPanel() {
   const channelsWithMeta = useMemo(() => {
     return REVENUE_KPI_CHANNELS.map((channel) => {
       const isRev = channel.isRevenue ?? isRevenueChannel(channel.name);
-      let justification = "Recharge commerciale directe éligible au chiffre d'affaires.";
+      let justification = "Transaction commerciale directe, génératrice de chiffre d'affaires.";
       if (!isRev) {
         if (channel.name.includes("USSD 170")) {
           justification = "Canal interne de service / maintenance (Layer 6).";

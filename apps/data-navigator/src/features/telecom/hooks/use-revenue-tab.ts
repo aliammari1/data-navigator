@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchSpecChannelStats, type SpecChRow } from "@/features/telecom/lib/queries";
+import {
+  detectAvailableColumns,
+  fetchSpecChannelStats,
+  type SpecChRow,
+} from "@/features/telecom/lib/queries";
 import { REVENUE_KPI_SLICES } from "@/features/telecom/lib/report-engine";
 import { revenueGroupRows } from "@/features/telecom/lib/revenue-presentation";
 import {
@@ -50,6 +54,23 @@ export function useRevenueTab({
     asc: false,
   });
   const loadedOnceRef = useRef(false);
+  // Channel rules use ACCOUNT_LAYER_ID / ACCOUNT_GROUP_ID. Without the detected column set,
+  // safeCondition blanks them to NULL and zeroes every layer/group canal (ATB, USSD 170, …).
+  // Resolve columns once per table, the same way useCanalTab does.
+  const columnCache = useRef<Map<string, Promise<Set<string> | undefined>>>(new Map());
+  const resolveColumns = useCallback((table: string): Promise<Set<string> | undefined> => {
+    if (!table) return Promise.resolve(undefined);
+    const byTable = columnCache.current;
+    let pending = byTable.get(table);
+    if (!pending) {
+      pending = detectAvailableColumns(table).then((cols) => {
+        if (cols.length === 0) byTable.delete(table);
+        return cols.length > 0 ? new Set(cols.map((c) => c.toUpperCase())) : undefined;
+      });
+      byTable.set(table, pending);
+    }
+    return pending;
+  }, []);
 
   const load = useCallback(async () => {
     if (!tableName) {
@@ -66,13 +87,21 @@ export function useRevenueTab({
     }
     setError(null);
     try {
+      const cols = await resolveColumns(tableName);
       const result = await fetchSpecChannelStats(
         tableName,
         REVENUE_KPI_SLICES,
         dateFrom,
         dateTo,
         mapping,
+        cols,
       );
+      if (result.error) {
+        // Keep the last good rows on screen; the freshness stamp tells the user
+        // how old they are while the inline error offers a retry.
+        setError(result.error);
+        return;
+      }
       const aligned = alignRevenueSlices(result.rows);
       setRows(aligned.channels);
       setFamilies(aligned.families);
@@ -86,7 +115,7 @@ export function useRevenueTab({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [tableName, dateFrom, dateTo, mapping]);
+  }, [tableName, dateFrom, dateTo, mapping, resolveColumns]);
 
   useEffect(() => {
     void load();
@@ -133,9 +162,12 @@ export function useRevenueTab({
     return revenueGroupRows(canals);
   }, [canals]);
 
-  const exportCsv = useCallback(() => {
-    downloadRevenueCsv(visibleRows);
-  }, [visibleRows]);
+  const exportCsv = useCallback(
+    (override?: readonly RevenueChannelRowOutput[]) => {
+      downloadRevenueCsv(override ?? visibleRows);
+    },
+    [visibleRows],
+  );
 
   return {
     loading,
