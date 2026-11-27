@@ -17,19 +17,11 @@ on:
       - "apps/data-navigator/**"
       - "packages/**"
       - "tooling/**"
+      - "scripts/**"
       - "turbo.json"
       - "pnpm-workspace.yaml"
-      - "app/**"
-      - "src/**"
-      - "electron/**"
-      - "build/**"
-      - "public/**"
-      - "scripts/**"
-      - "electron-builder.config.ts"
-      - "next.config.ts"
       - "package.json"
       - "pnpm-lock.yaml"
-      - "tsconfig.json"
       - ".github/workflows/electron-linux.yml"
   workflow_call:
     inputs:
@@ -71,6 +63,11 @@ jobs:
     name: Build Linux Packages
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      appimage_name: ${{ steps.verified_packages.outputs.appimage_name }}
+      appimage_sha256: ${{ steps.verified_packages.outputs.appimage_sha256 }}
+      deb_name: ${{ steps.verified_packages.outputs.deb_name }}
+      deb_sha256: ${{ steps.verified_packages.outputs.deb_sha256 }}
 
     # Build and verify only: the publish step in `upload` gets `contents: write`.
     permissions:
@@ -90,10 +87,11 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
           ref: ${{ inputs.release-tag != '' && inputs.release-tag || github.ref }}
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4.3.0
+        uses: pnpm/action-setup@v6.1.1
         with:
           run_install: false
 
@@ -117,10 +115,8 @@ jobs:
       - name: Cache Next.js build
         uses: actions/cache@v6.1.0
         with:
-          path: |
-            .next/cache
-            apps/data-navigator/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/app/**', 'src/**', 'app/**', '*.[jt]s', '*.[jt]sx') }}
+          path: apps/data-navigator/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/next.config.ts', 'packages/**/src/**') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
@@ -143,7 +139,9 @@ jobs:
           FORCE_COLOR: "0"
 
       - name: Verify packages were produced
+        id: verified_packages
         run: |
+          set -euo pipefail
           echo "===== Linux packages in apps/data-navigator/dist/ ====="
           ls -lh apps/data-navigator/dist/
           shopt -s nullglob
@@ -153,21 +151,29 @@ jobs:
             echo "::error::Expected exactly one AppImage and one .deb package under apps/data-navigator/dist/."
             exit 1
           fi
-          echo "AppImage: ${appimages[0]}"
-          echo "Debian:   ${debs[0]}"
-          sha256sum apps/data-navigator/dist/*.AppImage apps/data-navigator/dist/*.deb > dist.sha256
-          cat dist.sha256
+          appimage_name="$(basename "${appimages[0]}")"
+          appimage_sha256="$(sha256sum "${appimages[0]}" | cut -d' ' -f1)"
+          deb_name="$(basename "${debs[0]}")"
+          deb_sha256="$(sha256sum "${debs[0]}" | cut -d' ' -f1)"
+          echo "AppImage: $appimage_name ($appimage_sha256)"
+          echo "Debian:   $deb_name ($deb_sha256)"
+          {
+            echo "appimage_name=$appimage_name"
+            echo "appimage_sha256=$appimage_sha256"
+            echo "deb_name=$deb_name"
+            echo "deb_sha256=$deb_sha256"
+          } >> "$GITHUB_OUTPUT"
+
       # Upload the built packages for the verifying `upload` job (release runs).
+      # Only files under apps/data-navigator/dist/ are uploaded so download-artifact extracts flat.
       - name: Upload release packages
         if: env.IS_RELEASE == 'true'
-        continue-on-error: true
         uses: actions/upload-artifact@v7.0.1
         with:
           name: linux-packages
           path: |
             apps/data-navigator/dist/*.AppImage
             apps/data-navigator/dist/*.deb
-            dist.sha256
           if-no-files-found: error
           retention-days: 1
 
@@ -192,12 +198,26 @@ jobs:
           path: release-assets
 
       - name: Verify packages against build hashes
+        env:
+          EXPECTED_APPIMAGE_NAME: ${{ needs.build.outputs.appimage_name }}
+          EXPECTED_APPIMAGE_SHA256: ${{ needs.build.outputs.appimage_sha256 }}
+          EXPECTED_DEB_NAME: ${{ needs.build.outputs.deb_name }}
+          EXPECTED_DEB_SHA256: ${{ needs.build.outputs.deb_sha256 }}
         run: |
           set -euo pipefail
-          while read -r expected name; do
-            actual="$(sha256sum "release-assets/$(basename "$name")" | cut -d' ' -f1)"
-            [ "$actual" = "$expected" ] || { echo "::error::Package digest mismatch: $name"; exit 1; }
-          done < release-assets/dist.sha256
+          for pair in "$EXPECTED_APPIMAGE_NAME:$EXPECTED_APPIMAGE_SHA256" "$EXPECTED_DEB_NAME:$EXPECTED_DEB_SHA256"; do
+            name="${pair%%:*}"
+            expected="${pair#*:}"
+            if [ -z "$name" ] || [ "$name" != "$(basename "$name")" ] || [[ ! "$expected" =~ ^[a-f0-9]{64}$ ]]; then
+              echo "::error::Invalid package metadata from build job: $name"
+              exit 1
+            fi
+            actual="$(sha256sum "release-assets/$name" | cut -d' ' -f1)"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::Package digest mismatch: $name"
+              exit 1
+            fi
+          done
           echo "All Linux package digests match the build output."
 
       # Attach the Linux packages to the GitHub Release
@@ -205,11 +225,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release-tag }}
+          EXPECTED_APPIMAGE_NAME: ${{ needs.build.outputs.appimage_name }}
+          EXPECTED_DEB_NAME: ${{ needs.build.outputs.deb_name }}
         run: |
           set -euo pipefail
-          files=(release-assets/*.AppImage release-assets/*.deb)
-          if [ "${#files[@]}" -ne 2 ]; then
-            echo "::error::Expected one AppImage and one .deb release asset."
-            exit 1
-          fi
-          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+          gh release upload "$RELEASE_TAG" \
+            "release-assets/$EXPECTED_APPIMAGE_NAME" \
+            "release-assets/$EXPECTED_DEB_NAME" \
+            --clobber

@@ -15,6 +15,10 @@ on:
     - cron: "30 6 * * 1" # Mondays 06:30 UTC
   workflow_call:
 
+concurrency:
+  group: osv-scanner-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -22,8 +26,12 @@ jobs:
   osv-scan:
     name: OSV lockfile scan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
       - uses: actions/setup-go@v5.6.0
         with:
           go-version: stable

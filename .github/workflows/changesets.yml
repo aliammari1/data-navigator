@@ -1,7 +1,7 @@
 # facts: PR-time validation gate for data-navigator (private, offline-first Electron app).
 # Fails the PR when versionable packages changed without a changeset
 # (`changeset status` exits 1 in that case). Read-only; no release/tag side effects.
-# Third-party pnpm/action-setup is SHA-pinned; first-party actions/* use major tags.
+# All action refs are SHA-locked in .github/workflows/actions.lock via gh actions-lock.
 name: Changesets
 
 on:
@@ -25,13 +25,15 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          lfs: false
+          persist-credentials: false
 
       - name: Set up pnpm
-        # Third-party action: pinned to a 40-char commit SHA per supply-chain policy.
-        uses: pnpm/action-setup@v4.3.0
+        # SHA-locked in .github/workflows/actions.lock via gh actions-lock.
+        uses: pnpm/action-setup@v6.1.1
         with:
           # pnpm version is read from the `packageManager` field in package.json
           # (the single source of truth). Specifying it here too is now a hard

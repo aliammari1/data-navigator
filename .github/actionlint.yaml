@@ -8,7 +8,7 @@ paths:
   ".github/workflows/*.yml":
     ignore:
       # New GitHub-native `$/` same-repo action syntax; actionlint cannot parse it yet.
-      - "specifying action .* in invalid format because ref is missing"
+      - 'specifying action "\$/[^"]+" in invalid format because ref is missing'
       # Pre-existing shellcheck style/info nits (unquoted vars, redirect grouping);
       # worth tidying separately, not gate-blocking.
       - "shellcheck reported issue in this script: SC2086"

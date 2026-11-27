@@ -26,10 +26,12 @@ on:
     branches:
       - main
     paths:
-      - "apps/data-navigator/electron/**"
-      - "apps/data-navigator/electron-builder.config.ts"
-      - "apps/data-navigator/build-workers.mjs"
-      - "apps/data-navigator/package.json"
+      - "apps/data-navigator/**"
+      - "packages/**"
+      - "tooling/**"
+      - "scripts/**"
+      - "turbo.json"
+      - "pnpm-workspace.yaml"
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/electron-windows.yml"
@@ -126,12 +128,13 @@ jobs:
           # budget"). The build-critical assets (public/icon.ico, etc.) are normal git
           # objects, not LFS.
           lfs: false
+          persist-credentials: false
           # On a release, build from the exact tag changesets cut so the installer
           # matches the published version; otherwise build the event's default ref.
           ref: ${{ inputs.release-tag != '' && inputs.release-tag || github.ref }}
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4.3.0
+        uses: pnpm/action-setup@v6.1.1
         with:
           # pnpm version is read from the `packageManager` field in package.json
           # (the single source of truth). Specifying it here too is now a hard
@@ -180,10 +183,8 @@ jobs:
       - name: Cache Next.js build
         uses: actions/cache@v6.1.0
         with:
-          path: |
-            .next/cache
-            apps/data-navigator/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/app/**', 'src/**', 'app/**', '*.[jt]s', '*.[jt]sx') }}
+          path: apps/data-navigator/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/next.config.ts', 'packages/**/src/**') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
@@ -284,7 +285,6 @@ jobs:
       # Upload the built installers for the verifying `upload` job (release runs).
       - name: Upload release installers
         if: env.IS_RELEASE == 'true'
-        continue-on-error: true
         uses: actions/upload-artifact@v7.0.1
         with:
           name: windows-installers
