@@ -1,0 +1,42 @@
+.github/workflows/electron-windows.yml
+  s_300f5eeb5d0fbf::t_317b83c060fc2e 1-118,120-133,135-141,143-150,152-161,163-171,173-180,182-287,289-317,319-357
+.github/workflows/release.yml
+  s_300f5eeb5d0fbf::t_b8f89a391f4c22 2,38-39
+  s_300f5eeb5d0fbf::t_83844bb4e67868 20-37,40-47,50-51,61-62,69-70,77-82
+.github/workflows/electron-linux.yml
+  s_300f5eeb5d0fbf::t_83844bb4e67868 131
+.github/actions/setup/action.yml
+  s_300f5eeb5d0fbf::t_27540faeb49e21 4-5
+.github/workflows/osv-scanner.yml
+  s_300f5eeb5d0fbf::t_cd9d1add1c897e 1-8,10-11,14-25,28-30,32-33
+  s_300f5eeb5d0fbf::t_317b83c060fc2e 9,12-13
+tooling/tests/release-workflow.test.mjs
+  s_300f5eeb5d0fbf::t_c1ddcb8ed6f57b 131
+  s_300f5eeb5d0fbf::t_5a171acbc1edf6 130
+.github/workflows/ci.yml
+  s_300f5eeb5d0fbf::t_5d7aa90a326306 212-213,373-374,376-377,381-383,409-442,444-479,481-482,484-487,489,492,494-495,497-530
+  s_300f5eeb5d0fbf::t_e5b42088041e65 3-6,9-15,32-33,60,83-86,133-138,177-195,197-201,275-277,336-338
+  s_300f5eeb5d0fbf::t_92043a0defdfb0 196,480
+  s_300f5eeb5d0fbf::t_a5df682dd2b179 202,328,331
+  s_300f5eeb5d0fbf::t_ca1d61c5a160aa 8,330
+.github/workflows/security.yml
+  s_300f5eeb5d0fbf::t_cd9d1add1c897e 12-13,196-218
+lefthook.yml
+  s_300f5eeb5d0fbf::t_27540faeb49e21 16,22-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2d69aec3641f8b1daa675903da8001a5301157c",
+  "prompts": {},
+  "sessions": {
+    "s_300f5eeb5d0fbf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1c512b2-720d-419a-ae55-ce34bc092853",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
