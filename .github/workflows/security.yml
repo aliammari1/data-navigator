@@ -43,6 +43,9 @@ jobs:
 
       - name: Set up toolchain
         uses: $/.github/actions/setup
+        with:
+          # pnpm audit reads pnpm-lock.yaml directly; no node_modules install or package build needed.
+          install: "false"
 
       - name: Audit production dependencies
         run: pnpm run audit:security

@@ -41,7 +41,18 @@ runs:
         cache: pnpm
         cache-dependency-path: pnpm-lock.yaml
 
+    - name: Cache Turborepo
+      if: inputs.install == 'true'
+      uses: actions/cache@v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+          turbo-${{ runner.os }}-
+
     - name: Cache Next.js build
+      if: inputs.install == 'true'
       # Key matches the inline setup blocks in the Electron workflows so caches are shared.
       uses: actions/cache@v6.1.0
       with:
@@ -53,4 +64,4 @@ runs:
     - name: Install dependencies
       if: inputs.install == 'true'
       shell: bash
-      run: pnpm install --frozen-lockfile
+      run: pnpm install --frozen-lockfile --prefer-offline

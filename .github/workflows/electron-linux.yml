@@ -121,7 +121,7 @@ jobs:
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Typecheck
         if: inputs.release == true
@@ -132,8 +132,14 @@ jobs:
         env:
           NODE_ENV: production
 
-      - name: Make Linux packages (.AppImage + .deb)
-        run: pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --linux --x64 --publish never
+      - name: Make Linux packages
+        run: |
+          if [ "$IS_RELEASE" = "true" ]; then
+            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --linux --x64 --publish never
+          else
+            # PR/manual smoke builds verify unpacked Electron staging without ~7m of AppImage/deb compression.
+            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --linux --x64 --dir --publish never
+          fi
         env:
           NODE_ENV: production
           FORCE_COLOR: "0"
@@ -144,6 +150,14 @@ jobs:
           set -euo pipefail
           echo "===== Linux packages in apps/data-navigator/dist/ ====="
           ls -lh apps/data-navigator/dist/
+          if [ "$IS_RELEASE" != "true" ]; then
+            if [ ! -d "apps/data-navigator/dist/linux-unpacked" ]; then
+              echo "::error::Expected unpacked Linux Electron app at apps/data-navigator/dist/linux-unpacked."
+              exit 1
+            fi
+            echo "Verified unpacked Linux smoke build: apps/data-navigator/dist/linux-unpacked"
+            exit 0
+          fi
           shopt -s nullglob
           appimages=(apps/data-navigator/dist/*.AppImage)
           debs=(apps/data-navigator/dist/*.deb)

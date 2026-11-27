@@ -48,7 +48,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        # Skip prepare (lefthook + build:packages); changesets CLI only reads workspace metadata.
+        run: pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
 
       - name: Validate changesets
         # pnpm run forwards a literal `--` that CAC treats as end-of-options,

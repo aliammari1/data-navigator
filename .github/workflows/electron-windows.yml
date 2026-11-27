@@ -232,7 +232,8 @@ jobs:
         shell: pwsh
         run: |
           if ($env:FAST_WINDOWS_SMOKE -eq 'true') {
-            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win nsis --x64 --publish never
+            # PR/manual smoke builds verify unpacked Windows Electron staging without ~9m of NSIS compression.
+            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win --x64 --dir --publish never
           } else {
             pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win --x64 --publish never
           }
@@ -269,6 +270,16 @@ jobs:
           Dump "dist tree" "apps/data-navigator/dist" 4
           Write-Host "`n===== disk free ====="
           Get-PSDrive C, D | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}} | Format-Table -AutoSize | Out-String | Write-Host
+
+          if ($env:FAST_WINDOWS_SMOKE -eq 'true') {
+            if (-not (Test-Path "apps/data-navigator/dist/win-unpacked")) {
+              Write-Host "::error::No unpacked Windows Electron app was produced under apps/data-navigator/dist/win-unpacked."
+              exit 1
+            }
+            Write-Host "Verified unpacked Windows smoke build: apps/data-navigator/dist/win-unpacked"
+            exit 0
+          }
+
           Write-Host "`n===== Windows packages in apps/data-navigator/dist/ ====="
           Get-ChildItem -Path apps/data-navigator/dist -Include *.msi, *.exe -Recurse -ErrorAction SilentlyContinue |
             Select-Object FullName, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize | Out-String -Width 4096 | Write-Host
