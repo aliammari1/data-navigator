@@ -9,7 +9,8 @@ on:
   push:
     branches:
       - develop
-  merge_group:
+  schedule:
+    - cron: "0 4 * * *" # nightly: catches newly published advisories on an unchanged tree
   workflow_dispatch:
   workflow_call:
 
@@ -44,9 +45,6 @@ jobs:
 
       - name: Run full automated security audit
         run: pnpm run audit:security:full
-
-      - name: Dead-code hygiene
-        run: pnpm run check:deadcode
 
   # ---------------------------------------------------------------------------
   # Secret scanning: Gitleaks inspecting Git commits rather than raw filesystem
@@ -195,3 +193,26 @@ jobs:
         # Blocking gate is high severity; the remaining low/medium findings
         # (checkout persistence, secrets-inherit in release.yml) still print.
         run: zizmor .github/workflows --min-severity high
+
+  # ---------------------------------------------------------------------------
+  # Security gate: the single required status check for this workflow.
+  # ---------------------------------------------------------------------------
+  security-gate:
+    name: Security gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [supply-chain, secret-scan, sast, workflow-security]
+    if: always()
+
+    permissions: {}
+
+    steps:
+      - name: Require every needed job to pass or be skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$NEEDS" | jq -e 'any(.[]; .result != "success" and .result != "skipped")' > /dev/null; then
+            echo '::error::One or more security jobs failed or were cancelled.'
+            exit 1
+          fi

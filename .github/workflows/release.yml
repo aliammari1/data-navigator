@@ -1,5 +1,5 @@
 # Release pipeline for Data Navigator.
-# Security/quality gates run first. Changesets owns versioning and the version tag.
+# CI and security gates run first (or are reused from the merge queue). Changesets owns versioning and the version tag.
 # A draft release receives unsigned Windows and Linux packages. The final job
 # validates SHA-256 digests and release provenance before publication.
 name: Release
@@ -17,8 +17,38 @@ concurrency:
 permissions: {}
 
 jobs:
+  # Reuse the result of the merge queue / PR gates when this exact commit was already
+  # verified; otherwise (direct push, no queue) run the gates here before releasing.
+  precheck:
+    name: Look up existing gate results
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+    outputs:
+      verified: ${{ steps.lookup.outputs.verified }}
+    steps:
+      - name: Check for passing CI and security gates on this commit
+        id: lookup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" --paginate \
+            --jq '.check_runs[] | select(.name == "CI gate" or .name == "Security gate") | select(.conclusion == "success") | .name' \
+            | sort -u | wc -l)"
+          if [ "${passed:-0}" -ge 2 ]; then
+            echo "verified=true" >> "$GITHUB_OUTPUT"
+            echo "CI gate and Security gate already passed for $GITHUB_SHA; skipping re-run."
+          else
+            echo "verified=false" >> "$GITHUB_OUTPUT"
+            echo "No passing gate results for $GITHUB_SHA; running gates."
+          fi
+
   security:
     name: Release security checks
+    needs: [precheck]
+    if: needs.precheck.outputs.verified != 'true'
     uses: ./.github/workflows/security.yml
     permissions:
       actions: read
@@ -28,26 +58,28 @@ jobs:
 
   osv:
     name: Release OSV lockfile scan
+    needs: [precheck]
+    if: needs.precheck.outputs.verified != 'true'
     uses: ./.github/workflows/osv-scanner.yml
     permissions:
       contents: read
 
   ci:
     name: Release CI
+    needs: [precheck]
+    if: needs.precheck.outputs.verified != 'true'
     uses: ./.github/workflows/ci.yml
-    permissions:
-      contents: read
-
-  quality:
-    name: Release quality checks
-    uses: ./.github/workflows/quality.yml
     permissions:
       contents: read
 
   changesets:
     name: Version or release
-    needs: [security, osv, ci, quality]
-    if: github.ref == 'refs/heads/main'
+    needs: [precheck, security, osv, ci]
+    # Gates either already passed on this commit (precheck) or ran above; never proceed after a failure.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !cancelled() &&
+      !contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

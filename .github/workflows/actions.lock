@@ -31,13 +31,6 @@ workflows:
     '.github/workflows/osv-scanner.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-go@v5.6.0'
-    '.github/workflows/quality.yml':
-        - 'actions/cache@v6.1.0'
-        - 'actions/checkout@v4.4.0'
-        - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v6.5.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'pnpm/action-setup@v4.3.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v6.5.0'

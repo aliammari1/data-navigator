@@ -13,21 +13,11 @@ pre-commit:
       tags: security
       run: gitleaks git --staged --config .gitleaks.toml --verbose
 
-    # 3. Typecheck: Project-wide verification whenever TypeScript files are touched
-    typecheck:
-      glob: "*.{ts,tsx}"
-      run: pnpm run typecheck
-
+# Keep local hooks fast; the full gate (typecheck, boundaries, coverage, e2e) runs in CI.
 pre-push:
   parallel: false
   commands:
     architecture:
       run: pnpm run check:architecture
-    dependencies:
-      run: pnpm run check:deps
-    deadcode:
-      run: pnpm run check:deadcode
-    tests:
-      run: pnpm run test
-    storybook-build:
-      run: pnpm run storybook:build
+    affected-tests:
+      run: pnpm exec turbo run test --affected

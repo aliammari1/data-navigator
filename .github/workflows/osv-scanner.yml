@@ -6,9 +6,11 @@ name: OSV-Scanner
 # a third-party action's exact ref.
 
 on:
-  # `main` pushes run this via release.yml (workflow_call); avoid double runs.
+  # PRs only scan when the lockfile changes; the schedule catches new advisories otherwise.
   pull_request:
     branches: [main]
+    paths:
+      - pnpm-lock.yaml
   schedule:
     - cron: "30 6 * * 1" # Mondays 06:30 UTC
   workflow_call:

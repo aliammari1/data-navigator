@@ -26,22 +26,12 @@ on:
     branches:
       - main
     paths:
-      - "apps/data-navigator/**"
-      - "packages/**"
-      - "tooling/**"
-      - "turbo.json"
-      - "pnpm-workspace.yaml"
-      - "app/**"
-      - "src/**"
-      - "electron/**"
-      - "build/**"
-      - "public/**"
-      - "scripts/**"
-      - "electron-builder.config.ts"
-      - "next.config.ts"
+      - "apps/data-navigator/electron/**"
+      - "apps/data-navigator/electron-builder.config.ts"
+      - "apps/data-navigator/build-workers.mjs"
+      - "apps/data-navigator/package.json"
       - "package.json"
       - "pnpm-lock.yaml"
-      - "tsconfig.json"
       - ".github/workflows/electron-windows.yml"
   # Called by release.yml once a release has been cut; `release: true` flips this run
   # from build-only smoke into publish mode (build + attach installers to the Release).
