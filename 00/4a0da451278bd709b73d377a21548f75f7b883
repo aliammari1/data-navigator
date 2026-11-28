@@ -1,0 +1,16 @@
+apps/data-navigator/src/features/telecom/components/revenue-tab.tsx
+  h_8b0cb32cd9c44b 91,117,132,138-140,359,362
+apps/data-navigator/tests/features/telecom/revenue-tab.test.tsx
+  h_8b0cb32cd9c44b 169-182,184,200,209-222,224,232,235-237,240-241,243-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "004a0da451278bd709b73d377a21548f75f7b883",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
