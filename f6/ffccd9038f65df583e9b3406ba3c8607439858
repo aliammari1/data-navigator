@@ -1,0 +1,19 @@
+.changeset/fix-revenue-flow-chart.md
+  s_418b31a66d8ea9::t_46c9f1120f9375 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6ffccd9038f65df583e9b3406ba3c8607439858",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
