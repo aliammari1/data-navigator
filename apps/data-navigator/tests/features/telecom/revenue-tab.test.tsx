@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RevenueTab } from "@/features/telecom/components/revenue-tab";
 import * as queries from "@/features/telecom/lib/queries";
@@ -39,6 +39,26 @@ vi.mock("@/features/telecom/components/echart", () => ({
 }));
 
 describe("RevenueTab component", () => {
+  it("queries the selected replay date instead of the whole table", async () => {
+    vi.mocked(queries.fetchSpecChannelStats).mockResolvedValue({
+      rows: [],
+      total: { canal: "TOTAL (tous canaux)", nombre: 0, montant: 0 },
+    });
+
+    render(
+      <RevenueTab
+        getTableName={() => "test_telecom"}
+        mapping={{}}
+        dateFrom="2026-11-01"
+        dateTo="2026-11-01"
+      />,
+    );
+
+    await waitFor(() => expect(queries.fetchSpecChannelStats).toHaveBeenCalled());
+    const args = vi.mocked(queries.fetchSpecChannelStats).mock.calls[0];
+    expect(args.slice(2, 4)).toEqual(["2026-11-01", "2026-11-01"]);
+  });
+
   it("renders editorial verdict, Sankey money-flow, and accounting reconciliation", async () => {
     vi.mocked(queries.fetchSpecChannelStats).mockResolvedValue({
       rows: [

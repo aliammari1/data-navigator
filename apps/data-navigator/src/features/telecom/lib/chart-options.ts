@@ -1343,6 +1343,10 @@ export function buildRevenueSankeyOption(input: RevenueSankeyInput): object {
 
   return {
     backgroundColor: "transparent",
+    // zrender animates node and label arrays; when the enrichment reads land after the first
+    // render, the changing node set can interpolate against an undefined keyframe and crash the
+    // animation loop. The flow diagram has no time dimension, so nothing is lost by disabling it.
+    animation: false,
     tooltip: {
       trigger: "item",
       triggerOn: "mousemove",

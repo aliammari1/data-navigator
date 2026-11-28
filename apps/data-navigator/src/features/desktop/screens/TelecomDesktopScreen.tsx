@@ -101,6 +101,8 @@ function TelecomTabContent({ activeTab }: { activeTab: string }) {
         <RevenueTab
           getTableName={report.getTableName}
           mapping={report.mapping}
+          dateFrom={report.replayDate ?? ""}
+          dateTo={report.replayDate ?? ""}
           key={report.dashboardTableName}
         />
       );
