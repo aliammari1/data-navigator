@@ -1,5 +1,11 @@
 # @dn/data-navigator
 
+## 1.6.1
+
+### Patch Changes
+
+- Repair the release pipeline so tagging, the Windows and Linux builds, checksum verification and publishing complete. Application code is unchanged from 1.6.0, whose tag was left unpublished.
+
 ## 1.6.0
 
 ### Minor Changes
