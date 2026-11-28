@@ -7,18 +7,24 @@ import {
   ArrowUp,
   ChevronRight,
   Download,
+  Maximize2,
+  Minimize2,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
-import { Fragment, memo, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useMemo, useRef, useState } from "react";
 import { AnimCounter } from "@/features/telecom/components/anim-counter";
-import { EChart } from "@/features/telecom/components/echart";
+import { type ChartClickEvent, EChart } from "@/features/telecom/components/echart";
 import {
   ledgerFamily,
   type RevenueSortField,
   useRevenueTab,
 } from "@/features/telecom/hooks/use-revenue-tab";
-import { buildRevenueSankeyOption } from "@/features/telecom/lib/chart-options";
+import {
+  buildRevenueSankeyOption,
+  REVENUE_SANKEY_OTHERS_ID,
+} from "@/features/telecom/lib/chart-options";
 import { fmtCount, fmtDt, fmtShare } from "@/features/telecom/lib/revenue-format";
 import {
   describeRevenueFinding,
@@ -60,6 +66,8 @@ export const RevenueTab = memo(function RevenueTab({
     setViewMode,
     waterfallData,
     familyGroups,
+    sankeyDataset,
+    previousSankey,
     typeFilter,
     setTypeFilter,
     search,
@@ -97,22 +105,26 @@ export const RevenueTab = memo(function RevenueTab({
   );
 
   const sankeyOption = useMemo(
-    () =>
-      buildRevenueSankeyOption({
-        grossAmount: kpis.totalAmount,
-        revenueAmount: kpis.revenueAmount,
-        nonRevenueAmount: kpis.nonRevenueAmount,
-        families: familyGroups.map((g) => ({
-          label: g.label,
-          revenueAmount: g.revenueAmount,
-          nonRevenueAmount: g.nonRevenueAmount,
-        })),
-        exclusions: waterfallData
-          .filter((step) => step.category === "deduction")
-          .map((step) => ({ label: step.label, amount: step.amount })),
-      }),
-    [kpis.totalAmount, kpis.revenueAmount, kpis.nonRevenueAmount, familyGroups, waterfallData],
+    () => buildRevenueSankeyOption({ ...sankeyDataset, previous: previousSankey }),
+    [sankeyDataset, previousSankey],
   );
+  const [sankeyExpanded, setSankeyExpanded] = useState(false);
+  // Node ids are `family:<id>` and `channel:<family id>:<channel>`; a click narrows the ledger below.
+  const onSankeyClick = useCallback(
+    (event: ChartClickEvent) => {
+      if (event.dataType !== "node") return;
+      const [kind, familyId, ...channel] = (event.data?.name ?? "").split(":");
+      if (kind === "family") {
+        setFocusedFamilyId((current) => (current === familyId ? null : familyId));
+      } else if (kind === "channel") {
+        setFocusedFamilyId(familyId);
+        const name = channel.join(":");
+        setSearch(name === REVENUE_SANKEY_OTHERS_ID ? "" : name);
+      }
+    },
+    [setSearch],
+  );
+  const focusedFamilyLabel = familyGroups.find((group) => group.id === focusedFamilyId)?.label;
 
   const channelByName = useMemo(
     () => new Map(viewModel.channelRows.map((row) => [row.name, row])),
@@ -311,22 +323,54 @@ export const RevenueTab = memo(function RevenueTab({
 
           {/* Right: Interactive Sankey Money-Flow */}
           <div className="min-w-0 lg:col-span-7">
-            <div className="mb-1.5 flex items-baseline justify-between text-xs text-muted-foreground">
-              <span>Flux monétaire · du volume brut au revenu net</span>
-              {!loading && kpis.nonRevenueAmount > 0 && (
-                <span className="tabular-nums text-amber-600 dark:text-amber-400">
-                  {fmtShare(kpis.nonRevenueRate)} exclu
-                </span>
-              )}
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>Flux monétaire · du volume traité au revenu net</span>
+              <span className="flex items-center gap-2">
+                {focusedFamilyLabel && (
+                  <button
+                    type="button"
+                    onClick={() => setFocusedFamilyId(null)}
+                    aria-label={`Retirer le filtre ${focusedFamilyLabel}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-2 py-0.5 text-foreground hover:bg-muted"
+                  >
+                    {focusedFamilyLabel}
+                    <X className="size-3" aria-hidden />
+                  </button>
+                )}
+                {!loading && kpis.nonRevenueAmount > 0 && (
+                  <span className="tabular-nums text-amber-600 dark:text-amber-400">
+                    {fmtShare(kpis.nonRevenueRate)} exclu
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSankeyExpanded((current) => !current)}
+                  aria-pressed={sankeyExpanded}
+                  aria-label={
+                    sankeyExpanded ? "Réduire le flux monétaire" : "Agrandir le flux monétaire"
+                  }
+                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                >
+                  {sankeyExpanded ? (
+                    <Minimize2 className="size-3.5" aria-hidden />
+                  ) : (
+                    <Maximize2 className="size-3.5" aria-hidden />
+                  )}
+                </button>
+              </span>
             </div>
             {loading ? (
-              <div className="h-[230px] animate-pulse rounded-xl bg-muted/30" />
+              <div className="h-[320px] animate-pulse rounded-xl bg-muted/30" />
             ) : kpis.totalAmount <= 0 ? (
-              <div className="flex h-[230px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+              <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
                 Aucun flux monétaire sur la période.
               </div>
             ) : (
-              <EChart option={sankeyOption} height={230} />
+              <EChart
+                option={sankeyOption}
+                height={sankeyExpanded ? 560 : 320}
+                onClick={onSankeyClick}
+              />
             )}
           </div>
         </div>

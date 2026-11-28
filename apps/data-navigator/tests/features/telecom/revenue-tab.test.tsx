@@ -5,14 +5,27 @@ import * as queries from "@/features/telecom/lib/queries";
 
 vi.mock("@/features/telecom/lib/queries", () => ({
   fetchSpecChannelStats: vi.fn(),
+  fetchStatusAmounts: vi.fn(),
   detectAvailableColumns: vi.fn().mockResolvedValue(["BRAND_D", "ACCOUNT_LAYER_ID"]),
 }));
 
 // Mock EChart to avoid canvas rendering issues in jsdom
 vi.mock("@/features/telecom/components/echart", () => ({
-  EChart: ({ option }: { option?: { series?: Array<{ type?: string; name?: string }> } }) => (
+  EChart: ({
+    option,
+    onClick,
+  }: {
+    option?: { series?: Array<{ type?: string; name?: string }> };
+    onClick?: (event: { dataType: string; data: { name: string } }) => void;
+  }) => (
     <div data-testid="echart-mock">
       {option?.series?.[0]?.type}:{option?.series?.[0]?.name}
+      <button
+        type="button"
+        onClick={() => onClick?.({ dataType: "node", data: { name: "family:bill_payment" } })}
+      >
+        sankey-family
+      </button>
     </div>
   ),
 }));
@@ -139,5 +152,31 @@ describe("RevenueTab component", () => {
       empty: screen.queryByText("Aucun canal ne correspond à la recherche.") !== null,
       section: screen.queryAllByText("Fixe · TTCASH").length,
     }).toEqual({ empty: true, section: 0 });
+  });
+
+  it("narrows the ledger to a family when its flow node is clicked, and clears the filter from the chip", async () => {
+    vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
+      rows: slices.map((slice) => ({
+        canal: slice.name,
+        nombre: slice.name === "IZIPAY" ? 531 : 0,
+        montant: slice.name === "IZIPAY" ? 17804.47 : 0,
+      })),
+      total: { canal: "TOTAL (tous canaux)", nombre: 531, montant: 17804.47 },
+    }));
+
+    render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
+    expect((await screen.findAllByText("IZIPAY")).length).toBeGreaterThan(0);
+
+    const ledgerSections = () => screen.queryAllByText("Fixe · TTCASH").length;
+    const before = ledgerSections();
+    fireEvent.click(screen.getByRole("button", { name: "sankey-family" }));
+    const filtered = ledgerSections();
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Bill Payment" }));
+
+    expect({ before: before > 0, filtered, cleared: ledgerSections() > 0 }).toEqual({
+      before: true,
+      filtered: 0,
+      cleared: true,
+    });
   });
 });

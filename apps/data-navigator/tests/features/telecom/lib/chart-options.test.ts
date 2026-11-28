@@ -10,11 +10,14 @@ import {
   buildGroupSummaryHbarOption,
   buildHourlyChartOption,
   buildRevenuePieOption,
+  buildRevenueSankeyOption,
   buildRiskScoreOption,
   buildStatusDonutOption,
   buildSuccessRateTrendOption,
   type ChartTheme,
   chartTheme,
+  REVENUE_SANKEY_OTHERS_ID,
+  type RevenueSankeyDataset,
   retintOption,
 } from "@/features/telecom/lib/chart-options";
 import type {
@@ -1110,5 +1113,101 @@ describe("buildCanalHeatmapOption – rate label formatter for negative sentinel
     // Negative sentinel value (-1) → "p.data[2] >= 0" is false → ""
     const result = label.formatter({ data: [0, 0, -1] });
     expect(result).toBe("");
+  });
+});
+
+describe("buildRevenueSankeyOption", () => {
+  type SankeySeries = {
+    data: Array<{ name: string }>;
+    links: Array<{ source: string; target: string; value: number }>;
+  };
+  const channel = (name: string, revenueAmount: number, nonRevenueAmount = 0) => ({
+    name,
+    revenueAmount,
+    nonRevenueAmount,
+  });
+  const dataset: RevenueSankeyDataset = {
+    grossAmount: 1000,
+    nonRevenueAmount: 100,
+    families: [
+      {
+        id: "recharge",
+        label: "Recharge",
+        channels: [
+          channel("A", 400),
+          channel("B", 200, 100),
+          channel("C", 100),
+          channel("D", 50),
+          channel("E", 40),
+          channel("F", 30),
+          channel("G", 20),
+          channel("H", 10),
+        ],
+      },
+      { id: "bill", label: "Bill Payment", channels: [channel("IZIPAY", 50)] },
+    ],
+    exclusions: [{ label: "USSD 170", amount: 100 }],
+    statusAmounts: { total: 1500, success: 1200, refund: 100, declined: 150 },
+  };
+  const series = (option: object) => (option as { series: SankeySeries[] }).series[0];
+
+  it("draws status, scope, family and channel columns that add up", () => {
+    const { data, links } = series(buildRevenueSankeyOption(dataset));
+    const total = (source: string) =>
+      links.filter((link) => link.source === source).reduce((sum, link) => sum + link.value, 0);
+
+    expect({
+      nodes: data.map((node) => node.name).sort(),
+      fromRoot: total("root"),
+      outOfScope: links.find((link) => link.target === "scope-out")?.value,
+      toNet: links.filter((link) => link.target === "net").reduce((sum, l) => sum + l.value, 0),
+      toExcluded: links
+        .filter((link) => link.target === "excl")
+        .reduce((sum, l) => sum + l.value, 0),
+    }).toEqual({
+      nodes: [
+        "channel:bill:IZIPAY",
+        "channel:recharge:A",
+        "channel:recharge:B",
+        "channel:recharge:C",
+        "channel:recharge:D",
+        "channel:recharge:E",
+        `channel:recharge:${REVENUE_SANKEY_OTHERS_ID}`,
+        "declined",
+        "excl",
+        "family:bill",
+        "family:recharge",
+        "gross",
+        "net",
+        "other",
+        "refund",
+        "root",
+        "scope-out",
+        "success",
+      ],
+      fromRoot: 1500,
+      outOfScope: 200,
+      toNet: 900,
+      toExcluded: 100,
+    });
+  });
+
+  it("groups channels beyond the top five and starts at the volume brut without status amounts", () => {
+    const { data, links } = series(buildRevenueSankeyOption({ ...dataset, statusAmounts: null }));
+    const others = links.find(
+      (link) => link.target === `channel:recharge:${REVENUE_SANKEY_OTHERS_ID}`,
+    );
+
+    expect({
+      hasRoot: data.some((node) => node.name === "root"),
+      others: others?.value,
+    }).toEqual({ hasRoot: false, others: 60 });
+  });
+
+  it("shows no flow when there is no volume", () => {
+    const { data, links } = series(
+      buildRevenueSankeyOption({ ...dataset, grossAmount: 0, families: [], statusAmounts: null }),
+    );
+    expect({ nodes: data.length, links: links.length }).toEqual({ nodes: 0, links: 0 });
   });
 });

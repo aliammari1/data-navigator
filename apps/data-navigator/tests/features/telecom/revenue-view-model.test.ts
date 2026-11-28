@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRevenueFamilies,
+  buildRevenueSankeyDataset,
   buildRevenueSpecCsvLines,
   buildRevenueViewModel,
   buildRevenueWaterfall,
   calculateRevenueSplit,
   describeRevenueFinding,
   getChannelSqlCondition,
+  previousPeriodRange,
   type RevenueInputRow,
 } from "@/features/telecom/lib/revenue-view-model";
 
@@ -169,6 +171,49 @@ describe("revenue-view-model", () => {
       const lines = buildRevenueSpecCsvLines(families);
       expect(lines).toContain("IZIPAY;531;17804,470;Revenu");
       expect(lines).toContain("TOTAL (tous canaux);532;17825,640;");
+    });
+  });
+
+  it("builds the flow-chart dataset with channels split by revenue and the exclusion reasons", () => {
+    const vm = buildRevenueViewModel(sampleRows);
+    const families = buildRevenueFamilies([
+      { family: "Bill Payment", name: "SMT", isRevenue: true, count: 80, amount: 1000 },
+      { family: "Bill Payment", name: "USSD 170", isRevenue: false, count: 50, amount: 500 },
+    ]);
+    const dataset = buildRevenueSankeyDataset(
+      vm.kpis,
+      families,
+      buildRevenueWaterfall(vm.kpis, vm.channelRows),
+      { total: 7000, success: 5800, refund: 0, declined: 1200 },
+    );
+
+    expect({
+      gross: dataset.grossAmount,
+      bill: dataset.families.find((family) => family.id === "bill_payment")?.channels,
+      exclusions: dataset.exclusions.map((reason) => reason.amount),
+    }).toEqual({
+      gross: 5800,
+      bill: [
+        { name: "SMT", revenueAmount: 1000, nonRevenueAmount: 0 },
+        { name: "USSD 170", revenueAmount: 0, nonRevenueAmount: 500 },
+      ],
+      exclusions: [500, 100, 200],
+    });
+  });
+
+  it("finds the period of equal length before the selected one", () => {
+    expect({
+      week: previousPeriodRange("2026-11-08", "2026-11-14"),
+      singleDay: previousPeriodRange("2026-03-01", "2026-03-01"),
+      open: previousPeriodRange("", "2026-11-14"),
+      reversed: previousPeriodRange("2026-11-14", "2026-11-08"),
+      notIso: previousPeriodRange("08/11/2026", "14/11/2026"),
+    }).toEqual({
+      week: { dateFrom: "2026-11-01", dateTo: "2026-11-07" },
+      singleDay: { dateFrom: "2026-02-28", dateTo: "2026-02-28" },
+      open: null,
+      reversed: null,
+      notIso: null,
     });
   });
 });

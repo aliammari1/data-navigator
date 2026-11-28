@@ -34,16 +34,26 @@ import { type ChartTheme, chartTheme, retintOption } from "@/features/telecom/li
 import { type EChartsOption, echarts, OffscreenChart } from "@/platform/viz";
 import { cn } from "@/shared/utils";
 
+/** The part of an ECharts mouse event the telecom charts read. */
+export interface ChartClickEvent {
+  componentType?: string;
+  dataType?: string;
+  name?: string;
+  data?: { name?: string };
+}
+
 const FallbackChart = memo(function FallbackChart({
   option,
   height,
   className,
   theme,
+  onClick,
 }: {
   option: EChartsOption;
   height: number;
   className?: string;
   theme?: string;
+  onClick?: (event: ChartClickEvent) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ReactECharts | null>(null);
@@ -96,6 +106,7 @@ const FallbackChart = memo(function FallbackChart({
           className="w-full h-full"
           theme={theme}
           opts={{ renderer: "canvas" }}
+          onEvents={onClick ? { click: onClick } : undefined}
         />
       )}
     </div>
@@ -108,6 +119,11 @@ export interface EChartProps {
   height: number;
   className?: string;
   theme?: string;
+  /**
+   * Click handler for chart elements. Interaction needs the main-thread renderer (the off-main-thread
+   * canvas has no event channel), so a chart that sets this always uses it.
+   */
+  onClick?: (event: ChartClickEvent) => void;
 }
 
 /** The resolved theme class currently applied to <html> ("light" | "dark"). */
@@ -116,7 +132,13 @@ function readThemeClass(): string {
   return document.documentElement.classList.contains("light") ? "light" : "dark";
 }
 
-export const EChart = memo(function EChart({ option, height, className, theme }: EChartProps) {
+export const EChart = memo(function EChart({
+  option,
+  height,
+  className,
+  theme,
+  onClick,
+}: EChartProps) {
   // `themeClass` re-renders this component whenever the active theme flips.
   const [themeClass, setThemeClass] = useState(readThemeClass);
 
@@ -160,6 +182,18 @@ export const EChart = memo(function EChart({ option, height, className, theme }:
   }, [option, themeClass]);
 
   const opt = themedOption as EChartsOption;
+  if (onClick) {
+    return (
+      <FallbackChart
+        key={themeClass}
+        option={opt}
+        height={height}
+        className={cn("w-full", className)}
+        theme={theme}
+        onClick={onClick}
+      />
+    );
+  }
   return (
     <OffscreenChart
       // Re-init the OffscreenCanvas on a theme flip so the worker picks up the
