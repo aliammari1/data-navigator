@@ -1240,6 +1240,11 @@ describe("buildRevenueSankeyOption", () => {
     });
   });
 
+  it("disables animation so an async data change cannot crash zrender's array interpolator", () => {
+    const option = buildRevenueSankeyOption(dataset) as { animation: boolean };
+    expect(option.animation).toBe(false);
+  });
+
   it("marks a node absent from the previous period as new in its tooltip", () => {
     const option = buildRevenueSankeyOption({
       ...dataset,

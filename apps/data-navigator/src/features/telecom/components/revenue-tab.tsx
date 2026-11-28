@@ -277,9 +277,9 @@ export const RevenueTab = memo(function RevenueTab({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+        <div className="grid grid-cols-1 gap-8">
           {/* Left: Mercury-style typographic verdict & accounting equation */}
-          <div className="space-y-6 lg:col-span-5">
+          <div className="space-y-6">
             {loading ? (
               <div className="space-y-4">
                 <div className="h-12 w-64 animate-pulse rounded-lg bg-muted/40" />
@@ -347,8 +347,8 @@ export const RevenueTab = memo(function RevenueTab({
             )}
           </div>
 
-          {/* Right: Interactive Sankey Money-Flow */}
-          <div className="min-w-0 lg:col-span-7">
+          {/* Full-width interactive Sankey: six columns need room for every label. */}
+          <div className="min-w-0">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>Flux monétaire · du volume traité au revenu net</span>
               <span className="flex items-center gap-2">
