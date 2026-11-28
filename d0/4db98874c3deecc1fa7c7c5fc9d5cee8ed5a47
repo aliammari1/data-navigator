@@ -1,0 +1,21 @@
+.github/workflows/electron-linux.yml
+  s_418b31a66d8ea9::t_acb3ba6f6cd07e 241-242
+.github/workflows/electron-windows.yml
+  s_418b31a66d8ea9::t_c820f6528c6642 1-370
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d04db98874c3deecc1fa7c7c5fc9d5cee8ed5a47",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
