@@ -1,0 +1,24 @@
+apps/data-navigator/src/app/dashboard/telecom-report/revenue/page.tsx
+  h_8b0cb32cd9c44b 20-21
+apps/data-navigator/src/features/desktop/screens/TelecomDesktopScreen.tsx
+  h_8b0cb32cd9c44b 104-105
+apps/data-navigator/src/features/telecom/components/revenue-tab.tsx
+  h_8b0cb32cd9c44b 280,282,350-351
+apps/data-navigator/src/features/telecom/lib/chart-options.ts
+  h_8b0cb32cd9c44b 1346-1349
+apps/data-navigator/tests/features/telecom/lib/chart-options.test.ts
+  h_8b0cb32cd9c44b 1243-1247
+apps/data-navigator/tests/features/telecom/revenue-tab.test.tsx
+  h_8b0cb32cd9c44b 1,42-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "488e8121ce280749823d39e1f826f7c63a0c0f8d",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
