@@ -166,10 +166,22 @@ describe("RevenueTab component", () => {
     vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
       rows: slices.map((slice) => ({
         canal: slice.name,
-        nombre: slice.name === "IZIPAY" ? 531 : slice.name === "Espaces TT" ? 100 : 0,
-        montant: slice.name === "IZIPAY" ? 17804.47 : slice.name === "Espaces TT" ? 2000 : 0,
+        nombre:
+          slice.name === "IZIPAY"
+            ? 531
+            : slice.name === "SMT"
+              ? 200
+              : slice.name === "Espaces TT"
+                ? 100
+                : 0,
+        montant:
+          slice.name === "IZIPAY"
+            ? 17804.47
+            : slice.name === "SMT" || slice.name === "Espaces TT"
+              ? 2000
+              : 0,
       })),
-      total: { canal: "TOTAL (tous canaux)", nombre: 631, montant: 19804.47 },
+      total: { canal: "TOTAL (tous canaux)", nombre: 831, montant: 21804.47 },
     }));
 
     render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
@@ -185,7 +197,7 @@ describe("RevenueTab component", () => {
     expect({
       before: before.includes("Espaces TT"),
       filtered: filtered.includes("Espaces TT"),
-      kept: filtered.includes("IZIPAY"),
+      kept: filtered.includes("IZIPAY") && filtered.includes("SMT"),
       cleared: body().includes("Espaces TT"),
     }).toEqual({ before: true, filtered: false, kept: true, cleared: true });
   });
@@ -194,10 +206,22 @@ describe("RevenueTab component", () => {
     vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
       rows: slices.map((slice) => ({
         canal: slice.name,
-        nombre: slice.name === "IZIPAY" ? 531 : slice.name === "Espaces TT" ? 100 : 0,
-        montant: slice.name === "IZIPAY" ? 17804.47 : slice.name === "Espaces TT" ? 2000 : 0,
+        nombre:
+          slice.name === "IZIPAY"
+            ? 531
+            : slice.name === "SMT"
+              ? 200
+              : slice.name === "Espaces TT"
+                ? 100
+                : 0,
+        montant:
+          slice.name === "IZIPAY"
+            ? 17804.47
+            : slice.name === "SMT" || slice.name === "Espaces TT"
+              ? 2000
+              : 0,
       })),
-      total: { canal: "TOTAL (tous canaux)", nombre: 631, montant: 19804.47 },
+      total: { canal: "TOTAL (tous canaux)", nombre: 831, montant: 21804.47 },
     }));
 
     render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
@@ -205,14 +229,18 @@ describe("RevenueTab component", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Grand Livre/i }));
 
     const body = () => document.querySelector("tbody")?.textContent ?? "";
+    const before = body();
     fireEvent.click(screen.getByRole("button", { name: "sankey-channel" }));
     const filtered = body();
-    fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Bill Payment" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retirer le filtre Bill Payment · IZIPAY" }),
+    );
 
     expect({
-      filtered: filtered.includes("Espaces TT"),
+      before: before.includes("SMT"),
+      filtered: filtered.includes("SMT"),
       kept: filtered.includes("IZIPAY"),
-      cleared: body().includes("Espaces TT"),
-    }).toEqual({ filtered: false, kept: true, cleared: true });
+      cleared: body().includes("SMT"),
+    }).toEqual({ before: true, filtered: false, kept: true, cleared: true });
   });
 });

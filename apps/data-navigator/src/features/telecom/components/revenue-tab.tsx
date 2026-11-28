@@ -88,6 +88,7 @@ export const RevenueTab = memo(function RevenueTab({
   const [activeOnly, setActiveOnly] = useState(true);
   const [focusedFamilyId, setFocusedFamilyId] = useState<string | null>(null);
   const [chartChannelNames, setChartChannelNames] = useState<readonly string[] | null>(null);
+  const [chartChannelLabel, setChartChannelLabel] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set());
   const [collapsedLedgerGroups, setCollapsedLedgerGroups] = useState<ReadonlySet<string>>(
     new Set(),
@@ -113,6 +114,7 @@ export const RevenueTab = memo(function RevenueTab({
   const selectFamily = useCallback((familyId: string | null) => {
     setFocusedFamilyId(familyId);
     setChartChannelNames(null);
+    setChartChannelLabel(null);
   }, []);
   // Node ids are `family:<id>` and `channel:<family id>:<channel>`; a click narrows the ledger below.
   const onSankeyClick = useCallback(
@@ -127,11 +129,15 @@ export const RevenueTab = memo(function RevenueTab({
         const family = sankeyDataset.families.find((group) => group.id === familyId);
         const group = family && revenueSankeyChannelGroups(family).find((g) => g.id === name);
         setChartChannelNames(group ? group.channels.map((c) => c.name) : [name]);
+        setChartChannelLabel(group?.label ?? name);
       }
     },
     [focusedFamilyId, sankeyDataset.families, selectFamily],
   );
   const focusedFamilyLabel = familyGroups.find((group) => group.id === focusedFamilyId)?.label;
+  const chartFilterLabel = chartChannelLabel
+    ? `${focusedFamilyLabel} · ${chartChannelLabel}`
+    : focusedFamilyLabel;
   // A focused family with no channel selection means "all of this family's channels".
   const chartFilterNames = useMemo(() => {
     if (!focusedFamilyId) return null;
@@ -350,10 +356,10 @@ export const RevenueTab = memo(function RevenueTab({
                   <button
                     type="button"
                     onClick={() => selectFamily(null)}
-                    aria-label={`Retirer le filtre ${focusedFamilyLabel}`}
+                    aria-label={`Retirer le filtre ${chartFilterLabel}`}
                     className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-2 py-0.5 text-foreground hover:bg-muted"
                   >
-                    {focusedFamilyLabel}
+                    {chartFilterLabel}
                     <X className="size-3" aria-hidden />
                   </button>
                 )}
