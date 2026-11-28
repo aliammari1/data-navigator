@@ -216,7 +216,7 @@
     "msw": "2.15.0",
     "nodejs-polars": "0.25.1",
     "rolldown": "^1.2.15",
-    "size-limit": "13.0.3",
+    "size-limit": "14.3.0",
     "sql.js": "1.14.1",
     "tailwindcss": "4.3.2",
     "tsdown": "catalog:",
