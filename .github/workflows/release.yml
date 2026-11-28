@@ -70,6 +70,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
+      # ci.yml's `changes` job (paths filter) reads the pull request files.
+      pull-requests: read
 
   changesets:
     name: Version or release
