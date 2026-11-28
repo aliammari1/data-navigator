@@ -238,6 +238,8 @@ jobs:
       - name: Attach packages to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # This job has no checkout, so gh cannot infer the repository from a git remote.
+          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release-tag }}
           EXPECTED_APPIMAGE_NAME: ${{ needs.build.outputs.appimage_name }}
           EXPECTED_DEB_NAME: ${{ needs.build.outputs.deb_name }}
