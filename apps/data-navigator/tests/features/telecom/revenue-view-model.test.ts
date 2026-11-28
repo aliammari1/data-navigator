@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildRevenueFamilies,
+  buildRevenueSpecCsvLines,
   buildRevenueViewModel,
   buildRevenueWaterfall,
   calculateRevenueSplit,
@@ -94,6 +96,38 @@ describe("revenue-view-model", () => {
     expect(vm.channelRows.find((r) => r.name === "USSD 136")?.shareOfCount).toBeCloseTo(41.67, 1);
   });
 
+  it("splits mixed Revenu and Non-Revenu rows across top channels, waterfall, and finding", () => {
+    const mixedRows: RevenueInputRow[] = [
+      {
+        name: "CallCenter/XV",
+        count: 100,
+        amount: 1200,
+        revenueAmount: 900,
+        nonRevenueAmount: 300,
+        revenueCount: 75,
+        nonRevenueCount: 25,
+      },
+      { name: "Espaces TT", count: 50, amount: 500, isRevenue: true },
+      { name: "USSD 170", count: 20, amount: 100, isRevenue: false },
+    ];
+    const vm = buildRevenueViewModel(mixedRows);
+    const mixedChannel = vm.channelRows.find((r) => r.name === "CallCenter/XV");
+    expect(mixedChannel?.revenueAmount).toBe(900);
+    expect(mixedChannel?.nonRevenueAmount).toBe(300);
+
+    // Ranked by revenueAmount: CallCenter/XV (900) leads Espaces TT (500)
+    expect(vm.topRevenueChannels.map((c) => [c.name, c.revenueAmount])).toEqual([
+      ["CallCenter/XV", 900],
+      ["Espaces TT", 500],
+    ]);
+
+    // Waterfall deducts only the nonRevenueAmount (300 + 100 = 400), leaving net = 1400
+    const waterfall = buildRevenueWaterfall(vm.kpis, vm.channelRows);
+    const deductions = waterfall.filter((w) => w.category === "deduction");
+    expect(deductions.reduce((sum, d) => sum + d.amount, 0)).toBe(400);
+    expect(waterfall[0].amount - 400).toBe(waterfall[waterfall.length - 1].amount);
+  });
+
   it("retrieves DuckDB SQL condition for a channel", () => {
     const ussdCondition = getChannelSqlCondition("USSD 170");
     expect(ussdCondition).toContain("ACCOUNT_LAYER_ID AS INT) = 6");
@@ -103,5 +137,32 @@ describe("revenue-view-model", () => {
 
     const unknownCondition = getChannelSqlCondition("NonExistentChannel");
     expect(unknownCondition).toBe("N/A");
+  });
+
+  describe("Revenu families", () => {
+    const families = buildRevenueFamilies([
+      { family: "Bill Payment", name: "IZIPAY", isRevenue: true, count: 531, amount: 17804.47 },
+      { family: "Bill Payment", name: "ATB", isRevenue: true, count: 1, amount: 21.17 },
+      { family: "Fixed by TTCASH", name: "USSD 170", isRevenue: false, count: 4, amount: 40 },
+      { family: "Fixed by TTCASH", name: "Espaces TT", isRevenue: true, count: 6, amount: 60 },
+    ]);
+
+    it("totals each section and splits Revenu from Non Revenu", () => {
+      const bill = families.find((group) => group.id === "bill_payment");
+      const recharge = families.find((group) => group.id === "recharge");
+      expect({
+        bill: [bill?.totalCount, bill?.totalAmount, bill?.nonRevenueAmount],
+        recharge: [recharge?.totalCount, recharge?.revenueAmount, recharge?.nonRevenueAmount],
+      }).toEqual({
+        bill: [532, 17825.64, 0],
+        recharge: [10, 60, 40],
+      });
+    });
+
+    it("exports the spec layout with a TOTAL row per section", () => {
+      const lines = buildRevenueSpecCsvLines(families);
+      expect(lines).toContain("IZIPAY;531;17804,470;Revenu");
+      expect(lines).toContain("TOTAL (tous canaux);532;17825,640;");
+    });
   });
 });

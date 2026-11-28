@@ -22,10 +22,6 @@ updates:
           - "react"
           - "react-dom"
           - "@next/*"
-      storybook-stack:
-        patterns:
-          - "storybook"
-          - "@storybook/*"
       test-stack:
         patterns:
           - "vitest"

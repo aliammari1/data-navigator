@@ -890,13 +890,13 @@ describe("loadReportCSV — happy path", () => {
     expect(rel).toMatch(/\.csv$/);
   });
 
-  it("calls registerLocalDatasetFile with hasHeader=true, delimiter=',', previewLimit=100", async () => {
+  it("calls registerLocalDatasetFile with hasHeader=true, delimiter='|', previewLimit=100", async () => {
     await loadReportCSV(csvContent);
 
     expect(registerLocalDatasetFile).toHaveBeenCalledTimes(1);
     const opts = registerLocalDatasetFile.mock.calls[0][0];
     expect(opts.hasHeader).toBe(true);
-    expect(opts.delimiter).toBe(",");
+    expect(opts.delimiter).toBe("|");
     expect(opts.previewLimit).toBe(100);
   });
 

@@ -1,4 +1,6 @@
 import { isRevenueChannel, REVENUE_KPI_CHANNELS } from "@/features/telecom/lib/report-engine";
+import { fmtDt, fmtShare } from "@/features/telecom/lib/revenue-format";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 
 export interface RevenueInputRow {
   name: string;
@@ -29,6 +31,8 @@ export interface RevenueChannelRowOutput {
   typeLabel: "Revenu" | "Non Revenu";
   count: number;
   amount: number;
+  revenueAmount: number;
+  nonRevenueAmount: number;
   shareOfTotal: number;
   shareOfCount: number;
   shareOfRevenue: number;
@@ -177,6 +181,8 @@ export function buildRevenueViewModel(rows: readonly RevenueInputRow[]): Revenue
         typeLabel: isRev ? ("Revenu" as const) : ("Non Revenu" as const),
         count: row.count,
         amount: row.amount,
+        revenueAmount: parts.revenueAmount,
+        nonRevenueAmount: parts.nonRevenueAmount,
         shareOfTotal,
         shareOfCount,
         shareOfRevenue,
@@ -201,7 +207,10 @@ export function buildRevenueViewModel(rows: readonly RevenueInputRow[]): Revenue
     },
   ];
 
-  const topRevenueChannels = channelRows.filter((r) => r.isRevenue && r.amount > 0).slice(0, 10);
+  const topRevenueChannels = channelRows
+    .filter((r) => r.revenueAmount > 0)
+    .sort((a, b) => b.revenueAmount - a.revenueAmount)
+    .slice(0, 10);
 
   return {
     kpis,
@@ -209,6 +218,190 @@ export function buildRevenueViewModel(rows: readonly RevenueInputRow[]): Revenue
     channelRows,
     topRevenueChannels,
   };
+}
+
+/** One per-slice measurement, tagged with the Revenu KPI family it belongs to. */
+export interface RevenueSliceRow {
+  family: string;
+  name: string;
+  isRevenue: boolean;
+  count: number;
+  amount: number;
+}
+
+export interface RevenueSectionRow {
+  name: string;
+  isRevenue: boolean;
+  count: number;
+  amount: number;
+}
+
+export interface RevenueSection {
+  /** Spec section number, e.g. "6.1.1.1". */
+  ref: string;
+  label: string;
+  rows: RevenueSectionRow[];
+  totalCount: number;
+  totalAmount: number;
+  revenueAmount: number;
+  nonRevenueAmount: number;
+}
+
+export interface RevenueFamilyGroup {
+  id: string;
+  label: string;
+  /** Spec section reference shown next to the card title. */
+  ref: string;
+  sections: RevenueSection[];
+  totalCount: number;
+  totalAmount: number;
+  revenueAmount: number;
+  nonRevenueAmount: number;
+  /** Channels with at least one successful transaction. */
+  activeChannels: number;
+}
+
+const REVENUE_FAMILY_LAYOUT: ReadonlyArray<{
+  id: string;
+  label: string;
+  ref: string;
+  sections: ReadonlyArray<{ ref: string; label: string; family: string }>;
+}> = [
+  {
+    id: "recharge",
+    label: SPEC_CATEGORY_LABELS.recharge,
+    ref: "6",
+    sections: [
+      { ref: "6.1.1.1", label: "Fixe · TTCASH", family: "Fixed by TTCASH" },
+      { ref: "6.1.1.2", label: "Fixe · Voucher", family: "Fixed by Voucher" },
+      { ref: "6.1.2.1", label: "Mobile · TTCASH", family: "Mobile by TTCASH" },
+      { ref: "6.1.2.2", label: "Mobile · Voucher", family: "Mobile by Voucher" },
+      { ref: "6.2.1", label: "DATA · Internet Sabba", family: "Internet Sabba" },
+      { ref: "6.2.2", label: "DATA · Evoucher", family: "Data by Voucher" },
+    ],
+  },
+  {
+    id: "bill_payment",
+    label: SPEC_CATEGORY_LABELS.billPayment,
+    ref: "2",
+    sections: [{ ref: "2", label: "Paiement des factures", family: SPEC_CATEGORY_LABELS.billPayment }],
+  },
+  {
+    id: "credit_transfer",
+    label: SPEC_CATEGORY_LABELS.creditTransfer,
+    ref: "3",
+    sections: [
+      { ref: "3", label: "Transfert de crédit", family: SPEC_CATEGORY_LABELS.creditTransfer },
+    ],
+  },
+  {
+    id: "voucher_for_payment",
+    label: SPEC_CATEGORY_LABELS.voucherForPayment,
+    ref: "4",
+    sections: [{ ref: "4", label: "Rédemption", family: SPEC_CATEGORY_LABELS.voucherForPayment }],
+  },
+];
+
+/**
+ * Groups per-slice measurements into the Revenu families and sections, each with the
+ * spec's TOTAL row. Channels keep the spec order and zero-activity channels stay listed.
+ */
+export function buildRevenueFamilies(slices: readonly RevenueSliceRow[]): RevenueFamilyGroup[] {
+  return REVENUE_FAMILY_LAYOUT.map(({ id, label, ref, sections }) => {
+    const built = sections.map((section): RevenueSection => {
+      const rows = slices
+        .filter((slice) => slice.family === section.family)
+        .map(({ name, isRevenue, count, amount }) => ({ name, isRevenue, count, amount }));
+      return {
+        ref: section.ref,
+        label: section.label,
+        rows,
+        totalCount: rows.reduce((sum, row) => sum + row.count, 0),
+        totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
+        revenueAmount: rows.reduce((sum, row) => sum + (row.isRevenue ? row.amount : 0), 0),
+        nonRevenueAmount: rows.reduce((sum, row) => sum + (row.isRevenue ? 0 : row.amount), 0),
+      };
+    });
+    return {
+      id,
+      label,
+      ref,
+      sections: built,
+      totalCount: built.reduce((sum, section) => sum + section.totalCount, 0),
+      totalAmount: built.reduce((sum, section) => sum + section.totalAmount, 0),
+      revenueAmount: built.reduce((sum, section) => sum + section.revenueAmount, 0),
+      nonRevenueAmount: built.reduce((sum, section) => sum + section.nonRevenueAmount, 0),
+      activeChannels: built.reduce(
+        (sum, section) => sum + section.rows.filter((row) => row.count > 0).length,
+        0,
+      ),
+    };
+  });
+}
+
+export function csvField(value: string | number): string {
+  const text = String(value);
+  return /[";\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/**
+ * Semicolon-separated rows in the spec layout (CANAL | Nombre Total | Montant Total (DT)),
+ * one block per section with its TOTAL row, so the file matches the spec's report tables.
+ */
+export function buildRevenueSpecCsvLines(groups: readonly RevenueFamilyGroup[]): string[] {
+  const lines: string[] = [];
+  for (const group of groups) {
+    for (const section of group.sections) {
+      lines.push(
+        [`${group.label} — ${section.label} (${section.ref})`, "", ""].map(csvField).join(";"),
+        ["CANAL", "Nombre Total", "Montant Total (DT)", "Type"].map(csvField).join(";"),
+      );
+      for (const row of section.rows) {
+        lines.push(
+          [
+            row.name,
+            row.count,
+            row.amount.toFixed(3).replace(".", ","),
+            row.isRevenue ? "Revenu" : "Non Revenu",
+          ]
+            .map(csvField)
+            .join(";"),
+        );
+      }
+      lines.push(
+        [
+          "TOTAL (tous canaux)",
+          section.totalCount,
+          section.totalAmount.toFixed(3).replace(".", ","),
+          "",
+        ]
+          .map(csvField)
+          .join(";"),
+        "",
+      );
+    }
+  }
+  return lines;
+}
+
+/**
+ * The one finding the screen leads with: how much of the successful volume is not revenue,
+ * and which flow carries most of it. Built from the same rows the screen shows.
+ */
+export function describeRevenueFinding(
+  kpis: RevenueSplitResult,
+  channelRows: readonly RevenueChannelRowOutput[],
+): string {
+  if (kpis.totalCount === 0) {
+    return "Aucune transaction réussie sur la période.";
+  }
+  const largestExcluded = channelRows
+    .filter((channel) => channel.nonRevenueAmount > 0)
+    .sort((a, b) => b.nonRevenueAmount - a.nonRevenueAmount)[0];
+  if (!largestExcluded) {
+    return "Tout le volume réussi est monétisé.";
+  }
+  return `${fmtShare(kpis.nonRevenueRate)} du volume réussi n'est pas du revenu, surtout ${largestExcluded.name} (${fmtDt(largestExcluded.nonRevenueAmount)} DT).`;
 }
 
 export function getChannelSqlCondition(channelName: string): string {
@@ -240,20 +433,26 @@ export function buildRevenueWaterfall(
     shareOfGross: 100,
     color: "hsl(var(--primary))",
     description:
-      "Recharge, Bill Payment, Credit Transfer et Voucher For Payment (Rédemption) — transactions réussies",
+      `${SPEC_CATEGORY_LABELS.recharge}, ${SPEC_CATEGORY_LABELS.billPayment}, ${SPEC_CATEGORY_LABELS.creditTransfer} et ${SPEC_CATEGORY_LABELS.voucherForPayment} (Rédemption) — transactions réussies`,
   };
 
-  const ussd170 = channelRows.filter((c) => !c.isRevenue && c.name.startsWith("USSD 170"));
-  const callcenter = channelRows.filter(
-    (c) => !c.isRevenue && (c.name.startsWith("Callcenter") || c.name.startsWith("CallCenter")),
+  const ussd170 = channelRows.filter(
+    (c) => c.nonRevenueAmount > 0 && c.name.startsWith("USSD 170"),
   );
-  const bonusDtone = channelRows.filter((c) => !c.isRevenue && c.name === "Bonus DTone");
+  const callcenter = channelRows.filter(
+    (c) =>
+      c.nonRevenueAmount > 0 &&
+      (c.name.startsWith("Callcenter") || c.name.startsWith("CallCenter")),
+  );
+  const bonusDtone = channelRows.filter(
+    (c) => c.nonRevenueAmount > 0 && c.name === "Bonus DTone",
+  );
   const bonusData = channelRows.filter(
-    (c) => !c.isRevenue && c.name.startsWith("Bonus suite recharge"),
+    (c) => c.nonRevenueAmount > 0 && c.name.startsWith("Bonus suite recharge"),
   );
   const otherNonRev = channelRows.filter(
     (c) =>
-      !c.isRevenue &&
+      c.nonRevenueAmount > 0 &&
       !c.name.startsWith("USSD 170") &&
       !c.name.startsWith("Callcenter") &&
       !c.name.startsWith("CallCenter") &&
@@ -268,9 +467,9 @@ export function buildRevenueWaterfall(
     color: string,
     desc: string,
   ): RevenueWaterfallItem | null => {
-    const amount = channels.reduce((acc, c) => acc + c.amount, 0);
+    const amount = channels.reduce((acc, c) => acc + c.nonRevenueAmount, 0);
     const count = channels.reduce((acc, c) => acc + c.count, 0);
-    if (amount <= 0 && count <= 0) return null;
+    if (amount <= 0) return null;
     return {
       id,
       label,

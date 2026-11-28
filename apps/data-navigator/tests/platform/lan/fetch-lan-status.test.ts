@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchLanStatusFromSidecar } from "@/platform/lan/fetch-lan-status";
 import { isPrivateLanHost } from "@/platform/lan/private-lan-host";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("private LAN host guard", () => {
   it("accepts RFC1918 and loopback targets", () => {
@@ -19,6 +23,28 @@ describe("fetchLanStatusFromSidecar", () => {
   it("rejects non-LAN URLs before fetch", async () => {
     await expect(fetchLanStatusFromSidecar("https://example.com:1234")).rejects.toThrow(
       /private LAN/i,
+    );
+  });
+
+  it("disables redirects and aborts oversized streaming responses", async () => {
+    const chunk = new Uint8Array(100 * 1024);
+    let reads = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        reads += 1;
+        controller.enqueue(chunk);
+        if (reads >= 5) controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchLanStatusFromSidecar("http://192.168.1.10:4000")).rejects.toThrow(
+      /too large/i,
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://192.168.1.10:4000/lan/status",
+      expect.objectContaining({ redirect: "error" }),
     );
   });
 });

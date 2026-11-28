@@ -6,9 +6,9 @@
 Engineered for privacy, zero-cloud dependency, and high-performance tabular computation.
 
 [![Node Version](https://img.shields.io/badge/node-%3E%3D24.0.0-brightgreen.svg)](https://nodejs.org/)
-[![pnpm Version](https://img.shields.io/badge/pnpm-11.9.0-orange.svg)](https://pnpm.io/)
-[![Electron](https://img.shields.io/badge/Electron-43.0.0-47848F.svg)](https://www.electronjs.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2.10-black.svg)](https://nextjs.org/)
+[![pnpm Version](https://img.shields.io/badge/pnpm-11.28.2-orange.svg)](https://pnpm.io/)
+[![Electron](https://img.shields.io/badge/Electron-43.8.3-47848F.svg)](https://www.electronjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black.svg)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.2.7-61DAFB.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178C6.svg)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-Private-red.svg)](#)
@@ -28,7 +28,7 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 ## 🚀 Key Capabilities
 
 ### ⚡ Local-First Analytical Compute
-- **Dual Vector Engines**: Execute ultra-fast analytical queries over millions of rows using in-process **DuckDB** (`@duckdb/node-api`) and **Polars** (`nodejs-polars`).
+- **In-Process Analytical Engine**: Execute ultra-fast analytical queries over millions of rows using in-process **DuckDB** (`@duckdb/node-api`) backed by a local Parquet cache.
 - **Zero-Copy Streaming**: Process tabular formats via **Apache Arrow**, **Arquero**, and **Flechette** with minimal memory overhead.
 - **Encrypted Local Storage**: Project schemas and chat records persisted in **SQLite** via `better-sqlite3-multiple-ciphers` with SQLCipher AES-256 encryption and schema safety backed by **Drizzle ORM**.
 
@@ -60,7 +60,7 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 │  • Node 24+ Native Layer          │  • Next.js 16 (App Router /        │
 │  • IPC Trust Boundary             │    Standalone output)              │
 │  • node-llama-cpp (GGUF Models)   │  • React 19 + TypeScript 6         │
-│  • DuckDB & Polars Engine         │  • Tailwind CSS 4 + Shadcn/UI      │
+│  • DuckDB Analytical Engine       │  • Tailwind CSS 4 + Shadcn/UI      │
 │  • SQLite / SQLCipher (Drizzle)   │  • ECharts / Recharts / uPlot      │
 │  • Hocuspocus CRDT Server         │  • XYFlow Lineage Canvas           │
 │  • Bonjour mDNS Discovery         │  • Yjs Client / y-indexeddb        │
@@ -71,12 +71,12 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 | Domain | Technologies & Libraries |
 | --- | --- |
 | **Core Desktop & Web** | Electron 43, Next.js 16 (Standalone App Router), React 19, TypeScript 6 |
-| **Data & Query Engines** | DuckDB (`@duckdb/node-api`), Polars (`nodejs-polars`), Apache Arrow, Arquero, Flechette |
+| **Data & Query Engines** | DuckDB (`@duckdb/node-api`), Apache Arrow, Arquero, Flechette |
 | **Database & Encryption** | SQLite (`better-sqlite3-multiple-ciphers` with SQLCipher AES-256), Drizzle ORM |
 | **Local AI & Code Sandbox** | `node-llama-cpp` (Granite 3b GGUF), Moudir AI, Pyodide (WASM Python sandbox), Zod |
 | **Collaboration & Sync** | Yjs, Hocuspocus (`@hocuspocus/server` & `@hocuspocus/provider`), Bonjour Service |
 | **UI & Visualizations** | Tailwind CSS 4, Shadcn/UI, Radix UI, ECharts, Recharts, uPlot, XYFlow |
-| **Testing & Verification** | Vitest, Playwright (E2E & Electron), Stryker (Mutations), Storybook Test Runner |
+| **Testing & Verification** | Vitest, Playwright (E2E & Electron), Stryker (Mutations) |
 | **Tooling & Code Quality** | Biome (lint & format), Knip (dead code), Dependency Cruiser, Lefthook, Changesets |
 
 ---
@@ -86,10 +86,10 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 ### Prerequisites
 
 - **Node.js**: `>=24.0.0`
-- **Package Manager**: Strictly `pnpm@11.9.0`
+- **Package Manager**: Strictly `pnpm@11.28.2`
 
 > [!IMPORTANT]
-> This repository strictly enforces `pnpm@11.9.0`. Do not use `npm` or `yarn` as they bypass the lockfile integrity and native rebuild configurations.
+> This repository strictly enforces `pnpm@11.28.2`. Do not use `npm` or `yarn` as they bypass the lockfile integrity and native rebuild configurations.
 
 ### Installation
 
@@ -113,7 +113,7 @@ pnpm dev
 
 This concurrently orchestrates:
 1. `pnpm --filter @dn/data-navigator run worker:build` – Bundles application workers via Rolldown.
-2. `pnpm run next:dev` – Boots Next.js on `http://0.0.0.0:3000`.
+2. `pnpm run next:dev` – Boots Next.js on `http://127.0.0.1:3000`.
 3. `pnpm run electron:dev` – Watches and builds Electron TypeScript entrypoints with `tsup` and starts Electron with remote debugging enabled.
 
 ---
@@ -128,7 +128,6 @@ This concurrently orchestrates:
 | `pnpm run build` | Compiles workers and generates Next.js production build |
 | `pnpm run desktop:build` | Builds production Next.js standalone bundle + workers + Electron main process |
 | `pnpm --filter @dn/data-navigator run worker:build` | Builds application worker bundles with Rolldown |
-| `pnpm run storybook:dev` | Starts Storybook component explorer on `http://localhost:6006` |
 | `pnpm run dev:lan` | Launches standalone Hocuspocus/LAN collaboration relay server |
 
 ### Packaging & Distribution (Electron Builder)

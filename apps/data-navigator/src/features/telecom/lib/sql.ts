@@ -25,15 +25,17 @@ export function qc(col: string): string {
   return `"${col.replaceAll('"', '""')}"`;
 }
 
+const ALLOWED_SQL_EXPR_RE =
+  /^(?:(?:COALESCE|DATEDIFF|CAST|TRY_CAST|TRY_STRPTIME|SPLIT_PART|TRIM|UPPER|LOWER|NULLIF|ROUND|ABS|EXTRACT|DATE_TRUNC)\s*\([\s\S]*\)|CASE\s+[\s\S]+\bEND)$/i;
+
 /** Returns a SQL expression for col, or NULL literal when col is unmapped (empty string). */
 export function colExpr(col: string): string {
   if (!col) return "NULL";
   const trimmed = col.trim();
-  if (
-    trimmed.includes("(") ||
-    trimmed.toUpperCase().startsWith("CASE") ||
-    trimmed.toUpperCase().startsWith("COALESCE")
-  ) {
+  if (ALLOWED_SQL_EXPR_RE.test(trimmed)) {
+    if (/[;\\]|--|\/\*|\*\//.test(trimmed)) {
+      throw new Error(`Unsafe SQL expression rejected: ${col}`);
+    }
     return trimmed;
   }
   return qc(trimmed);

@@ -33,15 +33,45 @@ export async function fetchLanStatusFromSidecar(
     const res = await fetch(target.toString(), {
       method: "GET",
       cache: "no-store",
+      redirect: "error",
       signal: controller.signal,
       headers: { accept: "application/json" },
     });
     if (!res.ok) {
       throw new Error(`LAN discovery failed: HTTP ${res.status}`);
     }
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.length > MAX_RESPONSE_BYTES) {
+    const rawContentLength = res.headers?.get("content-length");
+    const contentLength = rawContentLength ? Number(rawContentLength) : Number.NaN;
+    if (Number.isFinite(contentLength) && contentLength > MAX_RESPONSE_BYTES) {
+      controller.abort();
       throw new Error("LAN discovery response too large.");
+    }
+    let buffer: Buffer;
+    if (res.body) {
+      const reader = res.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_RESPONSE_BYTES) {
+            controller.abort();
+            await reader.cancel().catch(() => {});
+            throw new Error("LAN discovery response too large.");
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      buffer = Buffer.concat(chunks, totalBytes);
+    } else {
+      buffer = Buffer.from(await res.arrayBuffer());
+      if (buffer.length > MAX_RESPONSE_BYTES) {
+        throw new Error("LAN discovery response too large.");
+      }
     }
     const parsed: unknown = JSON.parse(buffer.toString("utf8"));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {

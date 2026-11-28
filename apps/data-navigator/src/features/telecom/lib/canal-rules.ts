@@ -1,4 +1,5 @@
 import { ALL_CANAL_RULES } from "@/features/telecom/lib/canal-rule-defaults";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type {
   CanalKey,
   CanalRule,
@@ -304,7 +305,7 @@ export function validateAndBuildCanalRule(
   }
 
   if (canalRuleReportGroups(canalKey).length > 0 && draft.reportGroup === null) {
-    errors.reportGroup = "Sélectionnez le type Voucher For Payment.";
+    errors.reportGroup = `Sélectionnez le type ${SPEC_CATEGORY_LABELS.voucherForPayment}.`;
   }
 
   if (Object.keys(errors).length > 0) {

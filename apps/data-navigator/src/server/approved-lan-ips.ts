@@ -1,22 +1,49 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import { isIP } from "node:net";
 import path from "node:path";
+import { resolveDevDataDir } from "@/server/dev-data-dir";
+
+const DENIED_LAN_PATHS = [
+  "/api/guest/approve",
+  "/api/guest/deny",
+  "/api/guest/pending",
+  "/api/guest/secret",
+  "/api/lan/discover",
+] as const;
+
+type ApprovedCache = {
+  filePath: string;
+  mtimeMs: number;
+  ips: Set<string>;
+};
+
+let approvedCache: ApprovedCache | null = null;
 
 function approvalFile(): string {
-  return path.join(
-    process.env.APP_USER_DATA ?? path.join(process.cwd(), ".data"),
-    "lan-approved-ips.json",
-  );
+  return path.join(process.env.APP_USER_DATA ?? resolveDevDataDir(), "lan-approved-ips.json");
 }
 
 function readApproved(): Set<string> {
+  const filePath = approvalFile();
   try {
-    const value: unknown = JSON.parse(fs.readFileSync(approvalFile(), "utf8"));
-    return new Set(
+    const stat = fs.statSync(filePath);
+    if (
+      approvedCache &&
+      approvedCache.filePath === filePath &&
+      approvedCache.mtimeMs === stat.mtimeMs
+    ) {
+      return approvedCache.ips;
+    }
+    const value: unknown = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    const ips = new Set(
       Array.isArray(value) ? value.filter((ip): ip is string => typeof ip === "string") : [],
     );
+    approvedCache = { filePath, mtimeMs: stat.mtimeMs, ips };
+    return ips;
   } catch {
+    approvedCache = null;
     return new Set();
   }
 }
@@ -30,10 +57,27 @@ function normalizePeerIp(value: string | null | undefined): string | null {
 export function approveLanIp(value: string | null | undefined): void {
   const ip = normalizePeerIp(value);
   if (!ip) return;
-  const approved = readApproved();
+  const approved = new Set(readApproved());
   approved.add(ip);
-  fs.mkdirSync(path.dirname(approvalFile()), { recursive: true });
-  fs.writeFileSync(approvalFile(), JSON.stringify([...approved]), { mode: 0o600 });
+  const filePath = approvalFile();
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tempPath = path.join(
+    dir,
+    `.lan-approved-ips.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString("hex")}.tmp`,
+  );
+  try {
+    fs.writeFileSync(tempPath, JSON.stringify([...approved]), { mode: 0o600 });
+    fs.renameSync(tempPath, filePath);
+    approvedCache = null;
+  } catch (error) {
+    try {
+      fs.unlinkSync(tempPath);
+    } catch {
+      // best-effort cleanup of temp file
+    }
+    throw error;
+  }
 }
 
 function isApprovedLanIp(value: string | null | undefined): boolean {
@@ -42,6 +86,7 @@ function isApprovedLanIp(value: string | null | undefined): boolean {
 }
 
 export function clearApprovedLanIps(): void {
+  approvedCache = null;
   try {
     fs.unlinkSync(approvalFile());
   } catch (error) {
@@ -49,16 +94,56 @@ export function clearApprovedLanIps(): void {
   }
 }
 
-export function mayRequestLanPath(value: string | null | undefined, path: string): boolean {
-  const pathname = path.split("?", 1)[0];
+function hasUnsafePathSequence(value: string): boolean {
+  return (
+    value.includes("..") || value.includes("//") || value.includes("\\") || value.includes("\0")
+  );
+}
+
+function canonicalizeLanPathname(rawPath: string): string | null {
+  if (!rawPath.startsWith("/")) return null;
+  const rawPathname = rawPath.split(/[?#]/, 1)[0];
+  if (hasUnsafePathSequence(rawPathname)) return null;
+
+  let decodedRaw: string;
+  try {
+    decodedRaw = decodeURIComponent(rawPathname);
+  } catch {
+    return null;
+  }
+  if (hasUnsafePathSequence(decodedRaw)) return null;
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(rawPath, "http://127.0.0.1");
+  } catch {
+    return null;
+  }
+  if (parsedUrl.origin !== "http://127.0.0.1") return null;
+
+  let decodedPathname: string;
+  try {
+    decodedPathname = decodeURIComponent(parsedUrl.pathname);
+  } catch {
+    return null;
+  }
+  if (hasUnsafePathSequence(decodedPathname)) return null;
+
+  let pathname = path.posix.normalize(decodedPathname);
+  if (pathname.length > 1) {
+    pathname = pathname.replace(/\/+$/, "");
+  }
+  return pathname;
+}
+
+export function mayRequestLanPath(value: string | null | undefined, rawPath: string): boolean {
+  const pathname = canonicalizeLanPathname(rawPath);
+  if (pathname === null) return false;
   if (
-    pathname === "/api/guest/approve" ||
-    pathname === "/api/guest/deny" ||
-    pathname === "/api/guest/pending" ||
-    pathname === "/api/guest/secret" ||
-    pathname === "/api/lan/discover"
-  )
+    DENIED_LAN_PATHS.some((denied) => pathname === denied || pathname.startsWith(`${denied}/`))
+  ) {
     return false;
+  }
   if (isApprovedLanIp(value)) return true;
   return (
     pathname === "/guest/join" ||

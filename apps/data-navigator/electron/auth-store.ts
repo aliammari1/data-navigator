@@ -31,6 +31,7 @@ import {
   resolveDekFromEnv,
 } from "../src/platform/auth/auth-db-encryption";
 import { openSqliteHandle } from "../src/platform/storage/db-bootstrap";
+import { resolveAppRootDir } from "../src/server/dev-data-dir";
 import { recordAuditLog } from "./settings-storage";
 
 export type AuthUser = {
@@ -66,7 +67,7 @@ import { getNextLocalMidnight } from "@/platform/auth/session-expiry";
 
 export { getNextLocalMidnight };
 
-const DEFAULT_AUTH_MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
+const DEFAULT_AUTH_MIGRATIONS_FOLDER = path.join(resolveAppRootDir(), "drizzle");
 let authMigrationsFolder: string = DEFAULT_AUTH_MIGRATIONS_FOLDER;
 
 /**

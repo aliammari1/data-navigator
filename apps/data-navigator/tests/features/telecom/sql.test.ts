@@ -287,7 +287,7 @@ describe("canalCaseExpr — canal classification CASE", () => {
     const sql = canalCaseExpr(mapping());
     expect(sql).toContain("'Bill Payment'");
     expect(sql).toContain("'Credit Transfer'");
-    expect(sql).toContain("'Voucher Convergent Management'");
+    expect(sql).toContain("'Voucher For Recharge Management'");
   });
 
   it("falls back to 'Other' when nothing matches", () => {

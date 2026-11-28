@@ -21,6 +21,7 @@ import {
   VOUCHER_CONVERGENT_CARTE_GENERATION,
   VOUCHER_FOR_PAYMENT,
 } from "@/features/telecom/lib/report-engine";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 
 export interface ChannelGroup {
   label: string;
@@ -167,7 +168,7 @@ export const VOUCHER_CONVERGENT_SUMMARY_GROUPS: ChannelGroup[] = [
 
 export const COMPARE_GROUPS: ChannelGroup[] = [
   {
-    label: "Bill Payment",
+    label: SPEC_CATEGORY_LABELS.billPayment,
     channels: BILL_PAYMENT_CHANNELS,
     color: "#89b4fa",
   },
@@ -202,28 +203,28 @@ export const COMPARE_GROUPS: ChannelGroup[] = [
     color: "#f9e2af",
   },
   {
-    label: "Voucher For Payment — Generation",
+    label: `${SPEC_CATEGORY_LABELS.voucherForPayment} — Generation`,
     channels: VOUCHER_FOR_PAYMENT_GENERATION,
     color: "#b4befe",
   },
   {
-    label: "Voucher For Payment — Redemption",
+    label: `${SPEC_CATEGORY_LABELS.voucherForPayment} — Redemption`,
     channels: VOUCHER_FOR_PAYMENT_REDEMPTION,
     color: "#eba0ac",
   },
-  { label: "Credit Transfer", channels: CREDIT_TRANSFER, color: "#94e2d5" },
+  { label: SPEC_CATEGORY_LABELS.creditTransfer, channels: CREDIT_TRANSFER, color: "#94e2d5" },
   {
     label: "Evoucher on Demand — Generation",
     channels: EVOUCHER_ON_DEMAND_GENERATION,
     color: "#a6e3a1",
   },
   {
-    label: "Voucher Convergent Management — Generation",
+    label: `${SPEC_CATEGORY_LABELS.voucherForRechargeManagement} — Generation`,
     channels: VOUCHER_CONVERGENT_CARTE_GENERATION,
     color: "#cba6f7",
   },
   {
-    label: "Voucher Convergent Management — Activation",
+    label: `${SPEC_CATEGORY_LABELS.voucherForRechargeManagement} — Activation`,
     channels: VOUCHER_CONVERGENT_CARTE_ACTIVATION,
     color: "#f9e2af",
   },

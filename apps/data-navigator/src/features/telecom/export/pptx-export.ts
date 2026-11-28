@@ -8,6 +8,7 @@ import {
 } from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import type { TelecomPdfExportOptions } from "@/features/telecom/export/pdf-export";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { saveBytes } from "@/platform/viz";
 
 const DEFAULT_COLORS = {
@@ -672,7 +673,7 @@ export async function exportTelecomPptx(
     ? options.canals.find((canal) => canal.key === "voucher_for_payment")
     : undefined;
   if (vfp) {
-    const slide = addSlide("Voucher For Payment — Annulations", "Statuts métier");
+    const slide = addSlide(`${SPEC_CATEGORY_LABELS.voucherForPayment} — Annulations`, "Statuts métier");
     slide.addTable(
       [
         ["Motif", "Occurrences"],

@@ -24,6 +24,7 @@ import { scorePassword } from "@/components/auth/password-strength";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import {
   login as authIpcLogin,
+  logout as authIpcLogout,
   signUp as authIpcSignUp,
   getOwnerInfo,
   hasOwner,
@@ -211,9 +212,16 @@ function LaunchModeSelector({
   );
 }
 
+function sanitizeRedirect(raw: string | null): string {
+  if (!raw) return "/dashboard";
+  return raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\")
+    ? raw
+    : "/dashboard";
+}
+
 export function OsLogin() {
   const params = useSearchParams();
-  const redirectTo = params.get("redirect") ?? "/dashboard";
+  const redirectTo = sanitizeRedirect(params.get("redirect"));
   const reason = params.get("reason");
   const clock = useClock();
   const [launchMode, setLaunchMode] = useState<RuntimeMode>("offline");
@@ -251,6 +259,14 @@ export function OsLogin() {
       const ownerInfo = await getOwnerInfo();
       const u = readUser();
       if (!active) return;
+      if (ownerInfo.unavailable) {
+        // The owner lookup failed (server/database error). Never fall through to account
+        // creation: an existing owner would be told to register again.
+        if (u) setStored(u);
+        setLockErr("Could not reach the local account database. Restart the app and try again.");
+        setMode("lock");
+        return;
+      }
       if (ownerInfo.exists && ownerInfo.email) {
         const admin: StoredUser = {
           email: ownerInfo.email,
@@ -259,8 +275,12 @@ export function OsLogin() {
         saveUser(admin);
         setStored(admin);
         setMode("lock");
+      } else if (ownerInfo.exists) {
+        if (u) setStored(u);
+        setMode("lock");
       } else {
         const ownerExists = await hasOwner();
+        if (!active) return;
         if (ownerExists) {
           if (u) setStored(u);
           setMode("lock");
@@ -329,6 +349,7 @@ export function OsLogin() {
   const [sShowConfirmPw, setSShowConfirmPw] = useState(false);
   const [sErr, setSErr] = useState("");
   const [sSt, setSSt] = useState<Submit>("idle");
+  const [created, setCreated] = useState(false);
   const strength = useMemo(() => scorePassword(sPw), [sPw]);
   const passwordsMismatch = sConfirmPw.length > 0 && sPw !== sConfirmPw;
 
@@ -352,10 +373,14 @@ export function OsLogin() {
         email: sEmail,
         password: sPw,
       });
-      saveUser({ email: sEmail, name });
-      setSSt("success");
-      // Electron native auth commits the session cookie in Chromium before resolving.
-      window.location.assign(redirectTo);
+      // Signup also opens a session; end it so the new owner confirms the password at login.
+      await authIpcLogout();
+      const owner: StoredUser = { email: sEmail.trim().toLowerCase(), name };
+      saveUser(owner);
+      setStored(owner);
+      setCreated(true);
+      setSSt("idle");
+      setMode("lock");
     } catch (err) {
       setSErr(
         err instanceof Error
@@ -485,7 +510,7 @@ export function OsLogin() {
                   <span>Your session ended at midnight. Sign in to continue.</span>
                 </motion.div>
               )}
-              {reason === "locked" && (
+              {(reason === "locked" || created) && (
                 <motion.div
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -497,7 +522,11 @@ export function OsLogin() {
                   }}
                 >
                   <Lock className="size-4 shrink-0" />
-                  <span>Enter your password to unlock this workspace.</span>
+                  <span>
+                    {created
+                      ? "Account created. Sign in to continue."
+                      : "Enter your password to unlock this workspace."}
+                  </span>
                 </motion.div>
               )}
 

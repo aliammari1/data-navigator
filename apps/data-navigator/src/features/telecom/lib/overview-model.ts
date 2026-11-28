@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { CANAL_CONFIG, STATUS_COLORS } from "@/features/telecom/lib/canal-config";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { fmtAverageTicket, fmtCurrencyDinars, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import {
   getCancellationSegments,
@@ -471,7 +472,7 @@ export function buildDeepHierarchy(
   );
   const billPaymentNode = makeBranch(
     "bill",
-    "Bill Payment",
+    SPEC_CATEGORY_LABELS.billPayment,
     0,
     billChildren,
     grandTotal,
@@ -642,7 +643,7 @@ export function buildDeepHierarchy(
 
   const rechargeNode = makeBranch(
     "recharge",
-    "Recharge",
+    SPEC_CATEGORY_LABELS.recharge,
     0,
     [voixNode, dataNode],
     grandTotal,
@@ -709,7 +710,7 @@ export function buildDeepHierarchy(
   );
   const vfpNode = makeBranch(
     "vfp",
-    "Voucher For Payment",
+    SPEC_CATEGORY_LABELS.voucherForPayment,
     0,
     [
       vfpGenerationNode,
@@ -760,7 +761,7 @@ export function buildDeepHierarchy(
   );
   const creditTransferNode = makeBranch(
     "credit",
-    "Credit Transfer",
+    SPEC_CATEGORY_LABELS.creditTransfer,
     0,
     creditChildren,
     grandTotal,
@@ -768,7 +769,7 @@ export function buildDeepHierarchy(
     "#f97316",
   );
 
-  // 5. Voucher Convergent Management
+  // 5. Voucher For Recharge Management
   const convSum = cMap.get("voucher_convergent");
   const convChildren = resolveLeaves(
     convSum,
@@ -844,7 +845,7 @@ export function buildDeepHierarchy(
 
   const convNode = makeBranch(
     "conv",
-    "Voucher Convergent Management",
+    SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
     0,
     [
       convEvoucherNode,

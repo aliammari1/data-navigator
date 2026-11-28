@@ -26,6 +26,7 @@
 
 import os from "node:os";
 import path from "node:path";
+import { assertReadOnlySqlFragment } from "@dn/data-engine";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import type {
   InitRequest,
@@ -61,50 +62,21 @@ let datasetsDir: string | null = null;
 // Defense-in-depth: even though the broker only routes already-validated SQL,
 // the utility re-validates locally so a future caller cannot bypass it.
 
-function stripSqlWrapping(sql: string): string {
-  let s = sql.trim();
-  const fence = s.match(/^```(?:sql)?\s*([\s\S]*?)\s*```$/i);
-  if (fence?.[1]) s = fence[1].trim();
-  s = s.replace(/^(\s*(?:--[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)+/i, "").trim();
-  s = s.replace(/;+\s*$/, "").trim();
-  return s;
-}
+const ALLOWED_READ_ONLY_PREFIX =
+  /^(SELECT|WITH|SHOW|DESCRIBE|DESC|SUMMARIZE|EXPLAIN|FROM|TABLE|VALUES|PIVOT|UNPIVOT)\b/i;
 
 function assertReadOnlySql(sql: string): string {
-  const trimmed = stripSqlWrapping(sql);
-  const upper = trimmed.toUpperCase();
-
-  const allowed =
-    upper.startsWith("SELECT") ||
-    upper.startsWith("WITH") ||
-    upper.startsWith("SHOW") ||
-    upper.startsWith("DESCRIBE") ||
-    upper.startsWith("DESC ") ||
-    upper.startsWith("SUMMARIZE") ||
-    upper.startsWith("EXPLAIN") ||
-    upper.startsWith("FROM") ||
-    upper.startsWith("TABLE") ||
-    upper.startsWith("VALUES") ||
-    upper.startsWith("PIVOT") ||
-    upper.startsWith("UNPIVOT");
-
-  if (!allowed) {
-    const preview = trimmed.slice(0, 200).replace(/\s+/g, " ");
-    throw new Error(`Only read-only DuckDB queries are allowed. Got: ${preview || "<empty>"}`);
-  }
-
-  const blocked =
-    /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA)\b/i;
-  if (blocked.test(trimmed)) {
-    throw new Error("Unsafe SQL statement blocked.");
-  }
-
   // Note: unlike the in-main path, the utility scaffold scans managed Parquet
   // directly, so read_parquet over the sandboxed datasets dir is permitted. The
   // engine `allowed_directories` sandbox below narrows file access to that dir.
-  const setConfig = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*=/i;
-  if (setConfig.test(trimmed)) {
-    throw new Error("Unsafe SQL: SET configuration blocked.");
+  const trimmed = assertReadOnlySqlFragment(sql, {
+    errorPrefix: "Unsafe SQL",
+    allowReadParquet: true,
+  });
+
+  if (!ALLOWED_READ_ONLY_PREFIX.test(trimmed)) {
+    const preview = trimmed.slice(0, 200).replace(/\s+/g, " ");
+    throw new Error(`Only read-only DuckDB queries are allowed. Got: ${preview || "<empty>"}`);
   }
 
   return trimmed;

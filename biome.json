@@ -21,7 +21,6 @@
       "!!**/.vercel",
       "!!**/.omx",
       "!!**/.sisyphus",
-      "!!**/storybook-static",
       "!!**/playwright-report",
       "!!**/test-results",
       "!!drizzle/meta",
@@ -181,17 +180,6 @@
           },
           "suspicious": {
             "noArrayIndexKey": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/.storybook/**", ".storybook/**", "storybook/**"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedImports": "off",
-            "noUnusedVariables": "off"
           }
         }
       }

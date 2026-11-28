@@ -1,9 +1,0 @@
-{
-  "recommendations": [
-    "biomejs.biome",
-    "bradlc.vscode-tailwindcss",
-    "vitest.explorer",
-    "ms-playwright.playwright"
-  ],
-  "unwantedRecommendations": ["esbenp.prettier-vscode"]
-}

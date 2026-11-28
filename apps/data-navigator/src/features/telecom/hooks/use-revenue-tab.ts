@@ -7,16 +7,20 @@ import {
   type SpecChRow,
 } from "@/features/telecom/lib/queries";
 import { REVENUE_KPI_SLICES } from "@/features/telecom/lib/report-engine";
-import { revenueGroupRows } from "@/features/telecom/lib/revenue-presentation";
 import {
+  buildRevenueFamilies,
+  buildRevenueSpecCsvLines,
   buildRevenueViewModel,
   buildRevenueWaterfall,
+  csvField,
   type RevenueChannelRowOutput,
   type RevenueInputRow,
+  type RevenueSliceRow,
 } from "@/features/telecom/lib/revenue-view-model";
-import type { CanalSummary, ColumnMapping } from "@/features/telecom/types";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
+import type { ColumnMapping } from "@/features/telecom/types";
 
-export type RevenueViewMode = "summary" | "waterfall" | "ledger";
+export type RevenueViewMode = "summary" | "ledger";
 export type RevenueTypeFilter = "all" | "revenue" | "non-revenue";
 export type RevenueSortField = "name" | "count" | "amount";
 
@@ -32,16 +36,14 @@ export function useRevenueTab({
   mapping,
   dateFrom = "",
   dateTo = "",
-  canals = [],
 }: {
   tableName: string;
   mapping?: ColumnMapping;
   dateFrom?: string;
   dateTo?: string;
-  canals?: CanalSummary[];
 }) {
   const [rows, setRows] = useState<RevenueInputRow[]>([]);
-  const [families, setFamilies] = useState<RevenueFamilyTotal[]>([]);
+  const [slices, setSlices] = useState<RevenueSliceRow[]>([]);
   const [loading, setLoading] = useState(Boolean(tableName));
   const [refreshing, setRefreshing] = useState(false);
   const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
@@ -54,6 +56,7 @@ export function useRevenueTab({
     asc: false,
   });
   const loadedOnceRef = useRef(false);
+  const requestIdRef = useRef(0);
   // Channel rules use ACCOUNT_LAYER_ID / ACCOUNT_GROUP_ID. Without the detected column set,
   // safeCondition blanks them to NULL and zeroes every layer/group canal (ATB, USSD 170, …).
   // Resolve columns once per table, the same way useCanalTab does.
@@ -73,9 +76,11 @@ export function useRevenueTab({
   }, []);
 
   const load = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     if (!tableName) {
       setRows([]);
-      setFamilies([]);
+      setSlices([]);
+      setError(null);
       setLoading(false);
       setRefreshing(false);
       return;
@@ -88,6 +93,7 @@ export function useRevenueTab({
     setError(null);
     try {
       const cols = await resolveColumns(tableName);
+      if (reqId !== requestIdRef.current) return;
       const result = await fetchSpecChannelStats(
         tableName,
         REVENUE_KPI_SLICES,
@@ -96,6 +102,7 @@ export function useRevenueTab({
         mapping,
         cols,
       );
+      if (reqId !== requestIdRef.current) return;
       if (result.error) {
         // Keep the last good rows on screen; the freshness stamp tells the user
         // how old they are while the inline error offers a retry.
@@ -104,21 +111,27 @@ export function useRevenueTab({
       }
       const aligned = alignRevenueSlices(result.rows);
       setRows(aligned.channels);
-      setFamilies(aligned.families);
+      setSlices(aligned.slices);
       setLastLoadedAt(new Date());
     } catch (err) {
+      if (reqId !== requestIdRef.current) return;
       // Keep the last good rows on screen; the freshness stamp tells the user
       // how old they are while the inline error offers a retry.
       setError(err instanceof Error ? err.message : "Échec du chargement des canaux");
     } finally {
-      loadedOnceRef.current = true;
-      setLoading(false);
-      setRefreshing(false);
+      if (reqId === requestIdRef.current) {
+        loadedOnceRef.current = true;
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [tableName, dateFrom, dateTo, mapping, resolveColumns]);
 
   useEffect(() => {
     void load();
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [load]);
 
   const viewModel = useMemo(() => buildRevenueViewModel(rows), [rows]);
@@ -157,10 +170,7 @@ export function useRevenueTab({
     [viewModel.kpis, viewModel.channelRows],
   );
 
-  const revenueGroupsData = useMemo(() => {
-    if (!canals || canals.length === 0) return [];
-    return revenueGroupRows(canals);
-  }, [canals]);
+  const familyGroups = useMemo(() => buildRevenueFamilies(slices), [slices]);
 
   const exportCsv = useCallback(
     (override?: readonly RevenueChannelRowOutput[]) => {
@@ -168,6 +178,12 @@ export function useRevenueTab({
     },
     [visibleRows],
   );
+
+  const exportSpecCsv = useCallback(() => {
+    downloadCsv(`rapport_revenu_detail_${new Date().toISOString().slice(0, 10)}.csv`, [
+      ...buildRevenueSpecCsvLines(familyGroups),
+    ]);
+  }, [familyGroups]);
 
   return {
     loading,
@@ -181,8 +197,7 @@ export function useRevenueTab({
     viewMode,
     setViewMode,
     waterfallData,
-    families,
-    revenueGroupsData,
+    familyGroups,
     typeFilter,
     setTypeFilter,
     search,
@@ -191,12 +206,8 @@ export function useRevenueTab({
     toggleSort,
     reload: load,
     exportCsv,
+    exportSpecCsv,
   };
-}
-
-function csvCell(value: string | number): string {
-  const text = String(value);
-  return /[";\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
 function downloadRevenueCsv(rows: readonly RevenueChannelRowOutput[]) {
@@ -217,34 +228,33 @@ function downloadRevenueCsv(rows: readonly RevenueChannelRowOutput[]) {
       r.isRevenue ? r.shareOfRevenue.toFixed(2) : "",
       r.shareOfTotal.toFixed(2),
     ]
-      .map(csvCell)
+      .map(csvField)
       .join(";"),
   );
+  downloadCsv(`rapport_revenu_${new Date().toISOString().slice(0, 10)}.csv`, [
+    header.join(";"),
+    ...lines,
+  ]);
+}
+
+function downloadCsv(fileName: string, lines: readonly string[]) {
   // BOM + ";" so French-locale Excel opens the file with correct columns and accents.
-  const blob = new Blob([`\uFEFF${[header.join(";"), ...lines].join("\n")}`], {
-    type: "text/csv;charset=utf-8;",
-  });
+  const blob = new Blob([`\uFEFF${lines.join("\n")}`], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `rapport_revenu_${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
-}
-
-export interface RevenueFamilyTotal {
-  label: string;
-  revenue: number;
-  excluded: number;
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function alignRevenueSlices(rows: readonly SpecChRow[]): {
   channels: RevenueInputRow[];
-  families: RevenueFamilyTotal[];
+  /** Per-slice rows in spec order; empty when the engine returned a partial result. */
+  slices: RevenueSliceRow[];
 } {
   const zipped = rows.length === REVENUE_KPI_SLICES.length;
   const byName = new Map<string, RevenueInputRow>();
-  const byFamily = new Map<string, RevenueFamilyTotal>();
 
   const items = zipped
     ? REVENUE_KPI_SLICES.map((slice, index) => ({
@@ -286,15 +296,25 @@ export function alignRevenueSlices(rows: readonly SpecChRow[]): {
       current.nonRevenueCount = (current.nonRevenueCount ?? 0) + item.count;
     }
     byName.set(item.name, current);
-
-    if (!item.family || item.amount <= 0) continue;
-    const family = byFamily.get(item.family) ?? { label: item.family, revenue: 0, excluded: 0 };
-    if (item.isRevenue) family.revenue += item.amount;
-    else family.excluded += item.amount;
-    byFamily.set(item.family, family);
   }
 
-  return { channels: [...byName.values()], families: [...byFamily.values()] };
+  const sliceRows: RevenueSliceRow[] = zipped
+    ? items.flatMap((item) =>
+        item.family
+          ? [
+              {
+                family: item.family,
+                name: item.name,
+                isRevenue: item.isRevenue,
+                count: item.count,
+                amount: item.amount,
+              },
+            ]
+          : [],
+      )
+    : [];
+
+  return { channels: [...byName.values()], slices: sliceRows };
 }
 
 export function ledgerFamily(name: string): string {
@@ -306,7 +326,9 @@ export function ledgerFamily(name: string): string {
   if (families.length === 1) return families[0];
   const recharge = families.every(
     (family) =>
-      family !== "Bill Payment" && family !== "Credit Transfer" && family !== "Voucher For Payment",
+      family !== SPEC_CATEGORY_LABELS.billPayment &&
+      family !== SPEC_CATEGORY_LABELS.creditTransfer &&
+      family !== SPEC_CATEGORY_LABELS.voucherForPayment,
   );
-  return recharge && families.length > 0 ? "Recharge" : "Plusieurs lignes";
+  return recharge && families.length > 0 ? SPEC_CATEGORY_LABELS.recharge : "Plusieurs lignes";
 }

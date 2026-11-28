@@ -25,4 +25,19 @@ describe("electron-bridge filter-guard", () => {
       /statement keywords/,
     );
   });
+
+  it("rejects FROM/JOIN string-literal table sources and secret/setting functions", () => {
+    expect(() => assertSafeFilterFragment("x IN (SELECT * FROM '/etc/passwd')")).toThrow(
+      /string-literal table source/,
+    );
+    expect(() =>
+      assertSafeFilterFragment("x IN (SELECT * FROM t JOIN '/tmp/a.parquet' ON 1=1)"),
+    ).toThrow(/string-literal table source/);
+    expect(() => assertSafeFilterFragment("x IN (SELECT * FROM duckdb_secrets())")).toThrow(
+      /file\/IO functions/,
+    );
+    expect(() => assertSafeFilterFragment("current_setting('allowed_directories') != ''")).toThrow(
+      /file\/IO functions/,
+    );
+  });
 });

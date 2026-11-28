@@ -109,6 +109,11 @@ describe("auth-ipc-client electron paths", () => {
     expect(typeof off).toBe("function");
   });
 
+  it("returns unavailable when the electron owner-info bridge rejects", async () => {
+    stubElectronAuth({ getOwnerInfo: vi.fn().mockRejectedValue(new Error("db locked")) });
+    await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
+  });
+
   it("falls back to a no-op listener when the bridge hides onLockChanged", () => {
     stubElectronAuth({ onLockChanged: undefined });
     expect(typeof onLockChanged(() => {})).toBe("function");
@@ -124,7 +129,7 @@ describe("auth-ipc-client web fallbacks", () => {
   it("returns false when the owner endpoint fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     await expect(hasOwner()).resolves.toBe(false);
-    await expect(getOwnerInfo()).resolves.toEqual({ exists: false });
+    await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
   });
 
   it("logs in and signs up via better-auth with midnight expiry", async () => {
@@ -154,10 +159,10 @@ describe("auth-ipc-client web fallbacks", () => {
     await logout();
   });
 
-  it("treats a non-ok owner response as no owner", async () => {
+  it("treats a non-ok owner response as unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     await expect(hasOwner()).resolves.toBe(false);
-    await expect(getOwnerInfo()).resolves.toEqual({ exists: false });
+    await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
   });
 
   it("locks without a bridge as a no-op", async () => {

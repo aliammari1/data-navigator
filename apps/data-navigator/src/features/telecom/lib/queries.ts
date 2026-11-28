@@ -799,8 +799,18 @@ function buildFilteredWhere(
     conds.push(`UPPER(CAST(${reg} AS VARCHAR)) = ${sqlLiteral(f.region.toUpperCase())}`);
   if (f.operator)
     conds.push(`UPPER(CAST(${op} AS VARCHAR)) = ${sqlLiteral(f.operator.toUpperCase())}`);
-  if (f.minAmount) conds.push(`TRY_CAST(${amt} AS DOUBLE) >= ${f.minAmount}`);
-  if (f.maxAmount) conds.push(`TRY_CAST(${amt} AS DOUBLE) <= ${f.maxAmount}`);
+  if (f.minAmount != null && String(f.minAmount).trim() !== "") {
+    const minAmount = Number(f.minAmount);
+    if (Number.isFinite(minAmount)) {
+      conds.push(`TRY_CAST(${amt} AS DOUBLE) >= ${minAmount}`);
+    }
+  }
+  if (f.maxAmount != null && String(f.maxAmount).trim() !== "") {
+    const maxAmount = Number(f.maxAmount);
+    if (Number.isFinite(maxAmount)) {
+      conds.push(`TRY_CAST(${amt} AS DOUBLE) <= ${maxAmount}`);
+    }
+  }
   if (f.search) {
     const s = sqlLiteral(`%${f.search}%`);
     conds.push(`(CAST(${ms} AS VARCHAR) LIKE ${s} OR CAST(${sn2} AS VARCHAR) LIKE ${s})`);

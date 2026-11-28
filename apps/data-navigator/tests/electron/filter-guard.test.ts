@@ -218,4 +218,27 @@ describe("assertSafeFilterFragment", () => {
       "file/IO functions are not allowed",
     );
   });
+
+  it("throws on FROM/JOIN string-literal table sources", () => {
+    expect(() => assertSafeFilterFragment("x IN (SELECT * FROM '/etc/passwd')")).toThrow(
+      "Unsafe filter: string-literal table source is not allowed.",
+    );
+    expect(() =>
+      assertSafeFilterFragment("x IN (SELECT * FROM t JOIN '/tmp/data.parquet' ON 1=1)"),
+    ).toThrow("string-literal table source");
+  });
+
+  it("does NOT throw when FROM 'x' appears only inside a string literal", () => {
+    const fragment = "note = 'copied FROM ''archive'''";
+    expect(assertSafeFilterFragment(fragment)).toBe(fragment);
+  });
+
+  it("throws on duckdb_secrets and current_setting calls", () => {
+    expect(() => assertSafeFilterFragment("x IN (SELECT * FROM duckdb_secrets())")).toThrow(
+      "file/IO functions are not allowed",
+    );
+    expect(() => assertSafeFilterFragment("current_setting('memory_limit') = '4GB'")).toThrow(
+      "file/IO functions are not allowed",
+    );
+  });
 });

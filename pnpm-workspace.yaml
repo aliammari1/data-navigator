@@ -43,8 +43,6 @@ allowBuilds:
   msw: true
   node-llama-cpp: true
 
-patchedDependencies:
-  '@storybook/nextjs-vite': patches/@storybook__nextjs-vite.patch
 
 auditConfig:
   ignoreGhsas:

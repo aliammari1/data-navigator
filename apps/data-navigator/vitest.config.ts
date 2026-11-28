@@ -37,7 +37,6 @@ export default defineConfig({
       ".next",
       "out",
       "dist",
-      "storybook-static",
       "tests/e2e",
       "tests/e2e-electron",
       "tests/visual",
@@ -77,8 +76,7 @@ export default defineConfig({
       // Coverage is scoped to the LOGIC layers — where bugs hide and unit tests
       // pay off — and driven to the 80% bar there. UI view components (`*.tsx`
       // under feature roots, screens, components) are intentionally NOT measured
-      // here: they are covered by Playwright e2e (`tests/e2e`), Storybook visual
-      // regression, a11y, and per-story `play` tests (`vitest.storybook.config.mts`) instead. This
+      // here: they are covered by Playwright e2e (`tests/e2e`) instead. This
       // keeps the headline number honest about behaviour that matters rather
       // than rewarding brittle render/snapshot tests of presentational code.
       include: [

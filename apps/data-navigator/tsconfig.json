@@ -10,8 +10,7 @@
     "jsx": "react-jsx",
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"],
-      "@storybook-test/*": [".storybook/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [

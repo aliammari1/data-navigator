@@ -18,6 +18,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { memo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -249,7 +250,8 @@ export const CanalTab = memo(function CanalTab({
               <div>
                 <h2 className="text-xs font-semibold text-foreground">Analyse canal par période</h2>
                 <p className="text-[11px] text-muted-foreground">
-                  S&apos;applique à Bill Payment, Recharge, Voucher et Credit Transfer.
+                  S&apos;applique à {SPEC_CATEGORY_LABELS.billPayment},{" "}
+                  {SPEC_CATEGORY_LABELS.recharge}, Voucher et {SPEC_CATEGORY_LABELS.creditTransfer}.
                 </p>
               </div>
             </div>
@@ -474,7 +476,7 @@ export const CanalTab = memo(function CanalTab({
 
       {/* ── I. Bill Payment ────────────────────────────────────── */}
       <CL1
-        title="I. Bill Payment"
+        title={`I. ${SPEC_CATEGORY_LABELS.billPayment}`}
         defaultOpen
         icon={FileText}
         accentBg="bg-blue-500/15"
@@ -576,7 +578,7 @@ export const CanalTab = memo(function CanalTab({
 
       {/* ── III. Voucher For Payment ─────────────────────────────────── */}
       <CL1
-        title="III. Voucher For Payment"
+        title={`III. ${SPEC_CATEGORY_LABELS.voucherForPayment}`}
         icon={Tag}
         accentBg="bg-cyan-500/15"
         accentColor="text-cyan-600 dark:text-cyan-400"
@@ -594,7 +596,7 @@ export const CanalTab = memo(function CanalTab({
             fetchSpecStatusStats={fetchSpecStatusStats}
           />
         </CL2>
-        <CL2 title="Voucher For Payment — montants par type">
+        <CL2 title={`${SPEC_CATEGORY_LABELS.voucherForPayment} — montants par type`}>
           <SpecChannelTable
             channels={VOUCHER_FOR_PAYMENT_TYPE_ROWS}
             dateFrom={dateFrom}
@@ -636,7 +638,7 @@ export const CanalTab = memo(function CanalTab({
 
       {/* ── IV. Credit Transfer ──────────────────────────────────────── */}
       <CL1
-        title="IV. Credit Transfer"
+        title={`IV. ${SPEC_CATEGORY_LABELS.creditTransfer}`}
         icon={ArrowUpRight}
         accentBg="bg-orange-500/15"
         accentColor="text-orange-600 dark:text-orange-400"
@@ -662,9 +664,9 @@ export const CanalTab = memo(function CanalTab({
         />
       </CL1>
 
-      {/* ── V. Voucher Convergent Management ─────────────────────────── */}
+      {/* ── V. Voucher For Recharge Management ─────────────────────────── */}
       <CL1
-        title="V. Voucher Convergent Management"
+        title={`V. ${SPEC_CATEGORY_LABELS.voucherForRechargeManagement}`}
         icon={Layers}
         accentBg="bg-lime-500/15"
         accentColor="text-lime-600 dark:text-lime-400"

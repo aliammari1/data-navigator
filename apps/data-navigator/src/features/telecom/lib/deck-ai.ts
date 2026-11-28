@@ -1,6 +1,7 @@
 "use client";
 
 import { type ZodType, z } from "zod";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type * as Types from "@/features/telecom/types";
 
 interface TelecomDeckInsight {
@@ -157,7 +158,7 @@ function buildFallbackBrief(input: TelecomDeckBriefInput): TelecomDeckBrief {
 
   if (vfp) {
     keyFindings.push({
-      title: "Annulations Voucher For Payment",
+      title: `Annulations ${SPEC_CATEGORY_LABELS.voucherForPayment}`,
       summary: `${(vfp.annulationGeneration ?? 0).toLocaleString("fr-TN")} annulations suite génération et ${(vfp.annulationRedemption ?? 0).toLocaleString("fr-TN")} annulations suite Redemption.`,
       bullets: [
         `Annulation suite génération: ${(vfp.annulationGeneration ?? 0).toLocaleString("fr-TN")}`,

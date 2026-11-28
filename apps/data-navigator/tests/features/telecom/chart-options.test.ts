@@ -118,11 +118,8 @@ describe("retintOption", () => {
 
     const result = retintOption(option, themeA, themeB) as { color: string };
 
-    // The base hue is remapped from danger-A (239,68,68) to danger-B (255,0,0).
-    // NOTE: the original alpha is dropped here because `withAlpha` cannot parse a
-    // plain `rgb(...)` swap target (its regex never matches the literal "rgb(").
-    // See the dedicated quirk test below — this asserts the *actual* behavior.
-    expect(result.color).toBe("rgb(255, 0, 0)");
+    // The base hue is remapped from danger-A (239,68,68) to danger-B (255,0,0) while preserving alpha.
+    expect(result.color).toBe("rgba(255, 0, 0, 0.19)");
   });
 
   it("leaves an rgba variant untouched when its base hue is not a swapped palette color", () => {

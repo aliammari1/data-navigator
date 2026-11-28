@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCanalRulesEditor } from "@/features/telecom/hooks/use-canal-rules-editor";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import {
   CANAL_CONFIG,
   type CanalMatchKind,
@@ -308,7 +309,7 @@ export function CanalRulesPanel(props: CanalRulesPanelProps) {
               {canalRuleReportGroups(draft.canalKey).length > 0 && (
                 <div className="space-y-1">
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Type Voucher For Payment
+                    Type {SPEC_CATEGORY_LABELS.voucherForPayment}
                   </span>
                   <Select
                     value={draft.reportGroup ?? "none"}

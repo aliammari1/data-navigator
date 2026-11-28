@@ -469,7 +469,7 @@ describe("buildKeysetPageSQL", () => {
     });
     const n = normalize(sql);
     expect(n).toContain("SELECT *, rowid");
-    expect(n).toContain('ORDER BY "ts" ASC, rowid ASC');
+    expect(n).toContain('ORDER BY "ts" ASC NULLS LAST, rowid ASC');
     expect(n).toContain("LIMIT 100");
     expect(n).not.toContain("WHERE");
     expect(params).toEqual([]);
@@ -523,14 +523,14 @@ describe("buildKeysetPageSQL", () => {
       cursor: { sortValues: [1000], rowid: 5 },
     });
     const n = normalize(sql);
-    // DESC key: ORDER BY uses DESC, but the rowid tiebreaker is always ASC.
-    expect(n).toContain('ORDER BY "ts" DESC, rowid ASC');
-    // Strict comparator for a DESC key is "<".
-    expect(n).toContain('"ts" < $1');
+    // DESC key: ORDER BY uses DESC NULLS LAST, and the rowid tiebreaker is always ASC.
+    expect(n).toContain('ORDER BY "ts" DESC NULLS LAST, rowid ASC');
+    // Strict comparator for a DESC NULLS LAST key is "<" or IS NULL.
+    expect(n).toContain('("ts" < $1 OR "ts" IS NULL)');
     expect(params).toEqual([1000, 1000, 5]);
   });
 
-  it("builds the single-key ASC seek predicate exactly as documented", () => {
+  it("builds the single-key ASC seek predicate with NULLS LAST handling", () => {
     const { sql, params } = buildKeysetPageSQL({
       source: "v",
       sortKeys: [{ column: "ts" }],
@@ -538,9 +538,9 @@ describe("buildKeysetPageSQL", () => {
       cursor: { sortValues: [42], rowid: 7 },
     });
     const n = normalize(sql);
-    // (ts > $1) OR (ts = $2 AND rowid > $3)
-    expect(n).toContain('WHERE (("ts" > $1) OR ("ts" = $2 AND rowid > $3))');
-    // First clause pushes sortValues[0]; tie clause pushes sortValues[0] again then rowid.
+    expect(n).toContain(
+      'WHERE ((("ts" > $1 OR "ts" IS NULL)) OR ("ts" = $2 AND rowid > $3))',
+    );
     expect(params).toEqual([42, 42, 7]);
   });
 
@@ -557,14 +557,14 @@ describe("buildKeysetPageSQL", () => {
     const { sql, params } = buildKeysetPageSQL(input);
     const n = normalize(sql);
 
-    // Clause 0: k1 strictly past cursor (ASC -> ">").
-    expect(n).toContain('("k1" > $1)');
-    // Clause 1: k1 equal AND k2 strictly past cursor (DESC -> "<").
-    expect(n).toContain('("k1" = $2 AND "k2" < $3)');
+    // Clause 0: k1 strictly past cursor (ASC NULLS LAST -> ">" or IS NULL).
+    expect(n).toContain('(("k1" > $1 OR "k1" IS NULL))');
+    // Clause 1: k1 equal AND k2 strictly past cursor (DESC NULLS LAST -> "<" or IS NULL).
+    expect(n).toContain('("k1" = $2 AND ("k2" < $3 OR "k2" IS NULL))');
     // Tie clause: both equal AND rowid >.
     expect(n).toContain('("k1" = $4 AND "k2" = $5 AND rowid > $6)');
 
-    expect(n).toContain('ORDER BY "k1" ASC, "k2" DESC, rowid ASC');
+    expect(n).toContain('ORDER BY "k1" ASC NULLS LAST, "k2" DESC NULLS LAST, rowid ASC');
 
     // Parameter ordering is the contract callers depend on:
     // clause0: sv[0]
@@ -594,20 +594,39 @@ describe("buildKeysetPageSQL", () => {
       limit: 10,
       cursor: { sortValues: [1], rowid: 2 },
     });
-    expect(sql).toContain('"a""b" > $1');
-    expect(sql).toContain('"a""b" ASC');
+    expect(sql).toContain('("a""b" > $1 OR "a""b" IS NULL)');
+    expect(sql).toContain('"a""b" ASC NULLS LAST');
   });
 
-  it("preserves null/undefined cursor sort values as positional params (never interpolated)", () => {
+  it("handles NULL cursor sort values using IS NULL without truncating pagination", () => {
     const { sql, params } = buildKeysetPageSQL({
       source: "v",
       sortKeys: [{ column: "ts" }],
       limit: 10,
-      cursor: { sortValues: [null], rowid: 0 },
+      cursor: { sortValues: [null], rowid: 4 },
     });
-    // The value goes into params, the SQL only references $n.
-    expect(sql).not.toContain("null");
-    expect(params).toEqual([null, null, 0]);
+    const n = normalize(sql);
+    // Nothing sorts strictly after NULL under NULLS LAST; only tie-breaker rows with ts IS NULL follow.
+    expect(n).toContain('WHERE (("ts" IS NULL AND rowid > $1))');
+    expect(n).toContain('ORDER BY "ts" ASC NULLS LAST, rowid ASC');
+    expect(params).toEqual([4]);
+  });
+
+  it("handles NULL in leading sort key with non-null secondary key", () => {
+    const { sql, params } = buildKeysetPageSQL({
+      source: "v",
+      sortKeys: [
+        { column: "k1", direction: "ASC" },
+        { column: "k2", direction: "DESC" },
+      ],
+      limit: 10,
+      cursor: { sortValues: [null, 5], rowid: 10 },
+    });
+    const n = normalize(sql);
+    expect(n).toContain(
+      'WHERE (("k1" IS NULL AND ("k2" < $1 OR "k2" IS NULL)) OR ("k1" IS NULL AND "k2" = $2 AND rowid > $3))',
+    );
+    expect(params).toEqual([5, 5, 10]);
   });
 });
 

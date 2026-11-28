@@ -133,12 +133,11 @@ describe("retintOption", () => {
     expect(result.itemStyle.color).toBe("#6b7280");
   });
 
-  it("remaps the base hue of an rgba alpha variant to the new theme (actual behavior)", () => {
+  it("remaps the base hue of an rgba alpha variant to the new theme while preserving alpha", () => {
     // withAlpha(themeA.danger, 0.19) → "rgba(239, 68, 68, 0.19)"
     const option = { color: "rgba(239, 68, 68, 0.19)" };
     const result = retintOption(option, themeA, themeB) as { color: string };
-    // The rgb base channels are swapped but withAlpha gets plain "rgb(...)" so alpha is dropped.
-    expect(result.color).toBe("rgb(255, 0, 0)");
+    expect(result.color).toBe("rgba(255, 0, 0, 0.19)");
   });
 
   it("leaves an rgba variant untouched when its base hue is not in the swap map", () => {
@@ -1031,18 +1030,9 @@ describe("buildCustomerHourlyOption", () => {
 
 describe("retintOption – withAlpha matching branch (lines 75-76)", () => {
   it("produces an rgba() string when the swapped base color matches the withAlpha regex", () => {
-    // Arrange: use themeA as source (danger = "rgb(239, 68, 68)").
-    // Set "to" danger to "rga(0, 255, 0)" — a string that matches /rg+a?\(([^)]+)\)/i.
     const themeFrom: ChartTheme = { ...themeA };
-    const themeTo: ChartTheme = { ...themeA, danger: "rga(0, 255, 0)" };
+    const themeTo: ChartTheme = { ...themeA, danger: "rgb(0, 255, 0)" };
 
-    // An rgba value whose base rgb matches themeFrom.danger.
-    // remapColor will:
-    //   1. direct lookup → miss (key is "rgb(239, 68, 68)", not the full rgba)
-    //   2. regex match → baseRgb = "rgb(239, 68, 68)" → swapped = "rga(0, 255, 0)"
-    //   3. alpha = "0.42" → calls withAlpha("rga(0, 255, 0)", 0.42)
-    //   4. withAlpha regex matches "rga(0, 255, 0)" → lines 75-76 execute
-    //   5. returns "rgba(0, 255, 0, 0.42)"
     const option = { color: "rgba(239, 68, 68, 0.42)" };
     const result = retintOption(option, themeFrom, themeTo) as { color: string };
 

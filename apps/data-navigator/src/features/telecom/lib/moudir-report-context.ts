@@ -4,6 +4,7 @@ import {
   loadAnalyticsSnapshotFromSQLite,
   type SQLiteAnalyticsSnapshot,
 } from "@/features/telecom/lib/analytics-sqlite-snapshot";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 
 // Keep the report currently on screen available to chat while its SQLite save
 // is in flight. Table names key the values so separate report windows do not
@@ -49,11 +50,11 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
       },
       categories: [
         {
-          name: "Bill Payment",
+          name: SPEC_CATEGORY_LABELS.billPayment,
           types: ["Paiement de facture"],
         },
         {
-          name: "Recharge",
+          name: SPEC_CATEGORY_LABELS.recharge,
           types: [
             {
               type: "Voix",
@@ -78,10 +79,10 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
           ],
         },
         {
-          name: "Voucher For Payment",
+          name: SPEC_CATEGORY_LABELS.voucherForPayment,
           types: [
             {
-              type: "Voucher For Payment",
+              type: SPEC_CATEGORY_LABELS.voucherForPayment,
               produits: [
                 "Génération",
                 "Rédemption",
@@ -92,11 +93,11 @@ export function formatTelecomReportContext(snapshot: SQLiteAnalyticsSnapshot): s
           ],
         },
         {
-          name: "Credit Transfer",
+          name: SPEC_CATEGORY_LABELS.creditTransfer,
           types: ["Transfert de crédit"],
         },
         {
-          name: "Voucher Convergent Management",
+          name: SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
           types: [
             {
               type: "Evoucher on Demand",

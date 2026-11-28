@@ -93,13 +93,6 @@ module.exports = {
       to: { path: "(?:(^|/)tests/|[.](?:test|spec)[.])" },
     },
     {
-      name: "not-to-story",
-      severity: "error",
-      comment: "Application code must not import Storybook-only stories.",
-      from: { pathNot: "([.]stories[.](?:ts|tsx|mdx)$|(?:^|/)\\.storybook/)" },
-      to: { path: "[.]stories[.](?:ts|tsx|mdx)$" },
-    },
-    {
       name: "core-stays-independent",
       severity: "warn",
       comment: "Core modules must not depend on app, feature, platform, or component layers.",
@@ -281,7 +274,6 @@ module.exports = {
           `^${APP}src/workers/.+[.]worker[.]ts$`,
           "next-env[.]d[.]ts$",
           "[.]config[.](?:ts|js|mjs|cjs)$",
-          "(?:^|/)[.]storybook/",
           "^packages/[^/]+/src/index[.]ts$",
           "^packages/[^/]+/src/plugin[.]ts$",
           "(?:^|/)dist/",

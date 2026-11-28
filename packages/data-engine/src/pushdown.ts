@@ -303,18 +303,102 @@ export interface KeysetPageQuery {
   params: unknown[];
 }
 
+export interface KeysetOrderAndSeek {
+  orderBy: string;
+  seekWhere: string | null;
+  params: unknown[];
+}
+
+/**
+ * Build the `ORDER BY` clause (with explicit `NULLS LAST` and `rowid ASC`
+ * tiebreaker) and the parameterized keyset seek predicate for a cursor.
+ *
+ * NULL sort values are handled explicitly with `IS NULL` (never `= $n` or
+ * `> $n`, which evaluate to SQL UNKNOWN and silently truncate pagination).
+ */
+export function buildKeysetOrderAndSeek(
+  sortKeys: readonly KeysetSortKey[],
+  cursor?: KeysetCursor,
+): KeysetOrderAndSeek {
+  const orderParts = sortKeys.map(
+    (k) => `${quoteIdent(k.column)} ${k.direction ?? "ASC"} NULLS LAST`,
+  );
+  orderParts.push("rowid ASC");
+  const orderBy = orderParts.join(", ");
+
+  const params: unknown[] = [];
+
+  if (!cursor) {
+    return { orderBy, seekWhere: null, params };
+  }
+
+  const { sortValues, rowid } = cursor;
+  const keyCount = sortKeys.length;
+  const orClauses: string[] = [];
+
+  // Lexicographic OR-of-AND seek across all sort keys + rowid tiebreaker.
+  // Clause k: keys[0..k-1] equal AND key[k] strictly past the cursor.
+  // Final clause: all keys equal AND rowid strictly greater.
+  for (let k = 0; k < keyCount; k += 1) {
+    const cursorVal = sortValues[k];
+    // With NULLS LAST, no value comes strictly after NULL for key k.
+    if (cursorVal === null || cursorVal === undefined) {
+      continue;
+    }
+
+    const ands: string[] = [];
+    for (let i = 0; i < k; i += 1) {
+      const prevVal = sortValues[i];
+      if (prevVal === null || prevVal === undefined) {
+        ands.push(`${quoteIdent(sortKeys[i].column)} IS NULL`);
+      } else {
+        params.push(prevVal);
+        ands.push(`${quoteIdent(sortKeys[i].column)} = $${params.length}`);
+      }
+    }
+
+    params.push(cursorVal);
+    const strict = (sortKeys[k].direction ?? "ASC") === "ASC" ? ">" : "<";
+    const col = quoteIdent(sortKeys[k].column);
+    // With NULLS LAST, NULLs sort strictly after every non-null value.
+    ands.push(`(${col} ${strict} $${params.length} OR ${col} IS NULL)`);
+    orClauses.push(`(${ands.join(" AND ")})`);
+  }
+
+  // All-equal + rowid tiebreaker clause.
+  const tieAnds: string[] = [];
+  for (let i = 0; i < keyCount; i += 1) {
+    const val = sortValues[i];
+    if (val === null || val === undefined) {
+      tieAnds.push(`${quoteIdent(sortKeys[i].column)} IS NULL`);
+    } else {
+      params.push(val);
+      tieAnds.push(`${quoteIdent(sortKeys[i].column)} = $${params.length}`);
+    }
+  }
+  params.push(rowid);
+  tieAnds.push(`rowid > $${params.length}`);
+  orClauses.push(`(${tieAnds.join(" AND ")})`);
+
+  return {
+    orderBy,
+    seekWhere: `(${orClauses.join(" OR ")})`,
+    params,
+  };
+}
+
 /**
  * Build a forward keyset/seek page. O(window) regardless of page depth (unlike
  * `OFFSET`, which materializes `n + offset` rows and OOMs on deep pages).
  *
  * The seek predicate is the standard lexicographic row-comparison expanded into
- * an OR-of-AND form so it works across mixed ASC/DESC keys, with `rowid` as the
- * final strict tiebreaker. Parameters are positional (`$1..$n`) so values are
- * never string-interpolated.
+ * an OR-of-AND form so it works across mixed ASC/DESC keys (all `NULLS LAST`),
+ * with `rowid` as the final strict tiebreaker. Parameters are positional
+ * (`$1..$n`) so values are never string-interpolated.
  *
  * Example (single ASC key `ts`):
- *   WHERE ("ts" > $1) OR ("ts" = $1 AND rowid > $2)
- *   ORDER BY "ts" ASC, rowid ASC LIMIT 100
+ *   WHERE (("ts" > $1 OR "ts" IS NULL)) OR ("ts" = $2 AND rowid > $3)
+ *   ORDER BY "ts" ASC NULLS LAST, rowid ASC LIMIT 100
  */
 export function buildKeysetPageSQL(input: KeysetPageInput): KeysetPageQuery {
   const from = sourceSql(input.source);
@@ -323,51 +407,14 @@ export function buildKeysetPageSQL(input: KeysetPageInput): KeysetPageQuery {
     ? `${input.columns.map(quoteIdent).join(", ")}, rowid`
     : "*, rowid";
 
-  // ORDER BY: declared keys (with direction) then the rowid tiebreaker. The
-  // tiebreaker direction follows the strict comparator used in the predicate.
-  const orderParts = input.sortKeys.map((k) => `${quoteIdent(k.column)} ${k.direction ?? "ASC"}`);
-  orderParts.push("rowid ASC");
-  const orderBy = orderParts.join(", ");
+  const { orderBy, seekWhere, params } = buildKeysetOrderAndSeek(input.sortKeys, input.cursor);
 
   const filters: string[] = [];
   if (input.where?.trim()) {
     filters.push(`(${input.where})`);
   }
-
-  const params: unknown[] = [];
-
-  if (input.cursor) {
-    const { sortValues, rowid } = input.cursor;
-
-    // Lexicographic OR-of-AND seek across all sort keys + rowid tiebreaker.
-    // Clause k: keys[0..k-1] equal AND key[k] strictly past the cursor.
-    // Final clause: all keys equal AND rowid strictly greater.
-    const orClauses: string[] = [];
-    const keyCount = input.sortKeys.length;
-
-    for (let k = 0; k < keyCount; k += 1) {
-      const ands: string[] = [];
-      for (let i = 0; i < k; i += 1) {
-        params.push(sortValues[i]);
-        ands.push(`${quoteIdent(input.sortKeys[i].column)} = $${params.length}`);
-      }
-      params.push(sortValues[k]);
-      const strict = (input.sortKeys[k].direction ?? "ASC") === "ASC" ? ">" : "<";
-      ands.push(`${quoteIdent(input.sortKeys[k].column)} ${strict} $${params.length}`);
-      orClauses.push(`(${ands.join(" AND ")})`);
-    }
-
-    // All-equal + rowid tiebreaker clause.
-    const tieAnds: string[] = [];
-    for (let i = 0; i < keyCount; i += 1) {
-      params.push(sortValues[i]);
-      tieAnds.push(`${quoteIdent(input.sortKeys[i].column)} = $${params.length}`);
-    }
-    params.push(rowid);
-    tieAnds.push(`rowid > $${params.length}`);
-    orClauses.push(`(${tieAnds.join(" AND ")})`);
-
-    filters.push(`(${orClauses.join(" OR ")})`);
+  if (seekWhere) {
+    filters.push(seekWhere);
   }
 
   const whereSql = filters.length > 0 ? `\n    WHERE ${filters.join(" AND ")}` : "";

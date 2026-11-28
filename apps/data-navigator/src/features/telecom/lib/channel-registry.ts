@@ -11,6 +11,7 @@ import {
   VOUCHER_CONVERGENT,
   VOUCHER_FOR_PAYMENT,
 } from "./report-engine";
+import { SPEC_CATEGORY_LABELS } from "./telecom-spec-default";
 
 interface ChannelGroup {
   key: string;
@@ -30,25 +31,25 @@ export type RevenueGroupId =
 export const CHANNEL_REGISTRY = [
   {
     key: "voucher_for_payment",
-    label: "Voucher For Payment",
+    label: SPEC_CATEGORY_LABELS.voucherForPayment,
     channels: VOUCHER_FOR_PAYMENT,
     groupId: "voucher_for_payment",
   },
   {
     key: "credit_transfer",
-    label: "Credit Transfer",
+    label: SPEC_CATEGORY_LABELS.creditTransfer,
     channels: CREDIT_TRANSFER,
     groupId: "credit_transfer",
   },
   {
     key: "voucher_convergent",
-    label: "Voucher Convergent Management",
+    label: SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
     channels: VOUCHER_CONVERGENT,
     groupId: "voucher_convergent",
   },
   {
     key: "bill_payment",
-    label: "Bill Payment",
+    label: SPEC_CATEGORY_LABELS.billPayment,
     channels: BILL_PAYMENT_CHANNELS,
     groupId: "bill_payment",
   },

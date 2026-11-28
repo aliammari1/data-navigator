@@ -21,6 +21,7 @@ import {
   resolveDekFromEnv,
 } from "@/platform/auth/auth-db-encryption";
 import { openSqliteHandle } from "@/platform/storage/db-bootstrap";
+import { resolveAppRootDir, resolveDevDataDir } from "@/server/dev-data-dir";
 import { AUTH_DB_FILE } from "@/platform/storage/storage-constants";
 
 type AuthDatabaseOptions = {
@@ -34,7 +35,7 @@ export function getAuthDatabasesDirectory(options: AuthDatabaseOptions = {}): st
   const appUserData = options.appUserData ?? process.env.APP_USER_DATA;
   if (process.env.PLAYWRIGHT_TEST) {
     const cwd = options.cwd ?? process.cwd();
-    const resolvedDataDir = path.resolve(cwd, ".data");
+    const resolvedDataDir = resolveDevDataDir(cwd);
     const resolvedUserData = appUserData ? path.resolve(cwd, appUserData) : "";
     if (
       !resolvedUserData ||
@@ -49,7 +50,7 @@ export function getAuthDatabasesDirectory(options: AuthDatabaseOptions = {}): st
   if (appUserData) {
     return path.join(appUserData, "databases");
   }
-  return path.join(options.cwd ?? process.cwd(), ".data", "databases");
+  return path.join(resolveDevDataDir(options.cwd), "databases");
 }
 
 function getAuthDatabasePath(options: AuthDatabaseOptions = {}) {
@@ -69,7 +70,7 @@ export function resolveAuthMigrationsFolder(options: AuthDatabaseOptions = {}): 
   return (
     options.migrationsFolder ??
     process.env.APP_MIGRATIONS_DIR ??
-    path.join(options.cwd ?? process.cwd(), "drizzle")
+    path.join(resolveAppRootDir(options.cwd), "drizzle")
   );
 }
 
@@ -142,11 +143,17 @@ export function migratePlaintextToEncrypted(databasePath: string, keyHex: string
 
   let source: Database.Database | null = null;
   try {
-    // 1) Backup the plaintext DB before touching anything.
+    // 1) Checkpoint any WAL frames into the main DB file and switch to DELETE
+    //    journal mode before backing up and exporting, so neither the backup nor
+    //    the encrypted export misses WAL data.
+    source = new EncryptedDatabase(databasePath);
+    source.pragma("wal_checkpoint(TRUNCATE)");
+    source.pragma("journal_mode = DELETE");
+
+    // 2) Backup the plaintext DB before touching anything.
     copyFileSync(databasePath, backupPath);
 
-    // 2) Export the plaintext contents into a new encrypted file.
-    source = new EncryptedDatabase(databasePath);
+    // 3) Export the plaintext contents into a new encrypted file.
     const escapedTemp = tempPath.replace(/'/g, "''");
     source.exec(`ATTACH DATABASE '${escapedTemp}' AS encrypted KEY "x'${keyHex}'";`);
     source.exec("SELECT sqlcipher_export('encrypted');");
@@ -154,7 +161,7 @@ export function migratePlaintextToEncrypted(databasePath: string, keyHex: string
     source.close();
     source = null;
 
-    // 3) VERIFY the encrypted copy opens with the key and a sentinel reads.
+    // 4) VERIFY the encrypted copy opens with the key and a sentinel reads.
     const verify = new EncryptedDatabase(tempPath);
     try {
       verify.pragma(`key = "x'${keyHex}'"`);
@@ -165,8 +172,16 @@ export function migratePlaintextToEncrypted(databasePath: string, keyHex: string
       verify.close();
     }
 
-    // 4) Atomic swap: encrypted temp becomes the live DB; drop plaintext backup after verify.
+    // 5) Atomic swap: encrypted temp becomes the live DB; drop stale WAL/SHM
+    //    sidecars and plaintext backup after verify.
     renameSync(tempPath, databasePath);
+    for (const sidecar of [`${databasePath}-wal`, `${databasePath}-shm`]) {
+      try {
+        if (existsSync(sidecar)) rmSync(sidecar, { force: true });
+      } catch {
+        /* best-effort */
+      }
+    }
     try {
       if (existsSync(backupPath)) rmSync(backupPath, { force: true });
     } catch {
