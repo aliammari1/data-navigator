@@ -1,7 +1,7 @@
 # facts: PR-time validation gate for data-navigator (private, offline-first Electron app).
 # Fails the PR when versionable packages changed without a changeset
 # (`changeset status` exits 1 in that case). Read-only; no release/tag side effects.
-# Third-party pnpm/action-setup is SHA-pinned; first-party actions/* use major tags.
+# All action refs are SHA-locked in .github/workflows/actions.lock via gh actions-lock.
 name: Changesets
 
 on:
@@ -25,13 +25,15 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          lfs: false
+          persist-credentials: false
 
       - name: Set up pnpm
-        # Third-party action: pinned to a 40-char commit SHA per supply-chain policy.
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        # SHA-locked in .github/workflows/actions.lock via gh actions-lock.
+        uses: pnpm/action-setup@v6.1.1
         with:
           # pnpm version is read from the `packageManager` field in package.json
           # (the single source of truth). Specifying it here too is now a hard
@@ -39,14 +41,15 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@v6.5.0
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        # Skip prepare (lefthook + build:packages); changesets CLI only reads workspace metadata.
+        run: pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
 
       - name: Validate changesets
         # pnpm run forwards a literal `--` that CAC treats as end-of-options,

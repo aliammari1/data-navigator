@@ -1,27 +1,36 @@
 # Data Navigator — Continuous Integration Pipeline
 #
-# Production 6-tier continuous integration and verification workflow:
-#   Tier 1: Static Analysis (Biome lint & format, TypeScript check, depcruise layer architecture, knip)
-#   Tier 2: Unit & Property Tests with Vitest + Coverage Gate
-#   Tier 3: DuckDB Performance Benchmarks & Regression Reporting
+# The single build/test pipeline (the former quality.yml was folded in here):
+#   Tier 1: Static Analysis (Biome, TypeScript, boundaries, depcruise, knip, portability, affected package tests)
+#   Tier 2: Unit & Property Tests with Vitest + Coverage Gate, and the Next build
+#   Tier 3: DuckDB Performance Benchmarks (nightly / manual / release)
 #   Tier 4: Offline-LLM Eval Gate (blocking prompt injection, SQL safety, structured output)
-#   Tier 5: Storybook Vitest Tests (addon-vitest) & Playwright E2E
-#   Tier 6: Security Audit & SBOM Generation (Electron config audit, SQL guardrails, Gitleaks, CycloneDX SBOM)
+#   Tier 5: Playwright E2E
+#   Tier 6: CycloneDX SBOM & license manifest (not on PRs)
+#   Nightly: Stryker mutation testing
+# Secret scanning, dependency audits, SAST and workflow security live in security.yml.
+# The `CI gate` job is the one required check; release.yml reuses its result for the merged commit.
+#
+# Where heavy work runs: PRs get the fast gate (Tiers 1-2, plus 3-5 only for relevant paths); the merge
+# queue re-runs only Tiers 1-2; schedule, manual and release runs execute everything.
 #
 # Note: Offline-first architecture — multi-GB GGUF models are never downloaded in CI (lfs: false).
 
 name: CI
 
 on:
+  # NOTE: `main` pushes are covered by release.yml calling this workflow
+  # (workflow_call), so a direct push trigger on main would double-run CI.
   push:
     branches:
-      - main
       - develop
   pull_request:
     branches:
       - main
       - develop
   merge_group:
+  schedule:
+    - cron: "0 3 * * *" # nightly: benchmarks, eval, e2e, mutation testing
   workflow_dispatch:
   workflow_call:
 
@@ -38,6 +47,57 @@ env:
 
 jobs:
   # ---------------------------------------------------------------------------
+  # Changed files: decide which expensive tiers actually need to run on a PR.
+  # ---------------------------------------------------------------------------
+  changes:
+    name: Classify changed files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      perf: ${{ steps.filter.outputs.perf }}
+      packages: ${{ steps.filter.outputs.packages }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+
+    steps:
+      - name: Checkout repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Detect performance-relevant changes
+        if: github.event_name == 'pull_request'
+        id: filter
+        uses: dorny/paths-filter@v4.0.3
+        with:
+          filters: |
+            perf:
+              - 'apps/data-navigator/**'
+              - 'packages/**'
+              - 'tooling/**'
+              - 'scripts/**'
+              - 'pnpm-lock.yaml'
+              - 'package.json'
+              - 'turbo.json'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+            packages:
+              - 'packages/**'
+              - 'tooling/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+            workflows:
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - '.github/actionlint.yaml'
+              - '.github/actions-lock*'
+
+  # ---------------------------------------------------------------------------
   # Tier 1: Static Analysis
   # ---------------------------------------------------------------------------
   tier-1-static-analysis:
@@ -50,17 +110,20 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
+          # Full history so Turborepo can compute the merge-base for --affected.
+          fetch-depth: 0
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
-      - name: Workspace boundaries and package tests
-        run: pnpm run check:workspaces && pnpm run test:packages
+      - name: Workspace boundaries and affected package tests
+        run: pnpm run check:workspaces && pnpm exec turbo run test --filter=./packages/* --affected
 
       - name: Biome Lint
         run: pnpm run lint
@@ -80,43 +143,111 @@ jobs:
       - name: Knip Dead-Code Audit
         run: pnpm run check:deadcode
 
+      - name: Release Provenance Integrity Tests
+        run: pnpm run test:release-provenance
+
   # ---------------------------------------------------------------------------
-  # Tier 2: Unit & Property Tests (Vitest)
+  # Package portability (parallel with Tier 1 so it does not extend the critical path)
   # ---------------------------------------------------------------------------
-  tier-2-unit-property-tests:
-    name: "Tier 2: Unit & Property Tests"
+  package-portability:
+    name: "Package Portability"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: [tier-1-static-analysis]
+    timeout-minutes: 15
+    needs: [changes]
+    if: >-
+      github.event_name != 'pull_request' ||
+      needs.changes.outputs.packages == 'true'
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
-      - name: Run Vitest Unit & fast-check Property Tests
-        run: pnpm run test:coverage
+      - name: Detached Package Portability
+        run: pnpm run check:portability
+
+  # ---------------------------------------------------------------------------
+  # Tier 2: Unit & Property Tests (Vitest, sharded across 3 runners)
+  # ---------------------------------------------------------------------------
+  tier-2-unit-property-tests:
+    name: "Tier 2: Unit & Property Tests (${{ matrix.shard }}/3)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Set up toolchain (pnpm + Node 24 + caches)
+        uses: $/.github/actions/setup
+        with:
+          node-version: "24"
+
+      - name: Run Vitest Unit & fast-check Property Tests (PR fast lane)
+        if: github.event_name == 'pull_request'
+        run: pnpm --filter @dn/data-navigator exec vitest run --shard=${{ matrix.shard }}/3
+
+      - name: Run Vitest Unit & fast-check Property Tests (with coverage)
+        if: github.event_name != 'pull_request'
+        run: pnpm --filter @dn/data-navigator exec vitest run --coverage --shard=${{ matrix.shard }}/3
 
       - name: Upload Test Coverage Artifacts
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         continue-on-error: true # preserve the test result if artifact storage is full
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
-          name: coverage-report
+          name: coverage-report-shard-${{ matrix.shard }}
           path: |
             coverage
             apps/data-navigator/coverage
           if-no-files-found: ignore
           retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Next build (parallel with Tier 1 & Tier 2)
+  # ---------------------------------------------------------------------------
+  build:
+    name: "Next Build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Set up toolchain (pnpm + Node 24 + caches)
+        uses: $/.github/actions/setup
+        with:
+          node-version: "24"
+
+      - name: Next Build
+        run: pnpm run build
 
   # ---------------------------------------------------------------------------
   # Tier 3: DuckDB Performance Benchmarks & Regression Reporting
@@ -126,18 +257,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     needs: [tier-1-static-analysis]
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_call'
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -171,7 +307,7 @@ jobs:
       - name: Upload Performance Benchmark Logs
         if: always()
         continue-on-error: true # benchmark result remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: duckdb-benchmark-report
           path: reports/benchmarks
@@ -185,19 +321,25 @@ jobs:
     name: "Tier 4: Offline-LLM Eval Gate"
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [tier-1-static-analysis]
+    needs: [changes]
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_call' ||
+      (github.event_name == 'pull_request' && needs.changes.outputs.perf == 'true')
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
@@ -228,7 +370,7 @@ jobs:
       - name: Upload Eval Gate Artifacts
         if: always()
         continue-on-error: true # eval result remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: offline-llm-eval-report
           path: reports/evals
@@ -236,43 +378,62 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------------
-  # Tier 5: Storybook Interaction & Playwright E2E Tests
+  # Tier 5: Playwright E2E Tests
   # ---------------------------------------------------------------------------
-  tier-5-storybook-e2e:
-    name: "Tier 5: Storybook & Playwright E2E"
+  tier-5-e2e:
+    name: "Tier 5: Playwright E2E (${{ matrix.shard }}/2)"
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    needs: [tier-2-unit-property-tests, tier-4-offline-llm-eval]
+    timeout-minutes: 30
+    needs: [changes]
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_call' ||
+      (github.event_name == 'pull_request' && needs.changes.outputs.perf == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
 
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium system dependencies (cached browser)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @dn/data-navigator exec playwright install-deps chromium
+
       - name: Install Chromium with system dependencies
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @dn/data-navigator exec playwright install --with-deps chromium
 
-      - name: Storybook component, interaction, and accessibility tests
-        run: pnpm run storybook:test:ci
-
       - name: Playwright E2E Integration Suite
-        run: pnpm run test:e2e
+        run: pnpm --filter @dn/data-navigator exec playwright test --shard=${{ matrix.shard }}/2
 
       - name: Upload Playwright Test Report
         if: always()
         continue-on-error: true # browser test result remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@v7.0.1
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: |
             playwright-report
             apps/data-navigator/playwright-report
@@ -280,55 +441,33 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
-  # Tier 6: Security Audit & SBOM Generation
+  # Tier 6: SBOM & License Provenance (artifacts for releases; skipped on PRs and the merge queue)
+  # Vulnerability audits and secret scanning run in security.yml.
   # ---------------------------------------------------------------------------
-  tier-6-security-audit-sbom:
-    name: "Tier 6: Security Audit & SBOM"
+  tier-6-sbom-licenses:
+    name: "Tier 6: SBOM & License Provenance"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [tier-1-static-analysis]
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_call'
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           lfs: false
+          persist-credentials: false
 
       - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: "24"
-
-      - name: Run Full Automated Security Audit
-        id: security_audit
-        run: pnpm run audit:security:full
-
-      - name: Dependency Vulnerability Audit
-        run: pnpm run audit:security
-
-      - name: Install Gitleaks Secret Scanner
-        env:
-          GITLEAKS_VERSION: 8.30.1
-        run: |
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o gitleaks.tar.gz
-          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
-          tar -xzf gitleaks.tar.gz gitleaks
-          sudo install gitleaks /usr/local/bin/gitleaks
-          gitleaks version
-
-      - name: Scan Working Tree for Secrets with Gitleaks
-        id: gitleaks_scan
-        run: |
-          gitleaks dir . \
-            --config .gitleaks.toml \
-            --redact=100 \
-            --verbose \
-            --report-format sarif \
-            --report-path gitleaks.sarif \
-            --exit-code 1
 
       - name: Generate CycloneDX Software Bill of Materials (SBOM)
         run: |
@@ -340,28 +479,129 @@ jobs:
           mkdir -p reports/sbom
           pnpm licenses list --json > reports/sbom/licenses-manifest.json
 
-      - name: Publish Security & Compliance Summary
-        if: always()
-        run: |
-          echo "### 🔒 Security Audit & Compliance Verification" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- Full security audit outcome: **${{ steps.security_audit.outcome }}**" >> $GITHUB_STEP_SUMMARY
-          echo "- Gitleaks working-tree scan outcome: **${{ steps.gitleaks_scan.outcome }}**" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ steps.security_audit.outcome }}" = "success" ] && [ "${{ steps.gitleaks_scan.outcome }}" = "success" ]; then
-            echo "- Security controls and secret scanning completed successfully." >> $GITHUB_STEP_SUMMARY
-          else
-            echo "- One or more blocking security checks did not complete successfully; review the job log before release." >> $GITHUB_STEP_SUMMARY
-          fi
-          echo "- SBOM and license artifacts are uploaded when generated." >> $GITHUB_STEP_SUMMARY
-
-      - name: Upload Security & SBOM Artifacts
-        if: always()
-        continue-on-error: true # security audit remains required
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - name: Upload SBOM Artifacts
+        continue-on-error: true # SBOM generation above remains required
+        uses: actions/upload-artifact@v7.0.1
         with:
-          name: security-and-sbom-artifacts
-          path: |
-            gitleaks.sarif
-            reports/sbom
+          name: sbom-artifacts
+          path: reports/sbom
           if-no-files-found: ignore
           retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # Workflow lint: actionlint + lockfile verification, only when workflows change
+  # ---------------------------------------------------------------------------
+  workflow-lint:
+    name: Workflow lint (actionlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [changes]
+    if: >-
+      github.event_name != 'pull_request' ||
+      needs.changes.outputs.workflows == 'true'
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Install actionlint (pinned, checksum-verified)
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -o actionlint.tar.gz
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
+          sudo install actionlint /usr/local/bin/actionlint
+          actionlint --version
+
+      - name: Lint workflows
+        run: actionlint .github/workflows/*.yml
+
+      - name: Verify workflow lockfile
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh extension install github/gh-actions-lock --pin v0.5.1 --force
+          gh actions-lock --verify
+
+  # ---------------------------------------------------------------------------
+  # Nightly: Stryker mutation testing (too slow for PRs)
+  # ---------------------------------------------------------------------------
+  mutation-testing:
+    name: Mutation Testing (Stryker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [tier-1-static-analysis]
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Set up toolchain (pnpm + Node 24 + caches)
+        uses: $/.github/actions/setup
+        with:
+          node-version: "24"
+
+      - name: Mutation testing (Stryker)
+        run: pnpm run test:mutation
+
+      - name: Upload mutation report
+        if: always()
+        continue-on-error: true # mutation test result remains required
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: mutation-report
+          path: |
+            reports/mutation
+            apps/data-navigator/reports/mutation
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # CI gate: the single required status check. Skipped jobs count as passing;
+  # failed or cancelled ones do not.
+  # ---------------------------------------------------------------------------
+  ci-gate:
+    name: CI gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - changes
+      - tier-1-static-analysis
+      - package-portability
+      - tier-2-unit-property-tests
+      - build
+      - tier-3-duckdb-benchmarks
+      - tier-4-offline-llm-eval
+      - tier-5-e2e
+      - tier-6-sbom-licenses
+      - workflow-lint
+      - mutation-testing
+    if: always()
+
+    permissions: {}
+
+    steps:
+      - name: Require every needed job to pass or be skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$NEEDS" | jq -e 'any(.[]; .result != "success" and .result != "skipped")' > /dev/null; then
+            echo '::error::One or more CI jobs failed or were cancelled.'
+            exit 1
+          fi

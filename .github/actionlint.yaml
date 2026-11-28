@@ -1,0 +1,15 @@
+# actionlint configuration (https://github.com/rhysd/actionlint/blob/main/docs/config.md).
+#
+# The `$/` same-repository action reference is the GitHub-native syntax that
+# `gh actions-lock --migrate-local-actions` rewrote `.github/actions/setup`
+# references to; actionlint does not yet parse it, so ignore that specific
+# format error. All other workflow checks remain enforced.
+paths:
+  ".github/workflows/*.yml":
+    ignore:
+      # New GitHub-native `$/` same-repo action syntax; actionlint cannot parse it yet.
+      - 'specifying action "\$/[^"]+" in invalid format because ref is missing'
+      # Pre-existing shellcheck style/info nits (unquoted vars, redirect grouping);
+      # worth tidying separately, not gate-blocking.
+      - "shellcheck reported issue in this script: SC2086"
+      - "shellcheck reported issue in this script: SC2129"

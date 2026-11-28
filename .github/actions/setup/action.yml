@@ -1,10 +1,10 @@
 # facts: Shared composite setup for data-navigator (private, offline-first Electron + Next.js 16
-# app on pnpm). Single drop-in `uses: ./.github/actions/setup` step that installs pnpm,
+# app on pnpm). Single drop-in `uses: $/.github/actions/setup` step that installs pnpm,
 # sets up Node with the pnpm-store cache, restores the Next build cache, and installs deps with a
-# frozen lockfile. Used by quality.yml and security.yml (and ready to replace the inline setup
-# blocks in ci.yml/storybook.yml/electron-windows.yml). Assumes the caller has already run
+# frozen lockfile. Used by ci.yml and security.yml (and ready to replace the inline setup
+# blocks in electron-windows.yml). Assumes the caller has already run
 # actions/checkout (LFS handling stays explicit in each workflow). No GGUF/model download here.
-# Third-party pnpm/action-setup is SHA-pinned; first-party actions/* use major-version tags.
+# All action refs used in workflows are SHA-locked in .github/workflows/actions.lock.
 name: Set up pnpm + Node + caches
 description: >-
   Install pnpm (version read from package.json's packageManager field), configure
@@ -25,8 +25,8 @@ runs:
   using: composite
   steps:
     - name: Set up pnpm
-      # Third-party action: pinned to a 40-char commit SHA per supply-chain policy.
-      uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      # SHA-locked in .github/workflows/actions.lock via gh actions-lock.
+      uses: pnpm/action-setup@v6.1.1
       with:
         # pnpm version is read from the `packageManager` field in package.json
         # (the single source of truth). Passing it here too is now a hard error in
@@ -34,18 +34,27 @@ runs:
         run_install: false
 
     - name: Set up Node.js
-      # First-party action: major-version tag is acceptable. Caches the pnpm store
-      # (not node_modules), keyed off pnpm-lock.yaml.
-      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # Caches the pnpm store (not node_modules), keyed off pnpm-lock.yaml.
+      uses: actions/setup-node@v6.5.0
       with:
         node-version: ${{ inputs.node-version }}
         cache: pnpm
         cache-dependency-path: pnpm-lock.yaml
 
+    - name: Cache Turborepo
+      if: inputs.install == 'true'
+      uses: actions/cache@v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+          turbo-${{ runner.os }}-
+
     - name: Cache Next.js build
-      # First-party action: major-version tag is acceptable. Key must match the
-      # inline setup blocks in the workflows so caches are shared across jobs.
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: inputs.install == 'true'
+      # Key matches the inline setup blocks in the Electron workflows so caches are shared.
+      uses: actions/cache@v6.1.0
       with:
         path: apps/data-navigator/.next/cache
         key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/next.config.ts', 'packages/**/src/**') }}
@@ -55,4 +64,4 @@ runs:
     - name: Install dependencies
       if: inputs.install == 'true'
       shell: bash
-      run: pnpm install --frozen-lockfile
+      run: pnpm install --frozen-lockfile --prefer-offline

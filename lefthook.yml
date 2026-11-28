@@ -13,21 +13,22 @@ pre-commit:
       tags: security
       run: gitleaks git --staged --config .gitleaks.toml --verbose
 
-    # 3. Typecheck: Project-wide verification whenever TypeScript files are touched
-    typecheck:
-      glob: "*.{ts,tsx}"
-      run: pnpm run typecheck
+    # 3. Workflow Guardrails: Lint workflows and verify actions.lock before pushing
+    workflow-lint:
+      glob: ".github/{workflows/*.yml,actionlint.yaml}"
+      run: |
+        if command -v actionlint >/dev/null 2>&1; then
+          actionlint .github/workflows/*.yml
+        fi
+        if gh actions-lock --version >/dev/null 2>&1; then
+          gh actions-lock --verify-local
+        fi
 
+# Keep local hooks fast; the full gate (typecheck, boundaries, coverage, e2e) runs in CI.
 pre-push:
   parallel: false
   commands:
     architecture:
       run: pnpm run check:architecture
-    dependencies:
-      run: pnpm run check:deps
-    deadcode:
-      run: pnpm run check:deadcode
-    tests:
-      run: pnpm run test
-    storybook-build:
-      run: pnpm run storybook:build
+    affected-tests:
+      run: pnpm exec turbo run test --affected

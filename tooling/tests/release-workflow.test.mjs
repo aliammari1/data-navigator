@@ -127,8 +127,8 @@ test("release workflow commands and private action contract are declared", () =>
   assert.match(packageJson.scripts["release:version"], /changeset version/);
   assert.match(packageJson.scripts["release:publish"], /private-desktop-release\.mjs announce/);
   assert.equal(packageJson.devDependencies["@changesets/cli"], "3.0.2");
-  assert.match(workflow, /createGithubReleases: false/);
-  assert.match(workflow, /publish: pnpm run release:publish/);
+  assert.match(workflow, /create-github-releases: false/);
+  assert.match(workflow, /publish-script: pnpm run release:publish/);
   assert.match(workflow, /apps\/data-navigator\/CHANGELOG\.md > release-notes\.md/);
   assert.doesNotMatch(
     packageJson.scripts["release:publish"],

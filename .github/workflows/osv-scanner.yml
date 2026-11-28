@@ -6,13 +6,18 @@ name: OSV-Scanner
 # a third-party action's exact ref.
 
 on:
-  push:
-    branches: [main]
+  # PRs only scan when the lockfile changes; the schedule catches new advisories otherwise.
   pull_request:
     branches: [main]
+    paths:
+      - pnpm-lock.yaml
   schedule:
     - cron: "30 6 * * 1" # Mondays 06:30 UTC
   workflow_call:
+
+concurrency:
+  group: osv-scanner-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -21,9 +26,13 @@ jobs:
   osv-scan:
     name: OSV lockfile scan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      - uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-go@v5.6.0
         with:
           go-version: stable
       - name: Install osv-scanner

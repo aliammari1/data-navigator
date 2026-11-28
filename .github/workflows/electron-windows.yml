@@ -29,19 +29,11 @@ on:
       - "apps/data-navigator/**"
       - "packages/**"
       - "tooling/**"
+      - "scripts/**"
       - "turbo.json"
       - "pnpm-workspace.yaml"
-      - "app/**"
-      - "src/**"
-      - "electron/**"
-      - "build/**"
-      - "public/**"
-      - "scripts/**"
-      - "electron-builder.config.ts"
-      - "next.config.ts"
       - "package.json"
       - "pnpm-lock.yaml"
-      - "tsconfig.json"
       - ".github/workflows/electron-windows.yml"
   # Called by release.yml once a release has been cut; `release: true` flips this run
   # from build-only smoke into publish mode (build + attach installers to the Release).
@@ -60,16 +52,16 @@ on:
     outputs:
       msi_name:
         description: Filename of the release MSI.
-        value: ${{ jobs.build.outputs.msi_name }}
+        value: ${{ jobs.upload.outputs.msi_name }}
       msi_sha256:
         description: SHA-256 of the verified MSI.
-        value: ${{ jobs.build.outputs.msi_sha256 }}
+        value: ${{ jobs.upload.outputs.msi_sha256 }}
       exe_name:
         description: Filename of the release EXE.
-        value: ${{ jobs.build.outputs.exe_name }}
+        value: ${{ jobs.upload.outputs.exe_name }}
       exe_sha256:
         description: SHA-256 of the verified EXE.
-        value: ${{ jobs.build.outputs.exe_sha256 }}
+        value: ${{ jobs.upload.outputs.exe_sha256 }}
   workflow_dispatch:
     inputs:
       release:
@@ -106,8 +98,9 @@ jobs:
       exe_name: ${{ steps.verified_installers.outputs.exe_name }}
       exe_sha256: ${{ steps.verified_installers.outputs.exe_sha256 }}
 
+    # Build and verify only: the publish step in `upload` gets `contents: write`.
     permissions:
-      contents: write # attach the MSI to the GitHub Release (release runs only)
+      contents: read
 
     # `release: true` (from workflow_call by release.yml, or a manual dispatch) makes
     # this the publish build; otherwise (PR / default dispatch) it is a build-only smoke.
@@ -125,7 +118,7 @@ jobs:
           exit 1
 
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           # lfs:false — do NOT fetch LFS objects. Every LFS-tracked file is an AI model
           # (*.onnx/*.bin/*.gguf/*.safetensors + public/models/**); this build is
@@ -135,12 +128,13 @@ jobs:
           # budget"). The build-critical assets (public/icon.ico, etc.) are normal git
           # objects, not LFS.
           lfs: false
+          persist-credentials: false
           # On a release, build from the exact tag changesets cut so the installer
           # matches the published version; otherwise build the event's default ref.
           ref: ${{ inputs.release-tag != '' && inputs.release-tag || github.ref }}
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        uses: pnpm/action-setup@v6.1.1
         with:
           # pnpm version is read from the `packageManager` field in package.json
           # (the single source of truth). Specifying it here too is now a hard
@@ -148,7 +142,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@v6.5.0
         with:
           node-version: 24
           cache: pnpm
@@ -157,7 +151,7 @@ jobs:
       # Cache Electron binary downloads (electron-rebuild + @electron/get fetch the
       # matching Electron headers + the prebuilt Electron zip the packager extracts).
       - name: Cache Electron binaries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ~/AppData/Local/electron/Cache
@@ -168,7 +162,7 @@ jobs:
       # Cache electron-builder toolsets (NSIS, winCodeSign, 7zip, etc.) so ephemeral
       # GitHub runners do not re-download them on every packaging run.
       - name: Cache electron-builder toolsets
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6.1.0
         with:
           path: ~/AppData/Local/electron-builder/Cache
           key: electron-builder-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -178,7 +172,7 @@ jobs:
       # Cache node-gyp headers/libraries. Native SQLite packages otherwise download
       # the same Node headers again on every clean Windows runner.
       - name: Cache node-gyp headers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6.1.0
         with:
           path: ~/AppData/Local/node-gyp/Cache
           key: node-gyp-${{ runner.os }}-node24
@@ -187,12 +181,10 @@ jobs:
 
       # Cache the Next.js build cache to speed up `desktop:build` -> next build.
       - name: Cache Next.js build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6.1.0
         with:
-          path: |
-            .next/cache
-            apps/data-navigator/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/app/**', 'src/**', 'app/**', '*.[jt]s', '*.[jt]sx') }}
+          path: apps/data-navigator/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/next.config.ts', 'packages/**/src/**') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
@@ -240,14 +232,14 @@ jobs:
         shell: pwsh
         run: |
           if ($env:FAST_WINDOWS_SMOKE -eq 'true') {
-            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win nsis --x64 --publish never
+            # PR/manual smoke builds verify unpacked Windows Electron staging without ~9m of NSIS compression.
+            pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win --x64 --dir --publish never
           } else {
             pnpm --filter @dn/data-navigator exec electron-builder --config electron-builder.config.ts --win --x64 --publish never
           }
         env:
           NODE_ENV: production
           FORCE_COLOR: "0"
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Record Windows installer outputs
         id: verified_installers
@@ -278,6 +270,16 @@ jobs:
           Dump "dist tree" "apps/data-navigator/dist" 4
           Write-Host "`n===== disk free ====="
           Get-PSDrive C, D | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}} | Format-Table -AutoSize | Out-String | Write-Host
+
+          if ($env:FAST_WINDOWS_SMOKE -eq 'true') {
+            if (-not (Test-Path "apps/data-navigator/dist/win-unpacked")) {
+              Write-Host "::error::No unpacked Windows Electron app was produced under apps/data-navigator/dist/win-unpacked."
+              exit 1
+            }
+            Write-Host "Verified unpacked Windows smoke build: apps/data-navigator/dist/win-unpacked"
+            exit 0
+          }
+
           Write-Host "`n===== Windows packages in apps/data-navigator/dist/ ====="
           Get-ChildItem -Path apps/data-navigator/dist -Include *.msi, *.exe -Recurse -ErrorAction SilentlyContinue |
             Select-Object FullName, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize | Out-String -Width 4096 | Write-Host
@@ -291,15 +293,76 @@ jobs:
             Write-Host "INSTALLER: $($m.FullName)  ($([math]::Round($m.Length/1MB,1)) MB)"
           }
 
+      # Upload the built installers for the verifying `upload` job (release runs).
+      - name: Upload release installers
+        if: env.IS_RELEASE == 'true'
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: windows-installers
+          path: |
+            apps/data-navigator/dist/*.msi
+            apps/data-navigator/dist/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Release upload: separated so `contents: write` never reaches build code.
+  # ---------------------------------------------------------------------------
+  upload:
+    name: Upload Windows Installer
+    needs: [build]
+    if: inputs.release == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    outputs:
+      msi_name: ${{ steps.verified.outputs.msi_name }}
+      msi_sha256: ${{ steps.verified.outputs.msi_sha256 }}
+      exe_name: ${{ steps.verified.outputs.exe_name }}
+      exe_sha256: ${{ steps.verified.outputs.exe_sha256 }}
+
+    steps:
+      - name: Download release installers
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: windows-installers
+          path: release-assets
+
+      - name: Verify installer hashes against build outputs
+        id: verified
+        env:
+          EXPECTED_MSI_NAME: ${{ needs.build.outputs.msi_name }}
+          EXPECTED_MSI_SHA256: ${{ needs.build.outputs.msi_sha256 }}
+          EXPECTED_EXE_NAME: ${{ needs.build.outputs.exe_name }}
+          EXPECTED_EXE_SHA256: ${{ needs.build.outputs.exe_sha256 }}
+        run: |
+          set -euo pipefail
+          for pair in "$EXPECTED_MSI_NAME:$EXPECTED_MSI_SHA256" "$EXPECTED_EXE_NAME:$EXPECTED_EXE_SHA256"; do
+            name="${pair%%:*}"; sha="${pair#*:}"
+            actual="$(sha256sum "release-assets/$name" | cut -d' ' -f1)"
+            if [ "$actual" != "$sha" ]; then
+              echo "::error::Installer digest mismatch during artifact transfer: $name"
+              exit 1
+            fi
+          done
+          echo "msi_name=$EXPECTED_MSI_NAME" >> "$GITHUB_OUTPUT"
+          echo "msi_sha256=$EXPECTED_MSI_SHA256" >> "$GITHUB_OUTPUT"
+          echo "exe_name=$EXPECTED_EXE_NAME" >> "$GITHUB_OUTPUT"
+          echo "exe_sha256=$EXPECTED_EXE_SHA256" >> "$GITHUB_OUTPUT"
+
       # Attach the Windows installers to the GitHub Release
       - name: Attach installer to GitHub Release
-        if: inputs.release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release-tag }}
-        shell: pwsh
         run: |
-          $installers = @(Get-ChildItem -Path apps/data-navigator/dist -File | Where-Object { $_.Extension -in '.msi', '.exe' } | Select-Object -ExpandProperty FullName)
-          if ($installers.Count -ne 2) { throw 'Expected one MSI and one EXE release asset.' }
-          gh release upload $env:RELEASE_TAG @installers --clobber
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          set -euo pipefail
+          files=(release-assets/*.msi release-assets/*.exe)
+          if [ "${#files[@]}" -ne 2 ]; then
+            echo "::error::Expected one MSI and one EXE release asset."
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
