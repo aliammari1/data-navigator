@@ -1,0 +1,75 @@
+apps/data-navigator/tests/features/telecom/lib/sql.test.ts
+  s_418b31a66d8ea9::t_6015aa8e6beca5 132-138
+apps/data-navigator/src/features/telecom/lib/sql.ts
+  s_418b31a66d8ea9::t_9526f381441d55 52-55
+  s_418b31a66d8ea9::t_d6d1b134aba4fe 31-47
+apps/data-navigator/src/components/auth/os-login.tsx
+  s_418b31a66d8ea9::t_d6d1b134aba4fe 215-216,219-227
+packages/electron-bridge/src/filter-guard.ts
+  s_418b31a66d8ea9::t_d6d1b134aba4fe 7,28-29
+apps/data-navigator/tests/features/telecom/lib/report-engine.test.ts
+  s_418b31a66d8ea9::t_df9c891e66c915 870,925
+apps/data-navigator/tests/features/telecom/revenue-tab.test.tsx
+  s_418b31a66d8ea9::t_e549aaa7a3258b 111,115
+  s_418b31a66d8ea9::t_df9c891e66c915 112,116
+  s_418b31a66d8ea9::t_1865c44191f705 120-142
+  s_418b31a66d8ea9::t_0422bec4b7c832 110
+apps/data-navigator/tests/features/telecom/revenue-view-model.test.ts
+  s_418b31a66d8ea9::t_df9c891e66c915 8,132-134
+  s_418b31a66d8ea9::t_26705213c87253 129-130
+apps/data-navigator/scripts/generate-telecom-canal-coverage-csv.mjs
+  s_418b31a66d8ea9::t_fc1caf7031c0e3 125-131,360-361
+apps/data-navigator/src/features/telecom/components/canal-tab.tsx
+  s_418b31a66d8ea9::t_cf8b87823a623d 61
+  s_418b31a66d8ea9::t_fc1caf7031c0e3 254-255
+apps/data-navigator/src/features/telecom/components/revenue-config-panel.tsx
+  s_418b31a66d8ea9::t_12e940c42f96a8 78
+apps/data-navigator/src/features/telecom/lib/telecom-spec-schema.ts
+  s_418b31a66d8ea9::t_75585ee2009847 17-30,33-37
+  s_418b31a66d8ea9::t_135ed35179697b 31-32
+apps/data-navigator/src/platform/auth/auth-database.ts
+  s_418b31a66d8ea9::t_12e940c42f96a8 150,152-156
+  s_418b31a66d8ea9::t_b10628975271de 151
+  s_418b31a66d8ea9::t_cf8b87823a623d 25
+packages/electron-bridge/tests/filter-guard.test.ts
+  s_418b31a66d8ea9::t_9526f381441d55 43-51
+apps/data-navigator/src/features/telecom/lib/overview-model.ts
+  s_418b31a66d8ea9::t_cf8b87823a623d 32
+  s_418b31a66d8ea9::t_fc1caf7031c0e3 848
+apps/data-navigator/src/server/dev-data-dir.ts
+  s_418b31a66d8ea9::t_135ed35179697b 19
+apps/data-navigator/tests/platform/lan/fetch-lan-status.test.ts
+  s_418b31a66d8ea9::t_df9c891e66c915 49-50
+apps/data-navigator/src/features/telecom/lib/revenue-view-model.ts
+  s_418b31a66d8ea9::t_a6872e92297a51 36-37,188,482
+  s_418b31a66d8ea9::t_3f52bb3f39cb02 233-234,242,322-328
+packages/data-engine/src/sql-guard.ts
+  s_418b31a66d8ea9::t_d6d1b134aba4fe 8,81-82
+packages/data-engine/tests/sql-guard.test.ts
+  s_418b31a66d8ea9::t_9526f381441d55 95-103
+apps/data-navigator/src/features/telecom/hooks/use-revenue-tab.ts
+  s_418b31a66d8ea9::t_3f52bb3f39cb02 266,277,313
+apps/data-navigator/tests/features/telecom/lib/telecom-spec-config.test.ts
+  s_418b31a66d8ea9::t_135ed35179697b 10,77-94
+  s_418b31a66d8ea9::t_87219e71863d36 95
+apps/data-navigator/src/features/telecom/components/revenue-tab.tsx
+  s_418b31a66d8ea9::t_d2074cc7a8b507 148-159,461-466,789-790
+  s_418b31a66d8ea9::t_3f52bb3f39cb02 840,857,868-869,951
+  s_418b31a66d8ea9::t_7e80378c3ad3fb 791
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cba2bb129ee22b5ed010906762f4603db0095a25",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
