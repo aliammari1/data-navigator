@@ -1,0 +1,186 @@
+.changeset/revenue-redesign-and-cleanup.md
+  h_8b0cb32cd9c44b 2,5
+.gitignore
+  h_8b0cb32cd9c44b 107
+AGENTS.md
+  h_8b0cb32cd9c44b 5,9-10
+README.md
+  h_8b0cb32cd9c44b 9-11,31,63,74,79,89,92,116
+apps/data-navigator/electron/auth-store.ts
+  h_8b0cb32cd9c44b 34,70
+apps/data-navigator/electron/chat-store.ts
+  h_8b0cb32cd9c44b 27,42
+apps/data-navigator/electron/duckdb-arrow.ts
+  h_8b0cb32cd9c44b 7-9,13,16,24,28,30-32,45-46,52,57,86-89,94,105-109
+apps/data-navigator/electron/duckdb-service.ts
+  h_8b0cb32cd9c44b 29-32,49-50,201,485-490,496-518,520-533,535-538,540-546,611-616,674-675,679,684-685,800,837,854-872,903-918,920-923,925-932,934-936,938-973,975,977-984,986-1003,1027-1028,1030-1037,1039-1041,1043-1071,1073,1075-1082,1084-1100,1107,1145,1165,1184,1261-1262,1313-1315,1317-1321,1362,1369,1378,1536-1555,1577,1588,1696,1702-1703,1711,1761
+apps/data-navigator/electron/main.ts
+  h_8b0cb32cd9c44b 30,40,218,232,1833-1836,2277,2282,2286,2312-2314
+apps/data-navigator/electron/settings-storage.ts
+  h_8b0cb32cd9c44b 39,64
+apps/data-navigator/electron/workers/duckdb.utility.ts
+  h_8b0cb32cd9c44b 29,65-66,72-79
+apps/data-navigator/knip.json
+  h_8b0cb32cd9c44b 22,67,70
+apps/data-navigator/next.config.ts
+  h_8b0cb32cd9c44b 93
+apps/data-navigator/package.json
+  h_8b0cb32cd9c44b 14,17-18,43,67,76-91,120,144,175
+apps/data-navigator/scripts/generate-telecom-canal-coverage-csv.mjs
+  h_8b0cb32cd9c44b 2-4,13,16,19,108-116,118-124,126-145,147,163-172,174,177,188-194,199-201,245,247,304-310,313-316,324,326,329-341,344-347,350-360,365,370,373
+apps/data-navigator/scripts/generate-telecom-spec-fixture.mjs
+  h_8b0cb32cd9c44b 2,11,22-24,48-49,67,189
+apps/data-navigator/scripts/sync-telecom-spec.mjs
+  h_8b0cb32cd9c44b 2-4,7,9-10,12,15-30,33,35-36,38,40,42-59
+apps/data-navigator/src/app/api/guest/deny/route.ts
+  h_8b0cb32cd9c44b 21
+apps/data-navigator/src/components/auth/os-login.tsx
+  h_8b0cb32cd9c44b 27,215-221,224,262-269,278-280,283,352,376-383,513,525-529
+apps/data-navigator/src/features/dashboard-shell/components/lan-status-dock.tsx
+  h_8b0cb32cd9c44b 1
+apps/data-navigator/src/features/telecom/components/canal-rules-panel.tsx
+  h_8b0cb32cd9c44b 15,312
+apps/data-navigator/src/features/telecom/components/canal-tab.tsx
+  h_8b0cb32cd9c44b 21,253-254,479,581,599,641,667,669
+apps/data-navigator/src/features/telecom/components/revenue-config-panel.tsx
+  h_8b0cb32cd9c44b 9,79-80
+apps/data-navigator/src/features/telecom/components/revenue-tab.tsx
+  h_8b0cb32cd9c44b 13-15,21-22,24,27-28,30,32-33,49,62,71,73,79,81-85,87,89-121,123-124,129,131-132,137,148-151,153-163,167,169-175,177-179,181,189-214,216-220,222-232,234-253,255-277,279-302,304-319,321,325,327-347,349-369,371-373,375,379,384,389,395-411,414-422,424,426-429,431-441,444,446,448-449,453-467,470,475-488,491-533,535-536,538-540,547-672,677-686,688-696,698-699,702-737,739,743-753,755-764,766-773,775-777,780-794,796-813,815-830,834-843,845-853,855-857,860-865,867-925,928-936,940-943,945-947,950-954,956-959,962-963,967,969-970,973-974,977-989,1008-1010,1015,1022,1024
+apps/data-navigator/src/features/telecom/export/csv.ts
+  h_8b0cb32cd9c44b 1,13,19,25,31,37,43,49,55-57,61,67
+apps/data-navigator/src/features/telecom/export/docx-export.ts
+  h_8b0cb32cd9c44b 11,658
+apps/data-navigator/src/features/telecom/export/pdf-export.ts
+  h_8b0cb32cd9c44b 11,429
+apps/data-navigator/src/features/telecom/export/pptx-export.ts
+  h_8b0cb32cd9c44b 11,676
+apps/data-navigator/src/features/telecom/hooks/use-revenue-tab.ts
+  h_8b0cb32cd9c44b 11-12,15,18,20-21,23,46,59,79,82-83,96,105,114,117,122-126,132-134,173,182-187,200,209,231,234-240,242,246,248,253-254,301-317,329-331,333
+apps/data-navigator/src/features/telecom/lib/canal-groups.ts
+  h_8b0cb32cd9c44b 24,171,206,211,215,222,227
+apps/data-navigator/src/features/telecom/lib/canal-hierarchy.ts
+  h_8b0cb32cd9c44b 45,72,120,123,140,145,148,221,224,336,356,359
+apps/data-navigator/src/features/telecom/lib/canal-rules-from-engine.ts
+  h_8b0cb32cd9c44b 1-3,71,73
+apps/data-navigator/src/features/telecom/lib/canal-rules.ts
+  h_8b0cb32cd9c44b 2,308
+apps/data-navigator/src/features/telecom/lib/channel-registry.ts
+  h_8b0cb32cd9c44b 14,34,40,46,52
+apps/data-navigator/src/features/telecom/lib/chart-options.ts
+  h_8b0cb32cd9c44b 72,1117-1261
+apps/data-navigator/src/features/telecom/lib/deck-ai.ts
+  h_8b0cb32cd9c44b 4,161
+apps/data-navigator/src/features/telecom/lib/moudir-report-context.ts
+  h_8b0cb32cd9c44b 7,53,57,82,85,96,100
+apps/data-navigator/src/features/telecom/lib/overview-model.ts
+  h_8b0cb32cd9c44b 20,475,646,713,764,772,848
+apps/data-navigator/src/features/telecom/lib/queries.ts
+  h_8b0cb32cd9c44b 802-813
+apps/data-navigator/src/features/telecom/lib/report-engine.ts
+  h_8b0cb32cd9c44b 4,6-8,21-25,34,70,84-85,103-109,111,113-119,122-127,130-138,149,155,161,173-188,190-193,198-201,203-205,207,213,224,230,232,241-244,271,278-281,284-285,292-294,323-325,328-330,332-334,341-343,345-347,349-351,411,416,421,426,431,474-477,481-485,556,579,581,587
+apps/data-navigator/src/features/telecom/lib/revenue-format.ts
+  h_8b0cb32cd9c44b 1-28
+apps/data-navigator/src/features/telecom/lib/revenue-groups.ts
+  h_8b0cb32cd9c44b 2,10-13,16
+apps/data-navigator/src/features/telecom/lib/revenue-view-model.ts
+  h_8b0cb32cd9c44b 2-3,34-35,184-185,210-213,223-406,436,439-441,443-448,451,455,470,472
+apps/data-navigator/src/features/telecom/lib/sql.ts
+  h_8b0cb32cd9c44b 28-30,35-38
+apps/data-navigator/src/features/telecom/lib/status-definitions.ts
+  h_8b0cb32cd9c44b 1,94,96-97,100,105-112
+apps/data-navigator/src/features/telecom/lib/telecom-spec-default.ts
+  h_8b0cb32cd9c44b 1-2,4,6-129,131-133,135-136,139-141,143-144,147-149,151-152,155-157,159-161,164-166,168-171,173-175,177-179,181,184-186,188,191-193,195,197-214,216-236,238-917,921-923,925-933
+apps/data-navigator/src/features/telecom/lib/telecom-spec-schema.ts
+  h_8b0cb32cd9c44b 1-205,207-217,220-221,224-231,234-235,238-239,242-243,246-247,250-251,254-255,258-259,261-281
+apps/data-navigator/src/platform/auth/auth-database.ts
+  h_8b0cb32cd9c44b 24,38,53,73,146-153,156,164,175-176,178-184
+apps/data-navigator/src/platform/auth/auth-ipc-client.ts
+  h_8b0cb32cd9c44b 45-46,74-78,85,87
+apps/data-navigator/src/platform/lan/fetch-lan-status.ts
+  h_8b0cb32cd9c44b 36,43-46,49-75
+apps/data-navigator/src/server/approved-lan-ips.ts
+  h_8b0cb32cd9c44b 1,6-22,25,29,31-40,43-44,46,60,62-80,89,97-141,143-144,146
+apps/data-navigator/src/server/dev-data-dir.ts
+  h_8b0cb32cd9c44b 1,4,6-14,17-30,32-34,36,40-45
+apps/data-navigator/src/server/pending-guests.ts
+  h_8b0cb32cd9c44b 44,66-67
+apps/data-navigator/src/server/telecom-spec-config.ts
+  h_8b0cb32cd9c44b 1-4,6-10,12-17,20-21,23-48,51-52,54-68,70-76,79,81-103
+apps/data-navigator/telecom-spec.config.yaml
+  h_8b0cb32cd9c44b 1-242
+apps/data-navigator/tests/electron/duckdb-arrow.test.ts
+  h_8b0cb32cd9c44b 1-3,5-14,16-32,34
+apps/data-navigator/tests/electron/filter-guard.test.ts
+  h_8b0cb32cd9c44b 221-243
+apps/data-navigator/tests/features/telecom/analysis-tab.test.tsx
+  h_8b0cb32cd9c44b 178
+apps/data-navigator/tests/features/telecom/chart-options.test.ts
+  h_8b0cb32cd9c44b 121-122
+apps/data-navigator/tests/features/telecom/lib/canal-groups.test.ts
+  h_8b0cb32cd9c44b 351-352
+apps/data-navigator/tests/features/telecom/lib/canal-hierarchy.test.ts
+  h_8b0cb32cd9c44b 250
+apps/data-navigator/tests/features/telecom/lib/chart-options.test.ts
+  h_8b0cb32cd9c44b 136,140,1034-1035
+apps/data-navigator/tests/features/telecom/lib/report-engine.test.ts
+  h_8b0cb32cd9c44b 893,899
+apps/data-navigator/tests/features/telecom/lib/revenue-groups.test.ts
+  h_8b0cb32cd9c44b 30,153,155,157,161,165
+apps/data-navigator/tests/features/telecom/lib/sql.test.ts
+  h_8b0cb32cd9c44b 537
+apps/data-navigator/tests/features/telecom/lib/telecom-revenue-conformance.test.ts
+  h_8b0cb32cd9c44b 263
+apps/data-navigator/tests/features/telecom/lib/telecom-spec-config.test.ts
+  h_8b0cb32cd9c44b 1-11,13-17,19-27,29-38,40-48,50-60,62-68,70-76
+apps/data-navigator/tests/features/telecom/overview-wiring.test.ts
+  h_8b0cb32cd9c44b 175,245
+apps/data-navigator/tests/features/telecom/revenue-tab.test.tsx
+  h_8b0cb32cd9c44b 13-16,21,38-49,52,67,72,77,88-89,91-92,96-104,108,110-113
+apps/data-navigator/tests/features/telecom/revenue-view-model.test.ts
+  h_8b0cb32cd9c44b 3-4,99-130,141-167
+apps/data-navigator/tests/features/telecom/sql.test.ts
+  h_8b0cb32cd9c44b 290
+apps/data-navigator/tests/platform/auth/auth-ipc-client.test.ts
+  h_8b0cb32cd9c44b 112-116,132,162,165
+apps/data-navigator/tests/platform/dev-data-dir.test.ts
+  h_8b0cb32cd9c44b 2-3,5-7,9-15,17-21
+apps/data-navigator/tests/platform/duckdb/pushdown.test.ts
+  h_8b0cb32cd9c44b 472,526-529,533,541-543,560-563,567,597-598,601,606-623,625-629
+apps/data-navigator/tests/platform/duckdb/sql-guard.test.ts
+  h_8b0cb32cd9c44b 56-78,85-89
+apps/data-navigator/tests/platform/lan/fetch-lan-status.test.ts
+  h_8b0cb32cd9c44b 1,5-8,28-49
+apps/data-navigator/tests/server/approved-lan-ips.test.ts
+  h_8b0cb32cd9c44b 44-62
+apps/data-navigator/tsconfig.json
+  h_8b0cb32cd9c44b 13
+apps/data-navigator/vitest.config.ts
+  h_8b0cb32cd9c44b 79
+apps/data-navigator/vitest.duckdb-bench.config.ts
+  h_8b0cb32cd9c44b 37,43
+apps/data-navigator/vitest.eval.config.ts
+  h_8b0cb32cd9c44b 38
+packages/data-engine/src/pushdown.ts
+  h_8b0cb32cd9c44b 306-389,395-397,400-401,410,416-417
+packages/data-engine/src/sql-guard.ts
+  h_8b0cb32cd9c44b 2-14,18-26,30-32,38-87,90-92,95,99-100
+packages/data-engine/tests/sql-guard.test.ts
+  h_8b0cb32cd9c44b 2,17-25,36-88
+packages/electron-bridge/src/filter-guard.ts
+  h_8b0cb32cd9c44b 4,6-7,25-27
+packages/electron-bridge/tests/filter-guard.test.ts
+  h_8b0cb32cd9c44b 28-42
+pnpm-lock.yaml
+  h_8b0cb32cd9c44b 114,237,247-249,320-321,2576-2577,2579-2580,2585-2586,2591-2592,2598-2599,2605-2606,2612-2613,2619-2620,2625-2626,4042-4046,4048-4049,4051-4053,4056-4057,4059-4060,4062-4063,4065-4066,4068-4069,4071-4072,4074-4075,4077-4078,4080-4081,4083-4085,4087-4089,4091-4093,4095-4099,4101-4102,4343,5144-5160,5416-5418,5742-5744,6124-6126,7778-7779,8135-8137,8320-8322,9165-9167,9781,9786,9791,9796,10408,10411,11375,11377,11380,11383,11386,11389,11392,11395,11398,12651-12652,12654,12656,12658,12660,12662,12664,12666,13677,13699,13820-13832,14110-14111,14463-14464,14872-14873,16805,16807,16816-16823,17191-17196,17452-17456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d920bf182c288a2b1444196ffd04fd160cb25c7f",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
