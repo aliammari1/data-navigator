@@ -100,13 +100,14 @@ export function useRevenueTab({
     try {
       const cols = await resolveColumns(tableName);
       if (reqId !== requestIdRef.current) return;
-      const previousRange = previousPeriodRange(dateFrom, dateTo);
-      // The two extra reads only enrich the flow chart; they must never fail the screen.
-      const [result, status, previous] = await Promise.all([
-        fetchSpecChannelStats(tableName, REVENUE_KPI_SLICES, dateFrom, dateTo, mapping, cols),
-        readStatusAmounts(tableName, dateFrom, dateTo, mapping),
-        previousRange ? loadPreviousSankey(tableName, previousRange, mapping, cols) : null,
-      ]);
+      const result = await fetchSpecChannelStats(
+        tableName,
+        REVENUE_KPI_SLICES,
+        dateFrom,
+        dateTo,
+        mapping,
+        cols,
+      );
       if (reqId !== requestIdRef.current) return;
       if (result.error) {
         // Keep the last good rows on screen; the freshness stamp tells the user
@@ -117,9 +118,16 @@ export function useRevenueTab({
       const aligned = alignRevenueSlices(result.rows);
       setRows(aligned.channels);
       setSlices(aligned.slices);
-      setStatusAmounts(status);
-      setPreviousSankey(previous);
       setLastLoadedAt(new Date());
+
+      // Chart enrichment is best-effort: load it after the screen is populated so a slow
+      // previous-period scan cannot hold KPIs, the ledger and the chart in a loading state.
+      void (async () => {
+        const enriched = await loadSankeyEnrichment(tableName, dateFrom, dateTo, mapping, cols);
+        if (reqId !== requestIdRef.current) return;
+        setStatusAmounts(enriched.status);
+        setPreviousSankey(enriched.previous);
+      })();
     } catch (err) {
       if (reqId !== requestIdRef.current) return;
       // Keep the last good rows on screen; the freshness stamp tells the user
@@ -222,6 +230,29 @@ export function useRevenueTab({
     exportCsv,
     exportSpecCsv,
   };
+}
+
+/** Best-effort chart reads, run off the main load path so they cannot delay the screen. */
+async function loadSankeyEnrichment(
+  tableName: string,
+  dateFrom: string,
+  dateTo: string,
+  mapping: ColumnMapping | undefined,
+  cols: Set<string> | undefined,
+): Promise<{
+  status: RevenueSankeyDataset["statusAmounts"];
+  previous: RevenueSankeyDataset | null;
+}> {
+  const previousRange = previousPeriodRange(dateFrom, dateTo);
+  try {
+    const [status, previous] = await Promise.all([
+      readStatusAmounts(tableName, dateFrom, dateTo, mapping),
+      previousRange ? loadPreviousSankey(tableName, previousRange, mapping, cols) : null,
+    ]);
+    return { status, previous };
+  } catch {
+    return { status: null, previous: null };
+  }
 }
 
 async function readStatusAmounts(

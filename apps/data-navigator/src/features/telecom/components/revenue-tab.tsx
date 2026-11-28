@@ -23,7 +23,7 @@ import {
 } from "@/features/telecom/hooks/use-revenue-tab";
 import {
   buildRevenueSankeyOption,
-  REVENUE_SANKEY_OTHERS_ID,
+  revenueSankeyChannelGroups,
 } from "@/features/telecom/lib/chart-options";
 import { fmtCount, fmtDt, fmtShare } from "@/features/telecom/lib/revenue-format";
 import {
@@ -87,6 +87,7 @@ export const RevenueTab = memo(function RevenueTab({
   const [expandedChannel, setExpandedChannel] = useState<string | null>(null);
   const [activeOnly, setActiveOnly] = useState(true);
   const [focusedFamilyId, setFocusedFamilyId] = useState<string | null>(null);
+  const [chartChannelNames, setChartChannelNames] = useState<readonly string[] | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set());
   const [collapsedLedgerGroups, setCollapsedLedgerGroups] = useState<ReadonlySet<string>>(
     new Set(),
@@ -109,22 +110,34 @@ export const RevenueTab = memo(function RevenueTab({
     [sankeyDataset, previousSankey],
   );
   const [sankeyExpanded, setSankeyExpanded] = useState(false);
+  const selectFamily = useCallback((familyId: string | null) => {
+    setFocusedFamilyId(familyId);
+    setChartChannelNames(null);
+  }, []);
   // Node ids are `family:<id>` and `channel:<family id>:<channel>`; a click narrows the ledger below.
   const onSankeyClick = useCallback(
     (event: ChartClickEvent) => {
       if (event.dataType !== "node") return;
       const [kind, familyId, ...channel] = (event.data?.name ?? "").split(":");
       if (kind === "family") {
-        setFocusedFamilyId((current) => (current === familyId ? null : familyId));
+        selectFamily(focusedFamilyId === familyId ? null : familyId);
       } else if (kind === "channel") {
         setFocusedFamilyId(familyId);
         const name = channel.join(":");
-        setSearch(name === REVENUE_SANKEY_OTHERS_ID ? "" : name);
+        const family = sankeyDataset.families.find((group) => group.id === familyId);
+        const group = family && revenueSankeyChannelGroups(family).find((g) => g.id === name);
+        setChartChannelNames(group ? group.channels.map((c) => c.name) : [name]);
       }
     },
-    [setSearch],
+    [focusedFamilyId, sankeyDataset.families, selectFamily],
   );
   const focusedFamilyLabel = familyGroups.find((group) => group.id === focusedFamilyId)?.label;
+  // A focused family with no channel selection means "all of this family's channels".
+  const chartFilterNames = useMemo(() => {
+    if (!focusedFamilyId) return null;
+    const family = sankeyDataset.families.find((group) => group.id === focusedFamilyId);
+    return chartChannelNames ?? family?.channels.map((channel) => channel.name) ?? null;
+  }, [focusedFamilyId, chartChannelNames, sankeyDataset.families]);
 
   const channelByName = useMemo(
     () => new Map(viewModel.channelRows.map((row) => [row.name, row])),
@@ -135,9 +148,16 @@ export const RevenueTab = memo(function RevenueTab({
   const needle = search.trim().toLowerCase();
 
   const listedRows = useMemo(() => {
-    if (!activeOnly || searching) return visibleRows;
-    return visibleRows.filter((channel) => channel.count > 0 || channel.amount > 0);
-  }, [activeOnly, searching, visibleRows]);
+    let rows = visibleRows;
+    if (activeOnly && !searching) {
+      rows = rows.filter((channel) => channel.count > 0 || channel.amount > 0);
+    }
+    if (chartFilterNames) {
+      const names = new Set(chartFilterNames);
+      rows = rows.filter((channel) => names.has(channel.name));
+    }
+    return rows;
+  }, [activeOnly, searching, visibleRows, chartFilterNames]);
 
   const ledger = useMemo(
     () => buildLedger(listedRows, collapsedLedgerGroups, searching),
@@ -329,7 +349,7 @@ export const RevenueTab = memo(function RevenueTab({
                 {focusedFamilyLabel && (
                   <button
                     type="button"
-                    onClick={() => setFocusedFamilyId(null)}
+                    onClick={() => selectFamily(null)}
                     aria-label={`Retirer le filtre ${focusedFamilyLabel}`}
                     className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-2 py-0.5 text-foreground hover:bg-muted"
                   >
@@ -346,9 +366,7 @@ export const RevenueTab = memo(function RevenueTab({
                   type="button"
                   onClick={() => setSankeyExpanded((current) => !current)}
                   aria-pressed={sankeyExpanded}
-                  aria-label={
-                    sankeyExpanded ? "Réduire le flux monétaire" : "Agrandir le flux monétaire"
-                  }
+                  aria-label="Agrandir le flux monétaire"
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 >
                   {sankeyExpanded ? (
@@ -406,16 +424,14 @@ export const RevenueTab = memo(function RevenueTab({
               >
                 <PillToggle
                   active={focusedFamilyId === null}
-                  onClick={() => setFocusedFamilyId(null)}
+                  onClick={() => selectFamily(null)}
                   label="Toutes"
                 />
                 {familyGroups.map((group) => (
                   <PillToggle
                     key={group.id}
                     active={focusedFamilyId === group.id}
-                    onClick={() =>
-                      setFocusedFamilyId((cur) => (cur === group.id ? null : group.id))
-                    }
+                    onClick={() => selectFamily(focusedFamilyId === group.id ? null : group.id)}
                     label={group.label}
                   />
                 ))}

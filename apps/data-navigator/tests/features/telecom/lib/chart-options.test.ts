@@ -1210,4 +1210,43 @@ describe("buildRevenueSankeyOption", () => {
     );
     expect({ nodes: data.length, links: links.length }).toEqual({ nodes: 0, links: 0 });
   });
+
+  it("reconciles handled money even without a revenue-spec volume", () => {
+    const { data, links } = series(
+      buildRevenueSankeyOption({ ...dataset, grossAmount: 0, families: [], exclusions: [] }),
+    );
+    expect({
+      hasStatus: data.some((node) => node.name === "root"),
+      hasGross: data.some((node) => node.name === "gross"),
+      fromRoot: links
+        .filter((link) => link.source === "root")
+        .reduce((sum, link) => sum + link.value, 0),
+    }).toEqual({ hasStatus: true, hasGross: false, fromRoot: 1500 });
+  });
+
+  it("drops status nodes whose link is zero", () => {
+    const { data, links } = series(
+      buildRevenueSankeyOption({
+        ...dataset,
+        grossAmount: 0,
+        families: [],
+        exclusions: [],
+        statusAmounts: { total: 100, success: 100, refund: 0, declined: 0 },
+      }),
+    );
+    expect({ nodes: data.map((node) => node.name), links: links.length }).toEqual({
+      nodes: ["root", "success", "scope-out"],
+      links: 2,
+    });
+  });
+
+  it("marks a node absent from the previous period as new in its tooltip", () => {
+    const option = buildRevenueSankeyOption({
+      ...dataset,
+      previous: { ...dataset, grossAmount: 0, families: [], exclusions: [] },
+    });
+    const formatter = (option as { tooltip: { formatter: (p: object) => string } }).tooltip
+      .formatter;
+    expect(formatter({ name: "net", value: 900 })).toContain("nouveau");
+  });
 });

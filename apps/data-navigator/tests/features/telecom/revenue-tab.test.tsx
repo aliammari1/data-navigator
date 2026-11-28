@@ -26,6 +26,14 @@ vi.mock("@/features/telecom/components/echart", () => ({
       >
         sankey-family
       </button>
+      <button
+        type="button"
+        onClick={() =>
+          onClick?.({ dataType: "node", data: { name: "channel:bill_payment:IZIPAY" } })
+        }
+      >
+        sankey-channel
+      </button>
     </div>
   ),
 }));
@@ -158,25 +166,53 @@ describe("RevenueTab component", () => {
     vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
       rows: slices.map((slice) => ({
         canal: slice.name,
-        nombre: slice.name === "IZIPAY" ? 531 : 0,
-        montant: slice.name === "IZIPAY" ? 17804.47 : 0,
+        nombre: slice.name === "IZIPAY" ? 531 : slice.name === "Espaces TT" ? 100 : 0,
+        montant: slice.name === "IZIPAY" ? 17804.47 : slice.name === "Espaces TT" ? 2000 : 0,
       })),
-      total: { canal: "TOTAL (tous canaux)", nombre: 531, montant: 17804.47 },
+      total: { canal: "TOTAL (tous canaux)", nombre: 631, montant: 19804.47 },
     }));
 
     render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
     expect((await screen.findAllByText("IZIPAY")).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: /Grand Livre/i }));
 
-    const ledgerSections = () => screen.queryAllByText("Fixe · TTCASH").length;
-    const before = ledgerSections();
+    const body = () => document.querySelector("tbody")?.textContent ?? "";
+    const before = body();
     fireEvent.click(screen.getByRole("button", { name: "sankey-family" }));
-    const filtered = ledgerSections();
+    const filtered = body();
     fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Bill Payment" }));
 
-    expect({ before: before > 0, filtered, cleared: ledgerSections() > 0 }).toEqual({
-      before: true,
-      filtered: 0,
-      cleared: true,
-    });
+    expect({
+      before: before.includes("Espaces TT"),
+      filtered: filtered.includes("Espaces TT"),
+      kept: filtered.includes("IZIPAY"),
+      cleared: body().includes("Espaces TT"),
+    }).toEqual({ before: true, filtered: false, kept: true, cleared: true });
+  });
+
+  it("narrows the ledger to a clicked channel and clears that filter from the chip", async () => {
+    vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
+      rows: slices.map((slice) => ({
+        canal: slice.name,
+        nombre: slice.name === "IZIPAY" ? 531 : slice.name === "Espaces TT" ? 100 : 0,
+        montant: slice.name === "IZIPAY" ? 17804.47 : slice.name === "Espaces TT" ? 2000 : 0,
+      })),
+      total: { canal: "TOTAL (tous canaux)", nombre: 631, montant: 19804.47 },
+    }));
+
+    render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
+    expect((await screen.findAllByText("IZIPAY")).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: /Grand Livre/i }));
+
+    const body = () => document.querySelector("tbody")?.textContent ?? "";
+    fireEvent.click(screen.getByRole("button", { name: "sankey-channel" }));
+    const filtered = body();
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Bill Payment" }));
+
+    expect({
+      filtered: filtered.includes("Espaces TT"),
+      kept: filtered.includes("IZIPAY"),
+      cleared: body().includes("Espaces TT"),
+    }).toEqual({ filtered: false, kept: true, cleared: true });
   });
 });
