@@ -1,0 +1,23 @@
+package.json
+  s_418b31a66d8ea9::t_bc9f47e79cc5df 3
+apps/data-navigator/CHANGELOG.md
+  s_418b31a66d8ea9::t_bc9f47e79cc5df 3-8
+apps/data-navigator/package.json
+  s_418b31a66d8ea9::t_bc9f47e79cc5df 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9dcdd8cb44899f33787e7a722c1e4d725d435820",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
