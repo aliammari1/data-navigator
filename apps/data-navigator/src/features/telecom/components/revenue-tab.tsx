@@ -145,10 +145,18 @@ export const RevenueTab = memo(function RevenueTab({
     ? rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end
     : 0;
 
-  const visibleFamilies = useMemo(() => {
-    if (!focusedFamilyId) return familyGroups;
-    return familyGroups.filter((group) => group.id === focusedFamilyId);
-  }, [familyGroups, focusedFamilyId]);
+  const visibleFamilies = useMemo(
+    () =>
+      familyGroups.filter(
+        (group) =>
+          (!focusedFamilyId || group.id === focusedFamilyId) &&
+          (!needle ||
+            group.sections.some((section) =>
+              section.rows.some((row) => row.name.toLowerCase().includes(needle)),
+            )),
+      ),
+    [familyGroups, focusedFamilyId, needle],
+  );
 
   const toggleChannel = (name: string) => {
     setExpandedChannel((current) => (current === name ? null : name));
@@ -450,6 +458,12 @@ export const RevenueTab = memo(function RevenueTab({
                       </td>
                     </tr>
                   ))
+                ) : hasSpecSlices && visibleFamilies.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-xs text-muted-foreground">
+                      Aucun canal ne correspond à la recherche.
+                    </td>
+                  </tr>
                 ) : hasSpecSlices ? (
                   visibleFamilies.map((group) => (
                     <StatementFamilyBlock
@@ -772,6 +786,9 @@ function StatementSectionRows({
     });
   }, [section.rows, activeOnly, needle]);
 
+  // While searching, a section without a matching channel would only show unfiltered totals.
+  if (needle && rows.length === 0) return null;
+
   const sectionShare = grossTotal > 0 ? (section.totalAmount / grossTotal) * 100 : 0;
   const sectionTicket = section.totalCount > 0 ? section.totalAmount / section.totalCount : 0;
   const isOpen = needle.length > 0 || !collapsed;
@@ -820,6 +837,7 @@ function StatementSectionRows({
             isRevenue={row.isRevenue}
             count={row.count}
             amount={row.amount}
+            sqlCondition={row.condition}
             grossTotal={grossTotal}
             indented
             expanded={expandedChannel === row.name}
@@ -836,6 +854,7 @@ function StatementChannelRow({
   isRevenue,
   count,
   amount,
+  sqlCondition,
   grossTotal,
   indented,
   expanded,
@@ -846,6 +865,8 @@ function StatementChannelRow({
   isRevenue: boolean;
   count: number;
   amount: number;
+  /** Predicate of the displayed slice; falls back to the merged channel definition. */
+  sqlCondition?: string;
   grossTotal: number;
   indented: boolean;
   expanded: boolean;
@@ -927,7 +948,7 @@ function StatementChannelRow({
               </div>
               <p className="overflow-x-auto rounded-md border border-border/70 bg-background px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
                 <span className="font-sans font-semibold text-foreground">SQL :</span>{" "}
-                {getChannelSqlCondition(name)}
+                {sqlCondition ?? getChannelSqlCondition(name)}
               </p>
             </div>
           </td>

@@ -129,6 +129,13 @@ describe("colExpr — column expression or NULL", () => {
   it("returns the NULL literal for an unmapped (empty) column", () => {
     expect(colExpr("")).toBe("NULL");
   });
+
+  it("keeps a single function call but quotes an expression that continues past it", () => {
+    expect(colExpr("COALESCE(A, B)")).toBe("COALESCE(A, B)");
+    expect(colExpr("COALESCE(1) OR TRUE AND COALESCE(1)")).toBe(
+      '"COALESCE(1) OR TRUE AND COALESCE(1)"',
+    );
+  });
 });
 
 // ─── sqlLiteral — string literal quoting ─────────────────────────────────────

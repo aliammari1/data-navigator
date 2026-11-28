@@ -14,14 +14,27 @@ export const VoucherFormatRuleSchema = z.object({
 
 export type VoucherFormatRule = z.infer<typeof VoucherFormatRuleSchema>;
 
-export const TelecomChannelSpecSchema = z.object({
-  name: z.string().min(1),
-  brandD: z.array(z.number().int().nonnegative()).min(1),
-  accountLayerId: z.number().int().nonnegative().optional(),
-  accountGroupId: z.number().int().nonnegative().optional(),
-  accountMsisdn: z.string().regex(/^\d+$/, "accountMsisdn must contain digits only").optional(),
-  revenue: z.boolean().optional(),
-});
+export const TelecomChannelSpecSchema = z
+  .object({
+    name: z.string().min(1),
+    brandD: z.array(z.number().int().nonnegative()).min(1),
+    accountLayerId: z.number().int().nonnegative().optional(),
+    accountGroupId: z.number().int().nonnegative().optional(),
+    accountMsisdn: z.string().regex(/^\d+$/, "accountMsisdn must contain digits only").optional(),
+    revenue: z.boolean().optional(),
+  })
+  // Canal rules can match brand, brand + layer, brand + layer + group, or brand + MSISDN. Any
+  // other combination would silently lose a filter when compiled into a rule.
+  .refine(
+    ({ accountLayerId, accountGroupId, accountMsisdn }) =>
+      (accountGroupId === undefined || accountLayerId !== undefined) &&
+      (accountMsisdn === undefined ||
+        (accountLayerId === undefined && accountGroupId === undefined)),
+    {
+      message:
+        "accountGroupId requires accountLayerId, and accountMsisdn cannot be combined with accountLayerId or accountGroupId",
+    },
+  );
 
 export type TelecomChannelSpec = z.infer<typeof TelecomChannelSpecSchema>;
 

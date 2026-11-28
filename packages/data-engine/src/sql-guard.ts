@@ -5,7 +5,7 @@ const SET_CONFIG_SQL = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s
 
 const SQL_COMMENT = /\/\*|\*\/|--/;
 
-const FROM_STRING_LITERAL = /\b(FROM|JOIN)\s+'/i;
+const FROM_STRING_LITERAL = /\b(FROM|JOIN)\s+(?:[eE]\s*)?'/i;
 
 const DANGEROUS_SQL_FUNCTIONS =
   /\b(read_\w+|parquet_\w+|sniff_csv|glob|getenv|duckdb_secrets|current_setting)\s*\(/i;
@@ -78,7 +78,8 @@ export function assertReadOnlySqlFragment(
   const dangerousFnRegex = options?.allowReadParquet
     ? DANGEROUS_SQL_FUNCTIONS_ALLOW_READ_PARQUET
     : DANGEROUS_SQL_FUNCTIONS;
-  if (dangerousFnRegex.test(withoutStringLiterals)) {
+  // `"read_csv"(...)` invokes the same function as `read_csv(...)`.
+  if (dangerousFnRegex.test(withoutStringLiterals.replaceAll('"', ""))) {
     throw new Error(`${prefix}: dangerous file/IO/env function is not allowed.`);
   }
 

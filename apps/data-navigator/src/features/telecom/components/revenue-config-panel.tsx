@@ -75,7 +75,7 @@ export const RevenueConfigPanel = memo(function RevenueConfigPanel() {
             <div>
               <h3 className="text-sm font-bold text-foreground">Type Recharge et KPI Revenu</h3>
               <p className="text-xs text-muted-foreground">
-                Sur transactions réussies : Recharge selon Type Recharge (Revenu / Non Revenu) ;
+                Sur transactions réussies : Recharge selon Type Recharge (Revenu / Non Revenu) ;{" "}
                 {SPEC_CATEGORY_LABELS.billPayment}, {SPEC_CATEGORY_LABELS.creditTransfer} et{" "}
                 {SPEC_CATEGORY_LABELS.voucherForPayment} (Rédemption) en intégralité.
               </p>

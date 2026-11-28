@@ -4,7 +4,7 @@ const STATEMENT_KEYWORD =
   /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA|SET|TRUNCATE|GRANT|REVOKE|VACUUM)\b|\bREPLACE\b(?!\s*\()/i;
 const FILE_IO_FUNCTION =
   /\b(read_\w+|parquet_\w+|sniff_csv|glob|getenv|duckdb_secrets|current_setting)\s*\(/i;
-const FROM_STRING_LITERAL = /\b(FROM|JOIN)\s+'/i;
+const FROM_STRING_LITERAL = /\b(FROM|JOIN)\s+(?:[eE]\s*)?'/i;
 const SET_CONFIG = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*(=|TO)(?=\s|'|$)/i;
 
 export function stripStringLiterals(sql: string): string {
@@ -25,7 +25,8 @@ export function assertSafeFilterFragment(where: string): string {
   if (FROM_STRING_LITERAL.test(code)) {
     throw new Error("Unsafe filter: string-literal table source is not allowed.");
   }
-  if (FILE_IO_FUNCTION.test(code)) {
+  // `"read_csv"(...)` invokes the same function as `read_csv(...)`.
+  if (FILE_IO_FUNCTION.test(code.replaceAll('"', ""))) {
     throw new Error("Unsafe filter: file/IO functions are not allowed.");
   }
   if (SET_CONFIG.test(code)) {

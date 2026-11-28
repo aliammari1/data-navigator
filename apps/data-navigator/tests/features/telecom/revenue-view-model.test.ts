@@ -5,6 +5,7 @@ import {
   buildRevenueViewModel,
   buildRevenueWaterfall,
   calculateRevenueSplit,
+  describeRevenueFinding,
   getChannelSqlCondition,
   type RevenueInputRow,
 } from "@/features/telecom/lib/revenue-view-model";
@@ -125,7 +126,12 @@ describe("revenue-view-model", () => {
     const waterfall = buildRevenueWaterfall(vm.kpis, vm.channelRows);
     const deductions = waterfall.filter((w) => w.category === "deduction");
     expect(deductions.reduce((sum, d) => sum + d.amount, 0)).toBe(400);
+    // Counts follow the excluded portion: 25 of the mixed channel's 100 transactions
+    expect(deductions.find((d) => d.id === "deduction-callcenter")?.count).toBe(25);
     expect(waterfall[0].amount - 400).toBe(waterfall[waterfall.length - 1].amount);
+
+    // The finding names the channel with the largest non-revenue amount
+    expect(describeRevenueFinding(vm.kpis, vm.channelRows)).toContain("CallCenter/XV");
   });
 
   it("retrieves DuckDB SQL condition for a channel", () => {

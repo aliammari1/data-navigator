@@ -18,7 +18,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { memo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -59,6 +58,7 @@ import {
   VOUCHER_FOR_PAYMENT_TYPE_ROWS,
   VOUCHER_PAYMENT_SUMMARY_GROUPS,
 } from "@/features/telecom/lib/telecom-presentation";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type { ColumnMapping } from "@/features/telecom/types";
 import { cn } from "@/shared/utils";
 import { CanalComparePanel } from "./canal-compare-panel";
@@ -251,7 +251,8 @@ export const CanalTab = memo(function CanalTab({
                 <h2 className="text-xs font-semibold text-foreground">Analyse canal par période</h2>
                 <p className="text-[11px] text-muted-foreground">
                   S&apos;applique à {SPEC_CATEGORY_LABELS.billPayment},{" "}
-                  {SPEC_CATEGORY_LABELS.recharge}, Voucher et {SPEC_CATEGORY_LABELS.creditTransfer}.
+                  {SPEC_CATEGORY_LABELS.recharge}, {SPEC_CATEGORY_LABELS.voucherForPayment} et{" "}
+                  {SPEC_CATEGORY_LABELS.creditTransfer}.
                 </p>
               </div>
             </div>

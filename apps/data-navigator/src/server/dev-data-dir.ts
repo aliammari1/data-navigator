@@ -16,7 +16,7 @@ function isAppRoot(dir: string): boolean {
 
 /**
  * Directory that holds the app package (`apps/data-navigator`), found from any working
- * directory inside it, above it, or at the monorepo root. Falls back to `cwd`.
+ * directory inside it or at the monorepo root. Falls back to `cwd`.
  */
 export function resolveAppRootDir(cwd: string = process.cwd()): string {
   const startDir = path.resolve(cwd);

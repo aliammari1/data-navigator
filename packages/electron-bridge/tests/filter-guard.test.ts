@@ -40,4 +40,13 @@ describe("electron-bridge filter-guard", () => {
       /file\/IO functions/,
     );
   });
+
+  it("rejects E-prefixed string-literal table sources and quoted function identifiers", () => {
+    expect(() => assertSafeFilterFragment("x IN (SELECT * FROM E'/etc/passwd')")).toThrow(
+      /string-literal table source/,
+    );
+    expect(() =>
+      assertSafeFilterFragment(`x IN (SELECT * FROM "read_csv"('/etc/passwd'))`),
+    ).toThrow(/file\/IO functions/);
+  });
 });

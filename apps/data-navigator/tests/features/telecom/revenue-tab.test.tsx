@@ -107,9 +107,37 @@ describe("RevenueTab component", () => {
 
     expect((await screen.findAllByText("IZIPAY")).length).toBeGreaterThan(0);
 
+    const sectionCount = (label: string) => screen.queryAllByText(label).length;
+    expect(sectionCount("Fixe · TTCASH")).toBeGreaterThan(0);
+
     const pill = screen.getByRole("button", { name: "Bill Payment" });
     fireEvent.click(pill);
+    expect(sectionCount("Fixe · TTCASH")).toBe(0);
+    expect(screen.getAllByText("IZIPAY").length).toBeGreaterThan(0);
     expect(pill).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows an empty state instead of unfiltered totals when no channel matches the search", async () => {
+    vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
+      rows: slices.map((slice) => ({
+        canal: slice.name,
+        nombre: slice.name === "IZIPAY" ? 531 : 0,
+        montant: slice.name === "IZIPAY" ? 17804.47 : 0,
+      })),
+      total: { canal: "TOTAL (tous canaux)", nombre: 531, montant: 17804.47 },
+    }));
+
+    render(<RevenueTab getTableName={() => "test_telecom"} mapping={{}} />);
+    expect((await screen.findAllByText("IZIPAY")).length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Rechercher un canal" }), {
+      target: { value: "zzz-no-match" },
+    });
+
+    expect({
+      empty: screen.queryByText("Aucun canal ne correspond à la recherche.") !== null,
+      section: screen.queryAllByText("Fixe · TTCASH").length,
+    }).toEqual({ empty: true, section: 0 });
   });
 });

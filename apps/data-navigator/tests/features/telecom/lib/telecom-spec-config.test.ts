@@ -7,6 +7,7 @@ import {
   compileCanalRulesFromSpec,
   compileChannelCondition,
   compileVoucherFormatCondition,
+  TelecomChannelSpecSchema,
 } from "@/features/telecom/lib/telecom-spec-schema";
 import { loadTelecomSpecConfig } from "@/server/telecom-spec-config";
 
@@ -72,5 +73,24 @@ describe("telecom-spec.config.yaml (c12 loader)", () => {
     expect(rules.length).toBeGreaterThan(70);
     expect(rules.some((r) => r.canalKey === "bill_payment" && r.name === "IZIPAY")).toBe(true);
     expect(rules.some((r) => r.canalKey === "data_evoucher" && r.name === "USSD 227")).toBe(true);
+  });
+
+  it("rejects channel filter combinations that cannot compile into a canal rule", () => {
+    const base = { name: "X", brandD: [1] };
+    const accepted = [
+      base,
+      { ...base, accountLayerId: 1 },
+      { ...base, accountLayerId: 1, accountGroupId: 2 },
+      { ...base, accountMsisdn: "216" },
+    ].map((channel) => TelecomChannelSpecSchema.safeParse(channel).success);
+    const rejected = [
+      { ...base, accountGroupId: 2 },
+      { ...base, accountLayerId: 1, accountMsisdn: "216" },
+    ].map((channel) => TelecomChannelSpecSchema.safeParse(channel).success);
+
+    expect({ accepted, rejected }).toEqual({
+      accepted: [true, true, true, true],
+      rejected: [false, false],
+    });
   });
 });

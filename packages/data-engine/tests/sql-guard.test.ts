@@ -92,4 +92,13 @@ describe("data-engine sql-guard", () => {
     );
     expect(() => assertReadOnlySql("SET memory_limit = '16GB'")).toThrow(/SET configuration/);
   });
+
+  it("rejects E-prefixed string-literal table sources and quoted function identifiers", () => {
+    expect(() => assertReadOnlySql("SELECT * FROM E'/etc/passwd'")).toThrow(
+      /string-literal table source/,
+    );
+    expect(() => assertReadOnlySql(`SELECT * FROM "read_csv"('/etc/passwd')`)).toThrow(
+      /dangerous file\/IO\/env function/,
+    );
+  });
 });

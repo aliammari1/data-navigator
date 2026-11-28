@@ -33,6 +33,8 @@ export interface RevenueChannelRowOutput {
   amount: number;
   revenueAmount: number;
   nonRevenueAmount: number;
+  /** Transactions behind `nonRevenueAmount` (not the channel's total count). */
+  nonRevenueCount: number;
   shareOfTotal: number;
   shareOfCount: number;
   shareOfRevenue: number;
@@ -183,6 +185,7 @@ export function buildRevenueViewModel(rows: readonly RevenueInputRow[]): Revenue
         amount: row.amount,
         revenueAmount: parts.revenueAmount,
         nonRevenueAmount: parts.nonRevenueAmount,
+        nonRevenueCount: parts.nonRevenueCount,
         shareOfTotal,
         shareOfCount,
         shareOfRevenue,
@@ -227,6 +230,8 @@ export interface RevenueSliceRow {
   isRevenue: boolean;
   count: number;
   amount: number;
+  /** SQL predicate of this slice, which can be narrower than the merged channel of the same name. */
+  condition?: string;
 }
 
 export interface RevenueSectionRow {
@@ -234,6 +239,7 @@ export interface RevenueSectionRow {
   isRevenue: boolean;
   count: number;
   amount: number;
+  condition?: string;
 }
 
 export interface RevenueSection {
@@ -313,7 +319,13 @@ export function buildRevenueFamilies(slices: readonly RevenueSliceRow[]): Revenu
     const built = sections.map((section): RevenueSection => {
       const rows = slices
         .filter((slice) => slice.family === section.family)
-        .map(({ name, isRevenue, count, amount }) => ({ name, isRevenue, count, amount }));
+        .map(({ name, isRevenue, count, amount, condition }) => ({
+          name,
+          isRevenue,
+          count,
+          amount,
+          condition,
+        }));
       return {
         ref: section.ref,
         label: section.label,
@@ -467,7 +479,7 @@ export function buildRevenueWaterfall(
     desc: string,
   ): RevenueWaterfallItem | null => {
     const amount = channels.reduce((acc, c) => acc + c.nonRevenueAmount, 0);
-    const count = channels.reduce((acc, c) => acc + c.count, 0);
+    const count = channels.reduce((acc, c) => acc + c.nonRevenueCount, 0);
     if (amount <= 0) return null;
     return {
       id,

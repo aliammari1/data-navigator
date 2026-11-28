@@ -212,11 +212,19 @@ function LaunchModeSelector({
   );
 }
 
+const REDIRECT_PROBE_ORIGIN = "https://redirect-validation.invalid";
+
 function sanitizeRedirect(raw: string | null): string {
   if (!raw) return "/dashboard";
-  return raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\")
-    ? raw
-    : "/dashboard";
+  try {
+    // Parsing normalizes tabs and backslashes, so check the resolved origin, not just the prefix.
+    const target = new URL(raw, REDIRECT_PROBE_ORIGIN);
+    return raw.startsWith("/") && !raw.startsWith("//") && target.origin === REDIRECT_PROBE_ORIGIN
+      ? raw
+      : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
 }
 
 export function OsLogin() {

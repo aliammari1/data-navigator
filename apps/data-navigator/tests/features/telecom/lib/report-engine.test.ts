@@ -867,7 +867,7 @@ describe("getHourlyDistribution", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("loadReportCSV — happy path", () => {
-  const csvContent = "TRANSACTION_ID,ORIGINAL_AMOUNT\nT1,500\nT2,300";
+  const csvContent = "TRANSACTION_ID|ORIGINAL_AMOUNT\nT1|500\nT2|300";
 
   it("writes the CSV content to a local file via writeLocalFile", async () => {
     await loadReportCSV(csvContent);
@@ -922,7 +922,7 @@ describe("loadReportCSV — happy path", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("loadReportCSV — with column mapping", () => {
-  const csvContent = "TX_ID,AMT\nT1,100";
+  const csvContent = "TX_ID|AMT\nT1|100";
   const mapping = {
     transactionId: "TX_ID",
     transactionDate: "DATE",

@@ -21,8 +21,8 @@ import {
   resolveDekFromEnv,
 } from "@/platform/auth/auth-db-encryption";
 import { openSqliteHandle } from "@/platform/storage/db-bootstrap";
-import { resolveAppRootDir, resolveDevDataDir } from "@/server/dev-data-dir";
 import { AUTH_DB_FILE } from "@/platform/storage/storage-constants";
+import { resolveAppRootDir, resolveDevDataDir } from "@/server/dev-data-dir";
 
 type AuthDatabaseOptions = {
   appUserData?: string;
@@ -147,8 +147,13 @@ export function migratePlaintextToEncrypted(databasePath: string, keyHex: string
     //    journal mode before backing up and exporting, so neither the backup nor
     //    the encrypted export misses WAL data.
     source = new EncryptedDatabase(databasePath);
-    source.pragma("wal_checkpoint(TRUNCATE)");
-    source.pragma("journal_mode = DELETE");
+    const [checkpoint] = source.pragma("wal_checkpoint(TRUNCATE)") as Array<{ busy: number }>;
+    if (checkpoint?.busy !== 0) {
+      throw new Error("WAL checkpoint did not complete; refusing to copy a stale main database.");
+    }
+    if (source.pragma("journal_mode = DELETE", { simple: true }) !== "delete") {
+      throw new Error("Could not switch the auth database to DELETE journal mode.");
+    }
 
     // 2) Backup the plaintext DB before touching anything.
     copyFileSync(databasePath, backupPath);

@@ -54,7 +54,6 @@ function parseArgs() {
       outPath = argv[i];
     }
   }
-  if (!rows) rows = 86;
   if (!seed) seed = 20250430;
   if (!outPath) {
     const home = process.env.HOME ?? "/tmp";
@@ -123,13 +122,13 @@ function flattenSpecChannels(spec) {
   ]) {
     list.push({ ...ch, voucherFormat: categories.voucherForPayment.voucherFormat[0] });
   }
-  list.push(
-    ...categories.voucherForRechargeManagement.evoucherOnDemand.voix,
-    ...categories.voucherForRechargeManagement.evoucherOnDemand.data,
-    categories.voucherForRechargeManagement.tbtConvergent.generation,
-    categories.voucherForRechargeManagement.tbtConvergent.activation,
-    categories.voucherForRechargeManagement.tbtConvergent.refund,
-  );
+  const { evoucherOnDemand, tbtConvergent } = categories.voucherForRechargeManagement;
+  for (const ch of [...evoucherOnDemand.voix, ...evoucherOnDemand.data]) {
+    list.push({ ...ch, voucherFormat: evoucherOnDemand.voucherFormat[0] });
+  }
+  for (const ch of [tbtConvergent.generation, tbtConvergent.activation, tbtConvergent.refund]) {
+    list.push({ ...ch, voucherFormat: tbtConvergent.voucherFormat[0] });
+  }
   list.push(
     ...categories.recharge.voix.fixed.ttcash,
     ...categories.recharge.voix.mobile.ttcash,
@@ -358,7 +357,8 @@ const { config: spec } = await loadConfig({
 });
 
 const channels = flattenSpecChannels(spec);
-const { rows, outPath, mode: modeArg, seed } = parseArgs();
+const { rows: rowsArg, outPath, mode: modeArg, seed } = parseArgs();
+const rows = rowsArg || channels.length;
 const mode = modeArg || (rows <= channels.length ? "coverage" : "random");
 
 if (channels.length === 0) {

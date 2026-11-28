@@ -263,6 +263,7 @@ export function alignRevenueSlices(rows: readonly SpecChRow[]): {
         isRevenue: slice.isRevenue,
         count: rows[index]?.nombre ?? 0,
         amount: rows[index]?.montant ?? 0,
+        condition: slice.condition,
       }))
     : rows.map((row) => {
         const matches = REVENUE_KPI_SLICES.filter((slice) => slice.name === row.canal);
@@ -273,6 +274,7 @@ export function alignRevenueSlices(rows: readonly SpecChRow[]): {
           isRevenue: matches[0]?.isRevenue ?? true,
           count: row.nombre,
           amount: row.montant,
+          condition: undefined,
         };
       });
 
@@ -308,6 +310,7 @@ export function alignRevenueSlices(rows: readonly SpecChRow[]): {
                 isRevenue: item.isRevenue,
                 count: item.count,
                 amount: item.amount,
+                condition: item.condition,
               },
             ]
           : [],

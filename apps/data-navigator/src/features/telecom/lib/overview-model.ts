@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { CANAL_CONFIG, STATUS_COLORS } from "@/features/telecom/lib/canal-config";
-import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { fmtAverageTicket, fmtCurrencyDinars, fmtN, fmtPct } from "@/features/telecom/lib/format";
 import {
   getCancellationSegments,
@@ -30,6 +29,7 @@ import {
   calculateSuccessRate,
   type MetricSummary,
 } from "@/features/telecom/lib/telecom-math";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type * as Types from "@/features/telecom/types";
 
 export interface OverviewStatusCounts {
@@ -845,7 +845,7 @@ export function buildDeepHierarchy(
 
   const convNode = makeBranch(
     "conv",
-    SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
+    SPEC_CATEGORY_LABELS.voucherForRechargeOverview,
     0,
     [
       convEvoucherNode,

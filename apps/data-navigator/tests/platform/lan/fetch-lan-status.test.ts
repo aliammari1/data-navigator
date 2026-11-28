@@ -46,5 +46,7 @@ describe("fetchLanStatusFromSidecar", () => {
       "http://192.168.1.10:4000/lan/status",
       expect.objectContaining({ redirect: "error" }),
     );
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.signal?.aborted).toBe(true);
   });
 });
