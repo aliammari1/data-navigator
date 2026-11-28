@@ -1,4 +1,5 @@
 import { CHANNEL_REGISTRY, type RevenueGroupId } from "@/features/telecom/lib/channel-registry";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type { CanalKey } from "@/features/telecom/types";
 
 const REVENUE_GROUP_CONFIG: ReadonlyArray<{
@@ -6,13 +7,13 @@ const REVENUE_GROUP_CONFIG: ReadonlyArray<{
   label: string;
   color: string;
 }> = [
-  { id: "bill_payment", label: "Bill Payment", color: "#89b4fa" },
-  { id: "recharge", label: "Recharge", color: "#a6e3a1" },
-  { id: "voucher_for_payment", label: "Voucher For Payment", color: "#94e2d5" },
-  { id: "credit_transfer", label: "Credit Transfer", color: "#fab387" },
+  { id: "bill_payment", label: SPEC_CATEGORY_LABELS.billPayment, color: "#89b4fa" },
+  { id: "recharge", label: SPEC_CATEGORY_LABELS.recharge, color: "#a6e3a1" },
+  { id: "voucher_for_payment", label: SPEC_CATEGORY_LABELS.voucherForPayment, color: "#94e2d5" },
+  { id: "credit_transfer", label: SPEC_CATEGORY_LABELS.creditTransfer, color: "#fab387" },
   {
     id: "voucher_convergent",
-    label: "Voucher Convergent Management",
+    label: SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
     color: "#cba6f7",
   },
 ];

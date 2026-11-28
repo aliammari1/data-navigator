@@ -36,6 +36,7 @@ import {
   openSqliteHandle,
   type SqliteHandle,
 } from "../src/platform/storage/db-bootstrap";
+import { resolveAppRootDir } from "../src/server/dev-data-dir";
 
 /** Keep the newest N snapshots per table, dropped further by age below. */
 const KEEP_NEWEST_PER_TABLE = 20;
@@ -60,7 +61,7 @@ const DB_FILES: Record<SettingDomain, string> = {
  * asar — this is the only way to make the path injectable without importing
  * `electron` from this module.
  */
-const DEFAULT_MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle", "settings");
+const DEFAULT_MIGRATIONS_FOLDER = path.join(resolveAppRootDir(), "drizzle", "settings");
 
 /**
  * Namespaces that belong in the analytics database. Everything else (UI prefs,

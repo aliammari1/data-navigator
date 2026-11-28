@@ -867,7 +867,7 @@ describe("getHourlyDistribution", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("loadReportCSV — happy path", () => {
-  const csvContent = "TRANSACTION_ID,ORIGINAL_AMOUNT\nT1,500\nT2,300";
+  const csvContent = "TRANSACTION_ID|ORIGINAL_AMOUNT\nT1|500\nT2|300";
 
   it("writes the CSV content to a local file via writeLocalFile", async () => {
     await loadReportCSV(csvContent);
@@ -890,13 +890,13 @@ describe("loadReportCSV — happy path", () => {
     expect(rel).toMatch(/\.csv$/);
   });
 
-  it("calls registerLocalDatasetFile with hasHeader=true, delimiter=',', previewLimit=100", async () => {
+  it("calls registerLocalDatasetFile with hasHeader=true, delimiter='|', previewLimit=100", async () => {
     await loadReportCSV(csvContent);
 
     expect(registerLocalDatasetFile).toHaveBeenCalledTimes(1);
     const opts = registerLocalDatasetFile.mock.calls[0][0];
     expect(opts.hasHeader).toBe(true);
-    expect(opts.delimiter).toBe(",");
+    expect(opts.delimiter).toBe("|");
     expect(opts.previewLimit).toBe(100);
   });
 
@@ -922,7 +922,7 @@ describe("loadReportCSV — happy path", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("loadReportCSV — with column mapping", () => {
-  const csvContent = "TX_ID,AMT\nT1,100";
+  const csvContent = "TX_ID|AMT\nT1|100";
   const mapping = {
     transactionId: "TX_ID",
     transactionDate: "DATE",

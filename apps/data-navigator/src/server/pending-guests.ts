@@ -41,7 +41,7 @@ function writeStore(store: Store): void {
 
 function pruneExpired(store: Store): Store {
   const now = Date.now();
-  const fresh = store.guests.filter((g) => g.expiresAt > now || g.status === "pending");
+  const fresh = store.guests.filter((g) => g.expiresAt > now);
   if (fresh.length !== store.guests.length) {
     writeStore({ guests: fresh });
   }
@@ -63,7 +63,8 @@ export async function createPendingGuest(input: {
     (g) =>
       g.room === input.room &&
       g.status === "pending" &&
-      g.name.toLowerCase() === input.name.toLowerCase(),
+      g.name.toLowerCase() === input.name.toLowerCase() &&
+      g.clientIp === input.clientIp,
   );
   if (collision) {
     collision.requestedAt = Date.now();

@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import fs, { readFile } from "node:fs/promises";
 import http from "node:http";
@@ -28,6 +27,7 @@ import {
   powerMonitor,
   protocol,
   type SaveDialogOptions,
+  safeStorage,
   session,
   shell,
   systemPreferences,
@@ -37,6 +37,7 @@ import { getAuthDatabasesDirectory } from "@/platform/auth/auth-database";
 import { isAuthDbEncryptionRequested } from "@/platform/auth/auth-db-encryption";
 import { BETTER_AUTH_BASE_URL, ELECTRON_AUTH_PROTOCOL } from "@/platform/auth/electron-options";
 import { clearApprovedLanIps, lanProxyHeaders, mayRequestLanPath } from "@/server/approved-lan-ips";
+import { resolveDevDataDir } from "../src/server/dev-data-dir";
 import { PROD_PORT_RANGE, resolveAppPort } from "./port-picker";
 
 let currentServerPort = 3000;
@@ -214,7 +215,7 @@ function resolveAppUserDataDir(): string {
       );
     }
     const resolved = path.resolve(process.env.APP_USER_DATA);
-    const resolvedDataDir = path.resolve(process.cwd(), ".data");
+    const resolvedDataDir = resolveDevDataDir();
     if (resolved === resolvedDataDir || resolved.startsWith(resolvedDataDir + path.sep)) {
       throw new Error(
         "CRITICAL SAFETY ERROR: Playwright test mode must have an isolated APP_USER_DATA configured outside .data!",
@@ -228,7 +229,7 @@ function resolveAppUserDataDir(): string {
   if (process.env.APP_USER_DATA) {
     return path.resolve(process.env.APP_USER_DATA);
   }
-  return path.join(process.cwd(), ".data");
+  return resolveDevDataDir();
 }
 
 const resolvedUserDataDir = resolveAppUserDataDir();
@@ -691,13 +692,6 @@ ipcMain.handle("analyticsSnapshots:delete", async (event, id: number) =>
 // Better-sqlite3 native driver runs exclusively in this main process.
 // The renderer invokes these secure IPC handlers for authentication,
 // password verification, session queries, and lock/unlock operations.
-
-function signCookieValue(value: string, secret: string): string {
-  const hmac = crypto.createHmac("sha256", secret);
-  hmac.update(value);
-  const signature = hmac.digest("base64");
-  return `${value}.${signature}`;
-}
 
 async function syncSessionCookie(token: string | null, expiresAtMs?: number): Promise<boolean> {
   try {
@@ -1836,10 +1830,10 @@ ipcMain.handle("models:delete", async (event, key: string) =>
 // as an ordinary y-websocket client; this just exposes start/stop/discover.
 
 ipcMain.handle("collabHub:start", async (event, input?: collabHubService.CollabHubStartInput) => {
-  if (runtimeMode !== "online") throw new Error("Collaboration requires Online mode.");
-  const result = await withTrustedSender(event, () =>
-    collabHubService.start(parseIpc(CollabStartSchema, input, "collabHub:start")),
-  );
+  const result = await withTrustedSender(event, () => {
+    if (runtimeMode !== "online") throw new Error("Collaboration requires Online mode.");
+    return collabHubService.start(parseIpc(CollabStartSchema, input, "collabHub:start"));
+  });
   if (result.running) {
     const addresses = result.ips.map((ip) => ip.address);
     if (addresses.length === 0) {
@@ -2280,18 +2274,16 @@ app
       );
     }
 
-    // In dev mode, if .data/databases/auth.db does not exist yet but Electron's userData/databases/auth.db exists,
+    // In dev mode, if .data/databases/auth.db does not exist yet but a legacy flat .data/auth.db exists,
     // seamlessly copy it over so developer accounts and sessions are preserved.
     // Skip this migration entirely during Playwright tests so test profiles remain isolated.
     const isDefaultDevData =
       !app.isPackaged &&
-      (!process.env.APP_USER_DATA ||
-        process.env.APP_USER_DATA === path.join(process.cwd(), ".data"));
+      (!process.env.APP_USER_DATA || process.env.APP_USER_DATA === resolveDevDataDir());
     if (isDefaultDevData && !process.env.PLAYWRIGHT_TEST) {
       const databasesDir = getDatabasesDir();
       const devAuthDb = path.join(databasesDir, "auth.db");
-      const legacyFlatDevAuthDb = path.join(process.cwd(), ".data", "auth.db");
-      const legacyUserDataAuthDb = path.join(app.getPath("userData"), "databases", "auth.db");
+      const legacyFlatDevAuthDb = path.join(resolveDevDataDir(), "auth.db");
       if (!existsSync(devAuthDb) && existsSync(legacyFlatDevAuthDb)) {
         try {
           mkdirSync(databasesDir, { recursive: true });
@@ -2307,23 +2299,6 @@ app
           bootLog(`auth-store: failed to migrate flat auth.db: ${err}`);
         }
       }
-      if (!existsSync(devAuthDb) && existsSync(legacyUserDataAuthDb)) {
-        try {
-          mkdirSync(databasesDir, { recursive: true });
-          copyFileSync(legacyUserDataAuthDb, devAuthDb);
-          if (existsSync(`${legacyUserDataAuthDb}-wal`)) {
-            copyFileSync(`${legacyUserDataAuthDb}-wal`, `${devAuthDb}-wal`);
-          }
-          if (existsSync(`${legacyUserDataAuthDb}-shm`)) {
-            copyFileSync(`${legacyUserDataAuthDb}-shm`, `${devAuthDb}-shm`);
-          }
-          bootLog(
-            `auth-store: migrated existing auth.db from ${legacyUserDataAuthDb} to ${devAuthDb}`,
-          );
-        } catch (err) {
-          bootLog(`auth-store: failed to copy legacy auth.db: ${err}`);
-        }
-      }
     }
 
     // Bring up the per-domain settings/analytics databases and lift any legacy
@@ -2334,6 +2309,9 @@ app
     const databasesDir = getDatabasesDir();
     configureSettingsStore(databasesDir);
     configureChatStore(databasesDir);
+    if (isAuthDbEncryptionRequested()) {
+      ensureAuthDbKeyEnv(app.getPath("userData"), safeStorage);
+    }
     configureAuthStore(databasesDir);
     // The packaged app's cwd is the install root (read-only on macOS/Linux), so the
     // drizzle migrations must be resolved out of the asar. The DEFAULT_MIGRATIONS_FOLDER

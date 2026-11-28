@@ -69,7 +69,7 @@ function resolveCssColor(value: string, fallback: string): string {
  * theme-resolved hue. Falls back to the input string if it can't be parsed.
  */
 function withAlpha(color: string, alpha: number): string {
-  const m = color.match(/rg+a?\(([^)]+)\)/i);
+  const m = color.match(/^rgba?\(([^)]+)\)$/i);
   if (!m) return color;
   const [r, g, b] = m[1].split(",").map((n) => n.trim());
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
@@ -1110,6 +1110,151 @@ export function buildCustomerHourlyOption(hourly: CustomerHourlyEntry[], peakHou
           };
         }),
         barMaxWidth: 12,
+      },
+    ],
+  };
+}
+
+// ─── Revenu screen ────────────────────────────────────────────────────────────
+
+export interface RevenueSankeyInput {
+  grossAmount: number;
+  revenueAmount: number;
+  nonRevenueAmount: number;
+  families: ReadonlyArray<{
+    label: string;
+    revenueAmount: number;
+    nonRevenueAmount: number;
+  }>;
+  exclusions: ReadonlyArray<{
+    label: string;
+    amount: number;
+  }>;
+}
+
+/**
+ * Money-flow Sankey for the Revenu screen:
+ *   Volume brut -> Families (when available) -> Revenu net / Flux exclus (deductions).
+ * Strictly filters zero-value links so ECharts renders a clean acyclic flow.
+ */
+export function buildRevenueSankeyOption({
+  grossAmount,
+  revenueAmount,
+  nonRevenueAmount,
+  families,
+  exclusions,
+}: RevenueSankeyInput): object {
+  const t = chartTheme();
+  const nodeMap = new Map<string, { name: string; itemStyle: { color: string } }>();
+  const links: Array<{ source: string; target: string; value: number }> = [];
+
+  const addNode = (name: string, color: string) => {
+    if (!nodeMap.has(name)) {
+      nodeMap.set(name, { name, itemStyle: { color } });
+    }
+  };
+  const addLink = (source: string, target: string, value: number) => {
+    if (value > 0 && source !== target) {
+      links.push({ source, target, value: Number(value.toFixed(3)) });
+    }
+  };
+
+  const GROSS = "Volume brut";
+  const NET = "Revenu net";
+  const EXCL = "Flux exclus";
+
+  if (grossAmount > 0) {
+    addNode(GROSS, t.primary);
+    const activeFamilies = families.filter((f) => f.revenueAmount + f.nonRevenueAmount > 0);
+
+    if (activeFamilies.length > 0) {
+      for (const fam of activeFamilies) {
+        const famTotal = fam.revenueAmount + fam.nonRevenueAmount;
+        addNode(fam.label, t.axisDim);
+        addLink(GROSS, fam.label, famTotal);
+        if (fam.revenueAmount > 0) {
+          addNode(NET, t.success);
+          addLink(fam.label, NET, fam.revenueAmount);
+        }
+        if (fam.nonRevenueAmount > 0) {
+          addNode(EXCL, t.warning);
+          addLink(fam.label, EXCL, fam.nonRevenueAmount);
+        }
+      }
+      if (nonRevenueAmount > 0) {
+        const activeExcl = exclusions.filter((e) => e.amount > 0);
+        if (activeExcl.length > 1) {
+          for (const ex of activeExcl) {
+            addNode(ex.label, t.warning);
+            addLink(EXCL, ex.label, ex.amount);
+          }
+        }
+      }
+    } else {
+      if (revenueAmount > 0) {
+        addNode(NET, t.success);
+        addLink(GROSS, NET, revenueAmount);
+      }
+      const activeExcl = exclusions.filter((e) => e.amount > 0);
+      if (activeExcl.length > 0) {
+        for (const ex of activeExcl) {
+          addNode(ex.label, t.warning);
+          addLink(GROSS, ex.label, ex.amount);
+        }
+      } else if (nonRevenueAmount > 0) {
+        addNode(EXCL, t.warning);
+        addLink(GROSS, EXCL, nonRevenueAmount);
+      }
+    }
+  }
+
+  return {
+    backgroundColor: "transparent",
+    tooltip: {
+      trigger: "item",
+      triggerOn: "mousemove",
+      backgroundColor: t.tooltipBg,
+      borderColor: t.tooltipBorder,
+      textStyle: { color: t.tooltipText, fontSize: 11 },
+      formatter: (p: {
+        dataType?: string;
+        name?: string;
+        value?: number;
+        data?: { source?: string; target?: string; value?: number };
+      }) => {
+        if (p.dataType === "edge" && p.data) {
+          const pct = grossAmount > 0 ? ((p.data.value ?? 0) / grossAmount) * 100 : 0;
+          return `${p.data.source} → ${p.data.target}<br/><b>${fmtAmount(p.data.value ?? 0)} DT</b> (${pct.toFixed(1)} %)`;
+        }
+        const val = p.value ?? 0;
+        const pct = grossAmount > 0 ? (val / grossAmount) * 100 : 0;
+        return `${p.name ?? ""}<br/><b>${fmtAmount(val)} DT</b> (${pct.toFixed(1)} %)`;
+      },
+    },
+    series: [
+      {
+        name: "Flux monétaire",
+        type: "sankey",
+        left: 8,
+        right: 112,
+        top: 10,
+        bottom: 10,
+        nodeWidth: 10,
+        nodeGap: 14,
+        layoutIterations: 0,
+        emphasis: { focus: "adjacency" },
+        data: [...nodeMap.values()],
+        links,
+        label: {
+          color: t.axisFg,
+          fontSize: 11,
+          fontWeight: 500,
+        },
+        lineStyle: {
+          color: "gradient",
+          curveness: 0.45,
+          opacity: 0.38,
+        },
       },
     ],
   };

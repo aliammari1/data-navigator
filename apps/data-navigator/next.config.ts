@@ -90,6 +90,7 @@ const nextConfig: NextConfig = {
     "@hocuspocus/server",
     "@hocuspocus/extension-sqlite",
     "bonjour-service",
+    "c12",
   ],
 };
 

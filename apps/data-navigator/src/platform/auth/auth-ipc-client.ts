@@ -42,6 +42,8 @@ export type OwnerInfo = {
   exists: boolean;
   email?: string;
   name?: string;
+  /** True when the lookup itself failed, so "no owner" must not be assumed. */
+  unavailable?: boolean;
 };
 
 /**
@@ -69,16 +71,20 @@ export async function hasOwner(): Promise<boolean> {
  */
 export async function getOwnerInfo(): Promise<OwnerInfo> {
   if (isElectron()) {
-    return window.electronAuth.getOwnerInfo();
+    try {
+      return await window.electronAuth.getOwnerInfo();
+    } catch {
+      return { exists: false, unavailable: true };
+    }
   }
   // Web fallback: check via API route
   try {
     const res = await fetch("/api/auth/owner-info", { cache: "no-store" });
     if (res.ok) return await res.json();
   } catch {
-    // ignore
+    // fall through: the lookup failed
   }
-  return { exists: false };
+  return { exists: false, unavailable: true };
 }
 
 /**

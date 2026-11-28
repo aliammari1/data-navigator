@@ -129,6 +129,13 @@ describe("colExpr — column expression or NULL", () => {
   it("returns the NULL literal for an unmapped (empty) column", () => {
     expect(colExpr("")).toBe("NULL");
   });
+
+  it("keeps a single function call but quotes an expression that continues past it", () => {
+    expect(colExpr("COALESCE(A, B)")).toBe("COALESCE(A, B)");
+    expect(colExpr("COALESCE(1) OR TRUE AND COALESCE(1)")).toBe(
+      '"COALESCE(1) OR TRUE AND COALESCE(1)"',
+    );
+  });
 });
 
 // ─── sqlLiteral — string literal quoting ─────────────────────────────────────
@@ -534,7 +541,7 @@ describe("canalCaseExpr — canal classification CASE", () => {
     const sql = canalCaseExpr(mapping());
     expect(sql).toContain("'Bill Payment'");
     expect(sql).toContain("'Credit Transfer'");
-    expect(sql).toContain("'Voucher Convergent Management'");
+    expect(sql).toContain("'Voucher For Recharge Management'");
     expect(sql).toContain("'Voucher For Payment'");
     expect(sql).toContain("'Fixed by TTCASH'");
     expect(sql).toContain("'Fixed by Voucher'");

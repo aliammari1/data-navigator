@@ -42,6 +42,7 @@ import {
   VOUCHER_PAYMENT_STATUS_LABELS,
   voucherPaymentStatusPredicates,
 } from "@/features/telecom/lib/status-definitions";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 
 export interface CanalNode {
   /** Stable id used for selection + lookup. */
@@ -68,7 +69,7 @@ const vfpSuccess = `COALESCE(${SPEC_SUCCESS_FILTER}, FALSE)`;
 const voucherStatus = voucherPaymentStatusPredicates(vfpSuccess, vfpRefund);
 export const VFP_STATUS_CHANNELS: ChannelDef[] = [
   {
-    name: "Voucher For Payment Génération",
+    name: `${SPEC_CATEGORY_LABELS.voucherForPayment} Génération`,
     condition: `${VOUCHER_FOR_PAYMENT[0].condition} AND NOT (${vfpRefund})`,
   },
   {
@@ -116,10 +117,16 @@ function flatSection(
 }
 
 export const CANAL_HIERARCHY: CanalNode[] = [
-  flatSection("bill", "Bill Payment", "#3b82f6", "#93c5fd", BILL_PAYMENT_CHANNELS),
+  flatSection(
+    "bill",
+    SPEC_CATEGORY_LABELS.billPayment,
+    "#3b82f6",
+    "#93c5fd",
+    BILL_PAYMENT_CHANNELS,
+  ),
   {
     id: "recharge",
-    label: "Recharge",
+    label: SPEC_CATEGORY_LABELS.recharge,
     color: "#10b981",
     channels: [
       ...ALL_VOICE_FIXED,
@@ -136,15 +143,15 @@ export const CANAL_HIERARCHY: CanalNode[] = [
   },
   {
     id: "vfp",
-    label: "Voucher For Payment",
+    label: SPEC_CATEGORY_LABELS.voucherForPayment,
     color: "#06b6d4",
     channels: VFP_STATUS_CHANNELS,
     children: VFP_STATUS_LEAVES,
   },
-  flatSection("credit", "Credit Transfer", "#f97316", "#fdba74", CREDIT_TRANSFER),
+  flatSection("credit", SPEC_CATEGORY_LABELS.creditTransfer, "#f97316", "#fdba74", CREDIT_TRANSFER),
   {
     id: "conv",
-    label: "Voucher Convergent Management",
+    label: SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
     color: "#a855f7",
     channels: [
       ...EVOUCHER_ON_DEMAND_GENERATION,
@@ -217,10 +224,16 @@ export const CANAL_NODE_BY_ID: Map<string, CanalNode> = (() => {
  *   → Niveau 5 (Sous-sous-sous-canal) → Niveau Détail (Canaux individuels).
  */
 export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
-  flatSection("bill", "Bill Payment", "#3b82f6", "#93c5fd", BILL_PAYMENT_CHANNELS),
+  flatSection(
+    "bill",
+    SPEC_CATEGORY_LABELS.billPayment,
+    "#3b82f6",
+    "#93c5fd",
+    BILL_PAYMENT_CHANNELS,
+  ),
   {
     id: "recharge",
-    label: "Recharge",
+    label: SPEC_CATEGORY_LABELS.recharge,
     color: "#10b981",
     channels: [
       ...ALL_VOICE_FIXED,
@@ -332,7 +345,7 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
   },
   {
     id: "vfp",
-    label: "Voucher For Payment",
+    label: SPEC_CATEGORY_LABELS.voucherForPayment,
     color: "#06b6d4",
     channels: VFP_STATUS_CHANNELS,
     children: [
@@ -352,10 +365,10 @@ export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
       },
     ],
   },
-  flatSection("credit", "Credit Transfer", "#f97316", "#fdba74", CREDIT_TRANSFER),
+  flatSection("credit", SPEC_CATEGORY_LABELS.creditTransfer, "#f97316", "#fdba74", CREDIT_TRANSFER),
   {
     id: "conv",
-    label: "Voucher Convergent Management",
+    label: SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
     color: "#a855f7",
     channels: [
       ...EVOUCHER_ON_DEMAND_GENERATION,

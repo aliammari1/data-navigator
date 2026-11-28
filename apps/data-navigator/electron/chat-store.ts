@@ -24,6 +24,7 @@ import path from "node:path";
 import { and, Column, desc, eq, or, sql } from "drizzle-orm";
 import * as chatSchema from "../src/db/schema-chat";
 import { openSqliteHandle, type SqliteHandle } from "../src/platform/storage/db-bootstrap";
+import { resolveAppRootDir } from "../src/server/dev-data-dir";
 import { ensureChatSearchFts } from "./chat-search";
 
 /** Unpinned conversations beyond this cap are pruned oldest-first on create. */
@@ -38,7 +39,7 @@ const DB_FILE = "chat.db";
  * the asar — this is the only way to make the path injectable without
  * importing `electron` from this module.
  */
-const DEFAULT_MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle", "chat");
+const DEFAULT_MIGRATIONS_FOLDER = path.join(resolveAppRootDir(), "drizzle", "chat");
 
 export type ChatRole = "user" | "assistant" | "tool";
 

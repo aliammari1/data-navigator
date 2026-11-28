@@ -53,18 +53,39 @@ describe("assertReadOnlySql", () => {
     expect(() => assertReadOnlySql("REPLACE INTO t VALUES (1)")).toThrow();
   });
 
-  it("currently allows file-IO table functions (no file-IO rule in this guard)", () => {
-    // Unlike electron/sql-guard.ts, this guard has no FILE_IO_FUNCTION rule —
-    // callers needing that must layer it on top. Pinned so any change is deliberate.
-    expect(assertReadOnlySql("SELECT * FROM read_csv('/etc/passwd')")).toContain("read_csv");
+  it("rejects file-IO, env, secret functions and string-literal table sources", () => {
+    expect(() => assertReadOnlySql("SELECT * FROM read_csv('/etc/passwd')")).toThrow(
+      /dangerous file\/IO\/env function/,
+    );
+    expect(() => assertReadOnlySql("SELECT * FROM '/etc/passwd'")).toThrow(
+      /string-literal table source/,
+    );
+    expect(() => assertReadOnlySql("SELECT getenv('HOME')")).toThrow(
+      /dangerous file\/IO\/env function/,
+    );
+    expect(() => assertReadOnlySql("SELECT * FROM duckdb_secrets()")).toThrow(
+      /dangerous file\/IO\/env function/,
+    );
+    expect(() => assertReadOnlySql("SELECT current_setting('allowed_directories')")).toThrow(
+      /dangerous file\/IO\/env function/,
+    );
+  });
+
+  it("rejects inline comments outside string literals", () => {
+    expect(() => assertReadOnlySql("SELECT 1 -- comment")).toThrow(/comments/);
+    expect(() => assertReadOnlySql("SELECT * FROM read_text/**/('/etc/passwd')")).toThrow(
+      /comments/,
+    );
   });
 
   it("rejects stacked statements", () => {
     expect(() => assertReadOnlySql("SELECT 1; SELECT 2")).toThrow(/multiple statements/);
   });
 
-  it("rejects semicolons hidden in string literals conservatively", () => {
-    // The guard is intentionally strict: any ";" after sanitize fails.
-    expect(() => assertReadOnlySql("SELECT 'a;b'")).toThrow(/multiple statements/);
+  it("permits keywords and semicolons inside single-quoted string literals", () => {
+    expect(assertReadOnlySql("SELECT 'a;b'")).toBe("SELECT 'a;b'");
+    expect(assertReadOnlySql("SELECT * FROM t WHERE action = 'delete'")).toBe(
+      "SELECT * FROM t WHERE action = 'delete'",
+    );
   });
 });

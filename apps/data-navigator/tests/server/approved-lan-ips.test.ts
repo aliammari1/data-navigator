@@ -41,6 +41,25 @@ describe("LAN Next proxy access", () => {
     expect(mayRequestLanPath("192.168.1.20", "/dashboard")).toBe(false);
   });
 
+  it("rejects traversal, double slashes, backslashes, null bytes, malformed encoding, and trailing-slash denylist bypasses", () => {
+    approveLanIp("192.168.1.20");
+    for (const bypassPath of [
+      "/api/guest/approve/",
+      "/api/guest/approve/extra",
+      "/api/guest/%61pprove",
+      "//api/guest/approve",
+      "/guest/../api/guest/approve",
+      "/guest/%2e%2e/api/guest/approve",
+      "/api/guest\\approve",
+      "/api/guest/approve%00",
+      "/%ZZ",
+      "/_next/static/../../api/guest/approve",
+    ]) {
+      expect(mayRequestLanPath("192.168.1.20", bypassPath)).toBe(false);
+      expect(mayRequestLanPath("192.168.1.21", bypassPath)).toBe(false);
+    }
+  });
+
   it("forwards guests to loopback with trusted LAN identity headers", () => {
     const headers = lanProxyHeaders(
       {

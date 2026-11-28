@@ -35,7 +35,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./tests/setup.ts"],
     include: ["evals/**/*.eval.ts"],
-    exclude: ["node_modules", ".next", "out", "dist", "storybook-static"],
+    exclude: ["node_modules", ".next", "out", "dist"],
     // Match the unit suite's determinism guarantees.
     clearMocks: true,
     restoreMocks: true,

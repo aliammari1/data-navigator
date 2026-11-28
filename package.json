@@ -55,8 +55,6 @@
     "bench:duckdb": "pnpm --filter @dn/data-navigator run bench:duckdb",
     "bench:engines": "pnpm --filter @dn/data-navigator run bench:engines",
     "desktop:build": "pnpm --filter @dn/data-navigator run desktop:build",
-    "storybook:build": "pnpm --filter @dn/data-navigator run storybook:build",
-    "storybook:test:ci": "pnpm --filter @dn/data-navigator run storybook:test:ci",
     "package": "pnpm --filter @dn/data-navigator run package",
     "package:dir": "pnpm --filter @dn/data-navigator run package:dir",
     "package:gen": "node node_modules/@turbo/gen/dist/cli.js package",

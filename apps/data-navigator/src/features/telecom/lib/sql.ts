@@ -25,15 +25,37 @@ export function qc(col: string): string {
   return `"${col.replaceAll('"', '""')}"`;
 }
 
+const ALLOWED_SQL_EXPR_RE =
+  /^(?:(?:COALESCE|DATEDIFF|CAST|TRY_CAST|TRY_STRPTIME|SPLIT_PART|TRIM|UPPER|LOWER|NULLIF|ROUND|ABS|EXTRACT|DATE_TRUNC)\s*\([\s\S]*\)|CASE\s+[\s\S]+\bEND)$/i;
+
+/** True when `expr` is a single function call whose outer parentheses close at the very end. */
+function isSingleFunctionCall(expr: string): boolean {
+  const code = expr.replace(/'(?:[^']|'')*'/g, "''");
+  let depth = 0;
+  for (let index = code.indexOf("("); index >= 0 && index < code.length; index += 1) {
+    if (code[index] === "(") {
+      depth += 1;
+    } else if (code[index] === ")") {
+      depth -= 1;
+      if (depth <= 0) {
+        return depth === 0 && index === code.length - 1;
+      }
+    }
+  }
+  return false;
+}
+
 /** Returns a SQL expression for col, or NULL literal when col is unmapped (empty string). */
 export function colExpr(col: string): string {
   if (!col) return "NULL";
   const trimmed = col.trim();
   if (
-    trimmed.includes("(") ||
-    trimmed.toUpperCase().startsWith("CASE") ||
-    trimmed.toUpperCase().startsWith("COALESCE")
+    ALLOWED_SQL_EXPR_RE.test(trimmed) &&
+    (/^CASE\b/i.test(trimmed) || isSingleFunctionCall(trimmed))
   ) {
+    if (/[;\\]|--|\/\*|\*\//.test(trimmed)) {
+      throw new Error(`Unsafe SQL expression rejected: ${col}`);
+    }
     return trimmed;
   }
   return qc(trimmed);

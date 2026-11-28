@@ -1,3 +1,4 @@
+import { DEFAULT_TELECOM_SPEC } from "@/features/telecom/lib/telecom-spec-default";
 import type { StatusMapping, StatusSemantic } from "@/features/telecom/types";
 
 export type ClassifiedStatusSemantic = Exclude<StatusSemantic, "other">;
@@ -90,77 +91,26 @@ export const SEMANTIC_STATUS_HINTS: Record<StatusSemantic, string> = {
  *
  * Do NOT add extra codes here. Add fallback auto-detection in STATUS_AUTO_SEMANTIC_BY_CODE.
  */
-export const SPEC_STATUS_CODES: Record<ClassifiedStatusSemantic, string[]> = {
-  success: ["PST", "PST1", "PST2", "PST7", "PST8", "PST9"],
-  declined: [
-    "DCL",
-    "DCT",
-    "DCA",
-    "DCR",
-    "DCB",
-    "RDCL",
-    "RDCT",
-    "RDCA",
-    "RDCR",
-    "SDL1",
-    "SDL2",
-    "SDL3",
-    "SDL4",
-    "SDL7",
-    "PDL",
-    "PDL1",
-  ],
-  refund: ["RFD", "RFD3", "RFD4"],
-  instance: [
-    // HOLD sub-statuses
-    "HLD",
-    "TPP",
-    "TTO",
-    "PRF",
-    "RHL",
-    "RTO",
-    "STO",
-    "STP",
-    "SRV",
-    "SRV1",
-    "SRTO",
-    "RHD",
-    "RHD3",
-    "RHD4",
-    // DOUBT sub-statuses
-    "DBT",
-    "DBA",
-    "RDBT",
-    "RDBA",
-    "SDT",
-    "SRDT",
-  ],
-  submitted: ["SBM"],
-};
-
-export const REPORT_HOLD_STATUS_CODES = [
-  "HLD",
-  "TPP",
-  "TTO",
-  "PRF",
-  "RHL",
-  "RTO",
-  "STO",
-  "STP",
-  "SRV",
-  "SRV1",
-  "SRTO",
-  "RHD",
-  "RHD3",
-  "RHD4",
+export const REPORT_HOLD_STATUS_CODES: string[] = [
+  ...DEFAULT_TELECOM_SPEC.dailyReport.statuses.hold,
 ];
 
-export const REPORT_DOUBT_STATUS_CODES = ["DBT", "DBA", "RDBT", "RDBA", "SDT", "SRDT"];
+export const REPORT_DOUBT_STATUS_CODES: string[] = [
+  ...DEFAULT_TELECOM_SPEC.dailyReport.statuses.doubt,
+];
 
-export const REPORT_INSTANCE_STATUS_CODES = [
+export const REPORT_INSTANCE_STATUS_CODES: string[] = [
   ...REPORT_HOLD_STATUS_CODES,
   ...REPORT_DOUBT_STATUS_CODES,
 ];
+
+export const SPEC_STATUS_CODES: Record<ClassifiedStatusSemantic, string[]> = {
+  success: [...DEFAULT_TELECOM_SPEC.dailyReport.statuses.success],
+  declined: [...DEFAULT_TELECOM_SPEC.dailyReport.statuses.declined],
+  refund: [...DEFAULT_TELECOM_SPEC.dailyReport.statuses.refund],
+  instance: [...REPORT_INSTANCE_STATUS_CODES],
+  submitted: [...DEFAULT_TELECOM_SPEC.dailyReport.statuses.submitted],
+};
 
 // All spec codes map directly to their semantic — no extra codes here.
 // Non-spec fallbacks (REJ, CAN, RVS, PND, EXP, …) live in STATUS_AUTO_SEMANTIC_BY_CODE.

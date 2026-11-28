@@ -172,7 +172,7 @@ describe("overview-scorecard calculations & wiring", () => {
     },
     {
       key: "voucher_convergent",
-      label: "Voucher Convergent Management",
+      label: "Voucher For Recharge Management",
       total: 555,
       success: 530,
       declined: 18,
@@ -242,7 +242,7 @@ describe("overview-scorecard calculations & wiring", () => {
     expect(ctNode?.success).toBe(750);
     expect(ctNode?.amount).toBeCloseTo(3885.0, 2);
 
-    // Voucher Convergent Management
+    // Voucher For Recharge Management
     const convNode = roots.find((r) => r.id === "conv");
     expect(convNode).toBeDefined();
     expect(convNode?.total).toBe(555);

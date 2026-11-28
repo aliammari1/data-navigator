@@ -1,3 +1,4 @@
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type * as Types from "@/features/telecom/types";
 
 export interface CanalHierarchyLevels {
@@ -9,61 +10,61 @@ export interface CanalHierarchyLevels {
 
 export const CANAL_KEY_HIERARCHY_LEVELS: Record<Types.CanalKey, CanalHierarchyLevels> = {
   bill_payment: {
-    categorie: "Bill Payment",
+    categorie: SPEC_CATEGORY_LABELS.billPayment,
     typeProduit: "Paiement de facture",
     ligneBeneficiaire: "Factures & Services",
     produit: "Paiement direct",
   },
   voice_fixed_ttcash: {
-    categorie: "Recharge",
+    categorie: SPEC_CATEGORY_LABELS.recharge,
     typeProduit: "Voix",
     ligneBeneficiaire: "Lignes Fixes",
     produit: "Par TTCASH (etopup)",
   },
   voice_fixed_voucher: {
-    categorie: "Recharge",
+    categorie: SPEC_CATEGORY_LABELS.recharge,
     typeProduit: "Voix",
     ligneBeneficiaire: "Lignes Fixes",
     produit: "Par Voucher",
   },
   voice_mobile_ttcash: {
-    categorie: "Recharge",
+    categorie: SPEC_CATEGORY_LABELS.recharge,
     typeProduit: "Voix",
     ligneBeneficiaire: "Lignes Mobiles",
     produit: "Par TTCASH (etopup)",
   },
   voice_mobile_voucher: {
-    categorie: "Recharge",
+    categorie: SPEC_CATEGORY_LABELS.recharge,
     typeProduit: "Voix",
     ligneBeneficiaire: "Lignes Mobiles",
     produit: "Par Voucher",
   },
   data_sabba: {
-    categorie: "Recharge",
+    categorie: SPEC_CATEGORY_LABELS.recharge,
     typeProduit: "DATA",
     ligneBeneficiaire: "Internet Sabba",
     produit: "Par TTCASH",
   },
   data_evoucher: {
-    categorie: "Recharge",
+    categorie: SPEC_CATEGORY_LABELS.recharge,
     typeProduit: "DATA",
     ligneBeneficiaire: "Evoucher DATA",
     produit: "Par Evoucher",
   },
   voucher_for_payment: {
-    categorie: "Voucher For Payment",
-    typeProduit: "Voucher For Payment",
-    ligneBeneficiaire: "Voucher For Payment",
+    categorie: SPEC_CATEGORY_LABELS.voucherForPayment,
+    typeProduit: SPEC_CATEGORY_LABELS.voucherForPayment,
+    ligneBeneficiaire: SPEC_CATEGORY_LABELS.voucherForPayment,
     produit: "Génération / Rédemption / Remboursement",
   },
   credit_transfer: {
-    categorie: "Credit Transfer",
+    categorie: SPEC_CATEGORY_LABELS.creditTransfer,
     typeProduit: "Transfert de crédit",
     ligneBeneficiaire: "Lignes Mobiles",
     produit: "Transfert direct",
   },
   voucher_convergent: {
-    categorie: "Voucher Convergent Management",
+    categorie: SPEC_CATEGORY_LABELS.voucherForRechargeManagement,
     typeProduit: "Voucher Par Batch & Evoucher",
     ligneBeneficiaire: "Cartes & Evouchers",
     produit: "Génération / Activation / Annulation",

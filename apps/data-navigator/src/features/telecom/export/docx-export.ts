@@ -8,6 +8,7 @@ import {
 } from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
 import type { TelecomPdfExportOptions } from "@/features/telecom/export/pdf-export";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { saveBytes } from "@/platform/viz";
 
 const NAVY = "1E293B";
@@ -654,7 +655,7 @@ export async function exportTelecomDocx(
     const vfp = options.canals.find((canal) => canal.key === "voucher_for_payment");
     if (vfp) {
       addTable(
-        "Voucher For Payment — Annulations",
+        `${SPEC_CATEGORY_LABELS.voucherForPayment} — Annulations`,
         ["Motif", "Occurrences"],
         [
           ["Annulation suite génération", formatNumber(vfp.annulationGeneration ?? 0)],

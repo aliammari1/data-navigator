@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "missing id" }, { status: 400 });
   }
 
-  const updated = denyPendingGuest(id);
+  const updated = await denyPendingGuest(id);
   if (!updated) {
     return NextResponse.json({ error: "not found or resolved" }, { status: 410 });
   }

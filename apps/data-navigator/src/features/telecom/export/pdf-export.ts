@@ -8,6 +8,7 @@
 
 import { brandingColor, brandingLogo, getExportBranding } from "@/core/branding/export-branding";
 import { captureTelecomExport } from "@/features/desktop/lib/editable-export";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import type { TelecomDeckBrief } from "@/features/telecom/lib/deck-ai";
 import { fmtN } from "@/features/telecom/lib/format";
 import type * as Types from "@/features/telecom/types";
@@ -425,7 +426,7 @@ export async function exportTelecomPdf(
 
     const vfp = canals.find((canal) => canal.key === "voucher_for_payment");
     if (vfp) {
-      renderSectionHeader("Voucher For Payment — Annulations", 220);
+      renderSectionHeader(`${SPEC_CATEGORY_LABELS.voucherForPayment} — Annulations`, 220);
       autoTable(doc, {
         startY: y,
         head: [["Motif", "Occurrences"]],

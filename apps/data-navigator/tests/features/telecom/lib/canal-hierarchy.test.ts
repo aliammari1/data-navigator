@@ -247,7 +247,7 @@ describe("CANAL_HIERARCHY — vfp (Voucher For Payment) section", () => {
 
 // ─── conv section ──────────────────────────────────────────────────────────────
 
-describe("CANAL_HIERARCHY — conv (Voucher Convergent Management) section", () => {
+describe("CANAL_HIERARCHY — conv (Voucher For Recharge Management) section", () => {
   const conv = byId("conv");
 
   it("has the 3 expected sub-section ids in order", () => {

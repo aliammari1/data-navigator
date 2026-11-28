@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { isRevenueChannel, REVENUE_KPI_CHANNELS } from "@/features/telecom/lib/report-engine";
+import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
 import { cn } from "@/shared/utils";
 
 export const RevenueConfigPanel = memo(function RevenueConfigPanel() {
@@ -74,8 +75,9 @@ export const RevenueConfigPanel = memo(function RevenueConfigPanel() {
             <div>
               <h3 className="text-sm font-bold text-foreground">Type Recharge et KPI Revenu</h3>
               <p className="text-xs text-muted-foreground">
-                Sur transactions réussies : Recharge selon Type Recharge (Revenu / Non Revenu) ;
-                Bill Payment, Credit Transfer et Voucher For Payment (Rédemption) en intégralité.
+                Sur transactions réussies : Recharge selon Type Recharge (Revenu / Non Revenu) ;{" "}
+                {SPEC_CATEGORY_LABELS.billPayment}, {SPEC_CATEGORY_LABELS.creditTransfer} et{" "}
+                {SPEC_CATEGORY_LABELS.voucherForPayment} (Rédemption) en intégralité.
               </p>
             </div>
           </div>

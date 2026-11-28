@@ -136,15 +136,6 @@ const runCoraza = createCorazaRunner({
   },
 });
 
-const ALLOWED_HOSTS = new Set([
-  "localhost:3000",
-  "127.0.0.1:3000",
-  "localhost",
-  "127.0.0.1",
-  "[::1]:3000",
-  "[::1]",
-]);
-
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 const PRIVATE_IP_REGEX =

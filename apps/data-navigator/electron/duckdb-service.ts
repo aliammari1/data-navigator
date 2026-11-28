@@ -26,6 +26,10 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {
+  assertReadOnlySqlFragment as assertBaseReadOnlySqlFragment,
+  buildKeysetOrderAndSeek,
+} from "@dn/data-engine";
 import { sniffDelimiterFromText } from "@dn/data-import/model";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { app } from "electron";
@@ -42,6 +46,8 @@ export { sniffDelimiterFromText } from "@dn/data-import/model";
 
 const READ_CONN_COUNT = 3;
 const MAX_METRICS = 200;
+const MAX_COUNT_CACHE_ENTRIES = 500;
+const MAX_CANCELLED_TOKENS = 1_000;
 const DEFAULT_PREVIEW_LIMIT = 100;
 const MAX_PREVIEW_LIMIT = 500;
 const DEFAULT_CSV_SAMPLE_SIZE = 20_480;
@@ -192,12 +198,10 @@ export interface DuckDBStatus {
 let instance: DuckDBInstance | null = null;
 let writeConn: DuckDBConnection | null = null;
 let readConns: DuckDBConnection[] = [];
+let availableReadConns: DuckDBConnection[] = [];
 let initPromise: Promise<void> | null = null;
 let activeDbPath: string | null = null;
 let activeDatasetsDir: string | null = null;
-
-// Round-robin index for distributing reads across read connections.
-let readConnIndex = 0;
 
 // DuckDB write operations should be serialized.
 // Reads may run concurrently across read connections.
@@ -478,19 +482,68 @@ function parseColumns(value: unknown): RegisteredDataset["columns"] {
 
 // ─── Connection Helpers ───────────────────────────────────────────────────────
 
-function getReadConnection(): DuckDBConnection {
+function acquireReadConnection(): { conn: DuckDBConnection; pooled: boolean } {
+  const idleConn = availableReadConns.pop();
+  if (idleConn) {
+    return { conn: idleConn, pooled: true };
+  }
+
   if (readConns.length === 0) {
     if (!writeConn) {
       throw new Error("DuckDB connection not initialized");
     }
 
-    return writeConn;
+    return { conn: writeConn, pooled: false };
   }
 
-  const conn = readConns[readConnIndex % readConns.length];
-  readConnIndex += 1;
+  throw new Error("No idle DuckDB read connection available");
+}
 
-  return conn;
+function releaseReadConnection(conn: DuckDBConnection, pooled: boolean): void {
+  if (pooled && readConns.includes(conn) && !availableReadConns.includes(conn)) {
+    availableReadConns.push(conn);
+  }
+}
+
+function safeCloseConnection(conn: DuckDBConnection | null): void {
+  if (!conn) return;
+  try {
+    conn.interrupt();
+  } catch {
+    // Connection may already be idle or closed.
+  }
+  try {
+    conn.closeSync();
+  } catch {
+    // Best-effort native connection handle cleanup.
+  }
+}
+
+function disposeEngineResources(): void {
+  const connsToClose = readConns;
+  const writeToClose = writeConn;
+  const instanceToClose = instance;
+
+  readConns = [];
+  availableReadConns = [];
+  writeConn = null;
+  instance = null;
+  initPromise = null;
+  activeDbPath = null;
+  activeDatasetsDir = null;
+
+  for (const conn of connsToClose) {
+    safeCloseConnection(conn);
+  }
+  safeCloseConnection(writeToClose);
+
+  if (instanceToClose) {
+    try {
+      instanceToClose.closeSync();
+    } catch {
+      // Best-effort native instance cleanup.
+    }
+  }
 }
 
 function getWriteConnection(): DuckDBConnection {
@@ -555,7 +608,12 @@ async function restoreDatasetViews(): Promise<void> {
           FROM read_parquet(${quoteSqlString(cachePath)})
         `,
       );
-    } catch {
+    } catch (error) {
+      console.warn(
+        `[duckdb-service] Failed to restore view for dataset ${id} (cachePath: ${cachePath}): ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
       await measureRun(
         conn,
         `
@@ -613,82 +671,18 @@ async function getDatasetById(
     updatedAt: String(row.updated_at),
   };
 }
-/**
- * Strip markdown fences, leading SQL comments, and trailing semicolons before
- * evaluating safety. The on-device 1.5B model frequently wraps a valid SELECT in
- * ```sql fences or prefixes it with a `-- comment`; without this the security
- * guard rejected legitimate read-only queries. Stripping comments cannot weaken
- * the boundary — the actual statement is still validated below.
- */
-function stripSqlWrapping(sql: string): string {
-  let s = sql.trim();
-  const fence = s.match(/^```(?:sql)?\s*([\s\S]*?)\s*```$/i);
-  if (fence?.[1]) s = fence[1].trim();
-  s = s.replace(/^(\s*(?:--[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)+/i, "").trim();
-  s = s.replace(/;+\s*$/, "").trim();
-  return s;
-}
+const ALLOWED_READ_ONLY_PREFIX =
+  /^(SELECT|WITH|SHOW|DESCRIBE|DESC|SUMMARIZE|EXPLAIN|FROM|TABLE|VALUES|PIVOT|UNPIVOT)\b/i;
 
 /** Shared read-only guard for full statements and WHERE fragments (IPC). */
 export function assertReadOnlySqlFragment(sql: string): string {
-  const trimmed = stripSqlWrapping(sql);
-
-  // Comments can separate a file-reading function from its opening parenthesis,
-  // bypassing the blockedFunctions check below (read_text/**/(...)).
-  const withoutStringLiterals = trimmed.replace(/'(?:[^']|'')*'/g, "''");
-  if (/\/\*|\*\/|--/.test(withoutStringLiterals)) {
-    throw new Error("Unsafe SQL: comments are not allowed.");
-  }
-
-  const blocked =
-    /\b(CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|COPY|EXPORT|IMPORT|ATTACH|DETACH|INSTALL|LOAD|CALL|PRAGMA)\b/i;
-
-  if (blocked.test(trimmed)) {
-    throw new Error("Unsafe SQL statement blocked.");
-  }
-
-  const blockedFunctions =
-    /\b(read_csv(_auto)?|read_parquet|parquet_scan|parquet_metadata|parquet_schema|parquet_file_metadata|parquet_kv_metadata|read_json(_auto|_objects)?|read_ndjson(_auto)?|read_text|read_blob|sniff_csv|glob|getenv)\s*\(/i;
-  if (blockedFunctions.test(trimmed)) {
-    throw new Error("Unsafe SQL function blocked (file/IO/env access).");
-  }
-
-  const fromStringLiteral = /\b(FROM|JOIN)\s+'/i;
-  if (fromStringLiteral.test(trimmed)) {
-    throw new Error("Unsafe SQL: string-literal table source blocked.");
-  }
-
-  if (/;/.test(withoutStringLiterals)) {
-    throw new Error("Unsafe SQL: statement separators are not allowed.");
-  }
-
-  const setConfig = /\bSET\s+(SESSION\s+|GLOBAL\s+|LOCAL\s+)?[A-Za-z_][\w]*\s*(=|TO)(?=\s|'|$)/i;
-  if (setConfig.test(trimmed)) {
-    throw new Error("Unsafe SQL: SET configuration blocked.");
-  }
-
-  return trimmed;
+  return assertBaseReadOnlySqlFragment(sql, { errorPrefix: "Unsafe SQL" });
 }
 
 function assertReadOnlySql(sql: string): string {
   const trimmed = assertReadOnlySqlFragment(sql);
-  const upper = trimmed.toUpperCase();
 
-  const allowed =
-    upper.startsWith("SELECT") ||
-    upper.startsWith("WITH") ||
-    upper.startsWith("SHOW") ||
-    upper.startsWith("DESCRIBE") ||
-    upper.startsWith("DESC ") ||
-    upper.startsWith("SUMMARIZE") ||
-    upper.startsWith("EXPLAIN") ||
-    upper.startsWith("FROM") ||
-    upper.startsWith("TABLE") ||
-    upper.startsWith("VALUES") ||
-    upper.startsWith("PIVOT") ||
-    upper.startsWith("UNPIVOT");
-
-  if (!allowed) {
+  if (!ALLOWED_READ_ONLY_PREFIX.test(trimmed)) {
     const preview = trimmed.slice(0, 200).replace(/\s+/g, " ");
     throw new Error(
       `Only read-only DuckDB queries are allowed from renderer. Got: ${preview || "<empty>"}`,
@@ -803,6 +797,7 @@ async function ensureInit(): Promise<void> {
       for (let i = 0; i < READ_CONN_COUNT; i += 1) {
         readConns.push(await instance.connect());
       }
+      availableReadConns = [...readConns];
 
       activeDbPath = dbPath;
       activeDatasetsDir = datasetsDir;
@@ -839,13 +834,7 @@ async function ensureInit(): Promise<void> {
       await ensureDatasetCatalog();
       await restoreDatasetViews();
     } catch (error) {
-      instance = null;
-      writeConn = null;
-      readConns = [];
-      readConnIndex = 0;
-      activeDbPath = null;
-      activeDatasetsDir = null;
-      initPromise = null;
+      disposeEngineResources();
 
       throw error;
     }
@@ -861,6 +850,25 @@ export async function init(): Promise<void> {
 }
 
 // ─── Public API: Register Datasets ────────────────────────────────────────────
+
+async function cleanupFailedRegistration(
+  conn: DuckDBConnection,
+  id: string,
+  viewName: string,
+  cachePath: string,
+): Promise<void> {
+  try {
+    await conn.run(`DROP VIEW IF EXISTS ${quoteIdentifier(viewName)}`);
+  } catch {
+    // Best-effort view cleanup on failed registration.
+  }
+  try {
+    await conn.run(`DELETE FROM app_datasets WHERE id = ${quoteSqlString(id)}`);
+  } catch {
+    // Best-effort catalog row cleanup on failed registration.
+  }
+  await fs.unlink(cachePath).catch(() => {});
+}
 
 export async function registerCSVPathDataset(
   rawInput: unknown,
@@ -892,102 +900,107 @@ export async function registerCSVPathDataset(
       storeRejects: input.storeRejects,
     });
 
-    await measureRun(
-      conn,
-      `
-        COPY (
+    try {
+      await measureRun(
+        conn,
+        `
+          COPY (
+            SELECT *
+            FROM read_csv(${quoteSqlString(sourcePath)}, ${csvOptions})
+          )
+          TO ${quoteSqlString(cachePath)}
+          (
+            FORMAT parquet,
+            COMPRESSION zstd,
+            COMPRESSION_LEVEL 1
+          )
+        `,
+      );
+
+      // reject_scans / reject_errors are session/connection temp tables populated
+      // by the store_rejects read above. Capture them on THIS connection now,
+      // before any other scan reuses it (§1.5).
+      const rejects = input.storeRejects ? await collectRejectSummary(conn) : undefined;
+
+      await measureRun(
+        conn,
+        `
+          CREATE OR REPLACE VIEW ${quoteIdentifier(viewName)} AS
           SELECT *
-          FROM read_csv(${quoteSqlString(sourcePath)}, ${csvOptions})
-        )
-        TO ${quoteSqlString(cachePath)}
-        (
-          FORMAT parquet,
-          COMPRESSION zstd,
-          COMPRESSION_LEVEL 1
-        )
-      `,
-    );
+          FROM read_parquet(${quoteSqlString(cachePath)})
+        `,
+      );
 
-    // reject_scans / reject_errors are session/connection temp tables populated
-    // by the store_rejects read above. Capture them on THIS connection now,
-    // before any other scan reuses it (§1.5).
-    const rejects = input.storeRejects ? await collectRejectSummary(conn) : undefined;
+      const columns = await describeView(conn, viewName);
+      const rowCount = await countViewRows(conn, viewName);
+      const now = new Date().toISOString();
 
-    await measureRun(
-      conn,
-      `
-        CREATE OR REPLACE VIEW ${quoteIdentifier(viewName)} AS
-        SELECT *
-        FROM read_parquet(${quoteSqlString(cachePath)})
-      `,
-    );
+      await measureRun(
+        conn,
+        `
+          INSERT INTO app_datasets (
+            id,
+            display_name,
+            view_name,
+            source_path,
+            cache_path,
+            source_format,
+            row_count,
+            schema_json,
+            csv_options_json,
+            updated_at
+          )
+          VALUES (
+            ${quoteSqlString(id)},
+            ${quoteSqlString(displayName)},
+            ${quoteSqlString(viewName)},
+            ${quoteSqlString(sourcePath)},
+            ${quoteSqlString(cachePath)},
+            'csv',
+            ${rowCount},
+            ${quoteSqlString(JSON.stringify(columns))},
+            ${quoteSqlString(
+              JSON.stringify({
+                auto_detect: true,
+                header: input.hasHeader ?? true,
+                delimiter: delimiter ?? null,
+                sample_size: input.sampleSize ?? DEFAULT_CSV_SAMPLE_SIZE,
+              }),
+            )},
+            now()
+          )
+        `,
+      );
 
-    const columns = await describeView(conn, viewName);
-    const rowCount = await countViewRows(conn, viewName);
-    const now = new Date().toISOString();
+      const previewLimit = input.previewLimit ?? DEFAULT_PREVIEW_LIMIT;
 
-    await measureRun(
-      conn,
-      `
-        INSERT INTO app_datasets (
-          id,
-          display_name,
-          view_name,
-          source_path,
-          cache_path,
-          source_format,
-          row_count,
-          schema_json,
-          csv_options_json,
-          updated_at
-        )
-        VALUES (
-          ${quoteSqlString(id)},
-          ${quoteSqlString(displayName)},
-          ${quoteSqlString(viewName)},
-          ${quoteSqlString(sourcePath)},
-          ${quoteSqlString(cachePath)},
-          'csv',
-          ${rowCount},
-          ${quoteSqlString(JSON.stringify(columns))},
-          ${quoteSqlString(
-            JSON.stringify({
-              auto_detect: true,
-              header: input.hasHeader ?? true,
-              delimiter: delimiter ?? null,
-              sample_size: input.sampleSize ?? DEFAULT_CSV_SAMPLE_SIZE,
-            }),
-          )},
-          now()
-        )
-      `,
-    );
+      const previewRows = await measureRows(
+        conn,
+        `
+          SELECT *
+          FROM ${quoteIdentifier(viewName)}
+          LIMIT ${previewLimit}
+        `,
+      );
 
-    const previewLimit = input.previewLimit ?? DEFAULT_PREVIEW_LIMIT;
-
-    const previewRows = await measureRows(
-      conn,
-      `
-        SELECT *
-        FROM ${quoteIdentifier(viewName)}
-        LIMIT ${previewLimit}
-      `,
-    );
-
-    return {
-      id,
-      displayName,
-      viewName,
-      sourcePath,
-      cachePath,
-      sourceFormat: "csv",
-      rowCount,
-      columns,
-      createdAt: now,
-      updatedAt: now,
-      previewRows,
-      ...(rejects ? { rejects } : {}),
-    };
+      return {
+        id,
+        displayName,
+        viewName,
+        sourcePath,
+        cachePath,
+        sourceFormat: "csv",
+        rowCount,
+        columns,
+        createdAt: now,
+        updatedAt: now,
+        previewRows,
+        ...(rejects ? { rejects } : {}),
+      };
+    } catch (error) {
+      await cleanupFailedRegistration(conn, id, viewName, cachePath);
+      throw error;
+    }
   });
 }
 
@@ -1011,86 +1024,87 @@ export async function registerParquetPathDataset(
     const displayName = input.displayName ?? path.basename(sourcePath);
     const cachePath = path.join(datasetsDir, `${id}.parquet`);
 
-    await fs.copyFile(sourcePath, cachePath);
+    try {
+      await fs.copyFile(sourcePath, cachePath);
 
-    await measureRun(
-      conn,
-      `
-        CREATE OR REPLACE VIEW ${quoteIdentifier(viewName)} AS
-        SELECT *
-        FROM read_parquet(${quoteSqlString(cachePath)})
-      `,
-    );
+      await measureRun(
+        conn,
+        `
+          CREATE OR REPLACE VIEW ${quoteIdentifier(viewName)} AS
+          SELECT *
+          FROM read_parquet(${quoteSqlString(cachePath)})
+        `,
+      );
 
-    const columns = await describeView(conn, viewName);
-    const rowCount = await countViewRows(conn, viewName);
-    const now = new Date().toISOString();
+      const columns = await describeView(conn, viewName);
+      const rowCount = await countViewRows(conn, viewName);
+      const now = new Date().toISOString();
 
-    await measureRun(
-      conn,
-      `
-        INSERT INTO app_datasets (
-          id,
-          display_name,
-          view_name,
-          source_path,
-          cache_path,
-          source_format,
-          row_count,
-          schema_json,
-          csv_options_json,
-          updated_at
-        )
-        VALUES (
-          ${quoteSqlString(id)},
-          ${quoteSqlString(displayName)},
-          ${quoteSqlString(viewName)},
-          ${quoteSqlString(sourcePath)},
-          ${quoteSqlString(cachePath)},
-          'parquet',
-          ${rowCount},
-          ${quoteSqlString(JSON.stringify(columns))},
-          NULL,
-          now()
-        )
-      `,
-    );
+      await measureRun(
+        conn,
+        `
+          INSERT INTO app_datasets (
+            id,
+            display_name,
+            view_name,
+            source_path,
+            cache_path,
+            source_format,
+            row_count,
+            schema_json,
+            csv_options_json,
+            updated_at
+          )
+          VALUES (
+            ${quoteSqlString(id)},
+            ${quoteSqlString(displayName)},
+            ${quoteSqlString(viewName)},
+            ${quoteSqlString(sourcePath)},
+            ${quoteSqlString(cachePath)},
+            'parquet',
+            ${rowCount},
+            ${quoteSqlString(JSON.stringify(columns))},
+            NULL,
+            now()
+          )
+        `,
+      );
 
-    const previewLimit = input.previewLimit ?? DEFAULT_PREVIEW_LIMIT;
+      const previewLimit = input.previewLimit ?? DEFAULT_PREVIEW_LIMIT;
 
-    const previewRows = await measureRows(
-      conn,
-      `
-        SELECT *
-        FROM ${quoteIdentifier(viewName)}
-        LIMIT ${previewLimit}
-      `,
-    );
+      const previewRows = await measureRows(
+        conn,
+        `
+          SELECT *
+          FROM ${quoteIdentifier(viewName)}
+          LIMIT ${previewLimit}
+        `,
+      );
 
-    return {
-      id,
-      displayName,
-      viewName,
-      sourcePath,
-      cachePath,
-      sourceFormat: "parquet",
-      rowCount,
-      columns,
-      createdAt: now,
-      updatedAt: now,
-      previewRows,
-    };
+      return {
+        id,
+        displayName,
+        viewName,
+        sourcePath,
+        cachePath,
+        sourceFormat: "parquet",
+        rowCount,
+        columns,
+        createdAt: now,
+        updatedAt: now,
+        previewRows,
+      };
+    } catch (error) {
+      await cleanupFailedRegistration(conn, id, viewName, cachePath);
+      throw error;
+    }
   });
 }
 
 // ─── Public API: Read Datasets ────────────────────────────────────────────────
 
 export async function listDatasets(): Promise<RegisteredDataset[]> {
-  return enqueueRead(async () => {
-    await ensureInit();
-
-    const conn = getReadConnection();
-
+  return runCancellableRead(undefined, async (conn) => {
     const rows = await measureRows(
       conn,
       `
@@ -1128,10 +1142,7 @@ export async function listDatasets(): Promise<RegisteredDataset[]> {
 export async function previewDataset(rawInput: unknown): Promise<Record<string, unknown>[]> {
   const input = PreviewDatasetSchema.parse(rawInput);
 
-  return enqueueRead(async () => {
-    await ensureInit();
-
-    const conn = getReadConnection();
+  return runCancellableRead(undefined, async (conn) => {
     const viewName = datasetViewName(input.datasetId);
     const limit = input.limit ?? DEFAULT_PREVIEW_LIMIT;
     const offset = input.offset ?? 0;
@@ -1151,10 +1162,7 @@ export async function previewDataset(rawInput: unknown): Promise<Record<string, 
 export async function summarizeDataset(rawInput: unknown): Promise<Record<string, unknown>[]> {
   const input = DatasetOnlySchema.parse(rawInput);
 
-  return enqueueRead(async () => {
-    await ensureInit();
-
-    const conn = getReadConnection();
+  return runCancellableRead(undefined, async (conn) => {
     const viewName = datasetViewName(input.datasetId);
 
     return measureRows(
@@ -1173,10 +1181,7 @@ export async function summarizeDataset(rawInput: unknown): Promise<Record<string
 export async function exportDataset(rawInput: unknown): Promise<void> {
   const input = ExportDatasetSchema.parse(rawInput);
 
-  return enqueueRead(async () => {
-    await ensureInit();
-
-    const conn = getReadConnection();
+  return runCancellableRead(undefined, async (conn) => {
     const dataset = await getDatasetById(conn, input.datasetId);
 
     if (!dataset) {
@@ -1253,14 +1258,8 @@ export function clearQueryMetrics(): void {
 }
 
 export async function runReadOnlyQuery(sql: string): Promise<Record<string, unknown>[]> {
-  return enqueueRead(async () => {
-    await ensureInit();
-
-    const conn = getReadConnection();
-    const safeSql = assertReadOnlySql(sql);
-
-    return measureRows(conn, safeSql);
-  });
+  const safeSql = assertReadOnlySql(sql);
+  return runCancellableRead(undefined, (conn) => measureRows(conn, safeSql));
 }
 
 // ─── Cancellation tokens ──────────────────────────────────────────────────────
@@ -1311,7 +1310,15 @@ function unbindTokenConn(token: string, conn: DuckDBConnection): void {
  */
 export function cancelQueries(token: string): void {
   if (!token) return;
+  if (cancelledTokens.has(token)) {
+    cancelledTokens.delete(token);
+  }
   cancelledTokens.add(token);
+  while (cancelledTokens.size > MAX_CANCELLED_TOKENS) {
+    const oldestToken = cancelledTokens.values().next().value;
+    if (oldestToken === undefined) break;
+    cancelledTokens.delete(oldestToken);
+  }
 
   const conns = activeTokenConns.get(token);
   if (conns) {
@@ -1352,13 +1359,14 @@ async function runCancellableRead<T>(
     await ensureInit();
     assertNotCancelled(token);
 
-    const conn = getReadConnection();
+    const { conn, pooled } = acquireReadConnection();
     if (token) bindTokenConn(token, conn);
 
     try {
       return await body(conn);
     } finally {
       if (token) unbindTokenConn(token, conn);
+      releaseReadConnection(conn, pooled);
     }
   });
 }
@@ -1367,7 +1375,7 @@ async function runCancellableRead<T>(
 //
 // Build the Arrow IPC stream buffer in MAIN from DuckDB's native columnar output
 // and return it as a transferable Uint8Array. Decode renderer/worker-side with
-// @uwdata/flechette (see src/platform/duckdb/arrow-ipc.ts). Use this only for
+// @uwdata/flechette. Use this only for
 // large results; keep getRowObjectsJS (JSON) for tiny aggregate/preview rows.
 
 async function measureArrow(conn: DuckDBConnection, sql: string): Promise<Uint8Array> {
@@ -1525,6 +1533,26 @@ function countKey(viewName: string, where?: string): string {
   return `${viewName}::${(where ?? "").trim()}`;
 }
 
+function getCachedCount(key: string): CountCacheEntry | undefined {
+  const entry = countCache.get(key);
+  if (!entry) return undefined;
+  countCache.delete(key);
+  countCache.set(key, entry);
+  return entry;
+}
+
+function setCachedCount(key: string, entry: CountCacheEntry): void {
+  if (countCache.has(key)) {
+    countCache.delete(key);
+  }
+  countCache.set(key, entry);
+  while (countCache.size > MAX_COUNT_CACHE_ENTRIES) {
+    const oldestKey = countCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    countCache.delete(oldestKey);
+  }
+}
+
 /** Invalidate cached counts for a view (call on dataset re-register/delete). */
 function invalidateCountCache(viewName: string): void {
   for (const key of countCache.keys()) {
@@ -1546,7 +1574,7 @@ export async function countRows(rawInput: unknown): Promise<number> {
   const key = countKey(viewName, where);
 
   if (!input.force) {
-    const cached = countCache.get(key);
+    const cached = getCachedCount(key);
     if (cached) return cached.total;
   }
 
@@ -1557,7 +1585,7 @@ export async function countRows(rawInput: unknown): Promise<number> {
       `SELECT count(*) AS total FROM ${quoteIdentifier(viewName)}${filter}`,
     );
     const total = Number(rows[0]?.total ?? 0);
-    countCache.set(key, { total, cachedAt: Date.now() });
+    setCachedCount(key, { total, cachedAt: Date.now() });
     return total;
   });
 }
@@ -1665,43 +1693,14 @@ function buildKeysetPage(
     ? `${input.columns.map(quoteIdentifier).join(", ")}, rowid`
     : "* EXCLUDE (file_row_number)";
 
-  const orderParts = input.sortKeys.map((k) => `${quoteIdentifier(k.column)} ${k.direction}`);
-  orderParts.push("rowid ASC");
+  const { orderBy, seekWhere, params } = buildKeysetOrderAndSeek(input.sortKeys, input.cursor);
 
   const filters: string[] = [];
   if (input.where?.trim()) {
     filters.push(`(${assertSafeFilterFragment(input.where.trim())})`);
   }
-
-  const params: unknown[] = [];
-
-  if (input.cursor) {
-    const { sortValues, rowid } = input.cursor;
-    const keyCount = input.sortKeys.length;
-    const orClauses: string[] = [];
-
-    for (let k = 0; k < keyCount; k += 1) {
-      const ands: string[] = [];
-      for (let i = 0; i < k; i += 1) {
-        params.push(sortValues[i]);
-        ands.push(`${quoteIdentifier(input.sortKeys[i].column)} = $${params.length}`);
-      }
-      params.push(sortValues[k]);
-      const strict = input.sortKeys[k].direction === "ASC" ? ">" : "<";
-      ands.push(`${quoteIdentifier(input.sortKeys[k].column)} ${strict} $${params.length}`);
-      orClauses.push(`(${ands.join(" AND ")})`);
-    }
-
-    const tieAnds: string[] = [];
-    for (let i = 0; i < keyCount; i += 1) {
-      params.push(sortValues[i]);
-      tieAnds.push(`${quoteIdentifier(input.sortKeys[i].column)} = $${params.length}`);
-    }
-    params.push(rowid);
-    tieAnds.push(`rowid > $${params.length}`);
-    orClauses.push(`(${tieAnds.join(" AND ")})`);
-
-    filters.push(`(${orClauses.join(" OR ")})`);
+  if (seekWhere) {
+    filters.push(seekWhere);
   }
 
   const whereSql = filters.length > 0 ? `\n      WHERE ${filters.join(" AND ")}` : "";
@@ -1709,7 +1708,7 @@ function buildKeysetPage(
   const sql = `
       SELECT ${projection}
       FROM ${inner}${whereSql}
-      ORDER BY ${orderParts.join(", ")}
+      ORDER BY ${orderBy}
       LIMIT ${limit}
   `.trim();
 
@@ -1759,13 +1758,7 @@ export async function close(): Promise<void> {
   activeTokenConns.clear();
   countCache.clear();
 
-  readConns = [];
-  writeConn = null;
-  instance = null;
-  initPromise = null;
-  readConnIndex = 0;
-  activeDbPath = null;
-  activeDatasetsDir = null;
+  disposeEngineResources();
 }
 
 app?.on?.("quit", () => {

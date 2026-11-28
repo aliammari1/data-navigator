@@ -529,7 +529,6 @@ const IGNORED_DIRECTORIES = new Set([
   "coverage",
   ".codegraph",
   ".serena",
-  "storybook-static",
   "test-results",
   "reports",
 ]);
