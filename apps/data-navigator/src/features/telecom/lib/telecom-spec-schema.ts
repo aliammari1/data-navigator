@@ -19,10 +19,7 @@ export const TelecomChannelSpecSchema = z.object({
   brandD: z.array(z.number().int().nonnegative()).min(1),
   accountLayerId: z.number().int().nonnegative().optional(),
   accountGroupId: z.number().int().nonnegative().optional(),
-  accountMsisdn: z
-    .string()
-    .regex(/^\d+$/, "accountMsisdn must contain digits only")
-    .optional(),
+  accountMsisdn: z.string().regex(/^\d+$/, "accountMsisdn must contain digits only").optional(),
   revenue: z.boolean().optional(),
 });
 

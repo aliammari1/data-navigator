@@ -100,13 +100,8 @@ export function isRevenueChannel(channelName: string): boolean {
   return !NON_REVENUE_CHANNELS.has(channelName);
 }
 
-const {
-  billPayment,
-  creditTransfer,
-  voucherForPayment,
-  voucherForRechargeManagement,
-  recharge,
-} = DEFAULT_TELECOM_SPEC.categories;
+const { billPayment, creditTransfer, voucherForPayment, voucherForRechargeManagement, recharge } =
+  DEFAULT_TELECOM_SPEC.categories;
 
 export const BILL_PAYMENT_CHANNELS: ChannelDef[] = compileChannelDefs(billPayment.channels);
 
@@ -275,9 +270,7 @@ export const RECHARGE_VOUCHER_ALL_LINES: ChannelDef[] = mergeChannelDefsByName(
   RECHARGE_VOICE_MOBILE_VOUCHER,
 );
 
-const VFP_REDEMPTION_CHANNEL = VOUCHER_FOR_PAYMENT.filter(
-  (channel) => channel.isRevenue === true,
-);
+const VFP_REDEMPTION_CHANNEL = VOUCHER_FOR_PAYMENT.filter((channel) => channel.isRevenue === true);
 
 /**
  * KPI Revenu — canaux pour montants sur transactions réussies uniquement.

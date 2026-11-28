@@ -91,7 +91,9 @@ export const SEMANTIC_STATUS_HINTS: Record<StatusSemantic, string> = {
  *
  * Do NOT add extra codes here. Add fallback auto-detection in STATUS_AUTO_SEMANTIC_BY_CODE.
  */
-export const REPORT_HOLD_STATUS_CODES: string[] = [...DEFAULT_TELECOM_SPEC.dailyReport.statuses.hold];
+export const REPORT_HOLD_STATUS_CODES: string[] = [
+  ...DEFAULT_TELECOM_SPEC.dailyReport.statuses.hold,
+];
 
 export const REPORT_DOUBT_STATUS_CODES: string[] = [
   ...DEFAULT_TELECOM_SPEC.dailyReport.statuses.doubt,

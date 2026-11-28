@@ -139,9 +139,7 @@ function canonicalizeLanPathname(rawPath: string): string | null {
 export function mayRequestLanPath(value: string | null | undefined, rawPath: string): boolean {
   const pathname = canonicalizeLanPathname(rawPath);
   if (pathname === null) return false;
-  if (
-    DENIED_LAN_PATHS.some((denied) => pathname === denied || pathname.startsWith(`${denied}/`))
-  ) {
+  if (DENIED_LAN_PATHS.some((denied) => pathname === denied || pathname.startsWith(`${denied}/`))) {
     return false;
   }
   if (isApprovedLanIp(value)) return true;

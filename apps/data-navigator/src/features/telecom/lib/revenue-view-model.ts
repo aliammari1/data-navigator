@@ -284,7 +284,9 @@ const REVENUE_FAMILY_LAYOUT: ReadonlyArray<{
     id: "bill_payment",
     label: SPEC_CATEGORY_LABELS.billPayment,
     ref: "2",
-    sections: [{ ref: "2", label: "Paiement des factures", family: SPEC_CATEGORY_LABELS.billPayment }],
+    sections: [
+      { ref: "2", label: "Paiement des factures", family: SPEC_CATEGORY_LABELS.billPayment },
+    ],
   },
   {
     id: "credit_transfer",
@@ -432,8 +434,7 @@ export function buildRevenueWaterfall(
     count: kpis.totalCount,
     shareOfGross: 100,
     color: "hsl(var(--primary))",
-    description:
-      `${SPEC_CATEGORY_LABELS.recharge}, ${SPEC_CATEGORY_LABELS.billPayment}, ${SPEC_CATEGORY_LABELS.creditTransfer} et ${SPEC_CATEGORY_LABELS.voucherForPayment} (Rédemption) — transactions réussies`,
+    description: `${SPEC_CATEGORY_LABELS.recharge}, ${SPEC_CATEGORY_LABELS.billPayment}, ${SPEC_CATEGORY_LABELS.creditTransfer} et ${SPEC_CATEGORY_LABELS.voucherForPayment} (Rédemption) — transactions réussies`,
   };
 
   const ussd170 = channelRows.filter(
@@ -444,9 +445,7 @@ export function buildRevenueWaterfall(
       c.nonRevenueAmount > 0 &&
       (c.name.startsWith("Callcenter") || c.name.startsWith("CallCenter")),
   );
-  const bonusDtone = channelRows.filter(
-    (c) => c.nonRevenueAmount > 0 && c.name === "Bonus DTone",
-  );
+  const bonusDtone = channelRows.filter((c) => c.nonRevenueAmount > 0 && c.name === "Bonus DTone");
   const bonusData = channelRows.filter(
     (c) => c.nonRevenueAmount > 0 && c.name.startsWith("Bonus suite recharge"),
   );

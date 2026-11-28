@@ -18,9 +18,9 @@ describe("data-engine sql-guard", () => {
     expect(assertReadOnlySql("SELECT * FROM events WHERE action = 'delete'")).toBe(
       "SELECT * FROM events WHERE action = 'delete'",
     );
-    expect(assertReadOnlySql("SELECT * FROM events WHERE note = 'O''Reilly; -- drop /* x */'")).toBe(
-      "SELECT * FROM events WHERE note = 'O''Reilly; -- drop /* x */'",
-    );
+    expect(
+      assertReadOnlySql("SELECT * FROM events WHERE note = 'O''Reilly; -- drop /* x */'"),
+    ).toBe("SELECT * FROM events WHERE note = 'O''Reilly; -- drop /* x */'");
   });
 
   it("rejects non-read-only queries (insert, update, delete, drop, attach)", () => {

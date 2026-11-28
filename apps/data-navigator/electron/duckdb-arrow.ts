@@ -42,8 +42,10 @@ function normalizeColumnsForArrow(
   const out: Record<string, unknown[]> = {};
 
   for (const [name, values] of Object.entries(cols)) {
-    const keepBigInt = values.some(v => typeof v === "bigint" && !isSafeBigInt(v));
-    out[name] = values.map(v => (keepBigInt && typeof v === "number" ? BigInt(v) : normalizeValue(v, keepBigInt)));
+    const keepBigInt = values.some((v) => typeof v === "bigint" && !isSafeBigInt(v));
+    out[name] = values.map((v) =>
+      keepBigInt && typeof v === "number" ? BigInt(v) : normalizeValue(v, keepBigInt),
+    );
   }
 
   return out;

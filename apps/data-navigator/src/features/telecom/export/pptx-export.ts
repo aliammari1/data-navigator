@@ -673,7 +673,10 @@ export async function exportTelecomPptx(
     ? options.canals.find((canal) => canal.key === "voucher_for_payment")
     : undefined;
   if (vfp) {
-    const slide = addSlide(`${SPEC_CATEGORY_LABELS.voucherForPayment} — Annulations`, "Statuts métier");
+    const slide = addSlide(
+      `${SPEC_CATEGORY_LABELS.voucherForPayment} — Annulations`,
+      "Statuts métier",
+    );
     slide.addTable(
       [
         ["Motif", "Occurrences"],

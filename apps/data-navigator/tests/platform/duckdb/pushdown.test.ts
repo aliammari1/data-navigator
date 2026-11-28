@@ -538,9 +538,7 @@ describe("buildKeysetPageSQL", () => {
       cursor: { sortValues: [42], rowid: 7 },
     });
     const n = normalize(sql);
-    expect(n).toContain(
-      'WHERE ((("ts" > $1 OR "ts" IS NULL)) OR ("ts" = $2 AND rowid > $3))',
-    );
+    expect(n).toContain('WHERE ((("ts" > $1 OR "ts" IS NULL)) OR ("ts" = $2 AND rowid > $3))');
     expect(params).toEqual([42, 42, 7]);
   });
 

@@ -117,7 +117,13 @@ function flatSection(
 }
 
 export const CANAL_HIERARCHY: CanalNode[] = [
-  flatSection("bill", SPEC_CATEGORY_LABELS.billPayment, "#3b82f6", "#93c5fd", BILL_PAYMENT_CHANNELS),
+  flatSection(
+    "bill",
+    SPEC_CATEGORY_LABELS.billPayment,
+    "#3b82f6",
+    "#93c5fd",
+    BILL_PAYMENT_CHANNELS,
+  ),
   {
     id: "recharge",
     label: SPEC_CATEGORY_LABELS.recharge,
@@ -218,7 +224,13 @@ export const CANAL_NODE_BY_ID: Map<string, CanalNode> = (() => {
  *   → Niveau 5 (Sous-sous-sous-canal) → Niveau Détail (Canaux individuels).
  */
 export const DEEP_CANAL_HIERARCHY: CanalNode[] = [
-  flatSection("bill", SPEC_CATEGORY_LABELS.billPayment, "#3b82f6", "#93c5fd", BILL_PAYMENT_CHANNELS),
+  flatSection(
+    "bill",
+    SPEC_CATEGORY_LABELS.billPayment,
+    "#3b82f6",
+    "#93c5fd",
+    BILL_PAYMENT_CHANNELS,
+  ),
   {
     id: "recharge",
     label: SPEC_CATEGORY_LABELS.recharge,
