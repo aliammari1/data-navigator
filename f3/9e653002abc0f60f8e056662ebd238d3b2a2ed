@@ -1,0 +1,42 @@
+apps/data-navigator/src/features/telecom/export/pptx-export.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 676-679
+apps/data-navigator/src/features/telecom/lib/telecom-spec-schema.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 22
+apps/data-navigator/src/features/telecom/lib/report-engine.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 103-104,273
+apps/data-navigator/src/features/telecom/lib/status-definitions.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 94-96
+apps/data-navigator/src/features/telecom/lib/canal-hierarchy.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 120-126,227-233
+apps/data-navigator/electron/duckdb-arrow.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 45-48
+apps/data-navigator/src/features/telecom/lib/revenue-view-model.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 287-289,437,448
+apps/data-navigator/src/features/telecom/lib/telecom-spec-default.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 7-12,63,65-66,80,82-85,101,103-104,106-109,111-114,117-120,123-126,129-133,136-141,143-145,147-149,152-154,157-159,162-166,168-170,172-174,176-178,180,182-184,187-190,192-196,198-200,202,204-205,208-209,212-213,216-217,220-222,225-227,230-232,235-238,240,242-245,247-248,250-252,254-260,262-264,266,268-270,272-273,276-278,280-363,365-368,370-374,377-381,383-387,390,392-395,398-400,403-405,408-410,413-417,419-543,545,547-550,553-555,558-560,563-565,568-573,575-576,578-581,584-587,590-593,596-598,601-603,606-609,612-615,618-621,624-627,630-633,636-640,643-647,649,651-658
+apps/data-navigator/tests/platform/duckdb/pushdown.test.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 541
+apps/data-navigator/tests/electron/read-only-sql-fragment.test.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 16-18
+  s_418b31a66d8ea9::t_a1e01a6c95d435 12
+packages/data-engine/tests/sql-guard.test.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 21-23
+apps/data-navigator/src/server/approved-lan-ips.ts
+  s_418b31a66d8ea9::t_de83b3d7f355e1 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f39e653002abc0f60f8e056662ebd238d3b2a2ed",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
