@@ -213,7 +213,7 @@ jobs:
         # report (tier-2-coverage below).
         env:
           VITEST_DEFER_COVERAGE_THRESHOLDS: "1"
-        run: pnpm --filter @dn/data-navigator exec vitest run --coverage --reporter=blob --shard=${{ matrix.shard }}/3
+        run: pnpm --filter @dn/data-navigator exec vitest run --coverage --reporter=default --reporter=github-actions --reporter=blob --shard=${{ matrix.shard }}/3
 
       - name: Upload Vitest shard report
         if: github.event_name != 'pull_request'
