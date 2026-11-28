@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const isCI = process.env.CI === "true" || process.env.CI === "1";
+// Sharded CI runs each see a slice of the tests, so a global coverage bar fails on every shard.
+// They set this to skip thresholds, and one `--merge-reports --coverage` run enforces them.
+const deferCoverageThresholds = process.env.VITEST_DEFER_COVERAGE_THRESHOLDS === "1";
 
 /**
  * Vitest configuration.
@@ -136,43 +139,45 @@ export default defineConfig({
       // covered codebase — we gate *critical* modules hard and ratchet the set
       // of gated globs outward as coverage grows. This makes the gate
       // meaningful and green from day one.
-      thresholds: {
-        // ── Global ratchet floor (2026-10-30 v1.3.0 platform monorepo) ───
-        // Synchronized to lock in logic coverage across the host application
-        // following extraction of platform capability packages (@dn/data-engine,
-        // @dn/desktop). Measured baseline: lines 77.5% / stmts 76.3% / funcs 75.2% / branches 69.4%.
-        lines: 75,
-        statements: 75,
-        functions: 75,
-        branches: 69,
-        // Security-critical: the Electron trust boundary must stay fully tested.
-        "electron/security.ts": {
-          lines: 95,
-          functions: 100,
-          branches: 90,
-          statements: 95,
-        },
-        // Pure formatting/statistics helpers used across the app.
-        "src/features/telecom/lib/format.ts": {
-          lines: 90,
-          functions: 90,
-          branches: 85,
-          statements: 90,
-        },
-        "src/features/data-import/model/helpers.tsx": {
-          lines: 80,
-          functions: 80,
-          branches: 75,
-          statements: 80,
-        },
-        // Structured-output parsing is the backbone of every AI feature.
-        "src/platform/ai/provider/structured.ts": {
-          lines: 90,
-          functions: 90,
-          branches: 85,
-          statements: 90,
-        },
-      },
+      thresholds: deferCoverageThresholds
+        ? undefined
+        : {
+            // ── Global ratchet floor (2026-10-30 v1.3.0 platform monorepo) ───
+            // Synchronized to lock in logic coverage across the host application
+            // following extraction of platform capability packages (@dn/data-engine,
+            // @dn/desktop). Measured baseline: lines 77.5% / stmts 76.3% / funcs 75.2% / branches 69.4%.
+            lines: 75,
+            statements: 75,
+            functions: 75,
+            branches: 69,
+            // Security-critical: the Electron trust boundary must stay fully tested.
+            "electron/security.ts": {
+              lines: 95,
+              functions: 100,
+              branches: 90,
+              statements: 95,
+            },
+            // Pure formatting/statistics helpers used across the app.
+            "src/features/telecom/lib/format.ts": {
+              lines: 90,
+              functions: 90,
+              branches: 85,
+              statements: 90,
+            },
+            "src/features/data-import/model/helpers.tsx": {
+              lines: 80,
+              functions: 80,
+              branches: 75,
+              statements: 80,
+            },
+            // Structured-output parsing is the backbone of every AI feature.
+            "src/platform/ai/provider/structured.ts": {
+              lines: 90,
+              functions: 90,
+              branches: 85,
+              statements: 90,
+            },
+          },
     },
   },
   resolve: {
