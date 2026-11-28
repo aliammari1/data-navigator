@@ -1,0 +1,22 @@
+apps/data-navigator/src/features/telecom/lib/chart-options.ts
+  s_418b31a66d8ea9::t_047d8dac19d157 1400-1402
+apps/data-navigator/tests/features/telecom/lib/chart-options.test.ts
+  s_418b31a66d8ea9::t_377097992d474d 1207-1211
+  s_418b31a66d8ea9::t_d8268467a14908 1212-1213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4fb70f594087ab892baa978b81008af5fc3d0e1d",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
