@@ -43,6 +43,47 @@ test("private release announcement identifies the app without publishing or tagg
   });
 });
 
+test("release announcement reports the new tag to changesets/action through CHANGESETS_OUTPUT", () => {
+  fixture((directory) => {
+    const outputPath = join(directory, "changesets-output.ndjson");
+    const announce = () =>
+      execFileSync(process.execPath, [script.pathname, "announce"], {
+        cwd: directory,
+        encoding: "utf8",
+        env: { ...process.env, CHANGESETS_OUTPUT: outputPath },
+      });
+
+    announce();
+    const announced = readFileSync(outputPath, "utf8");
+
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.test",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "init",
+      ],
+      { cwd: directory },
+    );
+    execFileSync("git", ["tag", "v1.3.0"], { cwd: directory });
+    announce();
+
+    assert.deepEqual(
+      { announced, afterTagging: readFileSync(outputPath, "utf8") },
+      {
+        announced: `${JSON.stringify({ type: "git-tag", tag: "v1.3.0", packageName: "@dn/data-navigator" })}\n`,
+        afterTagging: announced,
+      },
+    );
+  });
+});
+
 test("release announcement rejects version drift and missing release notes", () => {
   fixture((directory) => {
     const appPath = join(directory, "apps/data-navigator/package.json");
