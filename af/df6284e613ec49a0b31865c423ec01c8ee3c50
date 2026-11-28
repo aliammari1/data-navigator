@@ -1,0 +1,23 @@
+.changeset/batch-dependency-updates-3.md
+  s_418b31a66d8ea9::t_0d12a5e5df75ef 1-5
+apps/data-navigator/package.json
+  s_418b31a66d8ea9::t_9eb2524100587f 111,119,148
+pnpm-lock.yaml
+  s_418b31a66d8ea9::t_51267414397655 221-222,245-246,332-333,4744-4745,5084-5085,7977-7978,13296,13676,16999
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "afdf6284e613ec49a0b31865c423ec01c8ee3c50",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
