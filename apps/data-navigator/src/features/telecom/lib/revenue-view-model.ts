@@ -1,3 +1,4 @@
+import type { RevenueSankeyDataset } from "@/features/telecom/lib/chart-options";
 import { isRevenueChannel, REVENUE_KPI_CHANNELS } from "@/features/telecom/lib/report-engine";
 import { fmtDt, fmtShare } from "@/features/telecom/lib/revenue-format";
 import { SPEC_CATEGORY_LABELS } from "@/features/telecom/lib/telecom-spec-default";
@@ -551,4 +552,63 @@ export function buildRevenueWaterfall(
   };
 
   return [gross, ...deductions, net];
+}
+
+/**
+ * Everything the money-flow chart needs for one period: per-family channels split by revenue,
+ * the exclusion reasons from the waterfall, and (when known) the money handled by status.
+ */
+export function buildRevenueSankeyDataset(
+  kpis: RevenueSplitResult,
+  families: readonly RevenueFamilyGroup[],
+  waterfall: readonly RevenueWaterfallItem[],
+  statusAmounts: RevenueSankeyDataset["statusAmounts"] = null,
+): RevenueSankeyDataset {
+  return {
+    grossAmount: kpis.totalAmount,
+    nonRevenueAmount: kpis.nonRevenueAmount,
+    families: families.map(({ id, label, sections }) => {
+      const byName = new Map<
+        string,
+        { name: string; revenueAmount: number; nonRevenueAmount: number }
+      >();
+      for (const row of sections.flatMap((section) => section.rows)) {
+        const channel = byName.get(row.name) ?? {
+          name: row.name,
+          revenueAmount: 0,
+          nonRevenueAmount: 0,
+        };
+        if (row.isRevenue) channel.revenueAmount += row.amount;
+        else channel.nonRevenueAmount += row.amount;
+        byName.set(row.name, channel);
+      }
+      return { id, label, channels: [...byName.values()] };
+    }),
+    exclusions: waterfall
+      .filter((step) => step.category === "deduction")
+      .map((step) => ({ label: step.label, amount: step.amount })),
+    statusAmounts,
+  };
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+
+/**
+ * The period of equal length that ends the day before `dateFrom`, for comparing a period with the
+ * one before it. Null when the range is open-ended or not an ISO `YYYY-MM-DD` range.
+ */
+export function previousPeriodRange(
+  dateFrom: string,
+  dateTo: string,
+): { dateFrom: string; dateTo: string } | null {
+  if (!ISO_DAY.test(dateFrom) || !ISO_DAY.test(dateTo)) return null;
+  const from = Date.parse(`${dateFrom}T00:00:00Z`);
+  const to = Date.parse(`${dateTo}T00:00:00Z`);
+  if (Number.isNaN(from) || Number.isNaN(to) || to < from) return null;
+  const days = Math.round((to - from) / DAY_MS) + 1;
+  const previousTo = from - DAY_MS;
+  const previousFrom = previousTo - (days - 1) * DAY_MS;
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return { dateFrom: iso(previousFrom), dateTo: iso(previousTo) };
 }

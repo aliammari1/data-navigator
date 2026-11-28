@@ -1117,96 +1117,229 @@ export function buildCustomerHourlyOption(hourly: CustomerHourlyEntry[], peakHou
 
 // ─── Revenu screen ────────────────────────────────────────────────────────────
 
-export interface RevenueSankeyInput {
-  grossAmount: number;
+/** One channel of a family, split by whether its money counts as revenue. */
+export interface RevenueSankeyChannel {
+  name: string;
   revenueAmount: number;
   nonRevenueAmount: number;
-  families: ReadonlyArray<{
-    label: string;
-    revenueAmount: number;
-    nonRevenueAmount: number;
-  }>;
-  exclusions: ReadonlyArray<{
-    label: string;
-    amount: number;
-  }>;
+}
+
+export interface RevenueSankeyFamily {
+  id: string;
+  label: string;
+  channels: readonly RevenueSankeyChannel[];
+}
+
+/** Everything one period contributes to the money-flow chart. */
+export interface RevenueSankeyDataset {
+  grossAmount: number;
+  nonRevenueAmount: number;
+  families: readonly RevenueSankeyFamily[];
+  exclusions: ReadonlyArray<{ label: string; amount: number }>;
+  /** All money handled in the period by status, including channels outside the spec. */
+  statusAmounts?: {
+    total: number;
+    success: number;
+    refund: number;
+    declined: number;
+  } | null;
+}
+
+export interface RevenueSankeyInput extends RevenueSankeyDataset {
+  /** The previous period of equal length, to show the change in tooltips. */
+  previous?: RevenueSankeyDataset | null;
+}
+
+/** Id of the "other channels" node of a family (`channel:<family id>:<this>`). */
+export const REVENUE_SANKEY_OTHERS_ID = "__others__";
+
+const SANKEY_TOP_CHANNELS = 5;
+
+/**
+ * Channels of a family grouped into the columns drawn on the chart: the five biggest plus "Autres".
+ * Shared with the screen so a click on "Autres" can filter the ledger to the grouped channels.
+ */
+export function revenueSankeyChannelGroups(family: RevenueSankeyFamily) {
+  const group = (id: string, label: string, channels: readonly RevenueSankeyChannel[]) => ({
+    id,
+    label,
+    channels,
+    revenueAmount: channels.reduce((sum, channel) => sum + channel.revenueAmount, 0),
+    nonRevenueAmount: channels.reduce((sum, channel) => sum + channel.nonRevenueAmount, 0),
+  });
+  const ranked = family.channels
+    .filter((channel) => channel.revenueAmount + channel.nonRevenueAmount > 0)
+    .sort((a, b) => b.revenueAmount + b.nonRevenueAmount - (a.revenueAmount + a.nonRevenueAmount));
+  const groups = ranked
+    .slice(0, SANKEY_TOP_CHANNELS)
+    .map((channel) => group(channel.name, channel.name, [channel]));
+  const rest = ranked.slice(SANKEY_TOP_CHANNELS);
+  if (rest.length > 0) {
+    groups.push(group(REVENUE_SANKEY_OTHERS_ID, `Autres (${rest.length})`, rest));
+  }
+  return groups;
+}
+
+interface SankeyLink {
+  source: string;
+  target: string;
+  value: number;
+}
+
+interface SankeyGraph {
+  nodes: Map<string, { label: string; color: string }>;
+  links: SankeyLink[];
+  /** Money through each node: the larger of what flows in and what flows out. */
+  values: Map<string, number>;
+}
+
+function buildRevenueSankeyGraph(dataset: RevenueSankeyDataset, t: ChartTheme): SankeyGraph {
+  const nodes: SankeyGraph["nodes"] = new Map();
+  const links: SankeyLink[] = [];
+  const addNode = (id: string, label: string, color: string) => {
+    if (!nodes.has(id)) nodes.set(id, { label, color });
+  };
+  const addLink = (source: string, target: string, value: number) => {
+    if (value > 0 && source !== target)
+      links.push({ source, target, value: Number(value.toFixed(3)) });
+  };
+
+  const { grossAmount, nonRevenueAmount, families, exclusions, statusAmounts } = dataset;
+
+  // Columns 1-3: everything handled, split by status, then in or out of the revenue spec.
+  // This block is independent of the spec volume so a period with no revenue channels still reconciles.
+  if (statusAmounts && statusAmounts.total > 0) {
+    const other = Math.max(
+      0,
+      statusAmounts.total - statusAmounts.success - statusAmounts.refund - statusAmounts.declined,
+    );
+    const successFlow = Math.max(statusAmounts.success, grossAmount);
+    const outOfScope = statusAmounts.success - grossAmount;
+    addNode("root", "Volume traité", t.neutralBar);
+    if (successFlow > 0) {
+      addNode("success", "Réussi", t.primary);
+      addLink("root", "success", successFlow);
+      if (grossAmount > 0) {
+        addNode("gross", "Volume brut (spec)", t.primary);
+        addLink("success", "gross", grossAmount);
+      }
+      if (outOfScope > 0) {
+        addNode("scope-out", "Hors périmètre spec", t.axisDim);
+        addLink("success", "scope-out", outOfScope);
+      }
+    }
+    if (statusAmounts.refund > 0) {
+      addNode("refund", "Remboursé", t.warning);
+      addLink("root", "refund", statusAmounts.refund);
+    }
+    if (statusAmounts.declined > 0) {
+      addNode("declined", "Échec", t.danger);
+      addLink("root", "declined", statusAmounts.declined);
+    }
+    if (other > 0) {
+      addNode("other", "Autres statuts", t.axisDim);
+      addLink("root", "other", other);
+    }
+  } else if (grossAmount > 0) {
+    addNode("gross", "Volume brut (spec)", t.primary);
+  }
+
+  if (grossAmount > 0) {
+    // Columns 4-5: family, then its biggest channels.
+    const sources = families.filter((family) =>
+      family.channels.some((channel) => channel.revenueAmount + channel.nonRevenueAmount > 0),
+    );
+    for (const family of sources) {
+      const familyId = `family:${family.id}`;
+      const groups = revenueSankeyChannelGroups(family);
+      addNode(familyId, family.label, t.axisDim);
+      addLink(
+        "gross",
+        familyId,
+        groups.reduce((sum, group) => sum + group.revenueAmount + group.nonRevenueAmount, 0),
+      );
+      for (const group of groups) {
+        const channelId = `channel:${family.id}:${group.id}`;
+        addNode(channelId, group.label, t.axisDim);
+        addLink(familyId, channelId, group.revenueAmount + group.nonRevenueAmount);
+        if (group.revenueAmount > 0) {
+          addNode("net", "Revenu net", t.success);
+          addLink(channelId, "net", group.revenueAmount);
+        }
+        if (group.nonRevenueAmount > 0) {
+          addNode("excl", "Flux exclus", t.warning);
+          addLink(channelId, "excl", group.nonRevenueAmount);
+        }
+      }
+    }
+
+    if (sources.length === 0) {
+      // No per-family detail: draw the direct split.
+      const revenueAmount = Math.max(0, grossAmount - nonRevenueAmount);
+      if (revenueAmount > 0) {
+        addNode("net", "Revenu net", t.success);
+        addLink("gross", "net", revenueAmount);
+      }
+      if (nonRevenueAmount > 0) {
+        addNode("excl", "Flux exclus", t.warning);
+        addLink("gross", "excl", nonRevenueAmount);
+      }
+    }
+
+    // Last column: why money was excluded (only worth a column when there is more than one reason).
+    const reasons = exclusions.filter((reason) => reason.amount > 0);
+    if (nonRevenueAmount > 0 && reasons.length > 1) {
+      for (const reason of reasons) {
+        addNode(`reason:${reason.label}`, reason.label, t.warning);
+        addLink("excl", `reason:${reason.label}`, reason.amount);
+      }
+    }
+  }
+
+  const through = new Map<string, { into: number; out: number }>();
+  for (const link of links) {
+    const source = through.get(link.source) ?? { into: 0, out: 0 };
+    source.out += link.value;
+    through.set(link.source, source);
+    const target = through.get(link.target) ?? { into: 0, out: 0 };
+    target.into += link.value;
+    through.set(link.target, target);
+  }
+  const values = new Map<string, number>();
+  for (const [id, flow] of through) values.set(id, Math.max(flow.into, flow.out));
+
+  return { nodes, links, values };
+}
+
+const SANKEY_COMPACT = new Intl.NumberFormat("fr-FR", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** Change against the previous period for a tooltip line, or "" when there is nothing to compare. */
+function sankeyDelta(current: number, previous: number | undefined): string {
+  if (previous === undefined) return "";
+  if (previous <= 0) return current > 0 ? "<br/>vs période précédente : nouveau" : "";
+  const change = ((current - previous) / previous) * 100;
+  const sign = change > 0 ? "+" : "";
+  return `<br/>vs période précédente : ${sign}${change.toFixed(1)} %`;
 }
 
 /**
  * Money-flow Sankey for the Revenu screen:
- *   Volume brut -> Families (when available) -> Revenu net / Flux exclus (deductions).
- * Strictly filters zero-value links so ECharts renders a clean acyclic flow.
+ *   Volume traité -> status (Réussi / Remboursé / Échec) -> Volume brut or Hors périmètre spec
+ *   -> family -> top channels -> Revenu net / Flux exclus -> exclusion reasons.
+ * Zero-value links are dropped so ECharts lays out a clean acyclic flow. Node ids encode what they
+ * are (`family:<id>`, `channel:<family id>:<name>`) so the screen can map a click back to a filter.
  */
-export function buildRevenueSankeyOption({
-  grossAmount,
-  revenueAmount,
-  nonRevenueAmount,
-  families,
-  exclusions,
-}: RevenueSankeyInput): object {
+export function buildRevenueSankeyOption(input: RevenueSankeyInput): object {
   const t = chartTheme();
-  const nodeMap = new Map<string, { name: string; itemStyle: { color: string } }>();
-  const links: Array<{ source: string; target: string; value: number }> = [];
-
-  const addNode = (name: string, color: string) => {
-    if (!nodeMap.has(name)) {
-      nodeMap.set(name, { name, itemStyle: { color } });
-    }
-  };
-  const addLink = (source: string, target: string, value: number) => {
-    if (value > 0 && source !== target) {
-      links.push({ source, target, value: Number(value.toFixed(3)) });
-    }
-  };
-
-  const GROSS = "Volume brut";
-  const NET = "Revenu net";
-  const EXCL = "Flux exclus";
-
-  if (grossAmount > 0) {
-    addNode(GROSS, t.primary);
-    const activeFamilies = families.filter((f) => f.revenueAmount + f.nonRevenueAmount > 0);
-
-    if (activeFamilies.length > 0) {
-      for (const fam of activeFamilies) {
-        const famTotal = fam.revenueAmount + fam.nonRevenueAmount;
-        addNode(fam.label, t.axisDim);
-        addLink(GROSS, fam.label, famTotal);
-        if (fam.revenueAmount > 0) {
-          addNode(NET, t.success);
-          addLink(fam.label, NET, fam.revenueAmount);
-        }
-        if (fam.nonRevenueAmount > 0) {
-          addNode(EXCL, t.warning);
-          addLink(fam.label, EXCL, fam.nonRevenueAmount);
-        }
-      }
-      if (nonRevenueAmount > 0) {
-        const activeExcl = exclusions.filter((e) => e.amount > 0);
-        if (activeExcl.length > 1) {
-          for (const ex of activeExcl) {
-            addNode(ex.label, t.warning);
-            addLink(EXCL, ex.label, ex.amount);
-          }
-        }
-      }
-    } else {
-      if (revenueAmount > 0) {
-        addNode(NET, t.success);
-        addLink(GROSS, NET, revenueAmount);
-      }
-      const activeExcl = exclusions.filter((e) => e.amount > 0);
-      if (activeExcl.length > 0) {
-        for (const ex of activeExcl) {
-          addNode(ex.label, t.warning);
-          addLink(GROSS, ex.label, ex.amount);
-        }
-      } else if (nonRevenueAmount > 0) {
-        addNode(EXCL, t.warning);
-        addLink(GROSS, EXCL, nonRevenueAmount);
-      }
-    }
-  }
+  const graph = buildRevenueSankeyGraph(input, t);
+  const previous = input.previous ? buildRevenueSankeyGraph(input.previous, t) : null;
+  // Shares are against the money handled when known, otherwise against the revenue-spec volume.
+  const base = graph.values.get("root") ?? graph.values.get("gross") ?? 0;
+  const labelOf = (id: string) => graph.nodes.get(id)?.label ?? id;
+  const share = (value: number) => (base > 0 ? (value / base) * 100 : 0);
 
   return {
     backgroundColor: "transparent",
@@ -1223,12 +1356,13 @@ export function buildRevenueSankeyOption({
         data?: { source?: string; target?: string; value?: number };
       }) => {
         if (p.dataType === "edge" && p.data) {
-          const pct = grossAmount > 0 ? ((p.data.value ?? 0) / grossAmount) * 100 : 0;
-          return `${p.data.source} → ${p.data.target}<br/><b>${fmtAmount(p.data.value ?? 0)} DT</b> (${pct.toFixed(1)} %)`;
+          const value = p.data.value ?? 0;
+          return `${labelOf(p.data.source ?? "")} → ${labelOf(p.data.target ?? "")}<br/><b>${fmtAmount(value)} DT</b> (${share(value).toFixed(1)} %)`;
         }
-        const val = p.value ?? 0;
-        const pct = grossAmount > 0 ? (val / grossAmount) * 100 : 0;
-        return `${p.name ?? ""}<br/><b>${fmtAmount(val)} DT</b> (${pct.toFixed(1)} %)`;
+        const id = p.name ?? "";
+        const value = p.value ?? 0;
+        const previousValue = previous ? (previous.values.get(id) ?? 0) : undefined;
+        return `${labelOf(id)}<br/><b>${fmtAmount(value)} DT</b> (${share(value).toFixed(1)} %)${sankeyDelta(value, previousValue)}`;
       },
     },
     series: [
@@ -1236,19 +1370,27 @@ export function buildRevenueSankeyOption({
         name: "Flux monétaire",
         type: "sankey",
         left: 8,
-        right: 112,
+        right: 150,
         top: 10,
         bottom: 10,
         nodeWidth: 10,
-        nodeGap: 14,
+        nodeGap: 12,
+        nodeAlign: "left",
         layoutIterations: 0,
         emphasis: { focus: "adjacency" },
-        data: [...nodeMap.values()],
-        links,
+        data: [...graph.nodes].map(([id, node]) => ({
+          name: id,
+          itemStyle: { color: node.color },
+        })),
+        links: graph.links,
         label: {
           color: t.axisFg,
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: 500,
+          formatter: (p: { name?: string; value?: number }) => {
+            const value = p.value ?? 0;
+            return `${labelOf(p.name ?? "")}\n${SANKEY_COMPACT.format(value)} · ${share(value).toFixed(0)} %`;
+          },
         },
         lineStyle: {
           color: "gradient",

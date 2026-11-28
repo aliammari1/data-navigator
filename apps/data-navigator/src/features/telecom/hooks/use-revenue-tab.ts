@@ -1,18 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RevenueSankeyDataset } from "@/features/telecom/lib/chart-options";
 import {
   detectAvailableColumns,
   fetchSpecChannelStats,
+  fetchStatusAmounts,
   type SpecChRow,
 } from "@/features/telecom/lib/queries";
 import { REVENUE_KPI_SLICES } from "@/features/telecom/lib/report-engine";
 import {
   buildRevenueFamilies,
+  buildRevenueSankeyDataset,
   buildRevenueSpecCsvLines,
   buildRevenueViewModel,
   buildRevenueWaterfall,
   csvField,
+  previousPeriodRange,
   type RevenueChannelRowOutput,
   type RevenueInputRow,
   type RevenueSliceRow,
@@ -46,6 +50,8 @@ export function useRevenueTab({
   const [slices, setSlices] = useState<RevenueSliceRow[]>([]);
   const [loading, setLoading] = useState(Boolean(tableName));
   const [refreshing, setRefreshing] = useState(false);
+  const [statusAmounts, setStatusAmounts] = useState<RevenueSankeyDataset["statusAmounts"]>(null);
+  const [previousSankey, setPreviousSankey] = useState<RevenueSankeyDataset | null>(null);
   const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<RevenueViewMode>("summary");
@@ -113,6 +119,15 @@ export function useRevenueTab({
       setRows(aligned.channels);
       setSlices(aligned.slices);
       setLastLoadedAt(new Date());
+
+      // Chart enrichment is best-effort: load it after the screen is populated so a slow
+      // previous-period scan cannot hold KPIs, the ledger and the chart in a loading state.
+      void (async () => {
+        const enriched = await loadSankeyEnrichment(tableName, dateFrom, dateTo, mapping, cols);
+        if (reqId !== requestIdRef.current) return;
+        setStatusAmounts(enriched.status);
+        setPreviousSankey(enriched.previous);
+      })();
     } catch (err) {
       if (reqId !== requestIdRef.current) return;
       // Keep the last good rows on screen; the freshness stamp tells the user
@@ -172,6 +187,11 @@ export function useRevenueTab({
 
   const familyGroups = useMemo(() => buildRevenueFamilies(slices), [slices]);
 
+  const sankeyDataset = useMemo(
+    () => buildRevenueSankeyDataset(viewModel.kpis, familyGroups, waterfallData, statusAmounts),
+    [viewModel.kpis, familyGroups, waterfallData, statusAmounts],
+  );
+
   const exportCsv = useCallback(
     (override?: readonly RevenueChannelRowOutput[]) => {
       downloadRevenueCsv(override ?? visibleRows);
@@ -198,6 +218,8 @@ export function useRevenueTab({
     setViewMode,
     waterfallData,
     familyGroups,
+    sankeyDataset,
+    previousSankey,
     typeFilter,
     setTypeFilter,
     search,
@@ -208,6 +230,75 @@ export function useRevenueTab({
     exportCsv,
     exportSpecCsv,
   };
+}
+
+/** Best-effort chart reads, run off the main load path so they cannot delay the screen. */
+async function loadSankeyEnrichment(
+  tableName: string,
+  dateFrom: string,
+  dateTo: string,
+  mapping: ColumnMapping | undefined,
+  cols: Set<string> | undefined,
+): Promise<{
+  status: RevenueSankeyDataset["statusAmounts"];
+  previous: RevenueSankeyDataset | null;
+}> {
+  const previousRange = previousPeriodRange(dateFrom, dateTo);
+  try {
+    const [status, previous] = await Promise.all([
+      readStatusAmounts(tableName, dateFrom, dateTo, mapping),
+      previousRange ? loadPreviousSankey(tableName, previousRange, mapping, cols) : null,
+    ]);
+    return { status, previous };
+  } catch {
+    return { status: null, previous: null };
+  }
+}
+
+async function readStatusAmounts(
+  tableName: string,
+  dateFrom: string,
+  dateTo: string,
+  mapping?: ColumnMapping,
+): Promise<RevenueSankeyDataset["statusAmounts"]> {
+  try {
+    return (await fetchStatusAmounts(tableName, dateFrom, dateTo, mapping)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The flow-chart dataset of the period before the selected one, or null when it can't be read. */
+async function loadPreviousSankey(
+  tableName: string,
+  range: { dateFrom: string; dateTo: string },
+  mapping: ColumnMapping | undefined,
+  cols: Set<string> | undefined,
+): Promise<RevenueSankeyDataset | null> {
+  try {
+    const [stats, status] = await Promise.all([
+      fetchSpecChannelStats(
+        tableName,
+        REVENUE_KPI_SLICES,
+        range.dateFrom,
+        range.dateTo,
+        mapping,
+        cols,
+      ),
+      readStatusAmounts(tableName, range.dateFrom, range.dateTo, mapping),
+    ]);
+    if (stats.error) return null;
+    const aligned = alignRevenueSlices(stats.rows);
+    const previous = buildRevenueViewModel(aligned.channels);
+    return buildRevenueSankeyDataset(
+      previous.kpis,
+      buildRevenueFamilies(aligned.slices),
+      buildRevenueWaterfall(previous.kpis, previous.channelRows),
+      status,
+    );
+  } catch {
+    return null;
+  }
 }
 
 function downloadRevenueCsv(rows: readonly RevenueChannelRowOutput[]) {

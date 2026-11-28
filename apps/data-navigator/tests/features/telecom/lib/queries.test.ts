@@ -54,6 +54,7 @@ import {
   fetchSpecChannelStats,
   fetchSpecStatusStats,
   fetchSpecUnitAmountStats,
+  fetchStatusAmounts,
   fetchStatusBreakdown,
   runCustomKPIExpr,
 } from "@/features/telecom/lib/queries";
@@ -965,6 +966,43 @@ describe("fetchDistinctStatuses", () => {
   it("returns an empty array when the query throws", async () => {
     runReadOnlyQuery.mockRejectedValue(new Error("x"));
     expect(await fetchDistinctStatuses(TABLE, m)).toEqual([]);
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// fetchStatusAmounts — one unscoped scan with conditional sums by status
+// ──────────────────────────────────────────────────────────────────────────────
+
+describe("fetchStatusAmounts", () => {
+  it("maps total and per-status amounts, coercing a missing column to zero", async () => {
+    runReadOnlyQuery.mockResolvedValue([{ total: 1500, success: 1200, refund: 100 }]);
+
+    expect(await fetchStatusAmounts(TABLE, "", "", m)).toEqual({
+      total: 1500,
+      success: 1200,
+      refund: 100,
+      declined: 0,
+    });
+  });
+
+  it("emits one scan with per-status FILTER sums, the date filter and no channel condition", async () => {
+    await fetchStatusAmounts(TABLE, "2024-01-01", "2024-01-31", m);
+
+    const sql = lastSql();
+    expect(sql.match(/FROM /g)).toHaveLength(1);
+    expect(sql.match(/FILTER \(WHERE/g)).toHaveLength(3);
+    expect(sql).toContain("COALESCE(SUM(");
+    expect(sql).toContain("2024-01-01");
+    expect(sql).not.toContain("BRAND_D");
+  });
+
+  it("returns null without a table and on a failed query", async () => {
+    runReadOnlyQuery.mockClear();
+    expect(await fetchStatusAmounts("", "", "")).toBeNull();
+    expect(runReadOnlyQuery).not.toHaveBeenCalled();
+
+    runReadOnlyQuery.mockRejectedValue(new Error("x"));
+    expect(await fetchStatusAmounts(TABLE, "", "")).toBeNull();
   });
 });
 

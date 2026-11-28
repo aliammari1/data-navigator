@@ -1075,6 +1075,52 @@ export async function fetchDeepHierarchyMetrics(
   }
 }
 
+/** Amount of every transaction in the period, split by raw spec status (no channel filter). */
+export interface StatusAmounts {
+  total: number;
+  success: number;
+  refund: number;
+  declined: number;
+}
+
+/**
+ * Money handled in the period regardless of channel, so the Revenu screen can show how much of it
+ * falls outside the spec's revenue channels, and how much was refunded or declined.
+ */
+export async function fetchStatusAmounts(
+  tableName: string,
+  dateFrom: string,
+  dateTo: string,
+  m?: ColumnMapping,
+): Promise<StatusAmounts | null> {
+  if (!tableName) return null;
+  const df = buildSpecDateFilter(dateFrom, dateTo, m?.transactionDate);
+  const amount = `TRY_CAST(${colExpr(m?.amount ?? "ORIGINAL_AMOUNT")} AS DOUBLE)`;
+  const statusExpr = colExpr(m?.status ?? "TRANSACTION_STATUS");
+  const only = (codes: string[]) =>
+    `COALESCE(SUM(${amount}) FILTER (WHERE ${buildRawStatusFilterForColumn(statusExpr, codes)}), 0)`;
+  try {
+    const res = await runReadOnlyQuery(`
+      SELECT
+        COALESCE(SUM(${amount}), 0) AS total,
+        ${only(SPEC_STATUS_CODES.success)} AS success,
+        ${only(SPEC_STATUS_CODES.refund)} AS refund,
+        ${only(SPEC_STATUS_CODES.declined)} AS declined
+      FROM ${qc(tableName)}
+      WHERE 1=1${df}
+    `);
+    const row = res[0] ?? {};
+    return {
+      total: safeNum(row.total),
+      success: safeNum(row.success),
+      refund: safeNum(row.refund),
+      declined: safeNum(row.declined),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchSpecChannelStats(
   tableName: string,
   channels: ChannelDef[],

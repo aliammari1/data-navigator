@@ -7,18 +7,24 @@ import {
   ArrowUp,
   ChevronRight,
   Download,
+  Maximize2,
+  Minimize2,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
-import { Fragment, memo, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useMemo, useRef, useState } from "react";
 import { AnimCounter } from "@/features/telecom/components/anim-counter";
-import { EChart } from "@/features/telecom/components/echart";
+import { type ChartClickEvent, EChart } from "@/features/telecom/components/echart";
 import {
   ledgerFamily,
   type RevenueSortField,
   useRevenueTab,
 } from "@/features/telecom/hooks/use-revenue-tab";
-import { buildRevenueSankeyOption } from "@/features/telecom/lib/chart-options";
+import {
+  buildRevenueSankeyOption,
+  revenueSankeyChannelGroups,
+} from "@/features/telecom/lib/chart-options";
 import { fmtCount, fmtDt, fmtShare } from "@/features/telecom/lib/revenue-format";
 import {
   describeRevenueFinding,
@@ -60,6 +66,8 @@ export const RevenueTab = memo(function RevenueTab({
     setViewMode,
     waterfallData,
     familyGroups,
+    sankeyDataset,
+    previousSankey,
     typeFilter,
     setTypeFilter,
     search,
@@ -79,6 +87,8 @@ export const RevenueTab = memo(function RevenueTab({
   const [expandedChannel, setExpandedChannel] = useState<string | null>(null);
   const [activeOnly, setActiveOnly] = useState(true);
   const [focusedFamilyId, setFocusedFamilyId] = useState<string | null>(null);
+  const [chartChannelNames, setChartChannelNames] = useState<readonly string[] | null>(null);
+  const [chartChannelLabel, setChartChannelLabel] = useState<string | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set());
   const [collapsedLedgerGroups, setCollapsedLedgerGroups] = useState<ReadonlySet<string>>(
     new Set(),
@@ -97,22 +107,43 @@ export const RevenueTab = memo(function RevenueTab({
   );
 
   const sankeyOption = useMemo(
-    () =>
-      buildRevenueSankeyOption({
-        grossAmount: kpis.totalAmount,
-        revenueAmount: kpis.revenueAmount,
-        nonRevenueAmount: kpis.nonRevenueAmount,
-        families: familyGroups.map((g) => ({
-          label: g.label,
-          revenueAmount: g.revenueAmount,
-          nonRevenueAmount: g.nonRevenueAmount,
-        })),
-        exclusions: waterfallData
-          .filter((step) => step.category === "deduction")
-          .map((step) => ({ label: step.label, amount: step.amount })),
-      }),
-    [kpis.totalAmount, kpis.revenueAmount, kpis.nonRevenueAmount, familyGroups, waterfallData],
+    () => buildRevenueSankeyOption({ ...sankeyDataset, previous: previousSankey }),
+    [sankeyDataset, previousSankey],
   );
+  const [sankeyExpanded, setSankeyExpanded] = useState(false);
+  const selectFamily = useCallback((familyId: string | null) => {
+    setFocusedFamilyId(familyId);
+    setChartChannelNames(null);
+    setChartChannelLabel(null);
+  }, []);
+  // Node ids are `family:<id>` and `channel:<family id>:<channel>`; a click narrows the ledger below.
+  const onSankeyClick = useCallback(
+    (event: ChartClickEvent) => {
+      if (event.dataType !== "node") return;
+      const [kind, familyId, ...channel] = (event.data?.name ?? "").split(":");
+      if (kind === "family") {
+        selectFamily(focusedFamilyId === familyId ? null : familyId);
+      } else if (kind === "channel") {
+        setFocusedFamilyId(familyId);
+        const name = channel.join(":");
+        const family = sankeyDataset.families.find((group) => group.id === familyId);
+        const group = family && revenueSankeyChannelGroups(family).find((g) => g.id === name);
+        setChartChannelNames(group ? group.channels.map((c) => c.name) : [name]);
+        setChartChannelLabel(group?.label ?? name);
+      }
+    },
+    [focusedFamilyId, sankeyDataset.families, selectFamily],
+  );
+  const focusedFamilyLabel = familyGroups.find((group) => group.id === focusedFamilyId)?.label;
+  const chartFilterLabel = chartChannelLabel
+    ? `${focusedFamilyLabel} · ${chartChannelLabel}`
+    : focusedFamilyLabel;
+  // A focused family with no channel selection means "all of this family's channels".
+  const chartFilterNames = useMemo(() => {
+    if (!focusedFamilyId) return null;
+    const family = sankeyDataset.families.find((group) => group.id === focusedFamilyId);
+    return chartChannelNames ?? family?.channels.map((channel) => channel.name) ?? null;
+  }, [focusedFamilyId, chartChannelNames, sankeyDataset.families]);
 
   const channelByName = useMemo(
     () => new Map(viewModel.channelRows.map((row) => [row.name, row])),
@@ -123,9 +154,16 @@ export const RevenueTab = memo(function RevenueTab({
   const needle = search.trim().toLowerCase();
 
   const listedRows = useMemo(() => {
-    if (!activeOnly || searching) return visibleRows;
-    return visibleRows.filter((channel) => channel.count > 0 || channel.amount > 0);
-  }, [activeOnly, searching, visibleRows]);
+    let rows = visibleRows;
+    if (activeOnly && !searching) {
+      rows = rows.filter((channel) => channel.count > 0 || channel.amount > 0);
+    }
+    if (chartFilterNames) {
+      const names = new Set(chartFilterNames);
+      rows = rows.filter((channel) => names.has(channel.name));
+    }
+    return rows;
+  }, [activeOnly, searching, visibleRows, chartFilterNames]);
 
   const ledger = useMemo(
     () => buildLedger(listedRows, collapsedLedgerGroups, searching),
@@ -311,22 +349,52 @@ export const RevenueTab = memo(function RevenueTab({
 
           {/* Right: Interactive Sankey Money-Flow */}
           <div className="min-w-0 lg:col-span-7">
-            <div className="mb-1.5 flex items-baseline justify-between text-xs text-muted-foreground">
-              <span>Flux monétaire · du volume brut au revenu net</span>
-              {!loading && kpis.nonRevenueAmount > 0 && (
-                <span className="tabular-nums text-amber-600 dark:text-amber-400">
-                  {fmtShare(kpis.nonRevenueRate)} exclu
-                </span>
-              )}
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>Flux monétaire · du volume traité au revenu net</span>
+              <span className="flex items-center gap-2">
+                {focusedFamilyLabel && (
+                  <button
+                    type="button"
+                    onClick={() => selectFamily(null)}
+                    aria-label={`Retirer le filtre ${chartFilterLabel}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-2 py-0.5 text-foreground hover:bg-muted"
+                  >
+                    {chartFilterLabel}
+                    <X className="size-3" aria-hidden />
+                  </button>
+                )}
+                {!loading && kpis.nonRevenueAmount > 0 && (
+                  <span className="tabular-nums text-amber-600 dark:text-amber-400">
+                    {fmtShare(kpis.nonRevenueRate)} exclu
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSankeyExpanded((current) => !current)}
+                  aria-pressed={sankeyExpanded}
+                  aria-label="Agrandir le flux monétaire"
+                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                >
+                  {sankeyExpanded ? (
+                    <Minimize2 className="size-3.5" aria-hidden />
+                  ) : (
+                    <Maximize2 className="size-3.5" aria-hidden />
+                  )}
+                </button>
+              </span>
             </div>
             {loading ? (
-              <div className="h-[230px] animate-pulse rounded-xl bg-muted/30" />
+              <div className="h-[320px] animate-pulse rounded-xl bg-muted/30" />
             ) : kpis.totalAmount <= 0 ? (
-              <div className="flex h-[230px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+              <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
                 Aucun flux monétaire sur la période.
               </div>
             ) : (
-              <EChart option={sankeyOption} height={230} />
+              <EChart
+                option={sankeyOption}
+                height={sankeyExpanded ? 560 : 320}
+                onClick={onSankeyClick}
+              />
             )}
           </div>
         </div>
@@ -362,16 +430,14 @@ export const RevenueTab = memo(function RevenueTab({
               >
                 <PillToggle
                   active={focusedFamilyId === null}
-                  onClick={() => setFocusedFamilyId(null)}
+                  onClick={() => selectFamily(null)}
                   label="Toutes"
                 />
                 {familyGroups.map((group) => (
                   <PillToggle
                     key={group.id}
                     active={focusedFamilyId === group.id}
-                    onClick={() =>
-                      setFocusedFamilyId((cur) => (cur === group.id ? null : group.id))
-                    }
+                    onClick={() => selectFamily(focusedFamilyId === group.id ? null : group.id)}
                     label={group.label}
                   />
                 ))}
