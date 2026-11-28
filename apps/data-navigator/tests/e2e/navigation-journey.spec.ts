@@ -6,6 +6,9 @@ import { expect, test } from "@playwright/test";
  */
 
 test.describe("Dashboard Navigation Journey", () => {
+  // The dev server compiles each route on first visit; CI runners can need well over 15s for it.
+  test.describe.configure({ timeout: 120_000 });
+
   test.beforeEach(async ({ page }) => {
     // Navigate to overview before each test to ensure chrome/sidebar is mounted
     await page.goto("/dashboard/telecom-report/overview");
@@ -13,7 +16,6 @@ test.describe("Dashboard Navigation Journey", () => {
   });
 
   test("should navigate through all core pages via sidebar", async ({ page }) => {
-    test.setTimeout(60_000);
     const pages = [
       { path: "/dashboard/folders", label: "Folders|Catalogue" },
       { path: "/dashboard/settings", label: "Settings|Paramètres" },
@@ -26,7 +28,7 @@ test.describe("Dashboard Navigation Journey", () => {
       await expect(link).toBeVisible({ timeout: 15_000 });
       await link.click();
       await expect(page).toHaveURL(new RegExp(navPage.path.replace(/\//g, "\\/")), {
-        timeout: 15_000,
+        timeout: 60_000,
       });
     }
   });
