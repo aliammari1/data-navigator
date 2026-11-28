@@ -1,0 +1,40 @@
+apps/data-navigator/src/features/telecom/components/revenue-tab.tsx
+  s_418b31a66d8ea9::t_ec321081e9544e 349-351
+  s_418b31a66d8ea9::t_c8973d24d959fd 10-11,14,16,18,24-27,69-70,108-125,127,326-348,352-360,363,365,369-373
+apps/data-navigator/src/features/telecom/lib/queries.ts
+  s_418b31a66d8ea9::t_74e15917d7ef9d 1078-1123
+apps/data-navigator/src/features/telecom/components/echart.tsx
+  s_418b31a66d8ea9::t_74e15917d7ef9d 37-44,50,56,109,122-126,135-141,185-196
+apps/data-navigator/tests/features/telecom/lib/chart-options.test.ts
+  s_418b31a66d8ea9::t_1cbcf1397e7ae6 13,19-20,1118-1210,1212
+  s_418b31a66d8ea9::t_2f9ad6ec45f678 1211
+  s_418b31a66d8ea9::t_ccc73907e6e7e0 1213
+apps/data-navigator/src/features/telecom/hooks/use-revenue-tab.ts
+  s_418b31a66d8ea9::t_515f8adf47e8dc 4,8,14,19,53-54,103-109,120-121,182-186,213-214,227-271
+  s_418b31a66d8ea9::t_6352238bf5c93e 272
+apps/data-navigator/src/features/telecom/lib/revenue-view-model.ts
+  s_418b31a66d8ea9::t_515f8adf47e8dc 1,556-614
+apps/data-navigator/tests/features/telecom/revenue-tab.test.tsx
+  s_418b31a66d8ea9::t_1cbcf1397e7ae6 8,14-20,23-28,156-180
+  s_418b31a66d8ea9::t_0c5607aca75178 181
+apps/data-navigator/tests/features/telecom/revenue-view-model.test.ts
+  s_418b31a66d8ea9::t_1cbcf1397e7ae6 4,11,176-218
+apps/data-navigator/src/features/telecom/lib/chart-options.ts
+  s_418b31a66d8ea9::t_f7dba48b12925f 1120-1122,1127-1131,1133-1175,1178,1182,1184-1230,1232-1249,1252-1256,1258-1259,1261-1263,1266-1284,1286-1320,1337-1338,1340-1342,1350,1354-1355,1358-1362,1365,1367-1370
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13b98d2098f019c75c1fe924b7ad149dad3f310e",
+  "prompts": {},
+  "sessions": {
+    "s_418b31a66d8ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a784d039-ad91-4107-a4a0-e6805faa0578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
