@@ -116,7 +116,7 @@
     "better-auth": "1.7.7",
     "better-sqlite3": "13.0.3",
     "better-sqlite3-multiple-ciphers": "13.0.3",
-    "bonjour-service": "1.4.2",
+    "bonjour-service": "1.4.4",
     "c12": "4.0.0-rc.4",
     "class-variance-authority": "catalog:",
     "cmdk": "1.1.1",
