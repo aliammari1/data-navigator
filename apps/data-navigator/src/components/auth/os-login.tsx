@@ -27,7 +27,6 @@ import {
   logout as authIpcLogout,
   signUp as authIpcSignUp,
   getOwnerInfo,
-  hasOwner,
 } from "@/platform/auth/auth-ipc-client";
 import { type RuntimeMode, setRuntimeMode } from "@/platform/runtime-mode";
 
@@ -82,16 +81,27 @@ interface StoredUser {
 function readUser(): StoredUser | null {
   if (typeof window === "undefined") return null;
   try {
-    return JSON.parse(localStorage.getItem(USER_KEY) ?? "null");
+    const parsed = JSON.parse(localStorage.getItem(USER_KEY) ?? "null");
+    return typeof parsed?.email === "string" && typeof parsed?.name === "string" ? parsed : null;
   } catch {
     return null;
   }
 }
+// The remembered-user hint is a convenience: storage can be full or blocked, and that must never
+// turn a successful sign-in into an error.
 function saveUser(u: StoredUser) {
-  localStorage.setItem(USER_KEY, JSON.stringify(u));
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(u));
+  } catch {
+    // best-effort
+  }
 }
 function dropUser() {
-  localStorage.removeItem(USER_KEY);
+  try {
+    localStorage.removeItem(USER_KEY);
+  } catch {
+    // best-effort
+  }
 }
 function initials(n: string) {
   const parts = n.trim().split(/\s+/);
@@ -287,16 +297,9 @@ export function OsLogin() {
         if (u) setStored(u);
         setMode("lock");
       } else {
-        const ownerExists = await hasOwner();
-        if (!active) return;
-        if (ownerExists) {
-          if (u) setStored(u);
-          setMode("lock");
-        } else {
-          dropUser();
-          setStored(null);
-          setMode("setup");
-        }
+        dropUser();
+        setStored(null);
+        setMode("setup");
       }
     }
     void checkOwner();
@@ -381,22 +384,39 @@ export function OsLogin() {
         email: sEmail,
         password: sPw,
       });
-      // Signup also opens a session; end it so the new owner confirms the password at login.
-      await authIpcLogout();
-      const owner: StoredUser = { email: sEmail.trim().toLowerCase(), name };
-      saveUser(owner);
-      setStored(owner);
-      setCreated(true);
-      setSSt("idle");
-      setMode("lock");
     } catch (err) {
+      // The account can exist even though opening its session failed. Re-check, so the owner is
+      // sent to sign in instead of being asked to register again.
+      const owner = await getOwnerInfo();
+      if (owner.exists) {
+        const existing: StoredUser = {
+          email: owner.email ?? sEmail.trim().toLowerCase(),
+          name: owner.name ?? name,
+        };
+        saveUser(existing);
+        setStored(existing);
+        setLockErr(err instanceof Error ? err.message : "");
+        setSSt("idle");
+        setMode("lock");
+        return;
+      }
       setSErr(
         err instanceof Error
           ? err.message
           : "We could not create the administrator account. Try again.",
       );
       setSSt("idle");
+      return;
     }
+    // Signup also opens a session; end it so the new owner confirms the password at login.
+    // Ending it is best-effort: the account already exists either way.
+    await authIpcLogout().catch(() => undefined);
+    const owner: StoredUser = { email: sEmail.trim().toLowerCase(), name };
+    saveUser(owner);
+    setStored(owner);
+    setCreated(true);
+    setSSt("idle");
+    setMode("lock");
   }
 
   /* ── shared input style ── */

@@ -117,18 +117,26 @@ class NodeSqliteAdapter {
     return createStmt(false);
   }
 
+  /** Mirrors better-sqlite3: callable as a deferred transaction, with `.immediate` and friends. */
   transaction<T extends (...args: unknown[]) => unknown>(fn: T) {
-    return (...args: Parameters<T>): ReturnType<T> => {
-      this.#raw.exec("BEGIN");
-      try {
-        const res = fn(...args) as ReturnType<T>;
-        this.#raw.exec("COMMIT");
-        return res;
-      } catch (err) {
-        this.#raw.exec("ROLLBACK");
-        throw err;
-      }
-    };
+    const within =
+      (begin: string) =>
+      (...args: Parameters<T>): ReturnType<T> => {
+        this.#raw.exec(begin);
+        try {
+          const res = fn(...args) as ReturnType<T>;
+          this.#raw.exec("COMMIT");
+          return res;
+        } catch (err) {
+          this.#raw.exec("ROLLBACK");
+          throw err;
+        }
+      };
+    return Object.assign(within("BEGIN"), {
+      deferred: within("BEGIN DEFERRED"),
+      immediate: within("BEGIN IMMEDIATE"),
+      exclusive: within("BEGIN EXCLUSIVE"),
+    });
   }
 
   close(): void {
