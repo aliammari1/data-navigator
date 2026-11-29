@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  AuthChangePasswordSchema,
+  AuthLoginSchema,
+  AuthSignUpSchema,
   CollabStartSchema,
   DatasetOnlySchema,
   EmbedBatchSchema,
@@ -151,5 +154,44 @@ describe("CollabStartSchema", () => {
   });
   it("rejects an out-of-range port", () => {
     expect(CollabStartSchema.safeParse({ port: 99999 }).success).toBe(false);
+  });
+});
+
+describe("Auth schemas", () => {
+  it("normalizes a valid signup and rejects weak or malformed credentials", () => {
+    expect([
+      AuthSignUpSchema.parse({
+        name: " Ada ",
+        email: " ADA@Local.Host ",
+        password: "Password123!",
+      }),
+      AuthSignUpSchema.safeParse({ name: "Ada", email: "ada@local.host", password: "short" })
+        .success,
+      AuthSignUpSchema.safeParse({ name: "Ada", email: "not-an-email", password: "Password123!" })
+        .success,
+      AuthSignUpSchema.safeParse({ name: 7, email: "ada@local.host", password: "Password123!" })
+        .success,
+    ]).toEqual([
+      { name: "Ada", email: "ada@local.host", password: "Password123!" },
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("keeps login lenient on email shape but requires both fields", () => {
+    expect([
+      AuthLoginSchema.safeParse({ email: "admin", password: "x" }).success,
+      AuthLoginSchema.safeParse({ email: "", password: "x" }).success,
+      AuthLoginSchema.safeParse({ email: "a@b.c" }).success,
+    ]).toEqual([true, false, false]);
+  });
+
+  it("enforces the new-password length on a password change", () => {
+    expect([
+      AuthChangePasswordSchema.safeParse({ currentPassword: "old", newPassword: "longenough" })
+        .success,
+      AuthChangePasswordSchema.safeParse({ currentPassword: "old", newPassword: "short" }).success,
+    ]).toEqual([true, false]);
   });
 });

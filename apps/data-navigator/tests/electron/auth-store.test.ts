@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   changePassword,
@@ -339,6 +340,57 @@ describe("Auth Failure Paths", () => {
 
   it("rejects corrupted password hashes as verification failures", () => {
     expect(verifyPassword("anything", "not-a-valid-scrypt-hash")).toBe(false);
+  });
+
+  it("leaves no owner behind when signup fails part-way", () => {
+    expect(hasOwner()).toBe(false); // opens and migrates the database
+    const probe = new Database(path.join(dir, "auth.db"));
+    probe.exec(
+      "CREATE TRIGGER fail_session BEFORE INSERT ON session BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+    expect(() =>
+      signUp({ name: "Half Owner", email: "half@local.host", password: "Password123!" }),
+    ).toThrow("disk full");
+    expect(hasOwner()).toBe(false);
+
+    probe.exec("DROP TRIGGER fail_session");
+    probe.close();
+    expect(
+      signUp({ name: "Half Owner", email: "half@local.host", password: "Password123!" }).user.email,
+    ).toBe("half@local.host");
+  });
+
+  it("returns the normalized name and email that signup stored", () => {
+    const { user } = signUp({
+      name: "  Ada  ",
+      email: " ADA@Local.Host ",
+      password: "Password123!",
+    });
+    expect([user.name, user.email]).toEqual(["Ada", "ada@local.host"]);
+    expect(getOwnerInfo()).toEqual({ exists: true, email: "ada@local.host", name: "Ada" });
+  });
+
+  it("purges expired sessions when a new one is issued", () => {
+    signUp({ name: "Owner", email: "owner@local.host", password: "Password123!" });
+    const probe = new Database(path.join(dir, "auth.db"));
+    probe.prepare("UPDATE session SET expires_at = 1").run();
+    login({ email: "owner@local.host", password: "Password123!" });
+    expect(probe.prepare("SELECT COUNT(*) AS total FROM session").get()).toEqual({ total: 1 });
+    probe.close();
+  });
+
+  it("ends every other session when the password changes", () => {
+    const first = signUp({ name: "Owner", email: "owner@local.host", password: "Password123!" });
+    const second = login({ email: "owner@local.host", password: "Password123!" });
+    changePassword({
+      token: second.session.token,
+      currentPassword: "Password123!",
+      newPassword: "Password456!",
+    });
+    expect([
+      getSession(first.session.token).session,
+      getSession(second.session.token).session?.id,
+    ]).toEqual([null, second.session.id]);
   });
 
   it("accepts a migrations folder override and throws when unconfigured", async () => {

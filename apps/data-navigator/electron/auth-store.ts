@@ -20,7 +20,7 @@ import crypto from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
-import { eq } from "drizzle-orm";
+import { and, eq, lt, ne } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "../src/db/schema";
 import { migratePlaintextToEncrypted } from "../src/platform/auth/auth-database";
@@ -62,6 +62,9 @@ export type SessionValidationResult = {
 };
 
 const AUTH_DB_NAME = "auth.db";
+
+/** `account.provider_id` of the email-and-password credential row (better-auth convention). */
+const CREDENTIAL_PROVIDER_ID = "credential";
 
 import { getNextLocalMidnight } from "@/platform/auth/session-expiry";
 
@@ -311,18 +314,6 @@ export function signUp(params: {
   const { db } = getDb();
   const startTime = Date.now();
 
-  const existingUsers = db.select().from(schema.user).limit(1).all();
-  if (existingUsers.length > 0) {
-    recordAuditLog({
-      action: "auth.signup",
-      category: "auth",
-      status: "rejected",
-      durationMs: Date.now() - startTime,
-      metadata: { reason: "Owner account already registered", email: params.email },
-    });
-    throw new Error("An owner account is already registered on this installation.");
-  }
-
   const userId = crypto.randomUUID();
   const accountId = crypto.randomUUID();
   const sessionId = crypto.randomUUID();
@@ -335,43 +326,66 @@ export function signUp(params: {
       ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
       : getNextLocalMidnight(now);
   const hashedPassword = hashPassword(params.password);
+  const name = params.name.trim() || "Owner";
+  const email = params.email.trim().toLowerCase();
 
-  db.insert(schema.user)
-    .values({
-      id: userId,
-      name: params.name.trim() || "Owner",
-      email: params.email.trim().toLowerCase(),
-      emailVerified: true,
-      image: null,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .run();
+  // One immediate transaction: the owner check and all three inserts commit together, so a
+  // failure can never leave an owner without credentials (which would block both signup and
+  // login for good), and a second process cannot register an owner in between.
+  const registered = db.transaction(
+    (tx) => {
+      if (tx.select().from(schema.user).limit(1).all().length > 0) {
+        return false;
+      }
+      tx.insert(schema.user)
+        .values({
+          id: userId,
+          name,
+          email,
+          emailVerified: true,
+          image: null,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+      tx.insert(schema.account)
+        .values({
+          id: accountId,
+          accountId: userId,
+          providerId: CREDENTIAL_PROVIDER_ID,
+          userId,
+          password: hashedPassword,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+      tx.insert(schema.session)
+        .values({
+          id: sessionId,
+          token,
+          userId,
+          expiresAt,
+          createdAt: now,
+          updatedAt: now,
+          ipAddress: params.ipAddress ?? "127.0.0.1",
+          userAgent: params.userAgent ?? "DataNavigator Desktop",
+        })
+        .run();
+      return true;
+    },
+    { behavior: "immediate" },
+  );
 
-  db.insert(schema.account)
-    .values({
-      id: accountId,
-      accountId: userId,
-      providerId: "credential",
-      userId,
-      password: hashedPassword,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .run();
-
-  db.insert(schema.session)
-    .values({
-      id: sessionId,
-      token,
-      userId,
-      expiresAt,
-      createdAt: now,
-      updatedAt: now,
-      ipAddress: params.ipAddress ?? "127.0.0.1",
-      userAgent: params.userAgent ?? "DataNavigator Desktop",
-    })
-    .run();
+  if (!registered) {
+    recordAuditLog({
+      action: "auth.signup",
+      category: "auth",
+      status: "rejected",
+      durationMs: Date.now() - startTime,
+      metadata: { reason: "Owner account already registered", email },
+    });
+    throw new Error("An owner account is already registered on this installation.");
+  }
 
   appIsLocked = false;
 
@@ -381,14 +395,14 @@ export function signUp(params: {
     category: "auth",
     status: "success",
     durationMs: Date.now() - startTime,
-    metadata: { email: params.email },
+    metadata: { email },
   });
 
   return {
     user: {
       id: userId,
-      name: params.name,
-      email: params.email,
+      name,
+      email,
       emailVerified: true,
       image: null,
       createdAt: now.toISOString(),
@@ -436,7 +450,12 @@ export function login(params: {
   const accountRow = db
     .select()
     .from(schema.account)
-    .where(eq(schema.account.userId, userRow.id))
+    .where(
+      and(
+        eq(schema.account.userId, userRow.id),
+        eq(schema.account.providerId, CREDENTIAL_PROVIDER_ID),
+      ),
+    )
     .get();
 
   if (!accountRow?.password || !verifyPassword(params.password, accountRow.password)) {
@@ -460,6 +479,9 @@ export function login(params: {
     process.env.PLAYWRIGHT_TEST === "true"
       ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
       : getNextLocalMidnight(now);
+
+  // Expired rows are otherwise only removed when someone presents their token.
+  db.delete(schema.session).where(lt(schema.session.expiresAt, now)).run();
 
   db.insert(schema.session)
     .values({
@@ -592,7 +614,12 @@ export function changePassword(params: {
   const accountRow = db
     .select()
     .from(schema.account)
-    .where(eq(schema.account.userId, user.id))
+    .where(
+      and(
+        eq(schema.account.userId, user.id),
+        eq(schema.account.providerId, CREDENTIAL_PROVIDER_ID),
+      ),
+    )
     .get();
 
   if (!accountRow?.password || !verifyPassword(params.currentPassword, accountRow.password)) {
@@ -607,10 +634,16 @@ export function changePassword(params: {
   }
 
   const newHash = hashPassword(params.newPassword);
-  db.update(schema.account)
-    .set({ password: newHash, updatedAt: new Date() })
-    .where(eq(schema.account.id, accountRow.id))
-    .run();
+  // A changed password must end every other session, so a stolen or forgotten token stops working.
+  db.transaction((tx) => {
+    tx.update(schema.account)
+      .set({ password: newHash, updatedAt: new Date() })
+      .where(eq(schema.account.id, accountRow.id))
+      .run();
+    tx.delete(schema.session)
+      .where(and(eq(schema.session.userId, user.id), ne(schema.session.token, params.token)))
+      .run();
+  });
 
   recordAuditLog({
     userId: user.id,

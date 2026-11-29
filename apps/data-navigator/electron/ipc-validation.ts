@@ -249,6 +249,30 @@ export const ClipboardTextSchema = z.object({
   text: z.string().min(1).max(20_000),
 });
 
+// ─── Authentication channels ──────────────────────────────────────────────────
+// The main process owns credential rules; the renderer form only mirrors them.
+const MIN_PASSWORD_CHARS = 8;
+const MAX_PASSWORD_CHARS = 256;
+const authPassword = z.string().min(MIN_PASSWORD_CHARS).max(MAX_PASSWORD_CHARS);
+
+export const AuthSignUpSchema = z.object({
+  name: z.string().trim().max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  password: authPassword,
+});
+
+/** Login stays lenient on the email shape so accounts created by older builds still sign in. */
+export const AuthLoginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(1).max(254),
+  password: z.string().min(1).max(MAX_PASSWORD_CHARS),
+});
+
+export const AuthChangePasswordSchema = z.object({
+  token: z.string().max(512).optional(),
+  currentPassword: z.string().min(1).max(MAX_PASSWORD_CHARS),
+  newPassword: authPassword,
+});
+
 // ─── LAN collaboration hub ────────────────────────────────────────────────────
 export const CollabStartSchema = z
   .object({

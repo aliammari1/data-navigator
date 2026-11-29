@@ -37,7 +37,7 @@ import { getAuthDatabasesDirectory } from "@/platform/auth/auth-database";
 import { isAuthDbEncryptionRequested } from "@/platform/auth/auth-db-encryption";
 import { BETTER_AUTH_BASE_URL, ELECTRON_AUTH_PROTOCOL } from "@/platform/auth/electron-options";
 import { clearApprovedLanIps, lanProxyHeaders, mayRequestLanPath } from "@/server/approved-lan-ips";
-import { resolveDevDataDir } from "../src/server/dev-data-dir";
+import { resolveDevDataDir, resolvePrimaryCheckoutDevDataDir } from "../src/server/dev-data-dir";
 import { PROD_PORT_RANGE, resolveAppPort } from "./port-picker";
 
 let currentServerPort = 3000;
@@ -88,6 +88,9 @@ import * as embeddingService from "./embedding-service";
 import { installCollabLanCertificateTrust } from "./install-collab-cert-trust";
 import { createConcurrencyLimiter, runBounded } from "./ipc-concurrency";
 import {
+  AuthChangePasswordSchema,
+  AuthLoginSchema,
+  AuthSignUpSchema,
   ChatAppendMessageSchema,
   ChatConversationIdSchema,
   ChatCreateConversationSchema,
@@ -864,44 +867,40 @@ ipcMain.handle("auth:lock", async (event) =>
   }),
 );
 
-ipcMain.handle(
-  "auth:signUp",
-  async (event, input: { name: string; email: string; password: string }) =>
-    withTrustedSender(event, async () => {
-      const result = authSignUp(input);
-      if (result?.session?.token) {
-        currentActiveToken = result.session.token;
-        const expiresAtMs = new Date(result.session.expiresAt).getTime();
-        const cookieOk = await syncSessionCookie(result.session.token, expiresAtMs);
-        if (!cookieOk) {
-          currentActiveToken = null;
-          throw new Error(
-            "Could not establish a session for this app window. Restart the app and try again.",
-          );
-        }
-        scheduleMidnightExpiration(result.session.expiresAt);
-      }
-      return sanitizeSessionResult(result);
-    }),
+/**
+ * Point the app window's session cookie at a freshly issued session. When that fails the
+ * session row is discarded again and the app re-locked, so a half-established login never
+ * leaves the main process unlocked behind an error screen.
+ */
+async function activateSession(result: ReturnType<typeof authLogin>, failureMessage: string) {
+  const { token, expiresAt } = result.session;
+  currentActiveToken = token;
+  const cookieOk = await syncSessionCookie(token, new Date(expiresAt).getTime());
+  if (!cookieOk) {
+    currentActiveToken = null;
+    authLogout(token);
+    throw new Error(failureMessage);
+  }
+  scheduleMidnightExpiration(expiresAt);
+  return sanitizeSessionResult(result);
+}
+
+ipcMain.handle("auth:signUp", async (event, input: unknown) =>
+  withTrustedSender(event, async () =>
+    activateSession(
+      authSignUp(parseIpc(AuthSignUpSchema, input, "auth:signUp")),
+      "Your account was created, but this window could not start a session. Log in to continue.",
+    ),
+  ),
 );
 
-ipcMain.handle("auth:login", async (event, input: { email: string; password: string }) =>
-  withTrustedSender(event, async () => {
-    const result = authLogin(input);
-    if (result?.session?.token) {
-      currentActiveToken = result.session.token;
-      const expiresAtMs = new Date(result.session.expiresAt).getTime();
-      const cookieOk = await syncSessionCookie(result.session.token, expiresAtMs);
-      if (!cookieOk) {
-        currentActiveToken = null;
-        throw new Error(
-          "Could not establish a session for this app window. Restart the app and try again.",
-        );
-      }
-      scheduleMidnightExpiration(result.session.expiresAt);
-    }
-    return sanitizeSessionResult(result);
-  }),
+ipcMain.handle("auth:login", async (event, input: unknown) =>
+  withTrustedSender(event, async () =>
+    activateSession(
+      authLogin(parseIpc(AuthLoginSchema, input, "auth:login")),
+      "Could not establish a session for this app window. Restart the app and try again.",
+    ),
+  ),
 );
 
 ipcMain.handle("auth:getSession", async (event, token?: string | null) =>
@@ -925,18 +924,17 @@ ipcMain.handle("auth:logout", async (event, token?: string | null) =>
   }),
 );
 
-ipcMain.handle(
-  "auth:changePassword",
-  async (event, input: { token?: string; currentPassword: string; newPassword: string }) =>
-    withTrustedSender(event, () => {
-      const effectiveToken = input.token || currentActiveToken;
-      if (!effectiveToken) throw new Error("No active session.");
-      return authChangePassword({
-        token: effectiveToken,
-        currentPassword: input.currentPassword,
-        newPassword: input.newPassword,
-      });
-    }),
+ipcMain.handle("auth:changePassword", async (event, input: unknown) =>
+  withTrustedSender(event, () => {
+    const payload = parseIpc(AuthChangePasswordSchema, input, "auth:changePassword");
+    const effectiveToken = payload.token || currentActiveToken;
+    if (!effectiveToken) throw new Error("No active session.");
+    return authChangePassword({
+      token: effectiveToken,
+      currentPassword: payload.currentPassword,
+      newPassword: payload.newPassword,
+    });
+  }),
 );
 
 // ─── IPC: Analytics & Audit Logging Bridge ───────────────────────────────────
@@ -2274,8 +2272,10 @@ app
       );
     }
 
-    // In dev mode, if .data/databases/auth.db does not exist yet but a legacy flat .data/auth.db exists,
-    // seamlessly copy it over so developer accounts and sessions are preserved.
+    // In dev mode, if .data/databases/auth.db does not exist yet, seed it so the developer
+    // account is preserved instead of forcing a new signup: first from a legacy flat
+    // .data/auth.db, otherwise (in a linked git worktree, which has its own empty .data) from
+    // the primary checkout's account database.
     // Skip this migration entirely during Playwright tests so test profiles remain isolated.
     const isDefaultDevData =
       !app.isPackaged &&
@@ -2283,20 +2283,24 @@ app
     if (isDefaultDevData && !process.env.PLAYWRIGHT_TEST) {
       const databasesDir = getDatabasesDir();
       const devAuthDb = path.join(databasesDir, "auth.db");
-      const legacyFlatDevAuthDb = path.join(resolveDevDataDir(), "auth.db");
-      if (!existsSync(devAuthDb) && existsSync(legacyFlatDevAuthDb)) {
+      const primaryDevDataDir = resolvePrimaryCheckoutDevDataDir();
+      const seedAuthDb = [
+        path.join(resolveDevDataDir(), "auth.db"),
+        primaryDevDataDir ? path.join(primaryDevDataDir, "databases", "auth.db") : null,
+      ].find((candidate): candidate is string => candidate !== null && existsSync(candidate));
+      if (!existsSync(devAuthDb) && seedAuthDb) {
         try {
           mkdirSync(databasesDir, { recursive: true });
-          copyFileSync(legacyFlatDevAuthDb, devAuthDb);
-          if (existsSync(`${legacyFlatDevAuthDb}-wal`)) {
-            copyFileSync(`${legacyFlatDevAuthDb}-wal`, `${devAuthDb}-wal`);
+          copyFileSync(seedAuthDb, devAuthDb);
+          if (existsSync(`${seedAuthDb}-wal`)) {
+            copyFileSync(`${seedAuthDb}-wal`, `${devAuthDb}-wal`);
           }
-          if (existsSync(`${legacyFlatDevAuthDb}-shm`)) {
-            copyFileSync(`${legacyFlatDevAuthDb}-shm`, `${devAuthDb}-shm`);
+          if (existsSync(`${seedAuthDb}-shm`)) {
+            copyFileSync(`${seedAuthDb}-shm`, `${devAuthDb}-shm`);
           }
-          bootLog(`auth-store: migrated legacy flat auth.db to ${devAuthDb}`);
+          bootLog(`auth-store: seeded ${devAuthDb} from ${seedAuthDb}`);
         } catch (err) {
-          bootLog(`auth-store: failed to migrate flat auth.db: ${err}`);
+          bootLog(`auth-store: failed to seed auth.db from ${seedAuthDb}: ${err}`);
         }
       }
     }
