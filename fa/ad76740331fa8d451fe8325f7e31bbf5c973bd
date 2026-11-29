@@ -1,0 +1,46 @@
+apps/data-navigator/src/components/auth/os-login.tsx
+  s_c63927369890ee::t_c22a02b04c0b39 84-85,90-91,93-97,100-104,300-302,388-402,409,411-419
+apps/data-navigator/electron/auth-store.ts
+  s_c63927369890ee::t_3c44deddff5e17 336,638
+  s_c63927369890ee::t_a6d07c902ef874 66-68,453-458,483-485,617-622,637,639-646
+  s_c63927369890ee::t_c98b03c24a378f 23,329-335,337-377,379-388,398,404-405
+apps/data-navigator/tests/electron/auth-store.test.ts
+  s_c63927369890ee::t_543f7f713d69a6 346
+  s_c63927369890ee::t_0ca33a229b13b0 394-395
+  s_c63927369890ee::t_91be0299a3bd01 5,345,347-393
+apps/data-navigator/electron/ipc-validation.ts
+  s_c63927369890ee::t_dd51432bdde2fa 252-275
+apps/data-navigator/electron/main.ts
+  s_c63927369890ee::t_6b56e74cb5ac47 40
+  s_c63927369890ee::t_911332e36b343e 870-894,897-903,927-937
+  s_c63927369890ee::t_1fe37bae82e811 2275-2278,2286-2291,2294-2296,2298-2299,2301,2303
+  s_c63927369890ee::t_3c44deddff5e17 91-93
+apps/data-navigator/src/platform/storage/db-bootstrap.ts
+  s_c63927369890ee::t_0ca33a229b13b0 120,122-139
+apps/data-navigator/tests/security/ipc-validation.test.ts
+  s_c63927369890ee::t_91be0299a3bd01 3-5,159-196
+  s_c63927369890ee::t_7a8e04c3b33bd6 197
+apps/data-navigator/tests/platform/dev-data-dir.test.ts
+  s_c63927369890ee::t_842f7526d1c412 1-2,5-9,29-54
+  s_c63927369890ee::t_e0babd99be9e1f 55-56
+apps/data-navigator/src/server/dev-data-dir.ts
+  s_c63927369890ee::t_f0e43b732eeebd 1,47-91
+.changeset/fix-auth-signup-login.md
+  s_c63927369890ee::t_c53c9f9c27e504 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "faad76740331fa8d451fe8325f7e31bbf5c973bd",
+  "prompts": {},
+  "sessions": {
+    "s_c63927369890ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ee10a26-bdd9-4382-a2e5-2741f68247ad",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
