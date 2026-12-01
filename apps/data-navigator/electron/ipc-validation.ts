@@ -250,7 +250,6 @@ export const ClipboardTextSchema = z.object({
 });
 
 // ─── Authentication channels ──────────────────────────────────────────────────
-// The main process owns credential rules; the renderer form only mirrors them.
 const MIN_PASSWORD_CHARS = 8;
 const MAX_PASSWORD_CHARS = 256;
 const authPassword = z.string().min(MIN_PASSWORD_CHARS).max(MAX_PASSWORD_CHARS);
@@ -268,7 +267,6 @@ export const AuthLoginSchema = z.object({
 });
 
 export const AuthChangePasswordSchema = z.object({
-  token: z.string().max(512).optional(),
   currentPassword: z.string().min(1).max(MAX_PASSWORD_CHARS),
   newPassword: authPassword,
 });

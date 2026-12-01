@@ -165,7 +165,10 @@ describe("auth-ipc-client web fallbacks", () => {
     await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
   });
 
-  it("locks without a bridge as a no-op", async () => {
+  it("locks on web by signing out so the session cookie is revoked", async () => {
+    await expect(lockApp()).resolves.toBeUndefined();
+    expect(authClientMocks.signOut).toHaveBeenCalledOnce();
+    authClientMocks.signOut.mockRejectedValueOnce(new Error("offline"));
     await expect(lockApp()).resolves.toBeUndefined();
   });
 
@@ -193,10 +196,15 @@ describe("auth-ipc-client web fallbacks", () => {
     );
   });
 
-  it("tolerates an empty change-password response", async () => {
+  it("revokes other sessions on web password change and tolerates empty response", async () => {
     authClientMocks.changePassword.mockResolvedValueOnce(undefined);
     await expect(
       changePassword({ currentPassword: "a", newPassword: "b" }),
     ).resolves.toBeUndefined();
+    expect(authClientMocks.changePassword).toHaveBeenCalledWith({
+      currentPassword: "a",
+      newPassword: "b",
+      revokeOtherSessions: true,
+    });
   });
 });

@@ -120,11 +120,17 @@ export function onSessionExpiringSoon(
 }
 
 /**
- * Explicitly lock the application.
+ * Explicitly lock the application (on web, signs out so the session cookie cannot bypass lock).
  */
 export async function lockApp(): Promise<void> {
   if (isElectron()) {
     await window.electronAuth.lock();
+    return;
+  }
+  try {
+    await authClient.signOut();
+  } catch {
+    // best-effort
   }
 }
 
@@ -246,6 +252,7 @@ export async function changePassword(input: {
   const res = await authClient.changePassword({
     currentPassword: input.currentPassword,
     newPassword: input.newPassword,
+    revokeOtherSessions: true,
   });
 
   if (res?.error) {

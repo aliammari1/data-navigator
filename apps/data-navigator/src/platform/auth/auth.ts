@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { count } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { authDb } from "@/platform/auth/auth-database";
+import { getNextLocalMidnight } from "@/platform/auth/session-expiry";
 
 const MIN_BETTER_AUTH_SECRET_LENGTH = 32;
 
@@ -66,6 +67,10 @@ export const authConfig = {
     autoSignIn: true,
   },
 
+  rateLimit: {
+    enabled: true,
+  },
+
   databaseHooks: {
     user: {
       create: {
@@ -76,6 +81,21 @@ export const authConfig = {
               message: "Owner account already registered",
             });
           }
+        },
+      },
+    },
+    session: {
+      create: {
+        before: async (session: Record<string, unknown>) => {
+          if (process.env.PLAYWRIGHT_TEST === "true") {
+            return { data: session };
+          }
+          return {
+            data: {
+              ...session,
+              expiresAt: getNextLocalMidnight(),
+            },
+          };
         },
       },
     },
