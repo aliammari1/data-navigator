@@ -254,14 +254,32 @@ let cachedElectronSecret: string | null = null;
 let electronSecretPromise: Promise<string> | null = null;
 
 /**
- * In Electron, we fetch the canonical host secret from the main process
- * once at startup to ensure the renderer and hub are perfectly in sync.
+ * In Electron, fetch the canonical host secret from main once unlocked so
+ * importing `lan-common` on `/login` never invokes the lock-gated IPC channel.
  */
 if (typeof window !== "undefined" && (window as any).electronCollab) {
-  electronSecretPromise = (window as any).electronCollab.getHostSecret().then((s: string) => {
-    cachedElectronSecret = s;
-    return s;
-  });
+  const isLockedFn = (window as any).electronAuth?.isLocked;
+  const unlocked: Promise<boolean> =
+    typeof isLockedFn === "function"
+      ? isLockedFn()
+          .then((locked: boolean) => !locked)
+          .catch(() => false)
+      : Promise.resolve(true);
+
+  electronSecretPromise = unlocked
+    .then((ok) => (ok ? (window as any).electronCollab.getHostSecret() : null))
+    .then((s: string | null) => {
+      if (s) {
+        cachedElectronSecret = s;
+        return s;
+      }
+      electronSecretPromise = null;
+      return getOrCreateHostSecretSync();
+    })
+    .catch(() => {
+      electronSecretPromise = null;
+      return getOrCreateHostSecretSync();
+    });
 }
 
 export function getHostSecret(): string {
@@ -280,7 +298,10 @@ export async function getHostSecretAsync(): Promise<string> {
         if (s) cachedElectronSecret = s;
         return s;
       })
-      .catch(() => getOrCreateHostSecretSync());
+      .catch(() => {
+        electronSecretPromise = null;
+        return getOrCreateHostSecretSync();
+      });
     electronSecretPromise = p;
     return p;
   }

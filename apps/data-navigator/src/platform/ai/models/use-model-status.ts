@@ -55,12 +55,29 @@ function bridgeModels() {
   return window.electronModels ?? null;
 }
 
+async function isAppLocked(): Promise<boolean> {
+  if (typeof window === "undefined" || !window.electronAuth?.isLocked) return false;
+  try {
+    return await window.electronAuth.isLocked();
+  } catch {
+    return false;
+  }
+}
+
+function hasLockBridge(): boolean {
+  return typeof window !== "undefined" && typeof window.electronAuth?.isLocked === "function";
+}
+
 /** Probe the GGUF lane via the Electron bridges. */
 async function probeGguf(entry: ModelManifestEntry): Promise<{
   state: ModelPresenceState;
   source: ModelStatusRecord["source"];
   sizeBytes?: number;
 }> {
+  if (hasLockBridge() && (await isAppLocked())) {
+    return { state: "unknown", source: "none" };
+  }
+
   const models = bridgeModels();
   if (models) {
     try {
@@ -225,6 +242,12 @@ export function useModelStatus(lanes: ModelLane[] = ["llm", "embed"]): UseModelS
 
   const refresh = useCallback(async () => {
     const probeId = ++probeIdRef.current;
+    if (hasLockBridge() && (await isAppLocked())) {
+      if (mountedRef.current && probeId === probeIdRef.current) {
+        setLoading(false);
+      }
+      return;
+    }
     const trackedLanes = lanesKey.split(",");
     const wanted = MODEL_MANIFEST.filter((m) => trackedLanes.includes(m.lane));
     const next = await Promise.all(wanted.map(probeEntry));
