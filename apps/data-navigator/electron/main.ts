@@ -57,6 +57,7 @@ import {
   configureAuthStore,
   getNextLocalMidnight,
   setAuthMigrationsFolder,
+  signSessionCookieValue,
 } from "./auth-store";
 import { searchMessages as chatSearchMessages } from "./chat-search";
 import {
@@ -366,7 +367,7 @@ ipcMain.handle("runtime:setMode", (event, mode: "offline" | "online") =>
   }),
 );
 ipcMain.handle("runtime:checkForUpdates", (event) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     if (runtimeMode !== "online") throw new Error("Launch in Online mode to check for updates.");
     const response = await fetch(
       "https://api.github.com/repos/aliammari1/data-navigator/releases/latest",
@@ -398,7 +399,7 @@ ipcMain.handle("runtime:checkForUpdates", (event) =>
   }),
 );
 ipcMain.handle("runtime:openUpdate", (event, releaseUrl: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     if (
       runtimeMode !== "online" ||
       !/^https:\/\/github\.com\/aliammari1\/data-navigator\/releases\/tag\/[a-zA-Z0-9._-]+$/.test(
@@ -590,6 +591,18 @@ async function withTrustedSender<T>(
   return handler();
 }
 
+/** Rejects untrusted origins AND calls made while the desktop app is locked. */
+async function withUnlockedSender<T>(
+  event: IpcMainInvokeEvent,
+  handler: () => Promise<T> | T,
+): Promise<T> {
+  assertTrustedSender(event);
+  if (authIsAppLocked()) {
+    throw new Error("Application is locked. Authenticate to continue.");
+  }
+  return handler();
+}
+
 // ─── Heavy-Query DoS Bounds ──────────────────────────────────────────────────
 // The DuckDB read channels are renderer-reachable and resource-intensive (each
 // occupies a read connection / threads / memory). Bound concurrency + queue
@@ -623,7 +636,7 @@ async function withBoundedHeavyQuery<T>(
   label: string,
   handler: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
-  return withTrustedSender(event, () =>
+  return withUnlockedSender(event, () =>
     runBounded(heavyQueryLimiter, handler, {
       label,
       timeoutMs: HEAVY_QUERY_TIMEOUT_MS,
@@ -647,11 +660,11 @@ ipcMain.handle("settings:set", async (event, namespace: string, key: string, val
 );
 
 ipcMain.handle("settings:delete", async (event, namespace: string, key: string) =>
-  withTrustedSender(event, () => deleteSetting(namespace, key)),
+  withUnlockedSender(event, () => deleteSetting(namespace, key)),
 );
 
 ipcMain.handle("settings:export", async (event, namespace?: string) =>
-  withTrustedSender(event, () => exportSettings(namespace)),
+  withUnlockedSender(event, () => exportSettings(namespace)),
 );
 
 // ─── IPC: Analytics Snapshot History Bridge ───────────────────────────────────
@@ -674,21 +687,21 @@ ipcMain.handle(
       successRate?: number;
       savedAt?: number;
     },
-  ) => withTrustedSender(event, () => saveAnalyticsSnapshotHistory(input)),
+  ) => withUnlockedSender(event, () => saveAnalyticsSnapshotHistory(input)),
 );
 
 ipcMain.handle(
   "analyticsSnapshots:list",
   async (event, tableName?: string, limit?: number, offset?: number) =>
-    withTrustedSender(event, () => listAnalyticsSnapshotHistory(tableName, limit, offset)),
+    withUnlockedSender(event, () => listAnalyticsSnapshotHistory(tableName, limit, offset)),
 );
 
 ipcMain.handle("analyticsSnapshots:get", async (event, id: number) =>
-  withTrustedSender(event, () => getAnalyticsSnapshotHistoryById(id)),
+  withUnlockedSender(event, () => getAnalyticsSnapshotHistoryById(id)),
 );
 
 ipcMain.handle("analyticsSnapshots:delete", async (event, id: number) =>
-  withTrustedSender(event, () => deleteAnalyticsSnapshotHistoryById(id)),
+  withUnlockedSender(event, () => deleteAnalyticsSnapshotHistoryById(id)),
 );
 
 // ─── IPC: Authentication Bridge (Signal Desktop / Bitwarden Pattern) ─────────
@@ -733,11 +746,12 @@ async function syncSessionCookie(token: string | null, expiresAtMs?: number): Pr
           ]
         : [{ name: sessionCookieNames[0], secure: false }];
 
+      const signedValue = signSessionCookieValue(token, process.env.BETTER_AUTH_SECRET);
       for (const { name, secure } of cookieVariants) {
         await defaultSession.cookies.set({
           url,
           name,
-          value: token,
+          value: signedValue,
           path: "/",
           httpOnly: true,
           secure,
@@ -815,8 +829,9 @@ function scheduleMidnightExpiration(expiresAtIsoString?: string): void {
 
   midnightTimer = setTimeout(async () => {
     try {
-      authLockApp();
+      const tokenToRevoke = currentActiveToken;
       currentActiveToken = null;
+      authLockApp(tokenToRevoke);
       await syncSessionCookie(null);
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send("auth:session-expired");
@@ -858,8 +873,9 @@ ipcMain.handle("auth:isLocked", async (event) => withTrustedSender(event, () => 
 ipcMain.handle("auth:lock", async (event) =>
   withTrustedSender(event, async () => {
     clearMidnightTimer();
-    authLockApp();
+    const tokenToRevoke = currentActiveToken;
     currentActiveToken = null;
+    authLockApp(tokenToRevoke);
     await syncSessionCookie(null);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("auth:lock-changed", true);
@@ -872,7 +888,10 @@ ipcMain.handle("auth:lock", async (event) =>
  * session row is discarded again and the app re-locked, so a half-established login never
  * leaves the main process unlocked behind an error screen.
  */
-async function activateSession(result: ReturnType<typeof authLogin>, failureMessage: string) {
+async function activateSession(
+  result: Awaited<ReturnType<typeof authLogin>>,
+  failureMessage: string,
+) {
   const { token, expiresAt } = result.session;
   currentActiveToken = token;
   const cookieOk = await syncSessionCookie(token, new Date(expiresAt).getTime());
@@ -888,7 +907,7 @@ async function activateSession(result: ReturnType<typeof authLogin>, failureMess
 ipcMain.handle("auth:signUp", async (event, input: unknown) =>
   withTrustedSender(event, async () =>
     activateSession(
-      authSignUp(parseIpc(AuthSignUpSchema, input, "auth:signUp")),
+      await authSignUp(parseIpc(AuthSignUpSchema, input, "auth:signUp")),
       "Your account was created, but this window could not start a session. Log in to continue.",
     ),
   ),
@@ -897,26 +916,25 @@ ipcMain.handle("auth:signUp", async (event, input: unknown) =>
 ipcMain.handle("auth:login", async (event, input: unknown) =>
   withTrustedSender(event, async () =>
     activateSession(
-      authLogin(parseIpc(AuthLoginSchema, input, "auth:login")),
+      await authLogin(parseIpc(AuthLoginSchema, input, "auth:login")),
       "Could not establish a session for this app window. Restart the app and try again.",
     ),
   ),
 );
 
-ipcMain.handle("auth:getSession", async (event, token?: string | null) =>
+ipcMain.handle("auth:getSession", async (event) =>
   withTrustedSender(event, () => {
-    const effectiveToken = token || currentActiveToken;
-    const result = authGetSession(effectiveToken);
+    const result = authGetSession(currentActiveToken);
     return sanitizeSessionResult(result);
   }),
 );
 
-ipcMain.handle("auth:logout", async (event, token?: string | null) =>
+ipcMain.handle("auth:logout", async (event) =>
   withTrustedSender(event, async () => {
     clearMidnightTimer();
-    const effectiveToken = token || currentActiveToken;
-    authLogout(effectiveToken);
+    const tokenToRevoke = currentActiveToken;
     currentActiveToken = null;
+    authLogout(tokenToRevoke);
     await syncSessionCookie(null);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("auth:lock-changed", true);
@@ -925,12 +943,11 @@ ipcMain.handle("auth:logout", async (event, token?: string | null) =>
 );
 
 ipcMain.handle("auth:changePassword", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, async () => {
     const payload = parseIpc(AuthChangePasswordSchema, input, "auth:changePassword");
-    const effectiveToken = payload.token || currentActiveToken;
-    if (!effectiveToken) throw new Error("No active session.");
-    return authChangePassword({
-      token: effectiveToken,
+    if (!currentActiveToken) throw new Error("No active session.");
+    await authChangePassword({
+      token: currentActiveToken,
       currentPassword: payload.currentPassword,
       newPassword: payload.newPassword,
     });
@@ -951,11 +968,11 @@ ipcMain.handle(
       durationMs?: number | null;
       metadata?: Record<string, unknown> | null;
     },
-  ) => withTrustedSender(event, () => recordAuditLog(input)),
+  ) => withUnlockedSender(event, () => recordAuditLog(input)),
 );
 
 ipcMain.handle("analytics:getAuditLogs", async (event, limit?: number) =>
-  withTrustedSender(event, () => listAuditLog(limit)),
+  withUnlockedSender(event, () => listAuditLog(limit)),
 );
 
 ipcMain.handle(
@@ -971,13 +988,13 @@ ipcMain.handle(
       error?: string | null;
     },
   ) =>
-    withTrustedSender(event, () => {
+    withUnlockedSender(event, () => {
       recordQueryAnalytics(input);
     }),
 );
 
 ipcMain.handle("analytics:getQueryAnalytics", async (event, limit?: number) =>
-  withTrustedSender(event, () => listQueryAnalytics(limit)),
+  withUnlockedSender(event, () => listQueryAnalytics(limit)),
 );
 
 // ─── IPC: Clipboard Bridge ────────────────────────────────────────────────────
@@ -987,7 +1004,7 @@ ipcMain.handle("analytics:getQueryAnalytics", async (event, limit?: number) =>
 // rejected so a malformed URL surfaces as an error instead of a silent no-op.
 
 ipcMain.handle("clipboard:writeImage", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const { dataUrl } = parseIpc(ClipboardImageSchema, input, "clipboard:writeImage");
     const image = nativeImage.createFromDataURL(dataUrl);
     if (image.isEmpty()) {
@@ -998,7 +1015,7 @@ ipcMain.handle("clipboard:writeImage", async (event, input: unknown) =>
 );
 
 ipcMain.handle("clipboard:writeText", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const { text } = parseIpc(ClipboardTextSchema, input, "clipboard:writeText");
     clipboard.writeText(text);
   }),
@@ -1009,61 +1026,61 @@ ipcMain.handle("clipboard:writeText", async (event, input: unknown) =>
 // no raw SQL across the bridge — same shape as the analytics-snapshot bridge.
 
 ipcMain.handle("chatHistory:create", async (event, input: unknown) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     chatCreateConversation(parseIpc(ChatCreateConversationSchema, input, "chatHistory:create")),
   ),
 );
 
 ipcMain.handle("chatHistory:list", async (event, input?: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatListConversationsSchema, input, "chatHistory:list");
     return chatListConversations(parsed?.limit ?? 100, parsed?.search);
   }),
 );
 
 ipcMain.handle("chatHistory:rename", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatRenameSchema, input, "chatHistory:rename");
     chatRenameConversation(parsed.id, parsed.title);
   }),
 );
 
 ipcMain.handle("chatHistory:pin", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatPinSchema, input, "chatHistory:pin");
     chatSetConversationPinned(parsed.id, parsed.pinned);
   }),
 );
 
 ipcMain.handle("chatHistory:setModel", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatModelSchema, input, "chatHistory:setModel");
     chatSetConversationModel(parsed.id, parsed.model);
   }),
 );
 
 ipcMain.handle("chatHistory:delete", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatConversationIdSchema, input, "chatHistory:delete");
     chatDeleteConversation(parsed.id);
   }),
 );
 
 ipcMain.handle("chatHistory:appendMessage", async (event, input: unknown) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     chatAppendMessage(parseIpc(ChatAppendMessageSchema, input, "chatHistory:appendMessage")),
   ),
 );
 
 ipcMain.handle("chatHistory:messages", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatGetMessagesSchema, input, "chatHistory:messages");
     return chatGetMessages(parsed.conversationId, parsed.limit);
   }),
 );
 
 ipcMain.handle("chatHistory:searchMessages", async (event, input: unknown) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const parsed = parseIpc(ChatSearchMessagesSchema, input, "chatHistory:searchMessages");
     const ftsHits = chatSearchMessages(parsed.query, {
       limit: parsed.limit,
@@ -1078,7 +1095,7 @@ ipcMain.handle("chatHistory:searchMessages", async (event, input: unknown) =>
 );
 
 ipcMain.handle("chatHistory:backfillEmbeddings", async (event) =>
-  withTrustedSender(event, async () => backfillMessageEmbeddings()),
+  withUnlockedSender(event, async () => backfillMessageEmbeddings()),
 );
 
 // ─── IPC: Pyodide downloader ─────────────────────────────────────────────────
@@ -1086,24 +1103,24 @@ ipcMain.handle("chatHistory:backfillEmbeddings", async (event) =>
 import * as pyodideDownloader from "./pyodide-downloader";
 
 ipcMain.handle("pyodide:status", async (event) =>
-  withTrustedSender(event, async () => pyodideDownloader.getPyodideStatus()),
+  withUnlockedSender(event, async () => pyodideDownloader.getPyodideStatus()),
 );
 
 ipcMain.handle("pyodide:download", async (event) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     assertOnlineMode(runtimeMode, "Pyodide download");
     return pyodideDownloader.downloadPyodide();
   }),
 );
 
 ipcMain.handle("pyodide:cancel", async (event) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     pyodideDownloader.cancelPyodideDownload();
   }),
 );
 
 ipcMain.handle("pyodide:version", async (event) =>
-  withTrustedSender(event, async () => pyodideDownloader.getPyodideVersion()),
+  withUnlockedSender(event, async () => pyodideDownloader.getPyodideVersion()),
 );
 
 // Fan progress to every renderer so the settings UI can show a real bar.
@@ -1118,14 +1135,14 @@ pyodideDownloader.onPyodideDownloadProgress((progress) => {
 // path is inside app data or was explicitly selected through a native dialog.
 
 ipcMain.handle("fs:getDataDir", async (event) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     await ensureDataDir();
     return DATA_DIR;
   }),
 );
 
 ipcMain.handle("fs:readFile", async (event, filePath: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const safePath = assertAllowedReadPath(filePath);
     const data = await fs.readFile(safePath);
 
@@ -1134,7 +1151,7 @@ ipcMain.handle("fs:readFile", async (event, filePath: string) =>
 );
 
 ipcMain.handle("fs:writeFile", async (event, filePath: string, data: ArrayBuffer) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const safePath = assertAllowedWritePath(filePath);
     await ensureParentDirectory(safePath);
     await fs.writeFile(safePath, Buffer.from(data));
@@ -1142,7 +1159,7 @@ ipcMain.handle("fs:writeFile", async (event, filePath: string, data: ArrayBuffer
 );
 
 ipcMain.handle("fs:openLocalFile", async (event, filePath: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const safePath = assertAllowedReadPath(filePath);
     const relative = path.relative(path.join(DATA_DIR, "exports"), safePath);
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
@@ -1154,7 +1171,7 @@ ipcMain.handle("fs:openLocalFile", async (event, filePath: string) =>
 );
 
 ipcMain.handle("fs:deleteFile", async (event, filePath: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const safePath = assertAllowedDeletePath(filePath);
 
     try {
@@ -1167,7 +1184,7 @@ ipcMain.handle("fs:deleteFile", async (event, filePath: string) =>
 );
 
 ipcMain.handle("fs:listFiles", async (event, dir?: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const target = dir ? assertAllowedDirectoryPath(dir) : DATA_DIR;
 
     try {
@@ -1199,7 +1216,7 @@ async function walkFilesRecursive(rootDir: string): Promise<string[]> {
 }
 
 ipcMain.handle("fs:listFilesRecursive", async (event, dir: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     try {
       const safeDir = assertAllowedDirectoryPath(dir);
       return await walkFilesRecursive(safeDir);
@@ -1210,7 +1227,7 @@ ipcMain.handle("fs:listFilesRecursive", async (event, dir: string) =>
 );
 
 ipcMain.handle("fs:fileExists", async (event, filePath: string) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     try {
       const safePath = assertAllowedReadPath(filePath);
       return existsSync(safePath);
@@ -1221,7 +1238,7 @@ ipcMain.handle("fs:fileExists", async (event, filePath: string) =>
 );
 
 ipcMain.handle("fs:openDialog", async (event, options: OpenDialogOptions) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const result = await dialog.showOpenDialog(options);
 
     const opensDirectory = options.properties?.includes("openDirectory");
@@ -1242,7 +1259,7 @@ ipcMain.handle("fs:openDialog", async (event, options: OpenDialogOptions) =>
 );
 
 ipcMain.handle("fs:saveDialog", async (event, options: SaveDialogOptions) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const result = await dialog.showSaveDialog(options);
 
     if (result.filePath) {
@@ -1259,14 +1276,14 @@ ipcMain.handle("fs:saveDialog", async (event, options: SaveDialogOptions) =>
 // ─── IPC: DuckDB Dataset Service ─────────────────────────────────────────────
 
 ipcMain.handle("duckdb:init", async (event) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     await duckdbService.init();
     return { success: true };
   }),
 );
 
 ipcMain.handle("duckdb:registerCSVPathDataset", async (event, input) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const parsed = parseIpc(RegisterCsvSchema, input, "duckdb:registerCSVPathDataset");
     const safePath = assertAllowedReadPath(parsed.filePath);
 
@@ -1275,7 +1292,7 @@ ipcMain.handle("duckdb:registerCSVPathDataset", async (event, input) =>
 );
 
 ipcMain.handle("duckdb:registerParquetPathDataset", async (event, input) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const parsed = parseIpc(RegisterParquetSchema, input, "duckdb:registerParquetPathDataset");
     const safePath = assertAllowedReadPath(parsed.filePath);
 
@@ -1284,23 +1301,23 @@ ipcMain.handle("duckdb:registerParquetPathDataset", async (event, input) =>
 );
 
 ipcMain.handle("duckdb:listDatasets", async (event) =>
-  withTrustedSender(event, () => duckdbService.listDatasets()),
+  withUnlockedSender(event, () => duckdbService.listDatasets()),
 );
 
 ipcMain.handle("duckdb:previewDataset", async (event, input) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     duckdbService.previewDataset(parseIpc(PreviewDatasetSchema, input, "duckdb:previewDataset")),
   ),
 );
 
 ipcMain.handle("duckdb:summarizeDataset", async (event, input) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     duckdbService.summarizeDataset(parseIpc(DatasetOnlySchema, input, "duckdb:summarizeDataset")),
   ),
 );
 
 ipcMain.handle("duckdb:exportDataset", async (event, input) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const parsed = parseIpc(ExportDatasetSchema, input, "duckdb:exportDataset");
     const safeTargetPath = assertAllowedWritePath(parsed.targetPath);
 
@@ -1309,21 +1326,21 @@ ipcMain.handle("duckdb:exportDataset", async (event, input) =>
 );
 
 ipcMain.handle("duckdb:deleteDataset", async (event, input) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     duckdbService.deleteDataset(parseIpc(DatasetOnlySchema, input, "duckdb:deleteDataset")),
   ),
 );
 
 ipcMain.handle("duckdb:getStatus", async (event) =>
-  withTrustedSender(event, () => duckdbService.getStatus()),
+  withUnlockedSender(event, () => duckdbService.getStatus()),
 );
 
 ipcMain.handle("duckdb:getQueryMetrics", async (event) =>
-  withTrustedSender(event, () => duckdbService.getQueryMetrics()),
+  withUnlockedSender(event, () => duckdbService.getQueryMetrics()),
 );
 
 ipcMain.handle("duckdb:clearQueryMetrics", async (event) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     duckdbService.clearQueryMetrics();
     return { success: true };
   }),
@@ -1435,7 +1452,7 @@ ipcMain.handle("duckdb:profileDataset", async (event, input) =>
 );
 
 ipcMain.handle("duckdb:profileColumnDetail", async (event, input) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     duckdbService.profileColumnDetail(
       parseIpc(ProfileColumnDetailSchema, input, "duckdb:profileColumnDetail"),
     ),
@@ -1443,7 +1460,7 @@ ipcMain.handle("duckdb:profileColumnDetail", async (event, input) =>
 );
 
 ipcMain.handle("duckdb:countRows", async (event, input) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     duckdbService.countRows(parseIpc(CountRowsSchema, input, "duckdb:countRows")),
   ),
 );
@@ -1455,14 +1472,14 @@ ipcMain.handle("duckdb:fetchKeysetPage", async (event, input) =>
 );
 
 ipcMain.handle("duckdb:cancelQueries", async (event, token: string) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     duckdbService.cancelQueries(token);
     return { success: true };
   }),
 );
 
 ipcMain.handle("duckdb:resetCancelToken", async (event, token: string) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     duckdbService.resetCancelToken(token);
     return { success: true };
   }),
@@ -1476,13 +1493,13 @@ ipcMain.handle("duckdb:resetCancelToken", async (event, token: string) =>
 const llamaAbortControllers = new Map<string, AbortController>();
 
 ipcMain.handle("llama:ensureModel", async (event, input?: { file?: string }) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     llamaService.ensureModel(parseIpc(LlamaEnsureModelSchema, input, "llama:ensureModel")?.file),
   ),
 );
 
 ipcMain.handle("llama:preloadWarmPrefix", async (event, input?: { systemPrefix: string }) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(LlamaPreloadWarmPrefixSchema, input, "llama:preloadWarmPrefix");
     return llamaService.preloadWarmPrefix(parsed.systemPrefix);
   }),
@@ -1502,7 +1519,7 @@ ipcMain.handle(
       topP?: number;
     },
   ) =>
-    withTrustedSender(event, () => {
+    withUnlockedSender(event, () => {
       parseIpc(LlamaGenerateSchema, input, "llama:generate");
       const requestId = input?.requestId;
       const controller = new AbortController();
@@ -1547,7 +1564,7 @@ ipcMain.handle(
       temperature?: number;
     },
   ) =>
-    withTrustedSender(event, () => {
+    withUnlockedSender(event, () => {
       parseIpc(LlamaGenerateStructuredSchema, input, "llama:generateStructured");
       const requestId = input?.requestId;
       const controller = new AbortController();
@@ -1570,7 +1587,7 @@ ipcMain.handle(
 );
 
 ipcMain.handle("llama:abort", async (event, requestId: string) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     parseIpc(RequestIdSchema, requestId, "llama:abort");
     const controller = llamaAbortControllers.get(requestId);
     if (controller) {
@@ -1583,11 +1600,11 @@ ipcMain.handle("llama:abort", async (event, requestId: string) =>
 );
 
 ipcMain.handle("llama:listModels", async (event) =>
-  withTrustedSender(event, () => llamaService.listModels()),
+  withUnlockedSender(event, () => llamaService.listModels()),
 );
 
 ipcMain.handle("llama:isAvailable", async (event, input?: { file?: string }) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     llamaService.isAvailable(parseIpc(LlamaEnsureModelSchema, input, "llama:isAvailable")?.file),
   ),
 );
@@ -1602,7 +1619,7 @@ ipcMain.handle("llama:isAvailable", async (event, input?: { file?: string }) =>
 const embedAbortControllers = new Map<string, AbortController>();
 
 ipcMain.handle("embed:ensureModel", async (event, input?: { file?: string }) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     embeddingService.ensureEmbedModel(
       parseIpc(EmbedEnsureModelSchema, input, "embed:ensureModel")?.file,
     ),
@@ -1610,7 +1627,7 @@ ipcMain.handle("embed:ensureModel", async (event, input?: { file?: string }) =>
 );
 
 ipcMain.handle("embed:one", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(EmbedOneSchema, input, "embed:one");
     const requestId = parsed.requestId;
     const controller = new AbortController();
@@ -1623,7 +1640,7 @@ ipcMain.handle("embed:one", async (event, input: unknown) =>
 );
 
 ipcMain.handle("embed:batch", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(EmbedBatchSchema, input, "embed:batch");
     const requestId = parsed.requestId;
     const controller = new AbortController();
@@ -1636,7 +1653,7 @@ ipcMain.handle("embed:batch", async (event, input: unknown) =>
 );
 
 ipcMain.handle("embed:abort", async (event, requestId: string) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     parseIpc(RequestIdSchema, requestId, "embed:abort");
     const controller = embedAbortControllers.get(requestId);
     if (controller) {
@@ -1657,14 +1674,14 @@ ipcMain.handle("embed:abort", async (event, requestId: string) =>
 const chatAbortControllers = new Map<string, AbortController>();
 
 ipcMain.handle("chat:open", async (event, input: unknown) => {
-  const out = await withTrustedSender(event, () =>
+  const out = await withUnlockedSender(event, () =>
     chatSessionService.openSession(parseIpc(ChatOpenSchema, input, "chat:open")),
   );
   return out;
 });
 
 ipcMain.handle("chat:prompt", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatPromptSchema, input, "chat:prompt");
     const requestId = parsed.requestId;
     const controller = new AbortController();
@@ -1711,7 +1728,7 @@ ipcMain.handle("chat:prompt", async (event, input: unknown) =>
 );
 
 ipcMain.handle("chat:abort", async (event, requestId: string) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     parseIpc(RequestIdSchema, requestId, "chat:abort");
     const controller = chatAbortControllers.get(requestId);
     if (controller) {
@@ -1724,35 +1741,35 @@ ipcMain.handle("chat:abort", async (event, requestId: string) =>
 );
 
 ipcMain.handle("chat:preload", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatPreloadSchema, input, "chat:preload");
     return chatSessionService.preloadSessionPrompt(parsed.conversationId, parsed.text);
   }),
 );
 
 ipcMain.handle("chat:history", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatSessionIdSchema, input, "chat:history");
     return chatSessionService.getSessionHistory(parsed.conversationId);
   }),
 );
 
 ipcMain.handle("chat:title", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatSessionIdSchema, input, "chat:title");
     return chatSessionService.generateTitle(parsed.conversationId);
   }),
 );
 
 ipcMain.handle("chat:followups", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatSessionIdSchema, input, "chat:followups");
     return chatSessionService.suggestFollowUps(parsed.conversationId);
   }),
 );
 
 ipcMain.handle("chat:dispose", async (event, input: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const parsed = parseIpc(ChatSessionIdSchema, input, "chat:dispose");
     return chatSessionService.disposeSession(parsed.conversationId);
   }),
@@ -1767,17 +1784,17 @@ const modelDownloadAbortControllers = new Map<string, AbortController>();
 const activeModelDownloads = new Set<AbortController>();
 
 ipcMain.handle("models:listPresence", async (event) =>
-  withTrustedSender(event, () => modelDownloadService.listModelPresence()),
+  withUnlockedSender(event, () => modelDownloadService.listModelPresence()),
 );
 
 ipcMain.handle("models:isPresent", async (event, key: string) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     modelDownloadService.isModelPresent(parseIpc(ModelKeySchema, key, "models:isPresent")),
   ),
 );
 
 ipcMain.handle("models:download", async (event, input: { key: string; requestId?: string }) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     assertOnlineMode(runtimeMode, "Model download");
     parseIpc(ModelDownloadSchema, input, "models:download");
     const requestId = input?.requestId;
@@ -1806,7 +1823,7 @@ ipcMain.handle("models:download", async (event, input: { key: string; requestId?
 );
 
 ipcMain.handle("models:abort", async (event, requestId: string) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     const controller = modelDownloadAbortControllers.get(requestId);
     if (controller) {
       controller.abort();
@@ -1818,7 +1835,7 @@ ipcMain.handle("models:abort", async (event, requestId: string) =>
 );
 
 ipcMain.handle("models:delete", async (event, key: string) =>
-  withTrustedSender(event, () =>
+  withUnlockedSender(event, () =>
     modelDownloadService.deleteModel(parseIpc(ModelKeySchema, key, "models:delete")),
   ),
 );
@@ -1828,7 +1845,7 @@ ipcMain.handle("models:delete", async (event, key: string) =>
 // as an ordinary y-websocket client; this just exposes start/stop/discover.
 
 ipcMain.handle("collabHub:start", async (event, input?: collabHubService.CollabHubStartInput) => {
-  const result = await withTrustedSender(event, () => {
+  const result = await withUnlockedSender(event, () => {
     if (runtimeMode !== "online") throw new Error("Collaboration requires Online mode.");
     return collabHubService.start(parseIpc(CollabStartSchema, input, "collabHub:start"));
   });
@@ -1856,23 +1873,23 @@ ipcMain.handle("collabHub:stop", async (event) =>
 );
 
 ipcMain.handle("collabHub:status", async (event) =>
-  withTrustedSender(event, () => collabHubService.status()),
+  withUnlockedSender(event, () => collabHubService.status()),
 );
 
 ipcMain.handle("collabHub:discover", async (event) =>
-  withTrustedSender(event, () => (runtimeMode === "online" ? collabHubService.discover() : [])),
+  withUnlockedSender(event, () => (runtimeMode === "online" ? collabHubService.discover() : [])),
 );
 
 ipcMain.handle("collabHub:getDiscovered", async (event) =>
-  withTrustedSender(event, () => collabHubService.getDiscovered()),
+  withUnlockedSender(event, () => collabHubService.getDiscovered()),
 );
 
 ipcMain.handle("collabHub:getHostSecret", async (event) =>
-  withTrustedSender(event, () => collabHubService.getHostSecret()),
+  withUnlockedSender(event, () => collabHubService.getHostSecret()),
 );
 
 ipcMain.handle("collabHub:fetchLanStatus", async (event, baseHttpUrl: unknown) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     if (runtimeMode !== "online") {
       throw new Error("LAN discovery requires Online mode.");
     }
@@ -1892,11 +1909,11 @@ function refreshCollabLanCertificateTrust(): void {
 }
 
 ipcMain.handle("collabHub:getTlsStatus", async (event) =>
-  withTrustedSender(event, () => collabTlsSetup.getCollabTlsSetupStatus(collabUserDataPath())),
+  withUnlockedSender(event, () => collabTlsSetup.getCollabTlsSetupStatus(collabUserDataPath())),
 );
 
 ipcMain.handle("collabHub:provisionTls", async (event) =>
-  withTrustedSender(event, () => {
+  withUnlockedSender(event, () => {
     collabTlsSetup.provisionCollabTls(collabUserDataPath());
     refreshCollabLanCertificateTrust();
     return collabTlsSetup.getCollabTlsSetupStatus(collabUserDataPath());
@@ -1904,7 +1921,7 @@ ipcMain.handle("collabHub:provisionTls", async (event) =>
 );
 
 ipcMain.handle("collabHub:exportGuestTrust", async (event) =>
-  withTrustedSender(event, async () => {
+  withUnlockedSender(event, async () => {
     const result = await dialog.showSaveDialog({
       title: "Export rootCA for browser guests",
       defaultPath: "data-navigator-collab-rootCA.pem",
@@ -2524,37 +2541,30 @@ app
 
     // ── OS Lock & Sleep Auto-Lock (Bitwarden / 1Password desktop pattern) ──
     try {
-      powerMonitor.on("lock-screen", async () => {
+      const lockOnSystemEvent = async () => {
         if (!authIsAppLocked()) {
           clearMidnightTimer();
-          authLockApp();
+          const tokenToRevoke = currentActiveToken;
           currentActiveToken = null;
+          authLockApp(tokenToRevoke);
           await syncSessionCookie(null);
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send("auth:lock-changed", true);
           }
         }
-      });
+      };
 
-      powerMonitor.on("suspend", async () => {
-        if (!authIsAppLocked()) {
-          clearMidnightTimer();
-          authLockApp();
-          currentActiveToken = null;
-          await syncSessionCookie(null);
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send("auth:lock-changed", true);
-          }
-        }
-      });
+      powerMonitor.on("lock-screen", lockOnSystemEvent);
+      powerMonitor.on("suspend", lockOnSystemEvent);
 
       powerMonitor.on("resume", async () => {
         if (currentActiveToken) {
           const sessionRes = authGetSession(currentActiveToken);
           if (!sessionRes.session || sessionRes.isLocked) {
             clearMidnightTimer();
-            authLockApp();
+            const tokenToRevoke = currentActiveToken;
             currentActiveToken = null;
+            authLockApp(tokenToRevoke);
             await syncSessionCookie(null);
             if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.webContents.send("auth:session-expired");

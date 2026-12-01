@@ -59,7 +59,7 @@ function AccessSection() {
 
 const ChangePasswordSchema = z
   .object({
-    current: z.string().min(8, "At least 8 characters"),
+    current: z.string().min(1, "Enter your current password"),
     next: z.string().min(8, "At least 8 characters"),
     confirm: z.string(),
   })

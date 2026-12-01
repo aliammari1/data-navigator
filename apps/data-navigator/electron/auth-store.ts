@@ -66,6 +66,49 @@ const AUTH_DB_NAME = "auth.db";
 /** `account.provider_id` of the email-and-password credential row (better-auth convention). */
 const CREDENTIAL_PROVIDER_ID = "credential";
 
+// shortcut: in-memory counter resets on app restart; move to SQLite if cross-restart lockout is needed.
+const AUTH_RATE_LIMIT_WINDOW_MS = 60_000;
+const AUTH_RATE_LIMIT_MAX_FAILURES = 5;
+let rateLimitWindowStart = Date.now();
+let authFailureCount = 0;
+
+/** Reset auth brute-force rate limiter (called on successful auth and in tests). */
+export function resetAuthRateLimit(): void {
+  rateLimitWindowStart = Date.now();
+  authFailureCount = 0;
+}
+
+function assertAuthRateLimit(): void {
+  const now = Date.now();
+  if (now - rateLimitWindowStart > AUTH_RATE_LIMIT_WINDOW_MS) {
+    rateLimitWindowStart = now;
+    authFailureCount = 0;
+  }
+  if (authFailureCount >= AUTH_RATE_LIMIT_MAX_FAILURES) {
+    throw new Error("Too many failed attempts. Wait a minute and try again.");
+  }
+}
+
+function recordAuthFailure(): void {
+  const now = Date.now();
+  if (now - rateLimitWindowStart > AUTH_RATE_LIMIT_WINDOW_MS) {
+    rateLimitWindowStart = now;
+    authFailureCount = 0;
+  }
+  authFailureCount += 1;
+}
+
+/**
+ * Format a session token as a Better Auth signed cookie (`token.base64(HMAC-SHA256)`).
+ * Falls back to the raw token when no secret is available (e.g. unit tests without env).
+ */
+export function signSessionCookieValue(token: string, secret?: string | null): string {
+  const trimmed = secret?.trim();
+  if (!trimmed) return token;
+  const sig = crypto.createHmac("sha256", trimmed).update(token).digest("base64");
+  return `${token}.${sig}`;
+}
+
 import { getNextLocalMidnight } from "@/platform/auth/session-expiry";
 
 export { getNextLocalMidnight };
@@ -188,13 +231,27 @@ function normalizeCredentialInput(secret: string): string {
   return secret.normalize(UNICODE_NORMALIZATION_FORM);
 }
 
+function scryptAsync(
+  password: string,
+  salt: string,
+  keylen: number,
+  options: crypto.ScryptOptions,
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, keylen, options, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey);
+    });
+  });
+}
+
 /**
- * Hash a password using scrypt compatible with Better Auth standard format (`salt:key`).
+ * Hash a password using async scrypt compatible with Better Auth standard format (`salt:key`).
  */
-export function hashPassword(plaintext: string): string {
+export async function hashPassword(plaintext: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString("hex");
   const normalized = normalizeCredentialInput(plaintext);
-  const derived = crypto.scryptSync(normalized, salt, 64, {
+  const derived = await scryptAsync(normalized, salt, 64, {
     N: 16384,
     r: 16,
     p: 1,
@@ -205,14 +262,15 @@ export function hashPassword(plaintext: string): string {
 
 /**
  * Verify a password against a stored scrypt hash using constant-time comparison.
- * Supports Better Auth format (`salt:key` with r:16) as well as legacy Electron format (`scrypt$salt$key` with r:8).
+ * Runs only the matching parameter set (`salt:key` -> r:16; legacy `scrypt$salt$key` -> r:8).
  */
-export function verifyPassword(candidate: string, storedHash: string): boolean {
+export async function verifyPassword(candidate: string, storedHash: string): Promise<boolean> {
   try {
     let saltHex: string;
     let keyHex: string;
+    const isLegacyFormat = storedHash.startsWith("scrypt$");
 
-    if (storedHash.startsWith("scrypt$")) {
+    if (isLegacyFormat) {
       const parts = storedHash.split("$");
       if (parts.length !== 3) return false;
       saltHex = parts[1];
@@ -229,26 +287,24 @@ export function verifyPassword(candidate: string, storedHash: string): boolean {
     const expectedKey = Buffer.from(keyHex, "hex");
     if (expectedKey.length !== 64) return false;
 
-    // Try standard Better Auth parameters (r: 16, NFKC normalization)
+    if (isLegacyFormat) {
+      const actual8 = await scryptAsync(candidate, saltHex, 64, {
+        N: 16384,
+        r: 8,
+        p: 1,
+        maxmem: 32 * 1024 * 1024,
+      });
+      return crypto.timingSafeEqual(expectedKey, actual8);
+    }
+
     const normalized = normalizeCredentialInput(candidate);
-    const actual16 = crypto.scryptSync(normalized, saltHex, 64, {
+    const actual16 = await scryptAsync(normalized, saltHex, 64, {
       N: 16384,
       r: 16,
       p: 1,
       maxmem: 128 * 16384 * 16 * 2,
     });
-    if (crypto.timingSafeEqual(expectedKey, actual16)) {
-      return true;
-    }
-
-    // Fallback: try legacy r: 8 parameters
-    const actual8 = crypto.scryptSync(candidate, saltHex, 64, {
-      N: 16384,
-      r: 8,
-      p: 1,
-      maxmem: 32 * 1024 * 1024,
-    });
-    return crypto.timingSafeEqual(expectedKey, actual8);
+    return crypto.timingSafeEqual(expectedKey, actual16);
   } catch {
     return false;
   }
@@ -288,10 +344,23 @@ export function isAppLocked(): boolean {
 }
 
 /**
- * Explicitly lock the desktop application.
+ * Explicitly lock the desktop application and revoke active DB session(s)
+ * so the Next.js server process also rejects any retained session token.
  */
-export function lockApp(): void {
+export function lockApp(token?: string | null): void {
   appIsLocked = true;
+  if (baseDir) {
+    try {
+      const { db } = getDb();
+      if (token) {
+        db.delete(schema.session).where(eq(schema.session.token, token)).run();
+      } else {
+        db.delete(schema.session).run();
+      }
+    } catch {
+      // best-effort: keep app locked even if DB is unavailable
+    }
+  }
   recordAuditLog({
     action: "auth.lock",
     category: "auth",
@@ -304,13 +373,13 @@ export function lockApp(): void {
  * Register the owner of this local installation.
  * Rejects if an owner is already registered (single-tenant security model).
  */
-export function signUp(params: {
+export async function signUp(params: {
   name: string;
   email: string;
   password: string;
   ipAddress?: string | null;
   userAgent?: string | null;
-}): { user: AuthUser; session: AuthSession } {
+}): Promise<{ user: AuthUser; session: AuthSession }> {
   const { db } = getDb();
   const startTime = Date.now();
 
@@ -325,13 +394,11 @@ export function signUp(params: {
     process.env.PLAYWRIGHT_TEST === "true"
       ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
       : getNextLocalMidnight(now);
-  const hashedPassword = hashPassword(params.password);
+  const hashedPassword = await hashPassword(params.password);
   const name = params.name.trim() || "Owner";
   const email = params.email.trim().toLowerCase();
 
-  // One immediate transaction: the owner check and all three inserts commit together, so a
-  // failure can never leave an owner without credentials (which would block both signup and
-  // login for good), and a second process cannot register an owner in between.
+  // One immediate transaction prevents a partial signup leaving an owner without credentials.
   const registered = db.transaction(
     (tx) => {
       if (tx.select().from(schema.user).limit(1).all().length > 0) {
@@ -388,6 +455,7 @@ export function signUp(params: {
   }
 
   appIsLocked = false;
+  resetAuthRateLimit();
 
   recordAuditLog({
     userId,
@@ -424,12 +492,13 @@ export function signUp(params: {
 /**
  * Authenticate the user with email and password.
  */
-export function login(params: {
+export async function login(params: {
   email: string;
   password: string;
   ipAddress?: string | null;
   userAgent?: string | null;
-}): { user: AuthUser; session: AuthSession } {
+}): Promise<{ user: AuthUser; session: AuthSession }> {
+  assertAuthRateLimit();
   const { db } = getDb();
   const startTime = Date.now();
   const emailClean = params.email.trim().toLowerCase();
@@ -437,6 +506,7 @@ export function login(params: {
   const userRow = db.select().from(schema.user).where(eq(schema.user.email, emailClean)).get();
 
   if (!userRow) {
+    recordAuthFailure();
     recordAuditLog({
       action: "auth.login",
       category: "auth",
@@ -458,7 +528,8 @@ export function login(params: {
     )
     .get();
 
-  if (!accountRow?.password || !verifyPassword(params.password, accountRow.password)) {
+  if (!accountRow?.password || !(await verifyPassword(params.password, accountRow.password))) {
+    recordAuthFailure();
     recordAuditLog({
       userId: userRow.id,
       action: "auth.login",
@@ -480,7 +551,6 @@ export function login(params: {
       ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
       : getNextLocalMidnight(now);
 
-  // Expired rows are otherwise only removed when someone presents their token.
   db.delete(schema.session).where(lt(schema.session.expiresAt, now)).run();
 
   db.insert(schema.session)
@@ -497,6 +567,7 @@ export function login(params: {
     .run();
 
   appIsLocked = false;
+  resetAuthRateLimit();
 
   recordAuditLog({
     userId: userRow.id,
@@ -598,13 +669,14 @@ export function logout(token?: string | null): void {
 }
 
 /**
- * Change the password of the current user.
+ * Change the password of the current user and revoke all other sessions.
  */
-export function changePassword(params: {
+export async function changePassword(params: {
   token: string;
   currentPassword: string;
   newPassword: string;
-}): void {
+}): Promise<void> {
+  assertAuthRateLimit();
   const { user } = getSession(params.token);
   if (!user) {
     throw new Error("Authentication required to change password.");
@@ -622,7 +694,11 @@ export function changePassword(params: {
     )
     .get();
 
-  if (!accountRow?.password || !verifyPassword(params.currentPassword, accountRow.password)) {
+  if (
+    !accountRow?.password ||
+    !(await verifyPassword(params.currentPassword, accountRow.password))
+  ) {
+    recordAuthFailure();
     recordAuditLog({
       userId: user.id,
       action: "auth.change_password",
@@ -633,8 +709,7 @@ export function changePassword(params: {
     throw new Error("Current password is not correct.");
   }
 
-  const newHash = hashPassword(params.newPassword);
-  // A changed password must end every other session, so a stolen or forgotten token stops working.
+  const newHash = await hashPassword(params.newPassword);
   db.transaction((tx) => {
     tx.update(schema.account)
       .set({ password: newHash, updatedAt: new Date() })
@@ -644,6 +719,8 @@ export function changePassword(params: {
       .where(and(eq(schema.session.userId, user.id), ne(schema.session.token, params.token)))
       .run();
   });
+
+  resetAuthRateLimit();
 
   recordAuditLog({
     userId: user.id,

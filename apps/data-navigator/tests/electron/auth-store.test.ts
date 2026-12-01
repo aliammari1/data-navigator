@@ -17,7 +17,9 @@ import {
   lockApp,
   login,
   logout,
+  resetAuthRateLimit,
   setAuthMigrationsFolder,
+  signSessionCookieValue,
   signUp,
   verifyPassword,
 } from "../../electron/auth-store";
@@ -35,6 +37,7 @@ beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "dn-auth-store-test-"));
   configureSettingsStore(dir);
   configureAuthStore(dir);
+  resetAuthRateLimit();
 });
 
 afterEach(() => {
@@ -44,23 +47,23 @@ afterEach(() => {
 });
 
 describe("Password Hashing & Verification", () => {
-  it("hashes password with scrypt and verifies correctly", () => {
+  it("hashes password with scrypt and verifies correctly", async () => {
     const raw = "SuperSecretPassword123!";
-    const hash = hashPassword(raw);
+    const hash = await hashPassword(raw);
     expect(hash.includes(":")).toBe(true);
-    expect(verifyPassword(raw, hash)).toBe(true);
-    expect(verifyPassword("WrongPassword", hash)).toBe(false);
+    expect(await verifyPassword(raw, hash)).toBe(true);
+    expect(await verifyPassword("WrongPassword", hash)).toBe(false);
   });
 
-  it("verifies legacy scrypt$ hashes correctly", () => {
+  it("verifies legacy scrypt$ hashes correctly", async () => {
     const raw = "LegacyPassword123!";
     const salt = "0123456789abcdef0123456789abcdef";
     const key = crypto
       .scryptSync(raw, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 32 * 1024 * 1024 })
       .toString("hex");
     const legacyHash = `scrypt$${salt}$${key}`;
-    expect(verifyPassword(raw, legacyHash)).toBe(true);
-    expect(verifyPassword("WrongPassword", legacyHash)).toBe(false);
+    expect(await verifyPassword(raw, legacyHash)).toBe(true);
+    expect(await verifyPassword("WrongPassword", legacyHash)).toBe(false);
   });
 
   it("interoperates bidirectionally with Better Auth password hashing", async () => {
@@ -70,14 +73,27 @@ describe("Password Hashing & Verification", () => {
     const password = "UnifiedPassword2026!";
 
     // 1. Password hashed by Electron auth-store verifies under Better Auth
-    const electronHash = hashPassword(password);
+    const electronHash = await hashPassword(password);
     const verifiedByBetterAuth = await baVerifyPassword({ hash: electronHash, password });
     expect(verifiedByBetterAuth).toBe(true);
 
     // 2. Password hashed by Better Auth verifies under Electron auth-store
     const betterAuthHash = await baHashPassword(password);
-    const verifiedByElectron = verifyPassword(password, betterAuthHash);
+    const verifiedByElectron = await verifyPassword(password, betterAuthHash);
     expect(verifiedByElectron).toBe(true);
+  });
+
+  it("signs session cookies with HMAC-SHA256 when a secret is provided", () => {
+    const signed = signSessionCookieValue("tok123", "super-secret-key-32-chars-minimum");
+    const [tokenPart, sigPart] = signed.split(".");
+    expect(tokenPart).toBe("tok123");
+    expect(sigPart).toBe(
+      crypto
+        .createHmac("sha256", "super-secret-key-32-chars-minimum")
+        .update("tok123")
+        .digest("base64"),
+    );
+    expect(signSessionCookieValue("tok123", "")).toBe("tok123");
   });
 });
 
@@ -107,9 +123,9 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
     expect(midnight.getTime()).toBeGreaterThan(fixedTime.getTime());
   });
 
-  it("sets session expiration strictly to next local midnight on signup and login", () => {
+  it("sets session expiration strictly to next local midnight on signup and login", async () => {
     const beforeTime = Date.now();
-    const res = signUp({
+    const res = await signUp({
       name: "Admin User",
       email: "admin@local.host",
       password: "AdminPassword123!",
@@ -129,7 +145,7 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
 
     // Lock and login again to verify login expiry
     lockApp();
-    const loginRes = login({
+    const loginRes = await login({
       email: "admin@local.host",
       password: "AdminPassword123!",
     });
@@ -139,8 +155,8 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
     expect(loginExpiry.getSeconds()).toBe(0);
   });
 
-  it("allows the owner to sign up and unlocks the app", () => {
-    const res = signUp({
+  it("allows the owner to sign up and unlocks the app", async () => {
+    const res = await signUp({
       name: "Owner User",
       email: "owner@datanavigator.local",
       password: "StrongOwnerPassword2026!",
@@ -153,24 +169,24 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
     expect(isAppLocked()).toBe(false);
   });
 
-  it("prevents registering a second owner account", () => {
-    signUp({
+  it("prevents registering a second owner account", async () => {
+    await signUp({
       name: "First Owner",
       email: "first@local.host",
       password: "Password123!",
     });
 
-    expect(() =>
+    await expect(
       signUp({
         name: "Second User",
         email: "second@local.host",
         password: "Password456!",
       }),
-    ).toThrow("An owner account is already registered");
+    ).rejects.toThrow("An owner account is already registered");
   });
 
-  it("authenticates valid credentials and rejects invalid passwords", () => {
-    signUp({
+  it("authenticates valid credentials and rejects invalid passwords", async () => {
+    await signUp({
       name: "Test User",
       email: "test@local.host",
       password: "Password123!",
@@ -181,16 +197,16 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
     expect(isAppLocked()).toBe(true);
 
     // Try wrong password
-    expect(() =>
+    await expect(
       login({
         email: "test@local.host",
         password: "WrongPassword!",
       }),
-    ).toThrow("Invalid email or password");
+    ).rejects.toThrow("Invalid email or password");
     expect(isAppLocked()).toBe(true);
 
     // Try correct password
-    const loginRes = login({
+    const loginRes = await login({
       email: "test@local.host",
       password: "Password123!",
     });
@@ -198,8 +214,8 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
     expect(isAppLocked()).toBe(false);
   });
 
-  it("verifies session and enforces locking on session retrieval", () => {
-    const { session } = signUp({
+  it("verifies session and revokes it in SQLite when lockApp() is called", async () => {
+    const { session } = await signUp({
       name: "Session User",
       email: "session@local.host",
       password: "Password123!",
@@ -209,39 +225,52 @@ describe("Auth Lifecycle & Single-Owner Enforcement", () => {
     expect(activeSession.isLocked).toBe(false);
     expect(activeSession.user?.email).toBe("session@local.host");
 
-    // Explicit lock
-    lockApp();
+    // Explicit lock revokes the session row in DB as well as flipping the lock flag
+    lockApp(session.token);
     const lockedSession = getSession(session.token);
     expect(lockedSession.isLocked).toBe(true);
     expect(lockedSession.session).toBeNull();
+
+    // Even after re-logging in (app unlocked), the old locked token must stay invalid
+    await login({ email: "session@local.host", password: "Password123!" });
+    expect(getSession(session.token).session).toBeNull();
   });
 
-  it("supports password changes", () => {
-    const { session } = signUp({
+  it("supports password changes and revokes other sessions", async () => {
+    const first = await signUp({
       name: "Change User",
       email: "change@local.host",
       password: "OldPassword123!",
     });
+    const second = await login({
+      email: "change@local.host",
+      password: "OldPassword123!",
+    });
 
-    changePassword({
-      token: session.token,
+    await changePassword({
+      token: second.session.token,
       currentPassword: "OldPassword123!",
       newPassword: "NewPassword456!",
     });
 
-    lockApp();
-    expect(() => login({ email: "change@local.host", password: "OldPassword123!" })).toThrow(
-      "Invalid email or password",
-    );
+    expect([
+      getSession(first.session.token).session,
+      getSession(second.session.token).session?.id,
+    ]).toEqual([null, second.session.id]);
 
-    const newLogin = login({ email: "change@local.host", password: "NewPassword456!" });
+    lockApp();
+    await expect(
+      login({ email: "change@local.host", password: "OldPassword123!" }),
+    ).rejects.toThrow("Invalid email or password");
+
+    const newLogin = await login({ email: "change@local.host", password: "NewPassword456!" });
     expect(newLogin.user.email).toBe("change@local.host");
   });
 });
 
 describe("Audit Logging & Query Analytics Integration", () => {
-  it("records authentication events into the audit log", () => {
-    signUp({
+  it("records authentication events into the audit log", async () => {
+    await signUp({
       name: "Audit User",
       email: "audit@local.host",
       password: "Password123!",
@@ -270,14 +299,33 @@ describe("Audit Logging & Query Analytics Integration", () => {
 });
 
 describe("Auth Failure Paths", () => {
-  it("rejects login for an unknown email and audits the failure", () => {
-    expect(() => login({ email: "ghost@local.host", password: "Password123!" })).toThrow(
+  it("rejects login for an unknown email and audits the failure", async () => {
+    await expect(login({ email: "ghost@local.host", password: "Password123!" })).rejects.toThrow(
       "Invalid email or password",
     );
   });
 
-  it("expires sessions past their expiry and locks the app", () => {
-    const { session } = signUp({
+  it("rate limits repeated failed login attempts", async () => {
+    await signUp({
+      name: "Rate User",
+      email: "rate@local.host",
+      password: "Password123!",
+    });
+    lockApp();
+
+    for (let i = 0; i < 5; i++) {
+      await expect(login({ email: "rate@local.host", password: "WrongPassword!" })).rejects.toThrow(
+        "Invalid email or password",
+      );
+    }
+
+    await expect(login({ email: "rate@local.host", password: "Password123!" })).rejects.toThrow(
+      "Too many failed attempts",
+    );
+  });
+
+  it("expires sessions past their expiry and locks the app", async () => {
+    const { session } = await signUp({
       name: "Expiry User",
       email: "expiry@local.host",
       password: "Password123!",
@@ -302,8 +350,8 @@ describe("Auth Failure Paths", () => {
     expect(res.session).toBeNull();
   });
 
-  it("logout(token) deletes the session and locks the app", () => {
-    const { session } = signUp({
+  it("logout(token) deletes the session and locks the app", async () => {
+    const { session } = await signUp({
       name: "Logout User",
       email: "logout@local.host",
       password: "Password123!",
@@ -316,52 +364,55 @@ describe("Auth Failure Paths", () => {
     expect(isAppLocked()).toBe(true);
   });
 
-  it("rejects password change without a valid session", () => {
-    expect(() =>
+  it("rejects password change without a valid session", async () => {
+    await expect(
       changePassword({ token: "no-such-token", currentPassword: "x", newPassword: "y" }),
-    ).toThrow("Authentication required");
+    ).rejects.toThrow("Authentication required");
   });
 
-  it("rejects password change with the wrong current password", () => {
-    const { session } = signUp({
+  it("rejects password change with the wrong current password", async () => {
+    const { session } = await signUp({
       name: "Pw User",
       email: "pw@local.host",
       password: "OldPassword123!",
     });
 
-    expect(() =>
+    await expect(
       changePassword({
         token: session.token,
         currentPassword: "WrongPassword123!",
         newPassword: "NewPassword456!",
       }),
-    ).toThrow("Current password is not correct");
+    ).rejects.toThrow("Current password is not correct");
   });
 
-  it("rejects corrupted password hashes as verification failures", () => {
-    expect(verifyPassword("anything", "not-a-valid-scrypt-hash")).toBe(false);
+  it("rejects corrupted password hashes as verification failures", async () => {
+    expect(await verifyPassword("anything", "not-a-valid-scrypt-hash")).toBe(false);
   });
 
-  it("leaves no owner behind when signup fails part-way", () => {
+  it("leaves no owner behind when signup fails part-way", async () => {
     expect(hasOwner()).toBe(false); // opens and migrates the database
     const probe = new Database(path.join(dir, "auth.db"));
     probe.exec(
       "CREATE TRIGGER fail_session BEFORE INSERT ON session BEGIN SELECT RAISE(ABORT, 'disk full'); END",
     );
-    expect(() =>
+    await expect(
       signUp({ name: "Half Owner", email: "half@local.host", password: "Password123!" }),
-    ).toThrow("disk full");
+    ).rejects.toThrow("disk full");
     expect(hasOwner()).toBe(false);
 
     probe.exec("DROP TRIGGER fail_session");
     probe.close();
-    expect(
-      signUp({ name: "Half Owner", email: "half@local.host", password: "Password123!" }).user.email,
-    ).toBe("half@local.host");
+    const retry = await signUp({
+      name: "Half Owner",
+      email: "half@local.host",
+      password: "Password123!",
+    });
+    expect(retry.user.email).toBe("half@local.host");
   });
 
-  it("returns the normalized name and email that signup stored", () => {
-    const { user } = signUp({
+  it("returns the normalized name and email that signup stored", async () => {
+    const { user } = await signUp({
       name: "  Ada  ",
       email: " ADA@Local.Host ",
       password: "Password123!",
@@ -370,19 +421,23 @@ describe("Auth Failure Paths", () => {
     expect(getOwnerInfo()).toEqual({ exists: true, email: "ada@local.host", name: "Ada" });
   });
 
-  it("purges expired sessions when a new one is issued", () => {
-    signUp({ name: "Owner", email: "owner@local.host", password: "Password123!" });
+  it("purges expired sessions when a new one is issued", async () => {
+    await signUp({ name: "Owner", email: "owner@local.host", password: "Password123!" });
     const probe = new Database(path.join(dir, "auth.db"));
     probe.prepare("UPDATE session SET expires_at = 1").run();
-    login({ email: "owner@local.host", password: "Password123!" });
+    await login({ email: "owner@local.host", password: "Password123!" });
     expect(probe.prepare("SELECT COUNT(*) AS total FROM session").get()).toEqual({ total: 1 });
     probe.close();
   });
 
-  it("ends every other session when the password changes", () => {
-    const first = signUp({ name: "Owner", email: "owner@local.host", password: "Password123!" });
-    const second = login({ email: "owner@local.host", password: "Password123!" });
-    changePassword({
+  it("ends every other session when the password changes", async () => {
+    const first = await signUp({
+      name: "Owner",
+      email: "owner@local.host",
+      password: "Password123!",
+    });
+    const second = await login({ email: "owner@local.host", password: "Password123!" });
+    await changePassword({
       token: second.session.token,
       currentPassword: "Password123!",
       newPassword: "Password456!",
