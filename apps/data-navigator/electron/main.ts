@@ -2300,7 +2300,9 @@ app
     if (isDefaultDevData && !process.env.PLAYWRIGHT_TEST) {
       const databasesDir = getDatabasesDir();
       const devAuthDb = path.join(databasesDir, "auth.db");
-      const primaryDevDataDir = resolvePrimaryCheckoutDevDataDir();
+      const primaryDevDataDir = isAuthDbEncryptionRequested()
+        ? null
+        : resolvePrimaryCheckoutDevDataDir();
       const seedAuthDb = [
         path.join(resolveDevDataDir(), "auth.db"),
         primaryDevDataDir ? path.join(primaryDevDataDir, "databases", "auth.db") : null,
