@@ -103,7 +103,7 @@
     "@dn/plugin-sdk": "workspace:*",
     "@dn/ui": "workspace:*",
     "exceljs": "4.4.0",
-    "papaparse": "5.5.4",
+    "papaparse": "5.7.1",
     "simple-statistics": "7.9.2",
     "@dn/data-engine": "workspace:*",
     "lucide-react": "1.23.0",

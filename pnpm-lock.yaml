@@ -903,8 +903,8 @@ importers:
         specifier: 12.42.2
         version: 12.42.2(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       papaparse:
-        specifier: 5.5.4
-        version: 5.5.4
+        specifier: 5.7.1
+        version: 5.7.1
       react-dropzone:
         specifier: 15.0.0
         version: 15.0.0(react@19.2.7)
@@ -1031,8 +1031,8 @@ importers:
         specifier: 1.23.0
         version: 1.23.0(react@19.2.7)
       papaparse:
-        specifier: 5.5.4
-        version: 5.5.4
+        specifier: 5.7.1
+        version: 5.7.1
       pptxgenjs:
         specifier: 4.0.1
         version: 4.0.1
@@ -1256,8 +1256,8 @@ importers:
         specifier: 12.42.2
         version: 12.42.2(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       papaparse:
-        specifier: 5.5.4
-        version: 5.5.4
+        specifier: 5.7.1
+        version: 5.7.1
       pptxgenjs:
         specifier: 4.0.1
         version: 4.0.1
@@ -1414,8 +1414,8 @@ importers:
         specifier: 1.23.0
         version: 1.23.0(react@19.2.7)
       papaparse:
-        specifier: 5.5.4
-        version: 5.5.4
+        specifier: 5.7.1
+        version: 5.7.1
       simple-statistics:
         specifier: 7.9.2
         version: 7.9.2
@@ -7977,9 +7977,6 @@ packages:
 
   pako@2.2.0:
     resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
-
-  papaparse@5.5.4:
-    resolution: {integrity: sha512-SwzWD9gl/ElwYLCI0nUja1mFJzjq2D8ziShfNBa7zCHzkOozeOGDwHWQ+tvCzEZcewecWZ5U7kUopDnG+DFYEQ==}
 
   papaparse@5.7.1:
     resolution: {integrity: sha512-qOR+UDWv6D3hMxnWWOk0ZpBdCkd+kw5Yh7aXOaNSQU8A+73EA2bhW7EiUix/hY0yulUi5FRvt7PpYSI2VDvY0g==}
@@ -16049,8 +16046,6 @@ snapshots:
   pako@1.0.11: {}
 
   pako@2.2.0: {}
-
-  papaparse@5.5.4: {}
 
   papaparse@5.7.1: {}
 
