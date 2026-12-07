@@ -1,5 +1,5 @@
 # Shared composite setup for Data Navigator (Vite 8 + Tauri 2 + pnpm monorepo).
-# All action refs are SHA-pinned directly so zizmor and composite action audits pass cleanly.
+# All action refs are SHA-locked in .github/workflows/actions.lock via gh actions-lock.
 name: Set up pnpm + Node + caches
 description: >-
   Install pnpm (version read from package.json's packageManager field), configure
@@ -20,12 +20,12 @@ runs:
   using: composite
   steps:
     - name: Set up pnpm
-      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      uses: pnpm/action-setup@v6.1.1
       with:
         run_install: false
 
     - name: Set up Node.js
-      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      uses: actions/setup-node@v6.5.0
       with:
         node-version: ${{ inputs.node-version }}
         cache: pnpm
@@ -33,7 +33,7 @@ runs:
 
     - name: Cache Turborepo
       if: inputs.install == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache@v6.1.0
       with:
         path: .turbo/cache
         key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.sha }}

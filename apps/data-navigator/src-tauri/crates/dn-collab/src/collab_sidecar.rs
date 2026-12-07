@@ -384,6 +384,7 @@ mod tests {
         sidecar.add_audit("peer.paired", json!({"peerName": "x"}));
         let payload =
             sidecar.status_payload(1234, "ws", &[("default".into(), "192.168.1.5".into())]);
+        // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket -- asserts the advertised URL of a non-TLS test hub
         assert_eq!(payload["websocketUrls"], json!(["ws://192.168.1.5:1234"]));
         assert_eq!(payload["httpUrls"], json!(["http://192.168.1.5:1234"]));
         assert_eq!(

@@ -46,7 +46,7 @@ jobs:
       - name: Build the native shell
         env:
           DUCKDB_DOWNLOAD_LIB: "1"
-        run: pnpm --filter @dn/data-navigator run desktop:build -- --no-bundle
+        run: pnpm --filter @dn/data-navigator run desktop:build --no-bundle
       - name: Run native journeys (private D-Bus session with an unlocked Secret Service keyring)
         env:
           DN_NATIVE_APP: ${{ github.workspace }}/apps/data-navigator/src-tauri/target/release/data-navigator

@@ -95,6 +95,7 @@ async fn ws_handler(
         .on_upgrade(move |socket| hub.serve_socket(socket))
 }
 
+// nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket -- documentation only, no connection is made here
 /// The renderer connects to the bare `ws://host:port` URL (as it did to Hocuspocus), so the root
 /// path upgrades to the hub protocol and plain GETs keep serving the join page.
 async fn root_handler(

@@ -495,6 +495,8 @@ export function installTauriDesktopBridge(): void {
         name: p.name,
         host: p.host,
         port: p.port,
+        // mDNS records carry no scheme; the LAN hub's pairing handshake authenticates peers.
+        // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
         url: p.url ?? `ws://${p.host}:${p.port}`,
         room: p.room ?? "default",
         pairingRequired: p.pairingRequired ?? true,
