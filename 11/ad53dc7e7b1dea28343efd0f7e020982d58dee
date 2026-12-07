@@ -1,0 +1,31 @@
+.github/workflows/tauri-e2e.yml
+  s_5830dc6302ac88::t_56974a1e52ae31 49
+apps/data-navigator/src-tauri/crates/dn-collab/src/collab_sidecar.rs
+  s_5830dc6302ac88::t_dc4b940df263d1 387
+pnpm-workspace.yaml
+  s_5830dc6302ac88::t_56974a1e52ae31 33
+apps/data-navigator/src-tauri/src/collab.rs
+  s_5830dc6302ac88::t_dc4b940df263d1 98
+.github/actions/setup/action.yml
+  s_5830dc6302ac88::t_7bad617b11ddd5 2,23,28,36
+apps/data-navigator/src/adapters/desktop/tauri-bridge.ts
+  s_5830dc6302ac88::t_dc4b940df263d1 498-499
+pnpm-lock.yaml
+  s_5830dc6302ac88::t_3eb962d1358bba 63,7622-7623,12232,14394,15700,16438
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11ad53dc7e7b1dea28343efd0f7e020982d58dee",
+  "prompts": {},
+  "sessions": {
+    "s_5830dc6302ac88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "00836020-8d59-483c-bdc9-550565f1e638",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
