@@ -268,4 +268,32 @@ describe("RevenueTab component", () => {
       cleared: body().includes("SMT"),
     }).toEqual({ before: true, filtered: false, kept: true, cleared: true });
   });
+
+  it("computes the revenue state, the status totals and the previous day for the selected day", async () => {
+    vi.mocked(queries.fetchSpecChannelStats).mockImplementation(async (_table, slices) => ({
+      rows: slices.map((slice) => ({ canal: slice.name, nombre: 0, montant: 0 })),
+      total: { canal: "TOTAL (tous canaux)", nombre: 0, montant: 0 },
+    }));
+    vi.mocked(queries.fetchStatusAmounts).mockResolvedValue(null);
+
+    render(
+      <RevenueTab
+        getTableName={() => "test_telecom"}
+        mapping={DEFAULT_MAPPING}
+        dateFrom="2026-11-12"
+        dateTo="2026-11-12"
+      />,
+    );
+
+    expect(await screen.findByText(/Période : 12 nov\.? 2026/)).toBeInTheDocument();
+    const datesOf = (calls: ReadonlyArray<ReadonlyArray<unknown>>, from: number) =>
+      calls.map((call) => `${call[from]}..${call[from + 1]}`).sort();
+    expect({
+      channels: datesOf(vi.mocked(queries.fetchSpecChannelStats).mock.calls, 2),
+      status: datesOf(vi.mocked(queries.fetchStatusAmounts).mock.calls, 1),
+    }).toEqual({
+      channels: ["2026-11-11..2026-11-11", "2026-11-12..2026-11-12"],
+      status: ["2026-11-11..2026-11-11", "2026-11-12..2026-11-12"],
+    });
+  });
 });

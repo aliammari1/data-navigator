@@ -207,19 +207,67 @@ jobs:
         if: github.event_name == 'pull_request'
         run: pnpm --filter @dn/data-navigator exec vitest run --shard=${{ matrix.shard }}/3
 
-      - name: Run Vitest Unit & fast-check Property Tests (with coverage)
+      - name: Run Vitest Unit & fast-check Property Tests (coverage shard)
         if: github.event_name != 'pull_request'
-        run: pnpm --filter @dn/data-navigator exec vitest run --coverage --shard=${{ matrix.shard }}/3
+        # A shard sees a third of the tests, so the coverage bar can only be checked on the merged
+        # report (tier-2-coverage below).
+        env:
+          VITEST_DEFER_COVERAGE_THRESHOLDS: "1"
+        run: pnpm --filter @dn/data-navigator exec vitest run --coverage --reporter=default --reporter=github-actions --reporter=blob --shard=${{ matrix.shard }}/3
+
+      - name: Upload Vitest shard report
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: apps/data-navigator/.vitest-reports
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Tier 2 coverage: merge the shard reports and enforce the coverage thresholds once
+  # (not on PRs, which skip coverage for speed)
+  # ---------------------------------------------------------------------------
+  tier-2-coverage:
+    name: "Tier 2: Coverage Gate"
+    needs: [tier-2-unit-property-tests]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Set up toolchain (pnpm + Node 24 + caches)
+        uses: $/.github/actions/setup
+        with:
+          node-version: "24"
+
+      - name: Download Vitest shard reports
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: vitest-blob-*
+          merge-multiple: true
+          path: apps/data-navigator/.vitest-reports
+
+      - name: Merge reports and enforce coverage thresholds
+        run: pnpm --filter @dn/data-navigator exec vitest run --merge-reports --coverage
 
       - name: Upload Test Coverage Artifacts
-        if: always() && github.event_name != 'pull_request'
+        if: always()
         continue-on-error: true # preserve the test result if artifact storage is full
         uses: actions/upload-artifact@v7.0.1
         with:
-          name: coverage-report-shard-${{ matrix.shard }}
-          path: |
-            coverage
-            apps/data-navigator/coverage
+          name: coverage-report
+          path: apps/data-navigator/coverage
           if-no-files-found: ignore
           retention-days: 7
 
@@ -584,6 +632,7 @@ jobs:
       - tier-1-static-analysis
       - package-portability
       - tier-2-unit-property-tests
+      - tier-2-coverage
       - build
       - tier-3-duckdb-benchmarks
       - tier-4-offline-llm-eval

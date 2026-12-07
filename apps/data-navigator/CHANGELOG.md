@@ -1,5 +1,28 @@
 # @dn/data-navigator
 
+## 1.6.1
+
+### Patch Changes
+
+- Repair the release pipeline so tagging, the Windows and Linux builds, checksum verification and publishing complete. Application code is unchanged from 1.6.0, whose tag was left unpublished.
+
+## 1.6.0
+
+### Minor Changes
+
+- b7db3f9: Redesign the Telecom Revenue screen as an editorial financial statement with a live Sankey money-flow, centralize telecom category labels in the YAML spec, harden Electron auth/storage/DuckDB guards, and remove Storybook and stale repository artifacts.
+- 13b98d2: Enrich the Telecom Revenue money-flow chart with the full volume-to-status reconciliation, per-family top channels, on-chart amounts and shares, click-to-filter, an expand control, and previous-period comparison in tooltips.
+
+### Patch Changes
+
+- f511ef9: Update node-llama-cpp, @axe-core/playwright, and @tailwindcss/postcss to their latest compatible releases.
+- afdf628: Update papaparse, bonjour-service, and @zxcvbn-ts/core to their latest compatible releases.
+- f8d0852: Update better-auth, drizzle, ai, dexie, p-queue, jspdf-autotable, and react-virtual to their latest patch releases.
+- f6ffccd: Fix the Revenue screen crashing when the money-flow chart updates, show every flow label, and apply the selected replay date to the Revenue queries.
+- 4fb70f5: Fix the Revenue money-flow chart throwing an error when hovering a node or link.
+- bcf765c: Show which period the Revenue screen is computed on, and cover the selected-day queries with a test.
+- 0a73a3e: Upgrade Next.js to 16.4.6 to resolve moderate security advisories.
+
 ## 1.5.0
 
 ### Minor Changes

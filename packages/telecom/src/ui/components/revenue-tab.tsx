@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Fragment, memo, useCallback, useMemo, useRef, useState } from "react";
 import { buildRevenueSankeyOption, revenueSankeyChannelGroups } from "../../domain/chart-options";
-import { fmtCount, fmtDt, fmtShare } from "../../domain/revenue-format";
+import { fmtCount, fmtDt, fmtPeriod, fmtShare } from "../../domain/revenue-format";
 import {
   describeRevenueFinding,
   getChannelSqlCondition,
@@ -236,6 +236,9 @@ export const RevenueTab = memo(function RevenueTab({
               {loading
                 ? "Calcul de l'état de revenu…"
                 : describeRevenueFinding(kpis, viewModel.channelRows)}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+              Période : {fmtPeriod(dateFrom, dateTo)}
             </p>
           </div>
           <div className="flex items-center gap-2.5">

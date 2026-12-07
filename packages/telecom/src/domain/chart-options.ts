@@ -1227,7 +1227,9 @@ export function buildRevenueSankeyOption(input: RevenueSankeyInput): object {
           },
         },
         lineStyle: {
-          color: "gradient",
+          // A solid source color, not "gradient": ECharts rebuilds the gradient fill when a node or
+          // link is highlighted and passes it an undefined stop color, which throws on hover.
+          color: "source",
           curveness: 0.45,
           opacity: 0.38,
         },

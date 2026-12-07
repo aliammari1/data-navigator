@@ -1204,6 +1204,13 @@ describe("buildRevenueSankeyOption", () => {
     }).toEqual({ hasRoot: false, others: 60 });
   });
 
+  it("colors links with a solid source color, since gradient links throw when highlighted", () => {
+    const flow = buildRevenueSankeyOption(dataset) as {
+      series: Array<{ lineStyle: { color: string } }>;
+    };
+    expect(flow.series[0].lineStyle.color).toBe("source");
+  });
+
   it("shows no flow when there is no volume", () => {
     const { data, links } = series(
       buildRevenueSankeyOption({ ...dataset, grossAmount: 0, families: [], statusAmounts: null }),

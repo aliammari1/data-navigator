@@ -27,3 +27,22 @@ export function fmtCount(count: number): string {
 export function fmtShare(percent: number): string {
   return `${SHARE_FORMAT.format(Number.isFinite(percent) ? percent : 0)} %`;
 }
+
+const DAY_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function fmtDay(isoDay: string): string {
+  const date = new Date(`${isoDay}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? isoDay : DAY_FORMAT.format(date);
+}
+
+/** The period the screen is computed on: "Toutes les dates", one day, or a range. */
+export function fmtPeriod(dateFrom: string, dateTo: string): string {
+  if (!dateFrom && !dateTo) return "Toutes les dates";
+  if (dateFrom === dateTo) return fmtDay(dateFrom);
+  return `${fmtDay(dateFrom)} → ${fmtDay(dateTo)}`;
+}

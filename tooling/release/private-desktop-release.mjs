@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -67,9 +67,13 @@ function announce() {
   if (!entry?.slice(app.version.length).trim()) {
     throw new Error(`Missing release notes for ${app.version}`);
   }
-  // changesets/action v1 expects this package marker in a pnpm monorepo.
-  // The workflow creates the vX.Y.Z tag after the gated action succeeds.
   console.log(`New tag: ${app.name}@${app.version}`);
+  // changesets/action v2 decides whether anything was published from this file, which the Changesets
+  // CLI would normally fill in. The workflow creates the vX.Y.Z tag after the gated action succeeds.
+  if (process.env.CHANGESETS_OUTPUT) {
+    const event = { type: "git-tag", tag, packageName: app.name };
+    appendFileSync(process.env.CHANGESETS_OUTPUT, `${JSON.stringify(event)}\n`);
+  }
 }
 
 try {
