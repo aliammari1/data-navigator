@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const runReadOnlyQuery = vi.fn<(sql: string) => Promise<Record<string, unknown>[]>>();
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: (sql: string) => runReadOnlyQuery(sql),
 }));
 
@@ -32,21 +32,21 @@ const registerLocalDatasetFile =
     }>
   >();
 
-vi.mock("@/platform/duckdb/duckdb-fs", () => ({
+vi.mock("@/adapters/duckdb/duckdb-fs", () => ({
   registerLocalDatasetFile: (opts: unknown) => registerLocalDatasetFile(opts as never),
 }));
 
 const localDataPath = vi.fn<(rel: string) => Promise<string>>();
 const writeLocalFile = vi.fn<(path: string, buf: ArrayBuffer) => Promise<void>>();
 
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   localDataPath: (rel: string) => localDataPath(rel),
   writeLocalFile: (path: string, buf: ArrayBuffer) => writeLocalFile(path, buf),
 }));
 
 const createTelecomEnrichedView = vi.fn<(viewName: string, mapping: unknown) => Promise<void>>();
 
-vi.mock("@/features/telecom/lib/queries", () => ({
+vi.mock("@dn/telecom/domain/queries", () => ({
   createTelecomEnrichedView: (viewName: string, mapping: unknown) =>
     createTelecomEnrichedView(viewName, mapping),
 }));
@@ -63,7 +63,6 @@ import {
   getHourlyDistribution,
   getStatusSummary,
   getTopTransactionsByAmount,
-  loadReportCSV,
   RECHARGE_DATA_EVOUCHER,
   RECHARGE_DATA_SABBA,
   RECHARGE_VOICE_FIXED_TTCASH,
@@ -88,7 +87,8 @@ import {
   VOUCHER_FOR_PAYMENT,
   VOUCHER_FOR_PAYMENT_TYPE_ROWS,
   VOUCHER_LEN_CONDITIONS,
-} from "@/features/telecom/lib/report-engine";
+} from "@dn/telecom/domain/report-engine";
+import { loadReportCSV } from "@/adapters/telecom/report-import";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

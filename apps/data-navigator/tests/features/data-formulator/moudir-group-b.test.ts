@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
 import {
   type ChatMessage,
   type ClarificationPart,
   useMoudirChatStore,
-} from "@/features/data-formulator/store/moudir-chat-store";
+} from "@dn/ai-assistant/client";
+import { describe, expect, it, vi } from "vitest";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+
+installMoudirChatHost();
 
 describe("Group B: Clarification & Question UI Store Logic", () => {
   it("records single-choice clarification answers and updates the message part", async () => {
@@ -112,9 +115,7 @@ describe("Group B: Clarification & Question UI Store Logic", () => {
   });
 
   it("parses synthetic markdown tables into chartable series (Chat-with-Chart Table-to-Chart)", async () => {
-    const { parseHastTable } = await import(
-      "@/features/data-formulator/components/moudir-chat/interactive-table-chart"
-    );
+    const { parseHastTable } = await import("@dn/visualization/ui");
 
     // Mock HAST table node matching the user's screenshot
     const mockHastNode = {

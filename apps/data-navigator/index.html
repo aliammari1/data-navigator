@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr" data-scroll-behavior="smooth" class="h-full antialiased dark font-sans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1a22" />
+    <meta
+      name="description"
+      content="Query, transform and visualise data entirely on-device. DuckDB performance, embedded AI, no backend required."
+    />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Data Navigator — Offline-first data analytics</title>
+    <script>
+      (() => {
+        try {
+          const t = localStorage.getItem("theme");
+          const d =
+            t === "light"
+              ? false
+              : t === "dark"
+                ? true
+                : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const c = document.documentElement.classList;
+          c.remove("light", "dark");
+          c.add(d ? "dark" : "light");
+          document.documentElement.style.colorScheme = d ? "dark" : "light";
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-full flex flex-col bg-background text-foreground">
+    <div id="root" class="min-h-full flex flex-col flex-1"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

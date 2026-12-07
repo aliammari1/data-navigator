@@ -5,7 +5,7 @@ import {
   getAnalyticsSnapshotRemote,
   listAnalyticsSnapshotsRemote,
   saveAnalyticsSnapshotRemote,
-} from "@/platform/settings/analytics-snapshot-client";
+} from "@/adapters/settings/analytics-snapshot-client";
 
 type Bridge = {
   save: ReturnType<typeof vi.fn>;

@@ -1,15 +1,14 @@
+import { useMoudirChatStore } from "@dn/ai-assistant/client";
+import { ChatComposer } from "@dn/ai-assistant/components";
+import { GENERAL_QUERY_PRESETS, isTelecomDataset, TELECOM_QUERY_PRESETS } from "@dn/visualization";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useAIRuntimeStore } from "@/adapters/ai/provider";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useDataStore } from "@/core/stores/data-store";
-import { ChatComposer } from "@/features/data-formulator/components/moudir-chat/chat-composer";
-import {
-  GENERAL_QUERY_PRESETS,
-  isTelecomDataset,
-  TELECOM_QUERY_PRESETS,
-} from "@/features/data-formulator/core/helpers";
-import { useMoudirChatStore } from "@/features/data-formulator/store/moudir-chat-store";
-import { useAIRuntimeStore } from "@/platform/ai/provider";
+
+installMoudirChatHost();
 
 function renderComposer() {
   return render(
@@ -19,7 +18,7 @@ function renderComposer() {
   );
 }
 
-vi.mock("@/platform/ai/models", () => ({
+vi.mock("@/adapters/ai/models", () => ({
   useModelStatus: () => ({
     records: [
       {
@@ -84,7 +83,7 @@ describe("Moudir Copilot Natural Language Telecom Query Presets", () => {
       renderComposer();
       const trigger = screen.getByTestId("query-presets-menu-trigger");
       expect(trigger).toBeInTheDocument();
-      expect(trigger).toHaveTextContent("Suggestions");
+      expect(trigger).toHaveTextContent("Idées");
     });
 
     it("displays telecom query presets when telecom dataset is active", async () => {
@@ -229,12 +228,15 @@ describe("Moudir Copilot Natural Language Telecom Query Presets", () => {
         activeDatasetId: "ds-telecom",
       });
 
+      const firstPreset = TELECOM_QUERY_PRESETS[0].prompt;
+      useMoudirChatStore.setState({
+        followUps: [firstPreset, TELECOM_QUERY_PRESETS[1].prompt],
+      });
+
       renderComposer();
       const suggestionStrip = screen.getByTestId("moudir-suggestions-strip");
       expect(suggestionStrip).toBeInTheDocument();
 
-      // Top 3 telecom presets are suggested
-      const firstPreset = TELECOM_QUERY_PRESETS[0].prompt;
       const firstChip = screen.getByText(firstPreset);
       expect(firstChip).toBeInTheDocument();
 

@@ -1,0 +1,9 @@
+[profile.default]
+# Flag hung tests (keyring prompts, sockets) instead of waiting forever: warn at 30s, kill at 2 minutes.
+slow-timeout = { period = "30s", terminate-after = 4 }
+fail-fast = false
+
+[profile.ci]
+# CI retries once so a flaky test is reported as flaky rather than failing the run silently.
+retries = 1
+failure-output = "immediate-final"

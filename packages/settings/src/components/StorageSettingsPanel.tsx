@@ -1,3 +1,5 @@
+"use client";
+
 import { formatBytes } from "@dn/core";
 import { Button, cn } from "@dn/ui";
 import * as React from "react";

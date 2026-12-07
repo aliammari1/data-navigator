@@ -1,14 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { DEFAULT_TELECOM_SPEC } from "@/features/telecom/lib/telecom-spec-default";
+import { DEFAULT_TELECOM_SPEC } from "@dn/telecom/domain/telecom-spec-default";
 import {
-  compileCanalRulesFromSpec,
   compileChannelCondition,
   compileVoucherFormatCondition,
   TelecomChannelSpecSchema,
-} from "@/features/telecom/lib/telecom-spec-schema";
+} from "@dn/telecom/domain/telecom-spec-schema";
+import { describe, expect, it } from "vitest";
 import { loadTelecomSpecConfig } from "@/server/telecom-spec-config";
 
 describe("telecom-spec.config.yaml (c12 loader)", () => {
@@ -68,14 +67,7 @@ describe("telecom-spec.config.yaml (c12 loader)", () => {
     expect(legacyCond).toContain("IN (8, 9, 10, 11, 12)");
   });
 
-  it("compiles UI canal rules directly from the structured V4.4 spec", () => {
-    const rules = compileCanalRulesFromSpec(DEFAULT_TELECOM_SPEC);
-    expect(rules.length).toBeGreaterThan(70);
-    expect(rules.some((r) => r.canalKey === "bill_payment" && r.name === "IZIPAY")).toBe(true);
-    expect(rules.some((r) => r.canalKey === "data_evoucher" && r.name === "USSD 227")).toBe(true);
-  });
-
-  it("rejects channel filter combinations that cannot compile into a canal rule", () => {
+  it("rejects channel criteria combinations the spec does not allow", () => {
     const base = { name: "X", brandD: [1] };
     const accepted = [
       base,

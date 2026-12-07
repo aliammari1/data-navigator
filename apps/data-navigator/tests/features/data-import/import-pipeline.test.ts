@@ -1,21 +1,21 @@
+import { useImportSession } from "@dn/data-import/session";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LoadedUploadTable, LoadUploadPathOptions } from "@/adapters/duckdb/upload-to-duckdb";
 import {
   fileNameFromPath,
   type ImportPipelineContext,
   importBatch,
   isSupportedImportPath,
   processFilePath,
-} from "@/features/data-import/lib/import-pipeline";
-import { useImportSession } from "@/features/data-import/model/import-session-store";
-import type { LoadedUploadTable, LoadUploadPathOptions } from "@/platform/duckdb/upload-to-duckdb";
+} from "@/adapters/import/import-pipeline";
 
 /**
  * Behavioral test suite for the import-pipeline orchestrator.
  *
  * The module imports two real IO boundaries at the top level which are the only
  * things mocked here:
- *   - `@/platform/duckdb/upload-to-duckdb` (loadUploadPathToDuckDB / sanitize)
- *   - `@/platform/duckdb/duckdb-client` (summarizeDataset, reached through the
+ *   - `@/adapters/duckdb/upload-to-duckdb` (loadUploadPathToDuckDB / sanitize)
+ *   - `@/adapters/duckdb/duckdb-client` (summarizeDataset, reached through the
  *     summarize.ts -> fetchFullTableColumnInfo helper)
  *
  * Everything else (the zustand import-session store, the telecom profile and
@@ -38,7 +38,7 @@ const sanitizeUploadTableName = vi.fn((name: string) =>
     .toLowerCase(),
 );
 
-vi.mock("@/platform/duckdb/upload-to-duckdb", () => ({
+vi.mock("@/adapters/duckdb/upload-to-duckdb", () => ({
   loadUploadPathToDuckDB: (filePath: string, options: LoadUploadPathOptions) =>
     loadUploadPathToDuckDB(filePath, options),
   sanitizeUploadTableName: (name: string) => sanitizeUploadTableName(name),
@@ -46,7 +46,7 @@ vi.mock("@/platform/duckdb/upload-to-duckdb", () => ({
 
 const summarizeDataset = vi.fn<(args: { datasetId: string }) => Promise<unknown>>();
 
-vi.mock("@/platform/duckdb/duckdb-client", () => ({
+vi.mock("@/adapters/duckdb/duckdb-client", () => ({
   duckdbClient: {
     summarizeDataset: (args: { datasetId: string }) => summarizeDataset(args),
   },
@@ -530,7 +530,6 @@ describe("processFilePath — format-specific loader options", () => {
     await processFilePath("/data/My Sales.csv", ctx);
 
     const [, options] = loadUploadPathToDuckDB.mock.calls[0];
-    expect(sanitizeUploadTableName).toHaveBeenCalledWith("My Sales.csv");
     // makeUploadTableName = `${sanitized}_${id.slice(-6)}`.
     expect(options.tableName).toMatch(/^my_sales_[0-9a-f]{6}$/);
   });

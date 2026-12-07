@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNavBreadcrumbs } from "@/features/dashboard-shell/nav/nav-breadcrumbs";
+import { getNavBreadcrumbs } from "@/composition/shell/nav/nav-breadcrumbs";
 
 describe("getNavBreadcrumbs", () => {
   it("resolves telecom report history route matching sidebar", () => {

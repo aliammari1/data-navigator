@@ -1,6 +1,6 @@
 import { inflateRawSync } from "node:zlib";
+import { createBlankOfficeFile } from "@dn/documents";
 import { describe, expect, it } from "vitest";
-import { createBlankOfficeFile } from "@/features/desktop/lib/blank-office-file";
 
 function zipText(bytes: Uint8Array, wanted: string): string {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

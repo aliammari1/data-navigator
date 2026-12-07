@@ -1,15 +1,22 @@
 import { inflateRawSync } from "node:zlib";
+import { buildHierarchicalCanalCsv, buildKpiCsv } from "@dn/telecom/domain/export-csv";
+import { exportTelecomExcel } from "@dn/telecom/domain/export-excel";
+import { exportTelecomPdf } from "@dn/telecom/domain/export-pdf";
+import type * as Types from "@dn/telecom/domain/types";
+import { saveBytes } from "@dn/visualization/ui";
 import ExcelJS from "exceljs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateExecutivePresentation } from "@/features/data-formulator/core/presentation/deck-generator";
-import { buildHierarchicalCanalCsv, buildKpiCsv } from "@/features/telecom/export/csv";
-import { exportTelecomExcel } from "@/features/telecom/export/excel-export";
-import { exportTelecomPdf } from "@/features/telecom/export/pdf-export";
-import type * as Types from "@/features/telecom/types";
-import * as viz from "@/platform/viz";
+import "@/adapters/telecom/bind-host";
+import { generateExecutivePresentation } from "@dn/ai-assistant/export";
 
 // Mock toast and desktop store to avoid side effects during PDF export
+// The host document saver is the canonical boundary every export writes through.
+vi.mock("@dn/visualization/ui", async (importActual) => ({
+  ...(await importActual<typeof import("@dn/visualization/ui")>()),
+  saveBytes: vi.fn(),
+}));
+
 vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),
@@ -17,7 +24,7 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@/features/desktop/store/desktop-store", () => ({
+vi.mock("@/core/stores/desktop-store", () => ({
   useDesktopStore: {
     getState: () => ({
       addDesktopFile: vi.fn().mockReturnValue("mock-file-id"),
@@ -207,7 +214,7 @@ describe("Export Structural Validation", () => {
 
   beforeEach(() => {
     savedFiles = [];
-    vi.spyOn(viz, "saveBytes").mockImplementation(async (bytes, fileName, kind) => {
+    vi.mocked(saveBytes).mockImplementation(async (bytes, fileName, kind) => {
       savedFiles.push({ bytes, fileName, kind });
       return { saved: true, path: `/mock/${fileName}` };
     });
@@ -413,7 +420,7 @@ describe("Export Structural Validation", () => {
     };
 
     it("saves a DOCX with editable KPI, narrative and data tables", async () => {
-      const { exportTelecomDocx } = await import("@/features/telecom/export/docx-export");
+      const { exportTelecomDocx } = await import("@dn/telecom/domain/export-docx");
       await exportTelecomDocx(options);
       expect(savedFiles).toHaveLength(1);
       expect(savedFiles[0].kind).toBe("docx");
@@ -427,7 +434,7 @@ describe("Export Structural Validation", () => {
     });
 
     it("saves a PPTX with separate editable summary and chart slides", async () => {
-      const { exportTelecomPptx } = await import("@/features/telecom/export/pptx-export");
+      const { exportTelecomPptx } = await import("@dn/telecom/domain/export-pptx");
       await exportTelecomPptx(options);
       expect(savedFiles).toHaveLength(1);
       expect(savedFiles[0].kind).toBe("pptx");
@@ -447,13 +454,13 @@ describe("Export Structural Validation", () => {
 
     it("includes both VFP cancellation reasons in DOCX and PPTX", async () => {
       const vfpOptions = { ...options, canals: [vfpCanal], statusData: [] };
-      const { exportTelecomDocx } = await import("@/features/telecom/export/docx-export");
+      const { exportTelecomDocx } = await import("@dn/telecom/domain/export-docx");
       await exportTelecomDocx(vfpOptions);
       const docXml = openXmlEntry(savedFiles[0].bytes, "word/document.xml");
       expect(docXml).toContain("Annulation suite génération");
       expect(docXml).toContain("Annulation suite Redemption");
 
-      const { exportTelecomPptx } = await import("@/features/telecom/export/pptx-export");
+      const { exportTelecomPptx } = await import("@dn/telecom/domain/export-pptx");
       await exportTelecomPptx(vfpOptions);
       const slides = Array.from({ length: 12 }, (_, i) => {
         try {

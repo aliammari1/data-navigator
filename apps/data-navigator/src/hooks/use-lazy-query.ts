@@ -4,8 +4,6 @@
  * Reduces initial runAnalytics() from 8 queries → 4 essential queries.
  */
 
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface UseLazyQueryResult<T> {

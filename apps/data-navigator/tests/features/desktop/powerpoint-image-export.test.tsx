@@ -1,13 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   generatePresentationHtmlCarousel,
   generatePresentationJson,
   generateSlideSvg,
-} from "@/features/desktop/lib/powerpoint-exporter";
-import type { ReadingBlock } from "@/features/desktop/screens/OfficeReadingView";
-import PowerPointEditingWorkspace from "@/features/desktop/screens/PowerPointEditingWorkspace";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+} from "@dn/documents";
+import type { ReadingBlock } from "@dn/documents/ui";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PowerPointEditingWorkspace } from "@/adapters/documents";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Milestone 44: Office PowerPoint Slide Presentation Export to High-Res Image Strip / PNG Carousel", () => {
   const blocks: ReadingBlock[] = [

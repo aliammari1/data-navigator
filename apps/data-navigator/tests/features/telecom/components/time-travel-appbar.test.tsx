@@ -1,7 +1,7 @@
+import { useTelecomTimeStore } from "@dn/telecom/domain/telecom-time-store";
+import { TimeTravelAppbarWidget } from "@dn/telecom/ui/components/time-travel-appbar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { TimeTravelAppbarWidget } from "@/features/telecom/components/time-travel-appbar";
-import { useTelecomTimeStore } from "@/features/telecom/lib/telecom-time-store";
 
 beforeEach(() => {
   vi.useFakeTimers();

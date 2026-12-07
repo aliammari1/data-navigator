@@ -1,5 +1,5 @@
+import { assertReadOnlySql, sanitizeSql } from "@dn/data-engine";
 import { describe, expect, it } from "vitest";
-import { assertReadOnlySql, sanitizeSql } from "@/platform/duckdb/sql-guard";
 
 describe("sanitizeSql", () => {
   it("strips markdown sql fences", () => {

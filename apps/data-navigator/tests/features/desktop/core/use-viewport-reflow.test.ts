@@ -17,17 +17,18 @@ const h = vi.hoisted(() => ({
   canvasBox: { w: 1280, h: 800, usableH: 700 },
 }));
 
-vi.mock("@/features/desktop/store/desktop-store", () => ({
+vi.mock("@/core/stores/desktop-store", () => ({
   useDesktopStore: {
     getState: () => ({ reflowWindows: h.reflowWindows }),
   },
 }));
 
-vi.mock("@/features/desktop/core/layout", () => ({
+vi.mock("@dn/desktop", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@dn/desktop")>()),
   getDesktopCanvas: () => h.canvasBox,
 }));
 
-import { useViewportReflow } from "@/features/desktop/core/use-viewport-reflow";
+import { useViewportReflow } from "@/composition/desktop/core/use-viewport-reflow";
 
 // ─── Fake requestAnimationFrame ──────────────────────────────────────────────
 

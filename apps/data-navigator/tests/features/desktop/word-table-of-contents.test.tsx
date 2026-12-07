@@ -1,7 +1,7 @@
+import type { ReadingBlock } from "@dn/documents/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ReadingBlock } from "@/features/desktop/screens/OfficeReadingView";
-import WordEditingWorkspace from "@/features/desktop/screens/WordEditingWorkspace";
+import { WordEditingWorkspace } from "@/adapters/documents";
 
 describe("Word Document Table of Contents & Outline Generator", () => {
   const sampleBlocks: ReadingBlock[] = [

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { RecycleBinScreen } from "@/adapters/desktop/desktop-apps";
 import { type Dataset, useDataStore } from "@/core/stores/data-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import RecycleBinScreen from "@/features/desktop/apps/RecycleBinScreen";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 const dataset: Dataset = {
   id: "ds_restore_test",

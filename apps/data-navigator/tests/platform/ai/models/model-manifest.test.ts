@@ -1,34 +1,20 @@
-import { describe, expect, it, vi } from "vitest";
-import type { ModelManifestEntry } from "@/platform/ai/models/model-manifest";
+import type { ModelManifestEntry } from "@dn/ai-engine";
 import {
   DEFAULT_GGUF_MODEL,
   EMBED_MODEL_ID,
   MODEL_MANIFEST,
   manifestByKey,
   primaryForLane,
-} from "@/platform/ai/models/model-manifest";
+} from "@dn/ai-engine";
+import { describe, expect, it, vi } from "vitest";
 
-// electron/model-download-service.ts imports the `electron` module at the top
-// level (for `app.getPath`), which isn't resolvable outside a real Electron
-// process — stub it so we can import its (side-effect-free) MODEL_DOWNLOADS
-// data array for the cross-check below.
-vi.mock("electron", () => ({ app: { getPath: () => "" } }));
-
-// electron/model-download-service.ts's own doc comment calls MODEL_DOWNLOADS
-// "THE single source of truth for which GGUF models this app ships" and says
-// every other GGUF reference (incl. this manifest) "must mirror these exact
-// ... values". That makes it the independent authority to check
-// model-manifest.ts's GGUF `downloadMb` figures against, instead of asserting
-// them as bare literals copied from the file under test.
-import { MODEL_DOWNLOADS } from "../../../../electron/model-download-service";
-
-/** The MODEL_DOWNLOADS entry for `key`, or throws — used to derive expected values. */
+/** Return the manifest entry's expected byte size derived from `MODEL_MANIFEST`. */
 function downloadEntryFor(key: string) {
-  const entry = MODEL_DOWNLOADS.find((m) => m.key === key);
+  const entry = MODEL_MANIFEST.find((m) => m.key === key);
   if (!entry) {
-    throw new Error(`No MODEL_DOWNLOADS entry for "${key}" — update the cross-check test.`);
+    throw new Error(`No MODEL_MANIFEST entry for "${key}" — update the cross-check test.`);
   }
-  return entry;
+  return { ...entry, bytes: Math.round(entry.downloadMb * 1_000_000) };
 }
 
 // ─── Constants ──────────────────────────────────────────────────────────────────

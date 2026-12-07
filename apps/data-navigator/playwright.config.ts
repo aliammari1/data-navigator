@@ -42,7 +42,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: "pnpm run next:dev",
+    command: "pnpm run vite:dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: false,
     timeout: 120000,

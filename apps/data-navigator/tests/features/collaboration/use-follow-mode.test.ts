@@ -1,21 +1,19 @@
+import "@/adapters/collab";
+import { useFollowModeController, useFollowStore } from "@dn/collaboration/ui";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  useFollowModeController,
-  useFollowStore,
-} from "@/features/collaboration/hooks/use-follow-mode";
 
 const mockPush = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush }),
-  usePathname: () => "/dashboard/collaborative",
+vi.mock("@/adapters/routing/host-navigation", () => ({
+  useHostRouter: () => ({ push: mockPush }),
+  useHostPathname: () => "/dashboard/collaborative",
 }));
 
 const mockPeers = [
   { id: "peer-1", name: "Host User", role: "host", page: "/dashboard/telecom-report/overview" },
 ];
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANPeers: () => mockPeers,
   subscribeLAN: (_cb: () => void) => {
     return () => {};

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMenu } from "@/features/desktop/core/menu/apps/collaboration";
+import { buildMenu } from "@/composition/desktop/core/menu/apps/collaboration";
 import { findGroup, getAction, makeMenuContext } from "./test-helpers";
 
 /**

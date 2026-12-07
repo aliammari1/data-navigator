@@ -4,9 +4,8 @@
  * No external dependencies to mock — pure utility functions only.
  */
 
+import { formatBytes } from "@dn/settings";
 import { describe, expect, it } from "vitest";
-
-import { formatBytes } from "@/features/settings/lib/format";
 
 // =============================================================================
 // formatBytes — null / undefined / invalid inputs (early-return branch)

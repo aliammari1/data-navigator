@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import OfficeFileEditor from "@/features/desktop/screens/OfficeFileEditor";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { OfficeFileEditor } from "@/adapters/documents";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Office Document Version History & Auto-Snapshot Restore", () => {
   beforeEach(() => {

@@ -27,7 +27,11 @@
       "!!**/*.lock",
       "!!pnpm-lock.yaml",
       "!!**/*.svg",
-      "!!evals"
+      "!!evals",
+      "!!apps/data-navigator/src/adapters/desktop/bindings",
+      "!!apps/data-navigator/src/routeTree.gen.ts",
+      "!!apps/data-navigator/src-tauri/gen",
+      "!!apps/data-navigator/src-tauri/target"
     ]
   },
 

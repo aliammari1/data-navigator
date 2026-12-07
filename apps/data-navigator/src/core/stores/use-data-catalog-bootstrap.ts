@@ -1,10 +1,8 @@
-"use client";
-
 import { useEffect } from "react";
 import { create } from "zustand";
+import { listRegisteredDatasets } from "@/adapters/duckdb/duckdb";
 import { useDataStore } from "@/core/stores/data-store";
 import { useDataStoreHydrated } from "@/core/stores/use-data-store-hydrated";
-import { listRegisteredDatasets } from "@/platform/duckdb/duckdb";
 
 const useCatalogBootstrapStore = create<{
   complete: boolean;

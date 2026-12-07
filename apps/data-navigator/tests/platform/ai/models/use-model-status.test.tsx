@@ -1,12 +1,12 @@
+import { MODEL_MANIFEST, primaryForLane } from "@dn/ai-engine";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MODEL_MANIFEST, primaryForLane } from "@/platform/ai/models/model-manifest";
 import {
   __resetSharedModelDownloadsForTests,
   ensureModelsReady,
   isPrimaryLlmReady,
   useModelStatus,
-} from "@/platform/ai/models/use-model-status";
+} from "@/adapters/ai/models/use-model-status";
 
 // ─── Bridge fakes ───────────────────────────────────────────────────────────────
 //
@@ -283,7 +283,7 @@ describe("useModelStatus", () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.records.length).toBe(7);
+    expect(result.current.records.length).toBe(8);
     // Nothing present → not ready.
     expect(result.current.ready).toBe(false);
   });

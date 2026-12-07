@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ShellOverviewScreen } from "@/features/dashboard-shell/screens/shell-overview-screen";
-import * as duckdbFs from "@/platform/duckdb/duckdb-fs";
+import * as duckdbFs from "@/adapters/duckdb/duckdb-fs";
+import { ShellOverviewScreen } from "@/composition/shell/screens/shell-overview-screen";
 
-vi.mock("@/platform/duckdb/duckdb-fs", () => ({
+vi.mock("@/adapters/duckdb/duckdb-fs", () => ({
   listLocalDatasets: vi.fn(),
   deleteLocalDataset: vi.fn(),
 }));
 
-vi.mock(import("@/platform/storage"), async (importOriginal) => {
+vi.mock(import("@/adapters/storage"), async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,

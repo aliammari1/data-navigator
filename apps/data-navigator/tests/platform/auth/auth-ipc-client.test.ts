@@ -7,7 +7,7 @@ const authClientMocks = vi.hoisted(() => ({
   changePassword: vi.fn(),
 }));
 
-vi.mock("@/platform/auth/auth-client", () => ({
+vi.mock("@/adapters/auth/auth-client", () => ({
   authClient: {
     signIn: { email: authClientMocks.signInEmail },
     signUp: { email: authClientMocks.signUpEmail },
@@ -18,6 +18,7 @@ vi.mock("@/platform/auth/auth-client", () => ({
 
 import {
   changePassword,
+  getAuthDbStatus,
   getOwnerInfo,
   hasOwner,
   lockApp,
@@ -26,8 +27,10 @@ import {
   onLockChanged,
   onSessionExpired,
   onSessionExpiringSoon,
+  recoverAuthKey,
+  retryAuthKeyring,
   signUp,
-} from "@/platform/auth/auth-ipc-client";
+} from "@/adapters/auth/auth-ipc-client";
 
 function stubElectronAuth(overrides: Record<string, unknown> = {}) {
   (window as unknown as Record<string, unknown>).electronAuth = {
@@ -111,7 +114,23 @@ describe("auth-ipc-client electron paths", () => {
 
   it("returns unavailable when the electron owner-info bridge rejects", async () => {
     stubElectronAuth({ getOwnerInfo: vi.fn().mockRejectedValue(new Error("db locked")) });
-    await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
+    await expect(getOwnerInfo()).resolves.toEqual({
+      exists: false,
+      unavailable: true,
+      reason: "db locked",
+    });
+  });
+
+  it("reports, retries, and recovers the auth database through the bridge", async () => {
+    await expect(getAuthDbStatus()).resolves.toBeNull();
+    stubElectronAuth({
+      dbStatus: vi.fn().mockResolvedValue("locked: key missing"),
+      keyringRetry: vi.fn().mockResolvedValue("ready"),
+      recoverKey: vi.fn().mockResolvedValue(undefined),
+    });
+    await expect(getAuthDbStatus()).resolves.toBe("locked: key missing");
+    await expect(retryAuthKeyring()).resolves.toBe("ready");
+    await expect(recoverAuthKey("a".repeat(64))).resolves.toBeUndefined();
   });
 
   it("falls back to a no-op listener when the bridge hides onLockChanged", () => {

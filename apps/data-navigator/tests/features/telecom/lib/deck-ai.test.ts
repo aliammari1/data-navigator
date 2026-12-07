@@ -1,4 +1,3 @@
-import { describe, expect, it, vi } from "vitest";
 import {
   DECK_BRIEF_PROMPT_PREFIX,
   DECK_BRIEF_SYSTEM_PROMPT,
@@ -7,8 +6,9 @@ import {
   type TelecomDeckBrief,
   type TelecomDeckBriefInput,
   TelecomDeckBriefSchema,
-} from "@/features/telecom/lib/deck-ai";
-import type { CanalSummary, HourlyRow, KPISummary, StatusRow } from "@/features/telecom/types";
+} from "@dn/telecom/domain/deck-ai";
+import type { CanalSummary, HourlyRow, KPISummary, StatusRow } from "@dn/telecom/domain/types";
+import { describe, expect, it, vi } from "vitest";
 
 // ─── Builders ────────────────────────────────────────────────────────────────
 

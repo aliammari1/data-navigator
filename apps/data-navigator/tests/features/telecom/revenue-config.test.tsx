@@ -1,17 +1,24 @@
+import "@/adapters/telecom/shell-host";
+import { ConfigTab } from "@dn/telecom/ui/components/config-tab";
+import { RevenueConfigPanel } from "@dn/telecom/ui/components/revenue-config-panel";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ConfigTab } from "@/features/telecom/components/config-tab";
-import { RevenueConfigPanel } from "@/features/telecom/components/revenue-config-panel";
+
+vi.mock("@/adapters/routing/host-navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/adapters/routing/host-navigation")>()),
+  useHostRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useHostPathname: () => "/dashboard/telecom-report/config",
+}));
 
 describe("Revenue configuration panel and ConfigTab integration", () => {
   it("renders revenue classification rules in RevenueConfigPanel", () => {
     render(<RevenueConfigPanel />);
 
-    // Header
-    expect(screen.getByText(/Type Recharge et KPI Revenu/i)).toBeInTheDocument();
+    // Summary
+    expect(screen.getByText(/Exclus du revenu \(Type Recharge\)/i)).toBeInTheDocument();
 
     // Check key channels and badges
-    expect(screen.getByText("POSTE MOBIDINAR")).toBeInTheDocument();
+    expect(screen.getAllByText("POSTE MOBIDINAR").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Bonus DTone").length).toBeGreaterThan(0);
     expect(screen.getAllByText("USSD 170").length).toBeGreaterThan(0);
     expect(screen.getAllByText("SMT").length).toBeGreaterThan(0);
@@ -29,7 +36,6 @@ describe("Revenue configuration panel and ConfigTab integration", () => {
         statusMapping={[]}
         onStatusMappingChange={vi.fn()}
         tableName="test_table"
-        fetchServiceCodeRows={vi.fn().mockResolvedValue([])}
       />,
     );
 

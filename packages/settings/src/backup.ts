@@ -100,3 +100,43 @@ export function createSettingsBackupService(adapter: SettingsBackupAdapter) {
     },
   };
 }
+
+export type SettingsBackupService = ReturnType<typeof createSettingsBackupService>;
+
+/** Trigger a browser download of a serialized settings backup file. */
+export function downloadSettingsBackupBlob(
+  data: SettingsBackupFile,
+  options: { filenamePrefix?: string; dateStamp?: string } = {},
+): void {
+  const {
+    filenamePrefix = "data-navigator-settings",
+    dateStamp = new Date().toISOString().slice(0, 10),
+  } = options;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${filenamePrefix}-${dateStamp}.json`;
+    anchor.rel = "noopener";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Parse a JSON backup string and restore it through a `SettingsBackupService`. */
+export async function restoreSettingsFromText(
+  service: Pick<SettingsBackupService, "restore">,
+  text: string,
+): Promise<RestoreResult> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "File is not valid JSON." };
+  }
+  return service.restore(raw);
+}

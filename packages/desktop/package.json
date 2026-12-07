@@ -1,7 +1,7 @@
 {
   "name": "@dn/desktop",
   "version": "0.1.0",
-  "description": "Shared desktop window layout and types",
+  "description": "Desktop window manager contracts, layout model, persisted desktop/shell stores and window context",
   "private": true,
   "type": "module",
   "main": "./dist/index.cjs",
@@ -18,6 +18,66 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./context-bus": {
+      "import": {
+        "types": "./dist/core/context-bus.d.ts",
+        "default": "./dist/core/context-bus.js"
+      },
+      "require": {
+        "types": "./dist/core/context-bus.d.cts",
+        "default": "./dist/core/context-bus.cjs"
+      }
+    },
+    "./icon-context-menu": {
+      "import": {
+        "types": "./dist/components/icon-context-menu.d.ts",
+        "default": "./dist/components/icon-context-menu.js"
+      },
+      "require": {
+        "types": "./dist/components/icon-context-menu.d.cts",
+        "default": "./dist/components/icon-context-menu.cjs"
+      }
+    },
+    "./notifications-center": {
+      "import": {
+        "types": "./dist/components/notifications-center.d.ts",
+        "default": "./dist/components/notifications-center.js"
+      },
+      "require": {
+        "types": "./dist/components/notifications-center.d.cts",
+        "default": "./dist/components/notifications-center.cjs"
+      }
+    },
+    "./app-commands": {
+      "import": {
+        "types": "./dist/menu/app-commands.d.ts",
+        "default": "./dist/menu/app-commands.js"
+      },
+      "require": {
+        "types": "./dist/menu/app-commands.d.cts",
+        "default": "./dist/menu/app-commands.cjs"
+      }
+    },
+    "./data-context-menus": {
+      "import": {
+        "types": "./dist/core/data-context-menus.d.ts",
+        "default": "./dist/core/data-context-menus.js"
+      },
+      "require": {
+        "types": "./dist/core/data-context-menus.d.cts",
+        "default": "./dist/core/data-context-menus.cjs"
+      }
+    },
+    "./viewport-reflow": {
+      "import": {
+        "types": "./dist/core/use-viewport-reflow.d.ts",
+        "default": "./dist/core/use-viewport-reflow.js"
+      },
+      "require": {
+        "types": "./dist/core/use-viewport-reflow.d.cts",
+        "default": "./dist/core/use-viewport-reflow.cjs"
+      }
+    },
     "./model": {
       "import": {
         "types": "./dist/model/index.d.ts",
@@ -27,6 +87,116 @@
         "types": "./dist/model/index.d.cts",
         "default": "./dist/model/index.cjs"
       }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui.d.ts",
+        "default": "./dist/ui.js"
+      },
+      "require": {
+        "types": "./dist/ui.d.cts",
+        "default": "./dist/ui.cjs"
+      }
+    },
+    "./dnd": {
+      "import": {
+        "types": "./dist/core/dnd.d.ts",
+        "default": "./dist/core/dnd.js"
+      },
+      "require": {
+        "types": "./dist/core/dnd.d.cts",
+        "default": "./dist/core/dnd.cjs"
+      }
+    },
+    "./menu": {
+      "import": {
+        "types": "./dist/menu/types.d.ts",
+        "default": "./dist/menu/types.js"
+      },
+      "require": {
+        "types": "./dist/menu/types.d.cts",
+        "default": "./dist/menu/types.cjs"
+      }
+    },
+    "./nav": {
+      "import": {
+        "types": "./dist/nav/nav-model.d.ts",
+        "default": "./dist/nav/nav-model.js"
+      },
+      "require": {
+        "types": "./dist/nav/nav-model.d.cts",
+        "default": "./dist/nav/nav-model.cjs"
+      }
+    },
+    "./sticky-notes": {
+      "import": {
+        "types": "./dist/screens/sticky-notes-app.d.ts",
+        "default": "./dist/screens/sticky-notes-app.js"
+      },
+      "require": {
+        "types": "./dist/screens/sticky-notes-app.d.cts",
+        "default": "./dist/screens/sticky-notes-app.cjs"
+      }
+    },
+    "./recycle-bin": {
+      "import": {
+        "types": "./dist/screens/recycle-bin-screen.d.ts",
+        "default": "./dist/screens/recycle-bin-screen.js"
+      },
+      "require": {
+        "types": "./dist/screens/recycle-bin-screen.d.cts",
+        "default": "./dist/screens/recycle-bin-screen.cjs"
+      }
+    },
+    "./file-explorer": {
+      "import": {
+        "types": "./dist/screens/file-explorer-screen.d.ts",
+        "default": "./dist/screens/file-explorer-screen.js"
+      },
+      "require": {
+        "types": "./dist/screens/file-explorer-screen.d.cts",
+        "default": "./dist/screens/file-explorer-screen.cjs"
+      }
+    },
+    "./widgets-layer": {
+      "import": {
+        "types": "./dist/components/widgets-layer.d.ts",
+        "default": "./dist/components/widgets-layer.js"
+      },
+      "require": {
+        "types": "./dist/components/widgets-layer.d.cts",
+        "default": "./dist/components/widgets-layer.cjs"
+      }
+    },
+    "./shell-overview": {
+      "import": {
+        "types": "./dist/screens/shell-overview-screen.d.ts",
+        "default": "./dist/screens/shell-overview-screen.js"
+      },
+      "require": {
+        "types": "./dist/screens/shell-overview-screen.d.cts",
+        "default": "./dist/screens/shell-overview-screen.cjs"
+      }
+    },
+    "./quick-look": {
+      "import": {
+        "types": "./dist/components/quick-look.d.ts",
+        "default": "./dist/components/quick-look.js"
+      },
+      "require": {
+        "types": "./dist/components/quick-look.d.cts",
+        "default": "./dist/components/quick-look.cjs"
+      }
+    },
+    "./universal-menu": {
+      "import": {
+        "types": "./dist/menu/universal.d.ts",
+        "default": "./dist/menu/universal.js"
+      },
+      "require": {
+        "types": "./dist/menu/universal.d.cts",
+        "default": "./dist/menu/universal.cjs"
+      }
     }
   },
   "files": [
@@ -35,11 +205,35 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zustand": "5.0.14"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
+  },
+  "dependencies": {
+    "@dn/core": "workspace:*",
+    "@dn/data-catalog": "workspace:*",
+    "@dn/ui": "workspace:*",
+    "cmdk": "1.1.1",
+    "fuse.js": "7.4.2",
+    "lucide-react": "1.23.0",
+    "motion": "12.42.2",
+    "react-rnd": "10.5.3",
+    "sonner": "2.0.7"
   }
 }

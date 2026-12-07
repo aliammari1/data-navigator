@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { duckdbClient } from "@/adapters/duckdb/duckdb-client";
 import {
   fetchFullTableColumnInfo,
   mapDuckTypeToColumnInfoType,
   summarizeRowsToColumnInfo,
-} from "@/features/data-import/model/summarize";
-import { duckdbClient } from "@/platform/duckdb/duckdb-client";
+} from "@/adapters/import/summarize";
 
 /**
  * Unit tests for src/features/data-import/model/summarize.ts.
@@ -13,7 +13,7 @@ import { duckdbClient } from "@/platform/duckdb/duckdb-client";
  * that the top-level summarize.test.ts leaves uncovered.
  */
 
-vi.mock("@/platform/duckdb/duckdb-client", () => ({
+vi.mock("@/adapters/duckdb/duckdb-client", () => ({
   duckdbClient: {
     summarizeDataset: vi.fn(),
   },

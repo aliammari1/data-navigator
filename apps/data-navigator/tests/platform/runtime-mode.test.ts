@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isCollaborationVisible, loadRuntimeMode, useRuntimeMode } from "@/platform/runtime-mode";
+import { isCollaborationVisible, loadRuntimeMode, useRuntimeMode } from "@/adapters/runtime-mode";
 
 describe("runtime mode", () => {
   beforeEach(() => {
@@ -84,7 +84,7 @@ describe("runtime mode", () => {
       setMode: vi.fn().mockRejectedValue(new Error("IPC failed")),
     };
 
-    const { setRuntimeMode } = await import("@/platform/runtime-mode");
+    const { setRuntimeMode } = await import("@/adapters/runtime-mode");
     await expect(setRuntimeMode("offline")).rejects.toThrow("IPC failed");
     expect(useRuntimeMode.getState().mode).toBe("online");
     expect(sessionStorage.getItem("dn_runtime_mode")).toBe("online");
@@ -96,10 +96,23 @@ describe("runtime mode", () => {
       setMode: vi.fn().mockResolvedValue("online"),
     };
 
-    const { setRuntimeMode } = await import("@/platform/runtime-mode");
+    const { setRuntimeMode } = await import("@/adapters/runtime-mode");
     const result = await setRuntimeMode("online");
     expect(result).toBe("online");
     expect(useRuntimeMode.getState().mode).toBe("online");
     expect(sessionStorage.getItem("dn_runtime_mode")).toBe("online");
+  });
+
+  it("setLocalRuntimeMode updates the renderer without calling the native bridge", async () => {
+    const setMode = vi.fn();
+    // @ts-expect-error mock window.electronRuntime
+    window.electronRuntime = { setMode };
+
+    const { setLocalRuntimeMode } = await import("@/adapters/runtime-mode");
+    setLocalRuntimeMode("online");
+
+    expect(useRuntimeMode.getState().mode).toBe("online");
+    expect(sessionStorage.getItem("dn_runtime_mode")).toBe("online");
+    expect(setMode).not.toHaveBeenCalled();
   });
 });

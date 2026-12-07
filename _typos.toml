@@ -1,0 +1,36 @@
+# Spell-check Rust, docs, scripts and config. String literals hold French UI copy and data samples, so they
+# are skipped; TS/JS contents are skipped too because JSX text is French copy (file names are still checked).
+[default]
+extend-ignore-re = [
+  '"(?:[^"\\\n]|\\.)*"',
+  "'(?:[^'\\\n]|\\.)*'",
+  '`(?:[^`\\]|\\.)*`',
+]
+
+[files]
+extend-exclude = [
+  "pnpm-lock.yaml",
+  "**/Cargo.lock",
+  "**/gen/**",
+  "**/*.min.*",
+  "**/public/workers/**",
+  "**/fixtures/**",
+  "**/*.snap",
+  "**/*.svg",
+  "apps/data-navigator/telecom-spec.config.yaml",
+  "packages/telecom/src/domain/telecom-spec-default.ts",
+  "CHANGELOG.md",
+  # Bundled Moudir agent skills are written in French.
+  "apps/data-navigator/src-tauri/skills/**",
+  "**/CHANGELOG.md",
+]
+
+[type.ts]
+check-file = false
+
+[type.js]
+check-file = false
+
+[default.extend-words]
+# Domain term: an operations "constat" is an evidence-backed finding.
+constat = "constat"

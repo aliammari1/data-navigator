@@ -1,33 +1,35 @@
 /**
- * Unit tests for useStorageInfoPanel
+ * Tests for `useStorageInfoPanel` (package hook) bound to the app runtime host.
  */
 
+import { DASHBOARD_UPLOAD_PATH } from "@dn/desktop";
+import { useStorageInfoPanel } from "@dn/telecom/ui/hooks/use-storage-info-panel";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/adapters/telecom/runtime-host";
+import * as duckdbModule from "@/adapters/duckdb/duckdb";
+import * as duckdbFs from "@/adapters/duckdb/duckdb-fs";
+import { useTelecomStore } from "@/adapters/telecom/session-store";
 import { useTelecomSessionStore } from "@/core/stores/app-session-store";
 import { useDataStore } from "@/core/stores/data-store";
-import { DASHBOARD_UPLOAD_PATH } from "@/features/dashboard-shell/shell/first-import-journey";
-import { useStorageInfoPanel } from "@/features/telecom/hooks/use-storage-info-panel";
-import { useTelecomStore } from "@/features/telecom/store";
-import * as duckdbModule from "@/platform/duckdb/duckdb";
-import * as duckdbFs from "@/platform/duckdb/duckdb-fs";
 
 const mockPush = vi.fn();
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
+vi.mock("@/adapters/routing/host-navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/adapters/routing/host-navigation")>()),
+  useHostRouter: () => ({ push: mockPush }),
+  useHostPathname: () => "/dashboard/telecom-report/config",
 }));
 
-vi.mock("@/platform/duckdb/duckdb-fs", () => ({
+vi.mock("@/adapters/duckdb/duckdb-fs", () => ({
   listLocalDatasets: vi.fn(),
   deleteLocalDataset: vi.fn(),
+  exportDatasetSnapshotFile: vi.fn(),
 }));
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   listRegisteredDatasets: vi.fn(),
 }));
 

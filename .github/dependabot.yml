@@ -3,6 +3,8 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: "/"
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
       day: monday
@@ -10,33 +12,48 @@ updates:
       timezone: "Africa/Tunis"
     open-pull-requests-limit: 8
     groups:
-      electron-stack:
+      tauri-js-stack:
         patterns:
-          - "electron"
-          - "@electron/*"
-          - "electron-builder*"
-          - "electron-*"
-      next-react-stack:
+          - "@tauri-apps/*"
+          - "@orpc/*"
+          - "@orpc-rs/*"
+      vite-react-stack:
         patterns:
-          - "next"
+          - "vite"
+          - "@vitejs/*"
+          - "@tailwindcss/*"
           - "react"
           - "react-dom"
-          - "@next/*"
+          - "@tanstack/*"
       test-stack:
         patterns:
           - "vitest"
           - "@vitest/*"
           - "@testing-library/*"
           - "@playwright/*"
-      ai-edge-stack:
+
+  - package-ecosystem: cargo
+    directory: "/apps/data-navigator/src-tauri"
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:15"
+      timezone: "Africa/Tunis"
+    open-pull-requests-limit: 5
+    groups:
+      tauri-rust-stack:
         patterns:
-          - "@huggingface/*"
-          - "@mlc-ai/*"
-          - "@tensorflow/*"
-          - "@lancedb/*"
+          - "tauri*"
+          - "wry"
+          - "tao"
+          - "orpc*"
 
   - package-ecosystem: github-actions
     directory: "/"
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
       day: monday

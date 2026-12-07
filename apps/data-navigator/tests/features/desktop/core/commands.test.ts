@@ -61,12 +61,12 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/features/desktop/core/app-registry", () => ({
+vi.mock("@/composition/desktop/core/app-registry", () => ({
   LAUNCHER_APPS: h.LAUNCHER_APPS,
   DESKTOP_APPS: h.DESKTOP_APPS,
 }));
 
-vi.mock("@/features/desktop/store/desktop-store", () => ({
+vi.mock("@/core/stores/desktop-store", () => ({
   WALLPAPERS: h.WALLPAPERS,
   GLASS_PALETTES: h.GLASS_PALETTES,
   useDesktopStore: {
@@ -80,7 +80,7 @@ const setWallpaper = h.setWallpaper;
 const setGlassPalette = h.setGlassPalette;
 
 // Import AFTER the mocks are registered (hoisted by vitest, but explicit here).
-import { resolveCommands, tryEvalMath } from "@/features/desktop/core/commands";
+import { resolveCommands, tryEvalMath } from "@/composition/desktop/core/commands";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

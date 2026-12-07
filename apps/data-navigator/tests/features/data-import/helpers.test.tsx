@@ -1,13 +1,12 @@
-import { describe, expect, it } from "vitest";
-
 import {
   columnInfoToColMeta,
   computeQualityScores,
   detectFileType,
   formatBytes,
   StatusStep,
-} from "@/features/data-import/model/helpers";
-import type { ColumnInfo } from "@/features/data-import/model/types";
+} from "@dn/data-import/pipeline";
+import type { ColumnInfo } from "@dn/data-import/session";
+import { describe, expect, it } from "vitest";
 import { render } from "../../test-utils";
 
 describe("formatBytes", () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { type DesktopFile, useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Desktop Store File Trash & Recovery", () => {
   beforeEach(() => {

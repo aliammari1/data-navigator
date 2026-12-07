@@ -25,7 +25,7 @@ const lan = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getActiveLANSettings: () => lan.state.activeSettings,
   getLANPeers: () => lan.state.peers,
   getLANStatus: () => lan.state.status,
@@ -41,7 +41,7 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
-import { useLanStatus } from "@/features/dashboard-shell/shell/use-lan-status";
+import { useLanStatus } from "@/composition/shell/shell/use-lan-status";
 
 function setOnline(online: boolean) {
   Object.defineProperty(window.navigator, "onLine", {

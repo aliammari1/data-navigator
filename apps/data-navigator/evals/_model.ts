@@ -280,8 +280,9 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
     }
     if (model && loadedPath === target) return { model: target };
 
-    // Dynamic import — native module loads here and ONLY here.
-    const { getLlama } = (await import("node-llama-cpp")) as {
+    // Dynamic import — optional eval-only native module.
+    const llamaPkg = "node-llama-cpp";
+    const { getLlama } = (await import(/* webpackIgnore: true */ llamaPkg)) as {
       getLlama: (o?: { gpu?: false }) => Promise<{
         loadModel: (o: { modelPath: string }) => Promise<NonNullable<typeof model>>;
       }>;
@@ -307,7 +308,10 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
     generate: async (input) => {
       await ensureModel();
       // Imported lazily so the type-only import does not load native code early.
-      const { LlamaChatSession } = (await import("node-llama-cpp")) as unknown as {
+      const llamaPkg = "node-llama-cpp";
+      const { LlamaChatSession } = (await import(
+        /* webpackIgnore: true */ llamaPkg
+      )) as unknown as {
         LlamaChatSession: new (o: {
           contextSequence: unknown;
           systemPrompt?: string;
@@ -345,7 +349,10 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
       // `performance.now()` is a monotonic clock — immune to wall-clock skew and
       // never derived from `Date.now()`, so timing stays deterministic-by-method.
       const { performance } = await import("node:perf_hooks");
-      const { LlamaChatSession } = (await import("node-llama-cpp")) as unknown as {
+      const llamaPkg = "node-llama-cpp";
+      const { LlamaChatSession } = (await import(
+        /* webpackIgnore: true */ llamaPkg
+      )) as unknown as {
         LlamaChatSession: new (o: {
           contextSequence: unknown;
           systemPrompt?: string;

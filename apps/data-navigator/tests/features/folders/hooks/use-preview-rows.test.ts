@@ -23,13 +23,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockRunReadOnlyQuery = vi.hoisted(() => vi.fn());
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: mockRunReadOnlyQuery,
 }));
 
 // ─── Import the real hook AFTER mocks are registered ─────────────────────────
 
-import { usePreviewRows } from "@/features/folders/hooks/use-preview-rows";
+import { usePreviewRows } from "@/adapters/catalog/use-preview-rows";
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 

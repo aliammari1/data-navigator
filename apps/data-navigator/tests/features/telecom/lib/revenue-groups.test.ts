@@ -1,11 +1,11 @@
+import type { CanalKey } from "@dn/telecom/domain/types";
 import { describe, expect, it } from "vitest";
-import type { CanalKey } from "@/features/telecom/types";
 
 // revenue-groups.ts is a pure constant export with no IO dependencies.
 // No mocks are needed — the module resolves without touching any hardware,
 // network, or platform boundary.
 
-import { REVENUE_GROUPS } from "@/features/telecom/lib/revenue-groups";
+import { REVENUE_GROUPS } from "@dn/telecom/domain/revenue-groups";
 
 // ─── Structural shape ─────────────────────────────────────────────────────────
 

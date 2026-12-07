@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/platform/duckdb/duckdb", () => ({ runReadOnlyQuery: vi.fn() }));
-vi.mock("@/platform/duckdb/duckdb-fs", () => ({ registerLocalDatasetFile: vi.fn() }));
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({ runReadOnlyQuery: vi.fn() }));
+vi.mock("@/adapters/duckdb/duckdb-fs", () => ({ registerLocalDatasetFile: vi.fn() }));
+vi.mock("@/adapters/electron/electron-fs", () => ({
   localDataPath: vi.fn(),
   writeLocalFile: vi.fn(),
 }));
@@ -27,11 +27,11 @@ import {
   VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
   VOUCHER_LEN_CONDITIONS,
-} from "@/features/telecom/lib/report-engine";
+} from "@dn/telecom/domain/report-engine";
 import {
   SPEC_STATUS_CODES,
   voucherPaymentStatusPredicates,
-} from "@/features/telecom/lib/status-definitions";
+} from "@dn/telecom/domain/status-definitions";
 
 /**
  * Telecom channel identification criteria (rapport journalier).

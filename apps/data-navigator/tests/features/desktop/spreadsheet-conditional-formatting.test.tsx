@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import OfficeFileEditor from "@/features/desktop/screens/OfficeFileEditor";
+import { OfficeFileEditor } from "@/adapters/documents";
 
 describe("Spreadsheet Conditional Formatting Rules Engine", () => {
   const sampleDataUrl =

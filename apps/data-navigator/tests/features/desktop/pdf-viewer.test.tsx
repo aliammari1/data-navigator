@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import PdfViewerScreen from "@/features/desktop/screens/PdfViewerScreen";
-import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
+import PdfViewerScreen from "@/adapters/documents/pdf-viewer-screen";
+import { type DesktopFile, useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Desktop PDF files and PdfViewerScreen", () => {
   const sampleFile: DesktopFile = {

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@/adapters/collab";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,11 +23,11 @@ const mocks = vi.hoisted(() => ({
   watchers: new Set<() => void>(),
 }));
 
-vi.mock("@/platform/runtime-mode", () => ({
+vi.mock("@/adapters/runtime-mode", () => ({
   useCollaborationEnabled: () => true,
 }));
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANPeers: () => mocks.peers,
   readLANSettings: () => mocks.settings,
   subscribeLAN: (fn: () => void) => {
@@ -35,9 +36,9 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
+import { useTabCollabDialogStore } from "@dn/collaboration/client";
+import { TabCollabTrigger } from "@dn/collaboration/ui";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { TabCollabTrigger } from "@/features/collaboration/components/TabCollabTrigger";
-import { useTabCollabDialogStore } from "@/features/collaboration/stores/tab-collab-dialog-store";
 
 describe("TabCollabTrigger", () => {
   beforeEach(() => {

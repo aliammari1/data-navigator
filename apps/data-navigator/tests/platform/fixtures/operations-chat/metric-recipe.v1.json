@@ -1,0 +1,36 @@
+{
+  "handle": "m_synth_7f01a2b3",
+  "metricId": "successful-amount",
+  "variant": "channel-voucher-aware",
+  "definitionFingerprint": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "dimensionId": "business-channel",
+  "sql": "SELECT business_channel AS \"business-channel\", SUM(amount_tnd) AS \"successful-amount\" FROM dataset_view WHERE tx_date >= ? AND tx_date < ? AND status = ? GROUP BY business_channel ORDER BY \"successful-amount\" DESC LIMIT 50",
+  "params": ["2026-12-03", "2026-12-04", "SUCCESS"],
+  "scope": {
+    "v": 1,
+    "datasetId": "ds_synth_ops_01",
+    "datasetGeneration": "gen_synth_0001",
+    "period": {
+      "start": "2026-12-03",
+      "end": "2026-12-04",
+      "timezone": "Africa/Tunis"
+    },
+    "comparison": {
+      "rule": "previous-day",
+      "start": "2026-12-02",
+      "end": "2026-12-03"
+    },
+    "population": "business-channel-transactions",
+    "filters": [
+      {
+        "dimensionId": "business-channel",
+        "op": "in",
+        "values": ["USSD", "App Mobile"]
+      }
+    ],
+    "specFingerprint": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+    "metricVariants": {
+      "successful-amount": "channel-voucher-aware"
+    }
+  }
+}

@@ -70,6 +70,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
+      pull-requests: read
 
   changesets:
     name: Version or release
@@ -97,6 +98,7 @@ jobs:
         with:
           fetch-depth: 0
           lfs: false
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6.1.1
@@ -188,33 +190,20 @@ jobs:
           EOF
           gh release create "$RELEASE_TAG" --draft --verify-tag --notes-file release-notes.md
 
-  windows-msi:
-    name: Build + publish Windows Installer
+  desktop-bundles:
+    name: Build + publish Tauri Desktop bundles
     needs: [changesets, draft-release]
     if: needs.changesets.outputs.published == 'true'
-    uses: ./.github/workflows/electron-windows.yml
+    uses: ./.github/workflows/tauri-desktop.yml
     permissions:
       contents: write
     with:
       release: true
       release-tag: ${{ needs.changesets.outputs.releaseTag }}
-    secrets: inherit
-
-  linux-package:
-    name: Build + publish Linux Packages
-    needs: [changesets, draft-release]
-    if: needs.changesets.outputs.published == 'true'
-    uses: ./.github/workflows/electron-linux.yml
-    permissions:
-      contents: write
-    with:
-      release: true
-      release-tag: ${{ needs.changesets.outputs.releaseTag }}
-    secrets: inherit
 
   publish-release:
     name: Publish verified Release
-    needs: [changesets, draft-release, windows-msi, linux-package]
+    needs: [changesets, draft-release, desktop-bundles]
     if: needs.changesets.outputs.published == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -262,30 +251,6 @@ jobs:
               exit 1
             fi
           done < <(jq -r '.assets[] | [.name, .digest] | @tsv' release.json)
-
-      - name: Match Windows installers to build output
-        env:
-          MSI_NAME: ${{ needs.windows-msi.outputs.msi_name }}
-          MSI_SHA256: ${{ needs.windows-msi.outputs.msi_sha256 }}
-          EXE_NAME: ${{ needs.windows-msi.outputs.exe_name }}
-          EXE_SHA256: ${{ needs.windows-msi.outputs.exe_sha256 }}
-        run: |
-          if [ -z "$MSI_NAME" ] || [ "$MSI_NAME" != "$(basename "$MSI_NAME")" ] || [[ "$MSI_NAME" != *.msi ]] ||
-             [ -z "$EXE_NAME" ] || [ "$EXE_NAME" != "$(basename "$EXE_NAME")" ] || [[ "$EXE_NAME" != *.exe ]] ||
-             [[ ! "$MSI_SHA256" =~ ^[a-f0-9]{64}$ ]] || [[ ! "$EXE_SHA256" =~ ^[a-f0-9]{64}$ ]]; then
-            echo '::error::The Windows build did not provide valid installer digests.'
-            exit 1
-          fi
-
-          # GitHub can normalize uploaded asset names, so match the downloaded files by digest.
-          msi_assets=(release-assets/*.msi)
-          exe_assets=(release-assets/*.exe)
-          if [ "${#msi_assets[@]}" -ne 1 ] || [ "${#exe_assets[@]}" -ne 1 ] ||
-             [ "$(sha256sum "${msi_assets[0]}" | cut -d' ' -f1)" != "$MSI_SHA256" ] ||
-             [ "$(sha256sum "${exe_assets[0]}" | cut -d' ' -f1)" != "$EXE_SHA256" ]; then
-            echo '::error::A Windows release asset differs from the verified workflow build.'
-            exit 1
-          fi
 
       - name: Create release provenance manifest
         env:

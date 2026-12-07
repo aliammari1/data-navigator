@@ -38,7 +38,7 @@ vi.mock("dexie", () => {
   return { default: DexieMock };
 });
 
-vi.mock("@/platform/storage/compression", () => ({
+vi.mock("@dn/storage", () => ({
   compress: (...args: unknown[]) => mockCompress(...args),
   decompress: (...args: unknown[]) => mockDecompress(...args),
 }));
@@ -56,7 +56,7 @@ import {
   type QueryPersistOptions,
   queryCacheSnapshotSize,
   restoreQueryClient,
-} from "@/platform/storage/query-persister";
+} from "@/adapters/storage/query-persister";
 
 // ── Test helpers ──────────────────────────────────────────────────────────
 

@@ -1,7 +1,7 @@
+import type { RegionRow } from "@dn/telecom/domain/types";
+import { RegionTreemap } from "@dn/telecom/ui/components/region-treemap";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { RegionTreemap } from "@/features/telecom/components/region-treemap";
-import type { RegionRow } from "@/features/telecom/types";
 
 describe("Telecom Regional Failure Geo-Map / Treemap Visualization", () => {
   const mockRegions: RegionRow[] = [

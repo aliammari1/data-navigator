@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_SHORTCUTS, formatKey } from "@/features/dashboard-shell/shell/shortcuts";
+import { APP_SHORTCUTS, formatKey } from "@/composition/shell/shell/shortcuts";
 
 describe("APP_SHORTCUTS", () => {
   it("is a non-empty list with unique ids and complete entries", () => {

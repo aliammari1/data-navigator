@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import WordEditingWorkspace from "@/features/desktop/screens/WordEditingWorkspace";
+import { WordEditingWorkspace } from "@/adapters/documents";
 
 describe("Word Document Reader & Print Preview Mode", () => {
   const sampleBlocks = [

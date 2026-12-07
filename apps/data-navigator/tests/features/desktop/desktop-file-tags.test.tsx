@@ -1,11 +1,11 @@
+import { useContextBus } from "@dn/desktop/context-bus";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FileExplorerScreen } from "@/adapters/desktop/desktop-apps";
+import { QuickLook } from "@/adapters/desktop/quick-look";
 import { useDataStore } from "@/core/stores/data-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import { QuickLook } from "@/features/desktop/components/quick-look";
-import { useContextBus } from "@/features/desktop/core/context-bus";
-import FileExplorerScreen from "@/features/desktop/screens/FileExplorerScreen";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 describe("Milestone 27: Desktop Global File Search & Tagging System", () => {
   beforeEach(() => {

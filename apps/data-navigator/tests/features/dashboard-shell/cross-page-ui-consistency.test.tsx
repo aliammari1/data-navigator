@@ -1,7 +1,7 @@
+import { TELECOM_TABS } from "@dn/telecom/ui/components/telecom-tab-strip";
 import { describe, expect, it } from "vitest";
-import { getNavBreadcrumbs } from "@/features/dashboard-shell/nav/nav-breadcrumbs";
-import { NAV_SECTIONS } from "@/features/dashboard-shell/nav/nav-config";
-import { TELECOM_TABS } from "@/features/telecom/components/telecom-tab-strip";
+import { getNavBreadcrumbs } from "@/composition/shell/nav/nav-breadcrumbs";
+import { NAV_SECTIONS } from "@/composition/shell/nav/nav-config";
 
 describe("Cross-Page UI Consistency", () => {
   describe("Telecom Tab Strip & Navigation Consistency", () => {

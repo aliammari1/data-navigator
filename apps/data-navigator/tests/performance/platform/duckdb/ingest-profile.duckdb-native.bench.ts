@@ -10,7 +10,7 @@ import { afterAll, beforeAll, bench, describe } from "vitest";
  * `pnpm run bench:duckdb`).
  *
  * Unlike the in-repo `tests/performance/**` benches — which mock the DuckDB IPC
- * boundary (`@/platform/electron/electron-fs`) so they can run under jsdom —
+ * boundary (`@/adapters/electron/electron-fs`) so they can run under jsdom —
  * this suite loads the REAL `@duckdb/node-api` native addon in a Node
  * environment (see `vitest.duckdb-bench.config.ts`, `environment: "node"`) and
  * exercises the actual data-onboarding hot path end to end:

@@ -1,5 +1,5 @@
+import { formatCanalDate, isoDaysAgo } from "@dn/telecom/domain/canal-dates";
 import { describe, expect, it } from "vitest";
-import { formatCanalDate, isoDaysAgo } from "@/features/telecom/lib/canal-dates";
 
 describe("canal date controls", () => {
   it("builds presets from the local calendar date without UTC conversion", () => {

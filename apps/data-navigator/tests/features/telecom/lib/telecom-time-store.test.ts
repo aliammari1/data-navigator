@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   deriveEffectiveTemporalData,
   useTelecomTimeStore,
-} from "@/features/telecom/lib/telecom-time-store";
-import type * as Types from "@/features/telecom/types";
+} from "@dn/telecom/domain/telecom-time-store";
+import type * as Types from "@dn/telecom/domain/types";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const STORAGE_KEY = "telecom-overview-display-mode-v1";
 

@@ -7,7 +7,7 @@ import {
   type PerformanceInput,
   resolvePerformanceConfig,
   subscribePerformanceConfig,
-} from "@/platform/storage/apply-settings";
+} from "@/adapters/storage/apply-settings";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 

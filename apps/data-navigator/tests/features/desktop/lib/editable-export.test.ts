@@ -1,24 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
 import {
-  captureMoudirExport,
   captureTelecomExport,
   type MoudirExportSnapshot,
   renderEditableExport,
-} from "@/features/desktop/lib/editable-export";
+} from "@dn/telecom/domain/editable-export";
+import { describe, expect, it, vi } from "vitest";
+import "@/adapters/telecom/export-host";
+import { captureMoudirExport } from "@/adapters/telecom/moudir-export";
 
-vi.mock("@/features/telecom/export/pdf-export", () => ({
+vi.mock("@/core/branding/export-branding", () => ({ getExportBranding: async () => null }));
+
+vi.mock("@dn/telecom/domain/export-pdf", () => ({
   exportTelecomPdf: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer),
 }));
-vi.mock("@/features/telecom/export/excel-export", () => ({
+vi.mock("@dn/telecom/domain/export-excel", () => ({
   exportTelecomExcel: vi.fn(async () => new Uint8Array([4, 5, 6]).buffer),
 }));
-vi.mock("@/features/telecom/export/docx-export", () => ({
+vi.mock("@dn/telecom/domain/export-docx", () => ({
   exportTelecomDocx: vi.fn(async () => new Uint8Array([7, 8, 9]).buffer),
 }));
-vi.mock("@/features/telecom/export/pptx-export", () => ({
+vi.mock("@dn/telecom/domain/export-pptx", () => ({
   exportTelecomPptx: vi.fn(async () => new Uint8Array([10, 11, 12]).buffer),
 }));
-vi.mock("@/features/data-formulator/core/presentation/deck-generator", () => ({
+vi.mock("@dn/ai-assistant/export", () => ({
   generateExecutivePresentation: vi.fn(async () => ({ html: "<html>slides</html>" })),
 }));
 

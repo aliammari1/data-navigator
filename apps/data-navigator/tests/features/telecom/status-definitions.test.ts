@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   buildRawStatusFilter,
   buildRawStatusFilterForColumn,
@@ -12,7 +11,8 @@ import {
   STATUS_AUTO_SEMANTIC_BY_CODE,
   STATUS_PRESENTATION,
   sqlStatusInList,
-} from "@/features/telecom/lib/status-definitions";
+} from "@dn/telecom/domain/status-definitions";
+import { describe, expect, it } from "vitest";
 
 describe("sqlStatusInList", () => {
   it("renders a comma-separated list of single-quoted literals", () => {

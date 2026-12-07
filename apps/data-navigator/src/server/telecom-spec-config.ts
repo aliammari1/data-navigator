@@ -1,6 +1,6 @@
+import { DEFAULT_TELECOM_SPEC } from "@dn/telecom/domain/telecom-spec-default";
+import { type TelecomSpec, TelecomSpecSchema } from "@dn/telecom/domain/telecom-spec-schema";
 import { loadConfig, watchConfig } from "c12";
-import { DEFAULT_TELECOM_SPEC } from "@/features/telecom/lib/telecom-spec-default";
-import { type TelecomSpec, TelecomSpecSchema } from "@/features/telecom/lib/telecom-spec-schema";
 import { resolveAppRootDir } from "@/server/dev-data-dir";
 
 export interface LoadedTelecomSpec {

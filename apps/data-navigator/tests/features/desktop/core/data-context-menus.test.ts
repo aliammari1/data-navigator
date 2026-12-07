@@ -15,13 +15,13 @@ import type {
   DatasetMenuTarget,
   FolderMenuTarget,
   KpiMenuTarget,
-} from "@/features/desktop/core/data-context-menus";
+} from "@dn/desktop/data-context-menus";
 import {
   buildChartMenu,
   buildDatasetMenu,
   buildFolderMenu,
   buildKpiMenu,
-} from "@/features/desktop/core/data-context-menus";
+} from "@dn/desktop/data-context-menus";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

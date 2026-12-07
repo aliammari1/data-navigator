@@ -4,11 +4,11 @@ import { nullRateFromSummary, numberOrUndefined } from "@/shared/duckdb-summary"
 
 // summarize.ts imports the Electron FS boundary; mock it so importing the pure
 // type mapper never reaches Electron/DuckDB.
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   summarizeDataset: vi.fn(),
 }));
 
-import { mapDuckTypeToColumnInfoType } from "@/features/data-import/model/summarize";
+import { mapDuckTypeToColumnInfoType } from "@/adapters/import/summarize";
 
 /**
  * Property-based fuzzing of the pure DuckDB-SUMMARIZE coercion helpers.

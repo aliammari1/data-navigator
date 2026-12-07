@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Branding profile state — durable in IndexedDB (Dexie), NOT localStorage.
  *

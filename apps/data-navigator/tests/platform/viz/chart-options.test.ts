@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest";
-
 import {
   buildBarOption,
   buildHeatmapOption,
@@ -7,7 +5,8 @@ import {
   buildPieOption,
   buildScatterOption,
   DENSE_SERIES_FLAGS,
-} from "@/platform/viz/chart-options";
+} from "@dn/visualization";
+import { describe, expect, it } from "vitest";
 
 // ---------------------------------------------------------------------------
 // DENSE_SERIES_FLAGS constant

@@ -1,12 +1,11 @@
+import { useContextBus } from "@dn/desktop/context-bus";
+import { getTagColorClass } from "@dn/desktop/file-explorer";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FileExplorerScreen } from "@/adapters/desktop/desktop-apps";
 import { useDataStore } from "@/core/stores/data-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import { useContextBus } from "@/features/desktop/core/context-bus";
-import FileExplorerScreen, {
-  getTagColorClass,
-} from "@/features/desktop/screens/FileExplorerScreen";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 describe("Milestone 42: Desktop Global File Tags Manager & Quick Filter Bar", () => {
   beforeEach(() => {

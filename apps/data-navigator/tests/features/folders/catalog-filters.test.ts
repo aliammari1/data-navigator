@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import type { FSNode } from "@dn/data-catalog";
 import {
   type CatalogFilter,
   filterFileNodes,
   LOW_QUALITY_THRESHOLD,
   matchesFilter,
-} from "@/features/folders/lib/catalog-filters";
-import type { FSNode } from "@/features/folders/types";
+} from "@dn/data-catalog/model";
+import { describe, expect, it } from "vitest";
 
 const NOW = 1_700_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;

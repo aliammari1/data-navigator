@@ -1,9 +1,5 @@
+import { classifyKpiTone, isMetricSheet, kpiDisplayValue } from "@dn/documents/ui";
 import { describe, expect, it } from "vitest";
-import {
-  classifyKpiTone,
-  isMetricSheet,
-  kpiDisplayValue,
-} from "@/features/desktop/screens/OfficeFileEditor";
 
 describe("isMetricSheet", () => {
   it("detects the KPIs key/value sheet (mixed counts, %, TND, ms)", () => {

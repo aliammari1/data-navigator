@@ -9,7 +9,7 @@ import {
   preloadChatPrompt,
   sendChatPrompt,
   suggestChatFollowUps,
-} from "@/platform/chat/chat-session-client";
+} from "@/adapters/chat/chat-session-adapter";
 
 /**
  * Unit tests for the Moudir live chat-session renderer bridge client.
@@ -105,6 +105,15 @@ describe("chat-session-client", () => {
       );
     });
 
+    it("wraps a plain-string Tauri IPC rejection in ChatModelUnavailableError", async () => {
+      const bridge = installBridge();
+      bridge.open.mockRejectedValueOnce("Missing GGUF model: no offline model is ready.");
+
+      await expect(openChatSession({ conversationId: "c1" })).rejects.toBeInstanceOf(
+        ChatModelUnavailableError,
+      );
+    });
+
     it("wraps an 'AI provider not available' bridge rejection in ChatModelUnavailableError", async () => {
       const bridge = installBridge();
       bridge.open.mockRejectedValueOnce(new Error('AI provider "llamacpp" is not available.'));
@@ -156,6 +165,7 @@ describe("chat-session-client", () => {
         conversationId: "c1",
         text: "salut",
         datasetId: "ds_active",
+        reportContext: "synthetic report snapshot",
         onToken,
         onTool,
       });
@@ -170,6 +180,7 @@ describe("chat-session-client", () => {
         conversationId: "c1",
         text: "salut",
         datasetId: "ds_active",
+        reportContext: "synthetic report snapshot",
         requestId: tokenRequestId,
       });
     });

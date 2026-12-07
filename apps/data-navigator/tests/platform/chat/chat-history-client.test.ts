@@ -10,7 +10,7 @@ import {
   searchMessagesRemote,
   setConversationModelRemote,
   setConversationPinnedRemote,
-} from "@/platform/chat/chat-history-client";
+} from "@/adapters/chat/chat-history-adapter";
 
 /**
  * Unit tests for the Moudir chat-history renderer bridge client.

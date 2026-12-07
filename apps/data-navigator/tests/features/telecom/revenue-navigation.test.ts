@@ -1,6 +1,6 @@
+import { TELECOM_TABS } from "@dn/telecom/ui/components/telecom-tab-strip";
 import { describe, expect, it } from "vitest";
-import { NAV_SECTIONS } from "@/features/dashboard-shell/nav/nav-config";
-import { TELECOM_TABS } from "@/features/telecom/components/telecom-tab-strip";
+import { NAV_SECTIONS } from "@/composition/shell/nav/nav-config";
 
 describe("Revenue navigation integration", () => {
   it("includes 'Revenu' item under Rapport in NAV_SECTIONS", () => {

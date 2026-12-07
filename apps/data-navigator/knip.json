@@ -1,29 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/app/**/{page,layout,template,loading,error,not-found,global-error,route,default,sitemap,robots,manifest,opengraph-image,icon,apple-icon}.{ts,tsx}",
-    "src/app/**/middleware.ts",
-    "middleware.ts",
-    "electron/main.ts",
-    "electron/preload.ts",
+    "src/router.tsx",
+    "src/routes/**/*.{ts,tsx}",
+    "!src/routes/**/-components/**",
     "src/workers/*.worker.ts",
-    "src/features/**/workers/*.worker.ts",
-    "src/features/**/worker/*.worker.ts",
-    "src/features/**/core/**/*.worker.ts",
-    "build-workers.mjs",
-    "scripts/**/*.{ts,mjs}",
-    "src/db/schema.ts",
-    "drizzle.config.ts",
-    "electron-builder.config.ts",
-    "tsup.config.ts",
-    "next.config.ts",
-    "postcss.config.mjs",
-    "vitest.config.ts",
-    "playwright.config.ts"
+    "scripts/**/*.{ts,mjs}"
   ],
   "project": [
     "src/**/*.{ts,tsx}",
-    "electron/**/*.ts",
     "scripts/**/*.{ts,mjs}",
     "tests/**/*.{test,spec,bench}.{ts,tsx}",
     "!src/**/*.test.{ts,tsx}",
@@ -31,21 +16,7 @@
     "!src/**/*.bench.{ts,tsx}",
     "!src/**/*.d.ts"
   ],
-  "ignore": [
-    ".next/**",
-    "out/**",
-    "dist/**",
-    "build/**",
-    "coverage/**",
-    "drizzle/**",
-    "public/**",
-    "src/**/*.d.ts",
-    "next-env.d.ts",
-    "src/components/ui/**",
-    "src/features/telecom/export/download.ts"
-  ],
-  "ignoreBinaries": ["depcruise", "lhci", "electron-builder", "powershell", "gpg", "mkcert"],
-  "ignoreDependencies": ["@axe-core/playwright"],
+  "ignore": ["src/components/ui/**", "src/adapters/desktop/bindings/**"],
   "rules": {
     "files": "error",
     "exports": "warn",
@@ -57,11 +28,6 @@
     "binaries": "warn",
     "unresolved": "error",
     "enumMembers": "warn"
-  },
-  "next": {
-    "entry": [
-      "src/app/**/{page,layout,template,loading,error,not-found,global-error,route,default}.{ts,tsx}"
-    ]
   },
   "playwright": {
     "config": ["playwright.config.ts"]

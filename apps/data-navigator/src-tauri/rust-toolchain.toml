@@ -1,0 +1,5 @@
+# Pin the toolchain so local builds, clippy and rustfmt match CI exactly.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

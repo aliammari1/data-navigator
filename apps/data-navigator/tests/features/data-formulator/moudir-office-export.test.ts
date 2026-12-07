@@ -1,10 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useMoudirChatStore } from "@dn/ai-assistant/client";
 import {
   exportMoudirToOffice,
   parseBulletsAndHeadings,
   parseMarkdownTable,
-} from "@/features/data-formulator/lib/moudir-office-exporter";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+} from "@dn/ai-assistant/export";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+import { useDesktopStore } from "@/core/stores/desktop-store";
+
+installMoudirChatHost();
 
 describe("Moudir Local Copilot Office Exporter", () => {
   beforeEach(() => {
@@ -61,7 +65,7 @@ Le trafic a enregistré une forte hausse lors du weekend.
   });
 
   describe("exportMoudirToOffice workflow", () => {
-    it("generates an Excel spreadsheet, adds to desktop files, and opens it", async () => {
+    it("generates an Excel spreadsheet, adds to desktop files, and opens the canvas", async () => {
       const content = `
 | Indicateur | Valeur | Cible |
 | --- | --- | --- |
@@ -84,11 +88,10 @@ Le trafic a enregistré une forte hausse lors du weekend.
       expect(created?.kind).toBe("xlsx");
       expect(created?.size).toBeGreaterThan(0);
 
-      // Verify opened in document editor
-      const windows = useDesktopStore.getState().windows;
-      expect(
-        windows.some((w) => w.appId === "document-editor" && w.props?.fileId === res.fileId),
-      ).toBe(true);
+      expect(useMoudirChatStore.getState().canvasArtifact).toMatchObject({
+        kind: "document",
+        fileId: res.fileId,
+      });
     });
 
     it("generates a PowerPoint presentation deck from bullet points", async () => {

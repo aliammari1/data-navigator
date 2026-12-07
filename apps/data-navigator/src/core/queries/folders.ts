@@ -1,5 +1,3 @@
-"use client";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CatalogFolder, useFoldersStore } from "@/core/stores/folders-store";
 import { queryKeys } from "./keys";

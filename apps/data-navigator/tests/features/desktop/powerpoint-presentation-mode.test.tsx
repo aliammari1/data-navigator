@@ -1,7 +1,7 @@
+import type { ReadingBlock } from "@dn/documents/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ReadingBlock } from "@/features/desktop/screens/OfficeReadingView";
-import PowerPointEditingWorkspace from "@/features/desktop/screens/PowerPointEditingWorkspace";
+import { PowerPointEditingWorkspace } from "@/adapters/documents";
 
 describe("PowerPoint Presentation Mode (Diaporama)", () => {
   const blocks: ReadingBlock[] = [

@@ -98,7 +98,7 @@ let packDir = null;
 const tarballMap = new Map();
 
 async function ensurePackedTarballs() {
-  if (packDir && tarballMap.size >= 12) return;
+  if (packDir && tarballMap.size >= 15) return;
 
   const packagesToBuildAndPack = [
     { name: "@dn/core", dirName: "core" },
@@ -112,6 +112,9 @@ async function ensurePackedTarballs() {
     { name: "@dn/documents", dirName: "documents" },
     { name: "@dn/desktop", dirName: "desktop" },
     { name: "@dn/ai-engine", dirName: "ai-engine" },
+    { name: "@dn/data-engine", dirName: "data-engine" },
+    { name: "@dn/storage", dirName: "storage" },
+    { name: "@dn/visualization", dirName: "visualization" },
     { name: "@dn/ai-assistant", dirName: "ai-assistant" },
   ];
 
@@ -178,6 +181,9 @@ async function getOrCreateDetachedConsumer() {
     tarballMap.get("@dn/documents"),
     tarballMap.get("@dn/desktop"),
     tarballMap.get("@dn/ai-engine"),
+    tarballMap.get("@dn/data-engine"),
+    tarballMap.get("@dn/storage"),
+    tarballMap.get("@dn/visualization"),
     tarballMap.get("@dn/ai-assistant"),
   ];
 
@@ -486,7 +492,8 @@ describe("External Consumer Portability Contract", () => {
               !exportsObj.includes("apps/"),
               `Export path must not reference apps/: ${exportsObj}`,
             );
-            const resolvedPath = path.join(pkgDir, exportsObj);
+            // Wildcard subpath targets (e.g. `./dist/ai-elements/*.js`) resolve to their directory.
+            const resolvedPath = path.join(pkgDir, exportsObj.replace(/\/?\*[^/]*$/, ""));
             assert.ok(
               fs.existsSync(resolvedPath),
               `Export target file does not exist on disk: ${resolvedPath}`,
@@ -694,7 +701,15 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
       });
       assert.deepEqual(
         Array.from(collabRuntimeClosure).sort(),
-        ["@dn/collaboration", "@dn/core", "@dn/plugin-sdk", "@dn/ui"].sort(),
+        [
+          "@dn/analytics",
+          "@dn/collaboration",
+          "@dn/core",
+          "@dn/plugin-sdk",
+          "@dn/storage",
+          "@dn/ui",
+          "@dn/visualization",
+        ].sort(),
       );
 
       const collabSourceClosure = resolveWorkspaceClosure(["@dn/collaboration"], {
@@ -724,14 +739,10 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
         "@dn/electron-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
-        "@dn/analytics",
-        "@dn/data-engine",
         "@dn/data-catalog",
         "@dn/data-import",
         "@dn/documents",
         "@dn/settings",
-        "@dn/storage",
-        "@dn/visualization",
       ];
 
       for (const banned of bannedPackages) {
@@ -747,9 +758,6 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
         "@dn/electron-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
-        "@dn/data-engine",
-        "@dn/storage",
-        "@dn/visualization",
       ]) {
         assert.ok(
           !multiFeatureSourceClosure.has(banned),
@@ -859,7 +867,7 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
           } else if (specifier.startsWith("@dn/")) {
             // Workspace package import: must be part of the exported closure
             assert.ok(
-              closure.has(specifier),
+              closure.has(specifier.split("/").slice(0, 2).join("/")),
               `File ${filePath} imports workspace package outside export closure: ${specifier}`,
             );
           } else {
@@ -872,5 +880,584 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
         }
       }
     });
+  });
+});
+
+describe("@dn/visualization built distribution", () => {
+  const visualizationDir = path.join(monorepoRoot, "packages/visualization");
+  const distDir = path.join(visualizationDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/visualization", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("executes the pure entrypoint (ESM and CJS) without UI, app, or native imports", async () => {
+    const esm = await import(`file://${path.join(distDir, "index.js")}`);
+    const cjs = require(path.join(distDir, "index.cjs"));
+    for (const entry of [esm, cjs]) {
+      assert.equal(typeof entry.echarts?.init, "function");
+      assert.equal(typeof entry.translateNaturalLanguageToSql, "function");
+      assert.equal(typeof entry.exportQueryResultsToCsv, "function");
+      assert.equal(entry.useWidgetRegistry, undefined, "pure entrypoint must not ship UI stores");
+    }
+  });
+
+  it("marks UI entrypoints with 'use client' and exposes the single widget registry", async () => {
+    for (const file of ["ui/index.js", "ui/index.cjs"]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(source.startsWith('"use client";'), `${file} must start with "use client"`);
+    }
+    const manifest = JSON.parse(
+      await readFile(path.join(visualizationDir, "package.json"), "utf8"),
+    );
+    assert.deepEqual(Object.keys(manifest.exports), [".", "./ui"]);
+    for (const peer of ["react", "react-dom", "zustand", "echarts"]) {
+      assert.ok(manifest.peerDependencies[peer], `${peer} must be a declared peer dependency`);
+    }
+  });
+
+  it("ships declarations and imports only declared packages, with no app or native specifiers", async () => {
+    const manifest = JSON.parse(
+      await readFile(path.join(visualizationDir, "package.json"), "utf8"),
+    );
+    const declared = new Set([
+      ...Object.keys(manifest.dependencies),
+      ...Object.keys(manifest.peerDependencies),
+    ]);
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    assert.ok(
+      files.some((file) => /\.d\.ts$/.test(file)),
+      "declarations must ship",
+    );
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(declared.has(dependency), `${file} imports undeclared ${dependency}`);
+        assert.ok(
+          !["electron", "@duckdb/node-api", "better-sqlite3", "node-llama-cpp"].includes(
+            dependency,
+          ),
+          `${file} imports native runtime ${dependency}`,
+        );
+      }
+    }
+  });
+
+  it("typechecks both entrypoint declarations from a detached consumer", async () => {
+    const consumerDir = await createTempDir("dn-visualization-consumer-");
+    await writeFile(
+      path.join(consumerDir, "consumer.ts"),
+      [
+        'import { echarts, type EChartsOption } from "@dn/visualization";',
+        'import { useWidgetRegistry, OffscreenChart } from "@dn/visualization/ui";',
+        "export const option: EChartsOption = {};",
+        "export const registry = useWidgetRegistry;",
+        "export const chart = OffscreenChart;",
+        "export const init = echarts.init;",
+        "",
+      ].join("\n"),
+    );
+    await writeFile(
+      path.join(consumerDir, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          module: "ESNext",
+          moduleResolution: "Bundler",
+          target: "ES2022",
+          jsx: "react-jsx",
+          strict: true,
+          skipLibCheck: true,
+          noEmit: true,
+          paths: {
+            "@dn/visualization": [path.join(distDir, "index.d.ts")],
+            "@dn/visualization/ui": [path.join(distDir, "ui/index.d.ts")],
+          },
+        },
+        include: ["consumer.ts"],
+      }),
+    );
+    execFileSync(
+      "node",
+      [path.join(monorepoRoot, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"],
+      { cwd: consumerDir, stdio: "pipe" },
+    );
+  });
+});
+
+describe("@dn/ai-assistant built distribution", () => {
+  const assistantDir = path.join(monorepoRoot, "packages/ai-assistant");
+  const distDir = path.join(assistantDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/ai-assistant", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("executes the pure entrypoints (ESM and CJS) and throws explicit unsupported-host errors", async () => {
+    const esm = await import(`file://${path.join(distDir, "index.js")}`);
+    const cjs = require(path.join(distDir, "index.cjs"));
+    for (const entry of [esm, cjs]) {
+      assert.equal(typeof entry.configureMoudirChatHost, "function");
+      assert.equal(typeof entry.parsePlaybookSlashCommand, "function");
+      assert.equal(entry.useMoudirChatStore, undefined, "pure entrypoint must not ship the store");
+      assert.throws(() => entry.requireMoudirChatHostPort("chatSession"), {
+        code: "E_HOST_UNAVAILABLE",
+      });
+    }
+    const operations = await import(`file://${path.join(distDir, "operations/index.js")}`);
+    await assert.rejects(operations.getChatScope("conversation-1"), {
+      code: "E_CAPABILITY_UNAVAILABLE",
+    });
+  });
+
+  it("marks the client entrypoint with 'use client' and keeps the manifest subpaths", async () => {
+    for (const file of [
+      "client/index.js",
+      "client/index.cjs",
+      "components/index.js",
+      "components/index.cjs",
+      "ai-elements/message.js",
+      "ai-elements/message.cjs",
+      "ai-elements/use-highlighted-code.js",
+    ]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(source.startsWith('"use client";'), `${file} must start with "use client"`);
+    }
+    const manifest = JSON.parse(await readFile(path.join(assistantDir, "package.json"), "utf8"));
+    assert.deepEqual(Object.keys(manifest.exports), [
+      ".",
+      "./model",
+      "./contracts",
+      "./client",
+      "./export",
+      "./operations",
+      "./ai-elements/*",
+      "./components",
+    ]);
+  });
+
+  it("ships no @dn/telecom, app alias, or native runtime imports", async () => {
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(
+          ![
+            "@dn/telecom",
+            "electron",
+            "@tauri-apps/api",
+            "@duckdb/node-api",
+            "better-sqlite3",
+            "node-llama-cpp",
+          ].includes(dependency),
+          `${file} imports ${dependency}`,
+        );
+      }
+    }
+  });
+});
+
+describe("@dn/data-import built distribution", () => {
+  const importDir = path.join(monorepoRoot, "packages/data-import");
+  const distDir = path.join(importDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/data-import", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("executes the portable entrypoints (ESM and CJS) and injects the refresh ports", async () => {
+    for (const entry of [
+      await import(`file://${path.join(distDir, "session/index.js")}`),
+      require(path.join(distDir, "session/index.cjs")),
+    ]) {
+      let notifications = 0;
+      const coordinator = entry.createRefreshCoordinator({
+        notify: async () => {
+          notifications += 1;
+          return { runIds: ["run"] };
+        },
+        isAvailable: () => true,
+      });
+      const input = { datasetId: "dataset", generation: "generation" };
+      await coordinator.onImportCommitted(input);
+      await coordinator.onImportCommitted(input);
+      assert.equal(notifications, 1);
+      assert.equal(typeof entry.useImportSession.getState, "function");
+    }
+    const parsers = require(path.join(distDir, "parsers/index.cjs"));
+    assert.equal(typeof parsers.parseCSV, "function");
+    assert.equal(typeof require(path.join(distDir, "csv/index.cjs")).compileFilter, "function");
+  });
+
+  it("marks stateful entrypoints with 'use client' and imports only declared packages", async () => {
+    for (const file of ["session/index.js", "session/index.cjs", "csv/index.js", "csv/index.cjs"]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(source.startsWith('"use client";'), `${file} must start with "use client"`);
+    }
+    const manifest = JSON.parse(await readFile(path.join(importDir, "package.json"), "utf8"));
+    const declared = new Set([
+      ...Object.keys(manifest.dependencies),
+      ...Object.keys(manifest.peerDependencies),
+    ]);
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(declared.has(dependency), `${file} imports undeclared ${dependency}`);
+        assert.ok(
+          ![
+            "electron",
+            "@tauri-apps/api",
+            "@duckdb/node-api",
+            "better-sqlite3",
+            "node-llama-cpp",
+          ].includes(dependency),
+          `${file} imports native runtime ${dependency}`,
+        );
+      }
+    }
+  });
+});
+
+describe("@dn/documents built distribution", () => {
+  const documentsDir = path.join(monorepoRoot, "packages/documents");
+  const distDir = path.join(documentsDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/documents", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("executes the pure entrypoint (ESM and CJS) and fails fast without a host", async () => {
+    const esm = await import(`file://${path.join(distDir, "index.js")}`);
+    const cjs = require(path.join(distDir, "index.cjs"));
+    for (const entry of [esm, cjs]) {
+      assert.equal(typeof entry.createBlankOfficeFile, "function");
+      assert.equal(typeof entry.generatePresentationJson, "function");
+      assert.equal(typeof entry.useDocumentsHost, "function");
+      assert.equal(entry.OFFICE_TEMPLATES.docx.length > 0, true);
+    }
+  });
+
+  it("marks the UI entrypoint with 'use client' and imports only declared packages", async () => {
+    for (const file of ["ui.js", "ui.cjs"]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(source.startsWith('"use client";'), `${file} must start with "use client"`);
+    }
+    const manifest = JSON.parse(await readFile(path.join(documentsDir, "package.json"), "utf8"));
+    const declared = new Set([
+      ...Object.keys(manifest.dependencies),
+      ...Object.keys(manifest.peerDependencies),
+    ]);
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(declared.has(dependency), `${file} imports undeclared ${dependency}`);
+        assert.ok(
+          ![
+            "electron",
+            "@tauri-apps/api",
+            "@duckdb/node-api",
+            "better-sqlite3",
+            "node-llama-cpp",
+          ].includes(dependency),
+          `${file} imports native runtime ${dependency}`,
+        );
+      }
+    }
+  });
+});
+
+describe("@dn/collaboration built CRDT and client entrypoints", () => {
+  const collaborationDir = path.join(monorepoRoot, "packages/collaboration");
+  const distDir = path.join(collaborationDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/collaboration", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("executes the CRDT entrypoint (ESM and CJS) and writes one annotation per call", async () => {
+    for (const entry of [
+      await import(`file://${path.join(distDir, "crdt/index.js")}`),
+      require(path.join(distDir, "crdt/index.cjs")),
+    ]) {
+      const section = `section-${Math.random()}`;
+      entry.addAnnotation({ sectionId: section, author: "author", text: "note" });
+      assert.equal(entry.readAnnotations(section).length, 1);
+      assert.equal(typeof entry.acquireRoomDoc, "function");
+    }
+  });
+
+  it("routes host-delegating LAN and navigation calls to the injected host (ESM and CJS)", async () => {
+    for (const entry of [
+      await import(`file://${path.join(distDir, "host/index.js")}`),
+      require(path.join(distDir, "host/index.cjs")),
+    ]) {
+      assert.throws(() => entry.getLANPeers(), /not configured/);
+      const peers = [{ id: "peer" }];
+      const host = {
+        lan: new Proxy(
+          {},
+          { get: (_target, name) => (name === "getLANPeers" ? () => peers : () => undefined) },
+        ),
+        usePathname: () => "/synthetic",
+      };
+      entry.configureCollaborationHost(host);
+      assert.equal(entry.getLANPeers(), peers);
+      // biome-ignore lint/correctness/useHookAtTopLevel: host-injected accessor named use*, not a React hook
+      assert.equal(entry.usePathname(), "/synthetic");
+    }
+  });
+
+  it("marks stateful entrypoints with 'use client' and ships no app or native imports", async () => {
+    for (const file of [
+      "crdt/index.js",
+      "crdt/index.cjs",
+      "client/index.js",
+      "client/index.cjs",
+      "host/index.js",
+      "host/index.cjs",
+      "ui/index.js",
+      "ui/index.cjs",
+    ]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(
+        source.trimStart().startsWith('"use client";'),
+        `${file} must start with "use client"`,
+      );
+    }
+    const manifest = JSON.parse(
+      await readFile(path.join(collaborationDir, "package.json"), "utf8"),
+    );
+    const declared = new Set([
+      ...Object.keys(manifest.dependencies),
+      ...Object.keys(manifest.peerDependencies),
+    ]);
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(declared.has(dependency), `${file} imports undeclared ${dependency}`);
+        assert.ok(
+          ![
+            "electron",
+            "@tauri-apps/api",
+            "@duckdb/node-api",
+            "better-sqlite3",
+            "node-llama-cpp",
+          ].includes(dependency),
+          `${file} imports native runtime ${dependency}`,
+        );
+      }
+    }
+  });
+});
+
+describe("@dn/desktop built distribution", () => {
+  const desktopDir = path.join(monorepoRoot, "packages/desktop");
+  const distDir = path.join(desktopDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/desktop", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("builds independent stores from injected storage (ESM and CJS)", async () => {
+    for (const entry of [
+      await import(`file://${path.join(distDir, "index.js")}`),
+      require(path.join(distDir, "index.cjs")),
+    ]) {
+      const written = new Map();
+      const { useDesktopStore } = entry.createDesktopStore({
+        storageKey: "external-consumer-desktop",
+        storage: {
+          getItem: (name) => written.get(name) ?? null,
+          setItem: (name, value) => written.set(name, value),
+          removeItem: (name) => written.delete(name),
+        },
+        getApp: (appId) =>
+          appId === "notes" ? { title: "Notes", defaultSize: { w: 500, h: 300 } } : undefined,
+      });
+      assert.equal(useDesktopStore.getState().openApp("missing"), undefined);
+      assert.equal(typeof useDesktopStore.getState().openApp("notes"), "string");
+      assert.equal(typeof entry.createShellStore, "function");
+    }
+  });
+
+  it("keeps the nav model server-safe and executes it from both module formats", async () => {
+    for (const nav of [
+      await import(`file://${path.join(distDir, "nav/nav-model.js")}`),
+      require(path.join(distDir, "nav/nav-model.cjs")),
+    ]) {
+      assert.equal(nav.isNavItemActive("/dashboard/folders/a", "/dashboard/folders"), true);
+      assert.equal(nav.isNavItemActive("/dashboard/folders", "/dashboard"), false);
+      assert.equal(typeof nav.NAV_BADGE_TONE_CLASSES.live, "string");
+    }
+    for (const file of ["nav/nav-model.js", "nav/nav-model.cjs"]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(!source.includes("use client"), `${file} must stay importable by server code`);
+    }
+  });
+
+  it("marks the UI entrypoint with 'use client' and imports only declared packages", async () => {
+    for (const file of ["ui.js", "ui.cjs"]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(source.startsWith('"use client";'), `${file} must start with "use client"`);
+    }
+    const manifest = JSON.parse(await readFile(path.join(desktopDir, "package.json"), "utf8"));
+    const declared = new Set([
+      ...Object.keys(manifest.dependencies),
+      ...Object.keys(manifest.peerDependencies),
+    ]);
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(declared.has(dependency), `${file} imports undeclared ${dependency}`);
+        assert.ok(
+          ![
+            "electron",
+            "@tauri-apps/api",
+            "@duckdb/node-api",
+            "better-sqlite3",
+            "node-llama-cpp",
+          ].includes(dependency),
+          `${file} imports native runtime ${dependency}`,
+        );
+      }
+    }
+  });
+});
+
+describe("@dn/telecom built distribution", () => {
+  const telecomDir = path.join(monorepoRoot, "packages/telecom");
+  const distDir = path.join(telecomDir, "dist");
+
+  before(() => {
+    execFileSync("pnpm", ["--filter", "@dn/telecom", "build"], {
+      cwd: monorepoRoot,
+      stdio: "pipe",
+    });
+  });
+
+  it("executes the root entrypoint (ESM and CJS) and fails explicitly without a bound query host", async () => {
+    const esm = await import(`file://${path.join(distDir, "index.js")}`);
+    const cjs = require(path.join(distDir, "index.cjs"));
+    for (const entry of [esm, cjs]) {
+      assert.equal(entry.DEFAULT_TELECOM_SPEC.version, "4.4");
+      assert.equal(typeof entry.createTelecomStore, "function");
+      assert.equal(typeof entry.bindTelecomQueryHost, "function");
+      await assert.rejects(entry.runReadOnlyQuery("select 1"), /no query host bound/);
+      entry.bindTelecomQueryHost(async () => [{ ok: 1 }]);
+      assert.deepEqual(await entry.runReadOnlyQuery("select 1"), [{ ok: 1 }]);
+    }
+  });
+
+  it("marks UI entrypoints with 'use client' and keeps the manifest subpaths", async () => {
+    for (const file of [
+      "ui/components/overview-tab.js",
+      "ui/components/overview-tab.cjs",
+      "ui/hooks/use-telecom-analytics.js",
+    ]) {
+      const source = await readFile(path.join(distDir, file), "utf8");
+      assert.ok(source.startsWith('"use client";'), `${file} must start with "use client"`);
+    }
+    const manifest = JSON.parse(await readFile(path.join(telecomDir, "package.json"), "utf8"));
+    assert.deepEqual(Object.keys(manifest.exports), [".", "./domain/*", "./ui/*"]);
+    for (const peer of ["react", "react-dom"]) {
+      assert.ok(manifest.peerDependencies[peer], `${peer} must be a declared peer dependency`);
+    }
+  });
+
+  it("ships declarations and imports only declared packages, with no app, assistant, or native specifiers", async () => {
+    const manifest = JSON.parse(await readFile(path.join(telecomDir, "package.json"), "utf8"));
+    const declared = new Set([
+      ...Object.keys(manifest.dependencies),
+      ...Object.keys(manifest.peerDependencies),
+    ]);
+    const files = await collectFiles(distDir, (name) => /\.(?:js|cjs|d\.ts|d\.cts)$/.test(name));
+    assert.ok(
+      files.some((file) => /\.d\.ts$/.test(file)),
+      "declarations must ship",
+    );
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      assert.ok(!source.includes("@/"), `${file} contains an app alias`);
+      for (const dependency of importedPackages(source)) {
+        assert.ok(declared.has(dependency), `${file} imports undeclared ${dependency}`);
+        assert.ok(
+          ![
+            "@dn/ai-assistant",
+            "electron",
+            "@tauri-apps/api",
+            "@duckdb/node-api",
+            "better-sqlite3",
+            "node-llama-cpp",
+          ].includes(dependency),
+          `${file} imports ${dependency}`,
+        );
+      }
+    }
+  });
+
+  it("typechecks the root and a domain subpath from a detached consumer", async () => {
+    const consumerDir = await createTempDir("dn-telecom-consumer-");
+    await writeFile(
+      path.join(consumerDir, "consumer.ts"),
+      [
+        'import { DEFAULT_TELECOM_SPEC, createTelecomStore } from "@dn/telecom";',
+        'import { fmtN } from "@dn/telecom/domain/format";',
+        "export const version: string = DEFAULT_TELECOM_SPEC.version;",
+        "export const factory = createTelecomStore;",
+        "export const format = fmtN;",
+        "",
+      ].join("\n"),
+    );
+    await writeFile(
+      path.join(consumerDir, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          module: "ESNext",
+          moduleResolution: "Bundler",
+          target: "ES2022",
+          jsx: "react-jsx",
+          strict: true,
+          skipLibCheck: true,
+          noEmit: true,
+          paths: {
+            "@dn/telecom": [path.join(distDir, "index.d.ts")],
+            "@dn/telecom/domain/*": [path.join(distDir, "domain/*.d.ts")],
+          },
+        },
+        include: ["consumer.ts"],
+      }),
+    );
+    execFileSync(
+      "node",
+      [path.join(monorepoRoot, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"],
+      { cwd: consumerDir, stdio: "pipe" },
+    );
   });
 });

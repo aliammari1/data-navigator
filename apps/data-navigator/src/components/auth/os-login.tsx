@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ArrowBigUp,
   Check,
@@ -18,17 +16,19 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useAnimate } from "motion/react";
-import { useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { scorePassword } from "@/components/auth/password-strength";
-import { useAppTheme } from "@/hooks/use-app-theme";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   login as authIpcLogin,
   logout as authIpcLogout,
   signUp as authIpcSignUp,
+  getAuthDbStatus,
   getOwnerInfo,
-} from "@/platform/auth/auth-ipc-client";
-import { type RuntimeMode, setRuntimeMode } from "@/platform/runtime-mode";
+  recoverAuthKey,
+  retryAuthKeyring,
+} from "@/adapters/auth/auth-ipc-client";
+import { type RuntimeMode, setLocalRuntimeMode, setRuntimeMode } from "@/adapters/runtime-mode";
+import { scorePassword } from "@/components/auth/password-strength";
+import { useAppTheme } from "@/hooks/use-app-theme";
 
 /* ─── Theme tokens ──────────────────────────────────────────────────────── */
 
@@ -224,7 +224,7 @@ function LaunchModeSelector({
 
 const REDIRECT_PROBE_ORIGIN = "https://redirect-validation.invalid";
 
-function sanitizeRedirect(raw: string | null): string {
+function sanitizeRedirect(raw: string | undefined): string {
   if (!raw) return "/dashboard";
   try {
     // Parsing normalizes tabs and backslashes, so check the resolved origin, not just the prefix.
@@ -237,16 +237,26 @@ function sanitizeRedirect(raw: string | null): string {
   }
 }
 
-export function OsLogin() {
-  const params = useSearchParams();
-  const redirectTo = sanitizeRedirect(params.get("redirect"));
-  const reason = params.get("reason");
+interface OsLoginProps {
+  /** Why the user landed on the login screen, from the validated `/login` search params. */
+  reason?: "expired" | "locked";
+  /** Requested post-login path; only same-origin paths are honored. */
+  redirect?: string;
+}
+
+/**
+ * Desktop-style login and owner setup screen.
+ */
+export function OsLogin({ reason, redirect }: OsLoginProps) {
+  const redirectTo = sanitizeRedirect(redirect);
   const clock = useClock();
   const [launchMode, setLaunchMode] = useState<RuntimeMode>("offline");
   const [hasRuntime, setHasRuntime] = useState(false);
 
   useEffect(() => {
-    void setRuntimeMode("offline");
+    // The native mode switch is refused while locked; this only resets the
+    // renderer copy. The chosen mode is applied natively after sign-in.
+    setLocalRuntimeMode("offline");
     setLaunchMode("offline");
     const bridge = (
       window as Window & { electronRuntime?: { getMode: () => Promise<RuntimeMode> } }
@@ -256,7 +266,8 @@ export function OsLogin() {
 
   const onLaunchModeChange = (mode: RuntimeMode) => {
     setLaunchMode(mode);
-    void setRuntimeMode(mode);
+    // Applied natively after sign-in: the backend refuses mode changes while locked.
+    setLocalRuntimeMode(mode);
   };
 
   const applyLaunchMode = async () => {
@@ -271,42 +282,53 @@ export function OsLogin() {
   /* ── boot → resolve mode ── */
   const [mode, setMode] = useState<Mode>("boot");
   const [stored, setStored] = useState<StoredUser | null>(null);
+  const [dbLocked, setDbLocked] = useState<string | null>(null);
+  const [dbRetry, setDbRetry] = useState<"idle" | "pending">("idle");
+  const [recoveryKey, setRecoveryKey] = useState("");
+  const [recoverErr, setRecoverErr] = useState("");
+  const [recoverSt, setRecoverSt] = useState<"idle" | "pending">("idle");
+  const probeOwner = useCallback(async (isActive: () => boolean = () => true) => {
+    const ownerInfo = await getOwnerInfo();
+    const u = readUser();
+    if (!isActive()) return;
+    if (ownerInfo.unavailable) {
+      // The owner lookup failed (server/database error). Never fall through to account
+      // creation: an existing owner would be told to register again.
+      if (u) setStored(u);
+      const status = await getAuthDbStatus();
+      if (!isActive()) return;
+      const locked = status && status !== "ready" ? status.replace(/^locked:\s*/, "") : null;
+      setDbLocked(locked);
+      setLockErr(
+        locked ?? "Could not reach the local account database. Restart the app and try again.",
+      );
+      setMode("lock");
+      return;
+    }
+    if (ownerInfo.exists && ownerInfo.email) {
+      const admin: StoredUser = {
+        email: ownerInfo.email,
+        name: ownerInfo.name || "Administrator",
+      };
+      saveUser(admin);
+      setStored(admin);
+      setMode("lock");
+    } else if (ownerInfo.exists) {
+      if (u) setStored(u);
+      setMode("lock");
+    } else {
+      dropUser();
+      setStored(null);
+      setMode("setup");
+    }
+  }, []);
   useEffect(() => {
     let active = true;
-    async function checkOwner() {
-      const ownerInfo = await getOwnerInfo();
-      const u = readUser();
-      if (!active) return;
-      if (ownerInfo.unavailable) {
-        // The owner lookup failed (server/database error). Never fall through to account
-        // creation: an existing owner would be told to register again.
-        if (u) setStored(u);
-        setLockErr("Could not reach the local account database. Restart the app and try again.");
-        setMode("lock");
-        return;
-      }
-      if (ownerInfo.exists && ownerInfo.email) {
-        const admin: StoredUser = {
-          email: ownerInfo.email,
-          name: ownerInfo.name || "Administrator",
-        };
-        saveUser(admin);
-        setStored(admin);
-        setMode("lock");
-      } else if (ownerInfo.exists) {
-        if (u) setStored(u);
-        setMode("lock");
-      } else {
-        dropUser();
-        setStored(null);
-        setMode("setup");
-      }
-    }
-    void checkOwner();
+    void probeOwner(() => active);
     return () => {
       active = false;
     };
-  }, []);
+  }, [probeOwner]);
 
   /* ── lock ── */
   const [pw, setPw] = useState("");
@@ -333,10 +355,13 @@ export function OsLogin() {
     }
     setLockSt("pending");
     try {
-      await applyLaunchMode();
+      // Authenticate first: the native runtime mode switch is refused until the app is unlocked.
       await authIpcLogin({ email, password: pw });
       saveUser({ email, name: stored?.name ?? email.split("@")[0] });
       setLockSt("success");
+      // The session is open; apply the workspace mode the user picked. Best-effort: a mode
+      // failure must not block entry, it can be changed later in Settings → Connection.
+      await applyLaunchMode().catch(() => undefined);
       // Electron native auth commits the session cookie in Chromium before resolving.
       // Navigate to destination.
       window.location.assign(redirectTo);
@@ -348,6 +373,43 @@ export function OsLogin() {
       if (shakeRef.current)
         void doShake(shakeRef.current, { x: [0, -10, 10, -7, 7, -3, 3, 0] }, { duration: 0.4 });
       setLockSt("idle");
+    }
+  }
+
+  /* ── account database recovery ── */
+  async function handleRetryAuthDb() {
+    setDbRetry("pending");
+    try {
+      const status = await retryAuthKeyring();
+      if (status && status !== "ready") {
+        const locked = status.replace(/^locked:\s*/, "");
+        setDbLocked(locked);
+        setLockErr(locked);
+        return;
+      }
+      setLockErr("");
+      setDbLocked(null);
+      await probeOwner();
+    } finally {
+      setDbRetry("idle");
+    }
+  }
+
+  async function handleRecoverKey() {
+    const key = recoveryKey.trim();
+    if (!key) return;
+    setRecoverErr("");
+    setRecoverSt("pending");
+    try {
+      await recoverAuthKey(key);
+      setRecoveryKey("");
+      setLockErr("");
+      setDbLocked(null);
+      await probeOwner();
+    } catch (err) {
+      setRecoverErr(err instanceof Error ? err.message : "That recovery key did not work.");
+    } finally {
+      setRecoverSt("idle");
     }
   }
 
@@ -378,7 +440,8 @@ export function OsLogin() {
     setSSt("pending");
     const name = sName.trim() || "Administrator";
     try {
-      await applyLaunchMode();
+      // No runtime mode switch here: creating the owner unlocks the app only briefly (the
+      // session is closed right after), and the mode chosen above is applied at sign-in.
       await authIpcSignUp({
         name,
         email: sEmail,
@@ -688,6 +751,79 @@ export function OsLogin() {
                       </motion.p>
                     )}
                   </AnimatePresence>
+
+                  {dbLocked && (
+                    <div
+                      className="rounded-xl border p-3 text-left"
+                      style={{ background: T.cardBg, borderColor: T.cardBorder }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="text-[11px] font-semibold uppercase tracking-wide"
+                          style={{ color: T.textSub }}
+                        >
+                          Account database
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleRetryAuthDb}
+                          disabled={dbRetry !== "idle"}
+                          className="rounded-lg px-2.5 py-1 text-[12px] font-semibold transition-colors disabled:opacity-60"
+                          style={{
+                            background: "rgba(47,107,255,0.12)",
+                            color: isDark ? "#82aaff" : "#2563eb",
+                          }}
+                        >
+                          {dbRetry === "pending" ? "Checking…" : "Retry"}
+                        </button>
+                      </div>
+                      {/recover with/i.test(dbLocked) && (
+                        <div className="mt-2.5 space-y-1.5">
+                          <label
+                            htmlFor="recovery-key"
+                            className="block text-[12px]"
+                            style={{ color: T.textSub }}
+                          >
+                            Exported recovery key
+                          </label>
+                          <div className="flex gap-1.5">
+                            <input
+                              id="recovery-key"
+                              type="password"
+                              value={recoveryKey}
+                              onChange={(e) => setRecoveryKey(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleRecoverKey();
+                                }
+                              }}
+                              autoComplete="off"
+                              spellCheck={false}
+                              placeholder="64 hexadecimal characters"
+                              style={{ ...inputBase, flex: 1, height: 40, fontSize: 13 }}
+                              onFocus={onFocus}
+                              onBlur={onBlur}
+                            />
+                            <button
+                              type="button"
+                              onClick={handleRecoverKey}
+                              disabled={recoverSt !== "idle" || !recoveryKey.trim()}
+                              className="shrink-0 rounded-[10px] px-3 text-[12px] font-semibold text-white transition-colors disabled:opacity-60"
+                              style={{ background: "#2f6bff" }}
+                            >
+                              {recoverSt === "pending" ? "…" : "Unlock"}
+                            </button>
+                          </div>
+                          {recoverErr && (
+                            <p className="text-[11px] leading-snug" style={{ color: T.errColor }}>
+                              {recoverErr}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <motion.button
                     type="submit"

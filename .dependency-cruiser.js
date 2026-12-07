@@ -17,9 +17,13 @@ module.exports = {
       name: "portable-packages-no-browser-dependencies",
       severity: "error",
       comment:
-        "Source-level enforcement while Turbo includes the root host in transitive package graphs.",
-      from: { path: "^packages/(?:core|data|storage|plugin-sdk)/src/" },
-      to: { path: "(?:^packages/ui/|node_modules/(?:react|react-dom|radix-ui)(?:/|$))" },
+        "Non-UI portable packages must not import UI packages or browser UI libraries (react, react-dom, radix-ui).",
+      from: {
+        path: "^packages/(?:core|data-engine|storage|plugin-sdk|ai-engine|electron-bridge)/src/",
+      },
+      to: {
+        path: "(?:^packages/ui/|@dn/ui(?:/|$)|(?:^|/)node_modules/(?:[.]pnpm/)?(?:react|react-dom|radix-ui)(?:[@/]|$)|^(?:react|react-dom|radix-ui)(?:/|$))",
+      },
     },
     {
       name: "packages-do-not-import-host",
@@ -28,7 +32,7 @@ module.exports = {
         "Reusable packages under packages/* must not import from apps/data-navigator/** or any application under apps/*.",
       from: { path: "^packages/" },
       to: {
-        path: `(?:^apps/(?:data-navigator/)?|^apps/|^${APP}(?:src|electron)/|@dn/data-navigator(?:/|$)|@dn/app-)`,
+        path: `(?:^apps/(?:data-navigator/)?|^apps/|^${APP}(?:src|src-tauri|electron)/|@dn/data-navigator(?:/|$)|@dn/app-)`,
       },
     },
     {
@@ -36,7 +40,7 @@ module.exports = {
       severity: "error",
       comment: "Portable and browser capability packages must not import Node core builtins.",
       from: {
-        path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk|collaboration|data-catalog|data-import|desktop-shell|settings|ai-assistant|documents|visualization)/src/",
+        path: "^packages/[^/]+/src/",
       },
       to: {
         dependencyTypes: ["core"],
@@ -46,12 +50,73 @@ module.exports = {
       name: "portable-packages-no-native-dependencies",
       severity: "error",
       comment:
-        "Portable and browser capability packages must not import native/electron runtime modules (electron, @duckdb/node-api, node-llama-cpp, sqlite-vec, etc.).",
+        "Portable and browser capability packages must not import native, Electron, or Tauri runtime modules (electron, @tauri-apps/*, @duckdb/node-api, better-sqlite3, node-llama-cpp, sqlite-vec, etc.).",
       from: {
-        path: "^packages/(?:core|data|ui|analytics|storage|plugin-sdk|collaboration|data-catalog|data-import|desktop-shell|settings|ai-assistant|documents|visualization)/",
+        path: "^packages/[^/]+/",
       },
       to: {
-        path: `(?:^${APP}electron/|node_modules/(?:[.]pnpm/)?(?:electron|@duckdb/node-api|@duckdb[+]node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec)(?:[@/]|$))`,
+        path: `(?:^${APP}(?:electron|src-tauri)/|(?:^|/)node_modules/(?:[.]pnpm/)?(?:@tauri-apps(?:/|[+])|(?:electron|@duckdb(?:/|[+])node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec|@hocuspocus(?:/|[+])server|bonjour-service)(?:[@/]|$))|^(?:@tauri-apps/|(?:electron|@duckdb/node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec|@hocuspocus/server|bonjour-service)(?:/|$)))`,
+      },
+    },
+    {
+      name: "packages-no-private-cross-package-imports",
+      severity: "error",
+      comment:
+        "Packages must consume other workspace packages through declared public exports, never private src/ paths.",
+      from: { path: "^packages/([^/]+)/" },
+      to: {
+        path: "^packages/([^/]+)/src/",
+        pathNot: "^packages/$1/",
+      },
+    },
+    {
+      name: "analytics-no-ai-assistant",
+      severity: "error",
+      comment:
+        "Analytics owns canonical metric/scope/result definitions and must not depend on @dn/ai-assistant.",
+      from: { path: "^packages/analytics/" },
+      to: {
+        path: "(?:^packages/ai-assistant/|(?:^|/)node_modules/(?:[.]pnpm/)?@dn(?:/|[+])ai-assistant(?:[@/]|$)|^@dn/ai-assistant(?:/|$))",
+      },
+    },
+    {
+      name: "ai-assistant-no-telecom",
+      severity: "error",
+      comment:
+        "AI assistant consumes report context through generic contracts and must not depend on @dn/telecom.",
+      from: { path: "^packages/ai-assistant/" },
+      to: {
+        path: "(?:^packages/telecom/|(?:^|/)node_modules/(?:[.]pnpm/)?@dn(?:/|[+])telecom(?:[@/]|$)|^@dn/telecom(?:/|$))",
+      },
+    },
+    {
+      name: "analytics-no-telecom",
+      severity: "error",
+      comment:
+        "Analytics keeps generic metric primitives and must not depend on the telecom domain package.",
+      from: { path: "^packages/analytics/" },
+      to: {
+        path: "(?:^packages/telecom/|(?:^|/)node_modules/(?:[.]pnpm/)?@dn(?:/|[+])telecom(?:[@/]|$)|^@dn/telecom(?:/|$))",
+      },
+    },
+    {
+      name: "telecom-no-ai-assistant",
+      severity: "error",
+      comment:
+        "Telecom exposes report context through generic host ports and must not depend on @dn/ai-assistant.",
+      from: { path: "^packages/telecom/" },
+      to: {
+        path: "(?:^packages/ai-assistant/|(?:^|/)node_modules/(?:[.]pnpm/)?@dn(?:/|[+])ai-assistant(?:[@/]|$)|^@dn/ai-assistant(?:/|$))",
+      },
+    },
+    {
+      name: "visualization-no-desktop",
+      severity: "error",
+      comment:
+        "Visualization receives host dependencies via ports and must not reach into @dn/desktop.",
+      from: { path: "^packages/visualization/" },
+      to: {
+        path: "(?:^packages/desktop/|(?:^|/)node_modules/(?:[.]pnpm/)?@dn(?:/|[+])desktop(?:[@/]|$)|^@dn/desktop(?:/|$))",
       },
     },
     {
@@ -65,10 +130,17 @@ module.exports = {
       },
     },
     {
+      name: "no-circular-in-packages",
+      severity: "error",
+      comment: "Circular imports in packages/* are forbidden; do not introduce package cycles.",
+      from: { path: "^packages/" },
+      to: { circular: true },
+    },
+    {
       name: "no-circular",
       severity: "warn",
       comment: "Circular imports make feature boundaries harder to change.",
-      from: {},
+      from: { pathNot: "^packages/" },
       to: { circular: true },
     },
     {
@@ -95,16 +167,24 @@ module.exports = {
     {
       name: "core-stays-independent",
       severity: "warn",
-      comment: "Core modules must not depend on app, feature, platform, or component layers.",
+      comment: "Core modules must not depend on app, composition, adapter, or component layers.",
       from: { path: `^${APP}src/core/` },
-      to: { path: `^${APP}src/(app|features|platform|components)/` },
+      to: { path: `^${APP}src/(app|composition|components)/` },
     },
     {
-      name: "platform-stays-independent",
+      name: "no-retired-features-platform",
+      severity: "error",
+      comment:
+        "src/features and src/platform were retired by the package ownership migration; use @dn/* packages, src/adapters, or src/composition.",
+      from: {},
+      to: { path: `^${APP}src/(features|platform)/` },
+    },
+    {
+      name: "adapters-stay-independent",
       severity: "warn",
-      comment: "Platform modules must not depend on app, feature, or component layers.",
-      from: { path: `^${APP}src/platform/` },
-      to: { path: `^${APP}src/(app|features|components)/` },
+      comment: "Host adapters must not depend on app, composition, or component layers.",
+      from: { path: `^${APP}src/adapters/` },
+      to: { path: `^${APP}src/(app|composition|components)/` },
     },
     {
       name: "shared-stays-light",
@@ -112,7 +192,7 @@ module.exports = {
       comment: "Shared utilities stay dependency-light and must not reach into product layers.",
       from: { path: `^${APP}src/shared/` },
       to: {
-        path: `^${APP}src/(app|core|features|platform|components|design|workers)/`,
+        path: `^${APP}src/(app|core|composition|adapters|components|design|workers)/`,
       },
     },
     {
@@ -127,7 +207,7 @@ module.exports = {
           // and loaded via dynamic `import()` so it is dead-code-eliminated from prod
           // bundles (see react-scan-dev.ts). It correctly stays a devDependency and
           // never ships, so this single file is exempt from the prod-import rule.
-          `^${APP}src/platform/perf/react-scan-dev[.]ts$`,
+          `^${APP}src/adapters/perf/react-scan-dev[.]ts$`,
           // Same pattern for the React Query devtools island: NODE_ENV-gated
           // dynamic import, dead-code-eliminated from production bundles.
           `^${APP}src/components/query-devtools[.]tsx$`,
@@ -143,7 +223,7 @@ module.exports = {
       name: "no-cloud-ai-or-telemetry",
       severity: "error",
       comment:
-        "Offline-first: forbid cloud LLM SDKs and telemetry anywhere. Replaces scripts/check-provider-boundaries.mjs — all AI must run locally via @/platform/ai/provider.",
+        "Offline-first: forbid cloud LLM SDKs and telemetry anywhere. Replaces scripts/check-provider-boundaries.mjs — all AI must run locally via @dn/ai-engine.",
       from: {},
       to: {
         path: "node_modules/(?:[.]pnpm/)?(?:@ai-sdk[@+/]|@anthropic-ai[@+/]sdk|@anthropic[@+/]|@vercel[+/]ai|@sentry[@+/]|ai[@/]|ai-sdk[@/]|sentry[@/])",
@@ -154,19 +234,19 @@ module.exports = {
       },
     },
     {
-      name: "ai-engine-only-in-platform-or-workers",
+      name: "ai-engine-only-in-adapters-or-workers",
       severity: "error",
       comment:
-        "Local-LLM engine packages may only be imported under src/platform/ai, src/workers, or a genuine Web Worker entry point (a *.worker.ts / *-worker.ts module run off-thread). Everything else (UI/feature code) must consume @/platform/ai/provider so capability routing + the WebGPU-safety demotion apply uniformly. Worker entry points are excluded because they already run in an isolated thread and load the engine directly via new Worker(new URL(...)).",
+        "Local-LLM engine packages may only be imported under src/adapters/ai, src/workers, or a genuine Web Worker entry point (a *.worker.ts / *-worker.ts module run off-thread). Everything else (UI/feature code) must consume @dn/ai-engine so capability routing + the WebGPU-safety demotion apply uniformly. Worker entry points are excluded because they already run in an isolated thread and load the engine directly via new Worker(new URL(...)).",
       from: {
         path: `^${APP}src/`,
         // Allowed homes for the heavy engine import:
-        //  - src/platform/ai/** (the central provider/adapter layer)
+        //  - src/adapters/ai/** (the central provider/adapter layer)
         //  - src/workers/** (shared worker pool)
         //  - any genuine Web Worker entry point, identified by a
         //    `*.worker.ts` / `*-worker.ts` filename, regardless of folder.
-        //    This intentionally does NOT broaden to all of src/features.
-        pathNot: [`^${APP}src/(?:platform/ai|workers)/`, "[.-]worker[.]ts$"],
+        //    This intentionally does NOT broaden to all of src/composition.
+        pathNot: [`^${APP}src/(?:adapters/ai|workers)/`, "[.-]worker[.]ts$"],
       },
       to: { path: "(?:@mlc-ai/web-llm|@huggingface/transformers|@xenova/transformers)" },
     },
@@ -183,17 +263,17 @@ module.exports = {
           // Known main-only / server-only adapters consumed by the renderer via IPC
           // or only ever executed in the Node/server context, never bundled to the
           // browser. Keep this list tight so genuine renderer leaks are still caught.
-          `^${APP}src/platform/auth/auth-database[.]ts$`,
+          `^${APP}src/adapters/auth/auth-database[.]ts$`,
           // db-bootstrap's native access (better-sqlite3 require, node:sqlite
           // builtin) is function-scoped and guarded; its only importers are the
           // main-only auth-database adapter, electron/*, and tests — it is never
-          // re-exported through src/platform/storage/index, so no renderer bundle
+          // re-exported through src/adapters/storage/index, so no renderer bundle
           // includes it.
-          `^${APP}src/platform/storage/db-bootstrap[.]ts$`,
+          `^${APP}src/adapters/storage/db-bootstrap[.]ts$`,
         ],
       },
       to: {
-        path: "node_modules/(?:@duckdb/node-api|@duckdb[+]node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|@hocuspocus/server|@hocuspocus[+]server|bonjour-service)(?:[@/]|$)",
+        path: "(?:(?:^|/)node_modules/(?:[.]pnpm/)?(?:@duckdb(?:/|[+])node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec|@hocuspocus(?:/|[+])server|bonjour-service)(?:[@/]|$)|^(?:@duckdb/node-api|better-sqlite3|better-sqlite3-multiple-ciphers|node-llama-cpp|sqlite-vec|@hocuspocus/server|bonjour-service)(?:/|$))",
       },
     },
     {
@@ -206,11 +286,11 @@ module.exports = {
         pathNot: [
           "[.]config[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
-          `^${APP}src/platform/auth/auth-database[.]ts$`,
+          `^${APP}src/adapters/auth/auth-database[.]ts$`,
           // Same main-only standing: db-bootstrap's node:sqlite access is
           // function-scoped behind process.getBuiltinModule?.() and never
           // executes in the browser. See renderer-no-main-only-natives.
-          `^${APP}src/platform/storage/db-bootstrap[.]ts$`,
+          `^${APP}src/adapters/storage/db-bootstrap[.]ts$`,
           // Next.js server-side utilities (Node.js runtime only, never bundled to browser)
           `^${APP}src/server/`,
           // Next.js server proxy / middleware (Node.js runtime only, never bundled to browser)
@@ -231,22 +311,28 @@ module.exports = {
         pathNot: [
           "[.]config[.](?:ts|tsx|js|jsx|mjs|cjs)$",
           "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
-          `^${APP}src/platform/auth/auth-database[.]ts$`,
+          `^${APP}src/adapters/auth/auth-database[.]ts$`,
         ],
       },
       to: {
-        path: "node_modules/electron(?:[/]|$)",
+        path: "(?:(?:^|/)node_modules/(?:[.]pnpm/)?electron(?:[@/]|$)|^electron(?:/|$))",
       },
     },
     {
-      name: "no-cross-feature-imports",
-      severity: "warn",
+      name: "renderer-tauri-only-in-adapters",
+      severity: "error",
       comment:
-        "A feature must not reach into another feature. Share via src/{platform,core,shared,components,design} instead. The telecom report engine is the product; support features must stay decoupled.",
-      from: { path: `^${APP}src/features/([^/]+)/` },
+        "Renderer code under src/ must keep @tauri-apps/* runtime bindings inside src/adapters/ rather than importing Tauri APIs directly in features or UI components.",
+      from: {
+        path: `^${APP}src/`,
+        pathNot: [
+          "[.]config[.](?:ts|tsx|js|jsx|mjs|cjs)$",
+          "[.](?:stories|test|spec)[.](?:ts|tsx|js|jsx|mjs|cjs)$",
+          `^${APP}src/adapters/`,
+        ],
+      },
       to: {
-        path: `^${APP}src/features/([^/]+)/`,
-        pathNot: `^${APP}src/features/$1/`,
+        path: "(?:(?:^|/)node_modules/(?:[.]pnpm/)?@tauri-apps(?:/|[+])|^@tauri-apps/)",
       },
     },
     {
@@ -255,7 +341,7 @@ module.exports = {
       comment:
         "shadcn UI primitives (src/components/ui, src/design) must not import product layers, so they stay swappable and visually cohesive.",
       from: { path: `^${APP}src/(components/ui|design)/` },
-      to: { path: `^${APP}src/(app|features|platform|core)/` },
+      to: { path: `^${APP}src/(app|composition|adapters|core)/` },
     },
     {
       name: "no-orphans",

@@ -1,3 +1,5 @@
+"use client";
+
 import { cn } from "@dn/ui";
 import * as React from "react";
 

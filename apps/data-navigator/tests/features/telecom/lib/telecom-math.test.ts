@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
 import {
   aggregateMetrics,
   calculateAverageTicket,
   calculateStatusPercentages,
   calculateSuccessRate,
   splitTotalByWeights,
-} from "@/features/telecom/lib/telecom-math";
+} from "@dn/telecom/domain/telecom-math";
+import { describe, expect, it } from "vitest";
 
 describe("telecom-math utilities", () => {
   describe("aggregateMetrics", () => {

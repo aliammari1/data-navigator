@@ -21,10 +21,31 @@ const errors = [];
 // debt without failing the build, so the two checkers stay consistent.
 const warnings = [];
 
-const portablePackages = new Set(["core", "data", "ui", "analytics", "storage", "plugin-sdk"]);
+const portablePackages = new Set([
+  "core",
+  "data-engine",
+  "data-import",
+  "data-catalog",
+  "ui",
+  "analytics",
+  "visualization",
+  "ai-engine",
+  "ai-assistant",
+  "collaboration",
+  "settings",
+  "storage",
+  "documents",
+  "desktop",
+  "plugin-sdk",
+  "telecom",
+]);
 
 const forbiddenNativeModules = new Set([
   "electron",
+  "@tauri-apps/api",
+  "@tauri-apps/plugin-fs",
+  "@tauri-apps/plugin-dialog",
+  "@tauri-apps/plugin-shell",
   "@duckdb/node-api",
   "node-llama-cpp",
   "sqlite-vec",
@@ -86,8 +107,8 @@ function rel(file) {
 function area(file) {
   const relative = rel(file);
   if (relative.startsWith("src/app/")) return "app";
-  if (relative.startsWith("src/features/")) return "features";
-  if (relative.startsWith("src/platform/")) return "platform";
+  if (relative.startsWith("src/composition/")) return "composition";
+  if (relative.startsWith("src/adapters/")) return "adapters";
   if (relative.startsWith("src/core/")) return "core";
   if (relative.startsWith("src/shared/")) return "shared";
   if (relative.startsWith("src/components/")) return "components";
@@ -99,6 +120,12 @@ function area(file) {
 function checkImport(file, specifier, line) {
   const fileArea = area(file);
   const location = `${rel(file)}:${line}`;
+
+  if (specifier.startsWith("@/features/") || specifier.startsWith("@/platform/")) {
+    errors.push(
+      `${location} imports retired path ${specifier}; use @dn/* packages, @/adapters, or @/composition`,
+    );
+  }
 
   if (specifier.startsWith("@/lib/")) {
     errors.push(`${location} imports retired legacy module ${specifier}`);
@@ -113,8 +140,7 @@ function checkImport(file, specifier, line) {
 
   if (fileArea === "core") {
     if (
-      specifier.startsWith("@/features/") ||
-      specifier.startsWith("@/platform/") ||
+      specifier.startsWith("@/composition/") ||
       specifier.startsWith("@/app/") ||
       specifier.startsWith("@/components/")
     ) {
@@ -122,13 +148,13 @@ function checkImport(file, specifier, line) {
     }
   }
 
-  if (fileArea === "platform") {
+  if (fileArea === "adapters") {
     if (
-      specifier.startsWith("@/features/") ||
+      specifier.startsWith("@/composition/") ||
       specifier.startsWith("@/app/") ||
       specifier.startsWith("@/components/")
     ) {
-      warnings.push(`${location} platform should stay independent of ${specifier}`);
+      warnings.push(`${location} adapters should stay independent of ${specifier}`);
     }
   }
 

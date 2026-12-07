@@ -1,12 +1,8 @@
+import type { DesktopWindow } from "@dn/desktop";
 import { fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WindowFrame } from "@/features/desktop/components/window-frame";
-import type { DesktopWindow } from "@/features/desktop/core/types";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
-
-vi.mock("next/dynamic", () => ({
-  default: () => () => <div data-testid="mock-app-screen">Screen Content</div>,
-}));
+import { WindowFrame } from "@/adapters/desktop";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Window Frame Snap Keyboard Shortcuts", () => {
   const sampleWindow: DesktopWindow = {

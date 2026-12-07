@@ -11,14 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ─── Mock electron-fs before importing the target module ─────────────────────
 
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   hasElectronFS: vi.fn(),
   saveFileDialog: vi.fn(),
   writeLocalFile: vi.fn(),
 }));
 
-import * as electronFs from "@/platform/electron/electron-fs";
-import { saveBytes } from "@/platform/viz/save-bytes";
+import * as electronFs from "@/adapters/electron/electron-fs";
+import { saveBytes } from "@/adapters/viz/save-bytes-adapter";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

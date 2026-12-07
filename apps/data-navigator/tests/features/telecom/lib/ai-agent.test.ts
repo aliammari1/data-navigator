@@ -1,4 +1,3 @@
-import { describe, expect, it, vi } from "vitest";
 import {
   AGENT_SYSTEM_PROMPT,
   AgentAnswerSchema,
@@ -10,14 +9,15 @@ import {
   computeRuleInsights,
   generateNarrative,
   NARRATIVE_SYSTEM_PROMPT,
-} from "@/features/telecom/lib/ai-agent";
-import { fmtAmount, fmtN, fmtPct } from "@/features/telecom/lib/format";
+} from "@dn/telecom/domain/ai-agent";
+import { fmtAmount, fmtN, fmtPct } from "@dn/telecom/domain/format";
 import type {
   PeriodKPI,
   RowAnomaly,
   SubStatusRow,
   TopAccountRow,
-} from "@/features/telecom/lib/period-queries";
+} from "@dn/telecom/domain/period-queries";
+import { describe, expect, it, vi } from "vitest";
 
 // ─── Builders ────────────────────────────────────────────────────────────────
 

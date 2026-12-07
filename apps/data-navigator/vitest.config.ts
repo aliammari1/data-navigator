@@ -30,6 +30,9 @@ export default defineConfig({
     env: {
       DN_SQLITE_DRIVER: "node-sqlite",
     },
+    // Workbook/deck exporters initialise exceljs/pptxgenjs (~2s cold) and exceeded the 5s default
+    // under parallel-worker contention.
+    testTimeout: 20_000,
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.{test,spec}.{ts,tsx}"],
     exclude: [
@@ -80,12 +83,12 @@ export default defineConfig({
       // keeps the headline number honest about behaviour that matters rather
       // than rewarding brittle render/snapshot tests of presentational code.
       include: [
-        "src/features/**/lib/**/*.{ts,tsx}",
-        "src/features/**/core/**/*.{ts,tsx}",
-        "src/features/**/model/**/*.{ts,tsx}",
-        "src/features/**/hooks/**/*.{ts,tsx}",
+        "src/composition/**/lib/**/*.{ts,tsx}",
+        "src/composition/**/core/**/*.{ts,tsx}",
+        "src/composition/**/model/**/*.{ts,tsx}",
+        "src/composition/**/hooks/**/*.{ts,tsx}",
         "src/core/**/*.{ts,tsx}",
-        "src/platform/**/*.{ts,tsx}",
+        "src/adapters/**/*.{ts,tsx}",
         "src/workers/**/*.{ts,tsx}",
         "src/shared/**/*.{ts,tsx}",
         "src/hooks/**/*.{ts,tsx}",
@@ -107,7 +110,6 @@ export default defineConfig({
         // not a blanket "logic-only" carve-out — tractable shell *logic* stays in
         // scope and is unit-tested (e.g. `analysis.worker.ts`'s exported math,
         // `electron/sql-guard.ts`, `upload-to-duckdb.ts`). Each exclusion is justified inline.
-        "src/platform/ai/pyodide-ml.ts", // Pyodide WASM bootstrap
         "src/workers/chart.worker.ts", // Comlink Worker-realm entry shell
         "electron/workers/**", // electron utility-process workers
         "electron/duckdb-service.ts", // native DuckDB binding
@@ -117,16 +119,13 @@ export default defineConfig({
         "electron/model-download-service.ts", // streaming model downloader
         "electron/duckdb-arrow.ts", // native Arrow bridge
         "electron/auth-client.ts", // IPC client glue
-        "src/platform/duckdb/shared-duckdb.ts", // DuckDB-WASM instance bootstrap
-        "src/platform/duckdb/duckdb.ts", // DuckDB-WASM loader
-        "src/platform/duckdb/duckdb-fs.ts", // OPFS<->DuckDB filesystem
-        "src/platform/duckdb/arrow-ipc.ts", // Arrow IPC binding
-        "src/platform/storage/app-db.ts", // IndexedDB/OPFS app database
-        "src/platform/storage/opfs-handles.ts", // OPFS file handles
-        "src/platform/collab/**", // Yjs/WebRTC collab transport
-        "src/platform/lan/lan-collab.ts", // LAN WebSocket transport
-        "src/platform/auth/auth-database.ts", // better-sqlite3 native auth DB
-        "src/platform/pyodide/pyodide-client.ts", // sandboxed-iframe Pyodide orchestrator (opaque-origin realm)
+        "src/adapters/duckdb/duckdb.ts", // DuckDB-WASM loader
+        "src/adapters/duckdb/duckdb-fs.ts", // OPFS<->DuckDB filesystem
+        "src/adapters/storage/app-db.ts", // IndexedDB/OPFS app database
+        "src/adapters/storage/opfs-handles.ts", // OPFS file handles
+        "src/adapters/lan/lan-collab.ts", // LAN WebSocket transport
+        "src/adapters/auth/auth-database.ts", // better-sqlite3 native auth DB
+        "src/adapters/pyodide/pyodide-client.ts", // sandboxed-iframe Pyodide orchestrator (opaque-origin realm)
         "electron/chat-semantic-search.ts", // node-llama-cpp embedding lane + SQLite
         "electron/pyodide-downloader.ts", // streaming model downloader (same category as model-download-service)
         "electron/install-collab-cert-trust.ts", // Electron session certificate verifier (Session.setCertificateVerifyProc)
@@ -153,24 +152,17 @@ export default defineConfig({
           statements: 95,
         },
         // Pure formatting/statistics helpers used across the app.
-        "src/features/telecom/lib/format.ts": {
+        "../../packages/telecom/src/domain/format.ts": {
           lines: 90,
           functions: 90,
           branches: 85,
           statements: 90,
         },
-        "src/features/data-import/model/helpers.tsx": {
+        "../../packages/data-import/src/pipeline/helpers.tsx": {
           lines: 80,
           functions: 80,
           branches: 75,
           statements: 80,
-        },
-        // Structured-output parsing is the backbone of every AI feature.
-        "src/platform/ai/provider/structured.ts": {
-          lines: 90,
-          functions: 90,
-          branches: 85,
-          statements: 90,
         },
       },
     },

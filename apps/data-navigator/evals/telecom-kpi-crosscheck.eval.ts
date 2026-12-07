@@ -2,8 +2,8 @@
  * Independent KPI cross-check on fully synthetic invented rows (no company data).
  *
  * Path under test: the application's real SQL builders — statusNorm() from
- * src/features/telecom/lib/sql.ts plus transactionHourExpr()/transactionDayExpr()
- * from src/features/telecom/lib/queries.ts — executed in DuckDB.
+ * packages/telecom/src/domain/sql.ts plus transactionHourExpr()/transactionDayExpr()
+ * from packages/telecom/src/domain/queries.ts — executed in DuckDB.
  *
  * Independent reference: hand-derived expected counts/rates/sums per status category
  * and per hour/day bucket, verified beforehand with an independent Python-stdlib
@@ -13,11 +13,11 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { transactionDayExpr, transactionHourExpr } from "@dn/telecom/domain/queries";
+import { DEFAULT_MAPPING } from "@dn/telecom/domain/session-store";
+import { statusNorm } from "@dn/telecom/domain/sql";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { transactionDayExpr, transactionHourExpr } from "@/features/telecom/lib/queries";
-import { statusNorm } from "@/features/telecom/lib/sql";
-import { DEFAULT_MAPPING } from "@/features/telecom/store";
 
 // Fully invented spot-check rows using real spec raw codes (see status-definitions.ts).
 const ROWS: Array<[string, string, number, string]> = [

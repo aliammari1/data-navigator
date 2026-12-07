@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest";
-
 import {
   erf,
   incompleteBeta,
@@ -11,7 +9,8 @@ import {
   sampleVariance,
   studentTPValue,
   studentTQuantile,
-} from "@/platform/viz/stats-core";
+} from "@dn/visualization";
+import { describe, expect, it } from "vitest";
 
 /**
  * Behavioral tests for the in-house statistics primitives.

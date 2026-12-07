@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   canalCaseExpr,
   canalWhere,
@@ -9,9 +8,10 @@ import {
   sqlLiteral,
   statusNorm,
   subscriberDistinctExpr,
-} from "@/features/telecom/lib/sql";
-import { DEFAULT_STATUS_MAPPINGS } from "@/features/telecom/lib/status-definitions";
-import type { CanalKey, ColumnMapping, StatusMapping } from "@/features/telecom/types";
+} from "@dn/telecom/domain/sql";
+import { DEFAULT_STATUS_MAPPINGS } from "@dn/telecom/domain/status-definitions";
+import type { CanalKey, ColumnMapping, StatusMapping } from "@dn/telecom/domain/types";
+import { describe, expect, it } from "vitest";
 
 // A minimal column mapping; only the fields each helper reads matter.
 const mapping = (overrides: Partial<ColumnMapping> = {}): ColumnMapping =>

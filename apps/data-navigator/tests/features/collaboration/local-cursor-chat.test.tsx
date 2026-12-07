@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@/adapters/collab";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,18 +21,23 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/platform/runtime-mode", () => ({
+vi.mock("@/adapters/runtime-mode", () => ({
   useCollaborationEnabled: () => true,
   useRuntimeMode: (selector: (s: { mode: string }) => unknown) => selector({ mode: "online" }),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => "/dashboard/collaborative",
+vi.mock("@/adapters/routing/host-navigation", () => ({
+  useHostRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useHostPathname: () => "/dashboard/collaborative",
 }));
 
-vi.mock("@/platform/lan/lan-collab", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/platform/lan/lan-collab")>();
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => "/dashboard/collaborative",
+  useNavigate: () => vi.fn(),
+}));
+
+vi.mock("@/adapters/lan/lan-collab", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/adapters/lan/lan-collab")>();
   return {
     ...actual,
     getLANStatus: () => mocks.lanStatus,
@@ -53,9 +59,9 @@ vi.mock("@/platform/lan/lan-collab", async (importOriginal) => {
   };
 });
 
-import { LocalCursorChat } from "@/features/collaboration/components/LocalCursorChat";
-import { useCursorChatStore } from "@/features/collaboration/stores/cursor-chat-store";
-import { CollabShellBar } from "@/features/dashboard-shell/components/collab-shell-bar";
+import { useCursorChatStore } from "@dn/collaboration/client";
+import { LocalCursorChat } from "@dn/collaboration/ui";
+import { CollabShellBar } from "@/composition/shell/components/collab-shell-bar";
 
 function renderCursorChatUi() {
   return render(

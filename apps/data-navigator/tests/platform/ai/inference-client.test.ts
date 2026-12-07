@@ -8,7 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { embedText, embedTexts, preloadEmbedder } from "@/platform/ai/inference-client";
+import { embedText, embedTexts, preloadEmbedder } from "@/adapters/ai/inference-client";
 
 type AnyRecord = Record<string, unknown>;
 

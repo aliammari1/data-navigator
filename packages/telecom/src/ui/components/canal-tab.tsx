@@ -1,0 +1,669 @@
+"use client";
+
+import { Badge } from "@dn/ui/badge";
+import { Button } from "@dn/ui/button";
+import { Calendar } from "@dn/ui/calendar";
+import { Card } from "@dn/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@dn/ui/popover";
+import { Separator } from "@dn/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@dn/ui/tooltip";
+import { cn } from "@dn/ui/utils";
+import { fr } from "date-fns/locale";
+import {
+  ArrowUpRight,
+  BarChart2,
+  CalendarDays,
+  CalendarIcon,
+  Clock,
+  FileText,
+  Filter,
+  Layers,
+  RotateCcw,
+  Tag,
+  Zap,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { memo, useState } from "react";
+import {
+  attachCanalPresetIcons,
+  BILL_PAYMENT_CHANNELS,
+  buildCanalRangePickerModel,
+  CREDIT_TRANSFER,
+  DATA_SUMMARY_GROUPS,
+  EVOUCHER_ON_DEMAND_GENERATION,
+  formatCanalDate,
+  parseISODate,
+  RECHARGE_DATA_EVOUCHER,
+  RECHARGE_DATA_SABBA,
+  RECHARGE_SUMMARY_GROUPS,
+  RECHARGE_VOICE_FIXED_TTCASH,
+  RECHARGE_VOICE_FIXED_VOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_FIXED_VOUCHER_LEGACY,
+  RECHARGE_VOICE_FIXED_VOUCHER_TBT,
+  RECHARGE_VOICE_MOBILE_TTCASH,
+  RECHARGE_VOICE_MOBILE_VOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER,
+  RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY,
+  RECHARGE_VOICE_MOBILE_VOUCHER_TBT,
+  toISODate,
+  VOIX_SUMMARY_GROUPS,
+  VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY,
+  VOUCHER_CONVERGENT_CARTE_GENERATION,
+  VOUCHER_CONVERGENT_CARTE_REFUND,
+  VOUCHER_CONVERGENT_SUMMARY_GROUPS,
+  VOUCHER_FOR_PAYMENT,
+  VOUCHER_FOR_PAYMENT_GENERATION,
+  VOUCHER_FOR_PAYMENT_REDEMPTION,
+  VOUCHER_FOR_PAYMENT_TYPE_ROWS,
+  VOUCHER_PAYMENT_SUMMARY_GROUPS,
+} from "../../domain/telecom-presentation";
+import { SPEC_CATEGORY_LABELS } from "../../domain/telecom-spec-default";
+import type { ColumnMapping } from "../../domain/types";
+import { useCanalTab } from "../hooks/use-canal-tab";
+import { CanalComparePanel } from "./canal-compare-panel";
+import { CanalSunburstExplorer } from "./canal-sunburst-explorer";
+import { CL1 } from "./cl1";
+import { CL2 } from "./cl2";
+import { CL3 } from "./cl3";
+import { SpecChannelTable } from "./spec-channel-table";
+import { SpecStatusTable } from "./spec-status-table";
+import { SpecUnitAmountTable } from "./spec-unit-amount-table";
+import { VoiceLineSection } from "./voice-line-section";
+
+// ─── Shadcn range picker: one gesture for the whole period ────────────────────
+// A single button opens a French two-month calendar in range mode. The range is
+// atomic (both ends or neither), so the "Du without Au" dead-end disappears.
+
+function CanalRangePicker({
+  from,
+  to,
+  min,
+  max,
+  active,
+  availableDays,
+  onRange,
+}: {
+  from: string;
+  to: string;
+  min: string;
+  max: string;
+  active: boolean;
+  availableDays: string[];
+  onRange: (from: string, to: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { availableSet, selected, defaultMonth, fromDate, toDate, minDate, maxDate } =
+    buildCanalRangePickerModel(from, to, min, max, availableDays);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant={active ? "secondary" : "outline"}
+          size="sm"
+          aria-label="Choisir une période personnalisée"
+          className={cn(
+            "h-8 gap-1.5 px-2.5 text-[11px] tabular-nums transition-colors duration-200",
+            active && "border-primary/40 bg-primary/10 font-semibold text-primary",
+            !from && !to && "font-normal text-muted-foreground",
+          )}
+        >
+          <CalendarIcon className="h-3 w-3 shrink-0 opacity-70" />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={from || to ? `${from}|${to}` : "empty"}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14 }}
+            >
+              {from || to ? (
+                <span>
+                  {formatCanalDate(from)} → {formatCanalDate(to)}
+                </span>
+              ) : (
+                <span>Période personnalisée</span>
+              )}
+            </motion.span>
+          </AnimatePresence>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto p-0">
+        <Calendar
+          mode="range"
+          locale={fr}
+          numberOfMonths={2}
+          selected={selected}
+          defaultMonth={defaultMonth}
+          startMonth={minDate}
+          endMonth={maxDate}
+          disabled={(date) => {
+            const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            if (availableSet.size > 0) return !availableSet.has(toISODate(day));
+            if (minDate && day < minDate) return true;
+            if (maxDate && day > maxDate) return true;
+            return false;
+          }}
+          onSelect={(range) => {
+            if (!range?.from) {
+              onRange("", "");
+              return;
+            }
+            onRange(toISODate(range.from), range.to ? toISODate(range.to) : "");
+          }}
+        />
+        <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
+          <span className="text-[11px] tabular-nums text-muted-foreground">
+            {from || to ? (
+              <>
+                {formatCanalDate(from)} → {formatCanalDate(to)}
+              </>
+            ) : (
+              "Cliquez deux dates : début puis fin"
+            )}
+          </span>
+          {(from || to) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onRange("", "");
+                setOpen(false);
+              }}
+              className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+            >
+              Effacer
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ─── CanalTab ─────────────────────────────────────────────────────────────────
+
+export const CanalTab = memo(function CanalTab({
+  getTableName,
+  mapping,
+}: {
+  getTableName: () => string;
+  mapping: ColumnMapping;
+}) {
+  const {
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    compareOpen,
+    setCompareOpen,
+    dateFilter,
+    fetchSpecChannelStats,
+    fetchSpecStatusStats,
+    fetchSpecUnitAmountStats,
+    fetchSpecCanalStatusMatrix,
+    availableDays,
+    daysLoading,
+    daysError,
+    retryDays,
+  } = useCanalTab(getTableName, mapping);
+
+  const {
+    minD,
+    maxD,
+    hasAvailableDays,
+    presets,
+    isFiltered,
+    selectedDays,
+    fullRangeDays,
+    isPartial,
+    isCustomRange,
+  } = dateFilter;
+
+  const presetIconByKey = { calendar: CalendarDays, clock: Clock };
+  const presetsWithIcons = attachCanalPresetIcons(presets).map((p) => ({
+    ...p,
+    icon: p.iconKey ? presetIconByKey[p.iconKey] : undefined,
+  }));
+
+  const pickRange = (nextFrom: string, nextTo: string) => {
+    setDateFrom(nextFrom);
+    setDateTo(nextTo);
+  };
+
+  return (
+    <div className="space-y-3 pb-10">
+      {/* ── Date range filter bar: orient → preset → precise ─────────────── */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+      >
+        <Card className="gap-0 py-0">
+          <div className="flex flex-wrap items-start justify-between gap-3 p-4 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Filter className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-xs font-semibold text-foreground">Analyse canal par période</h2>
+                <p className="text-[11px] text-muted-foreground">
+                  S&apos;applique à {SPEC_CATEGORY_LABELS.billPayment},{" "}
+                  {SPEC_CATEGORY_LABELS.recharge}, {SPEC_CATEGORY_LABELS.voucherForPayment} et{" "}
+                  {SPEC_CATEGORY_LABELS.creditTransfer}.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {hasAvailableDays ? (
+                <Badge
+                  variant="outline"
+                  className="gap-1.5 text-[10px] font-normal text-muted-foreground"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span className="tabular-nums">
+                    {formatCanalDate(minD)} → {formatCanalDate(maxD)}
+                  </span>
+                  {fullRangeDays !== null && (
+                    <span className="tabular-nums text-muted-foreground/70">
+                      · {fullRangeDays} j
+                    </span>
+                  )}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="gap-1.5 text-[10px] font-normal text-muted-foreground"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
+                  {daysLoading
+                    ? "Chargement des dates…"
+                    : daysError
+                      ? "Dates indisponibles"
+                      : "Aucune date disponible"}
+                </Badge>
+              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={!isFiltered ? "all" : selectedDays !== null ? "range" : "partial"}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  className="inline-flex"
+                >
+                  {!isFiltered ? (
+                    <Badge variant="secondary" className="text-[10px]">
+                      Toutes les données
+                      {fullRangeDays !== null && (
+                        <span className="tabular-nums"> · {fullRangeDays} j</span>
+                      )}
+                    </Badge>
+                  ) : selectedDays !== null ? (
+                    <Badge className="text-[10px] tabular-nums">
+                      {formatCanalDate(dateFrom)} → {formatCanalDate(dateTo)} · {selectedDays} j
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-[10px] text-amber-600">
+                      Sélection incomplète
+                    </Badge>
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {daysError && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 border-t border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive"
+            >
+              <span>{daysError}</span>
+              <Button type="button" variant="outline" size="sm" onClick={retryDays}>
+                Réessayer
+              </Button>
+            </div>
+          )}
+
+          <Separator />
+
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <p className="text-xs text-muted-foreground">
+              Filtré automatiquement par la période globale sélectionnée en haut du rapport.
+            </p>
+            <div className="flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant={compareOpen ? "secondary" : "outline"}
+                      size="sm"
+                      aria-pressed={compareOpen}
+                      onClick={() => setCompareOpen((v) => !v)}
+                      className={cn(
+                        "h-8 gap-1.5 px-3 text-xs font-medium",
+                        compareOpen && "border-primary/50 bg-primary/10 font-semibold text-primary",
+                      )}
+                    >
+                      <BarChart2 className="h-3 w-3" />
+                      Comparer les canaux
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-55 text-xs">
+                    Comparez 2 à 4 groupes de canaux côte à côte.
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </div>
+
+          {isPartial && (
+            <p className="px-4 pb-3 text-[11px] text-amber-600 dark:text-amber-400">
+              Choisissez une date de fin pour appliquer le filtre — ou réinitialisez pour voir
+              toutes les données.
+            </p>
+          )}
+
+          {/* ── Comparison opens here, right under its button ──────────── */}
+          <AnimatePresence initial={false}>
+            {compareOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+                className="overflow-hidden"
+              >
+                <Separator />
+                <div className="space-y-3 p-4 pt-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-primary">
+                    <BarChart2 className="h-3.5 w-3.5" />
+                    Comparaison des canaux
+                    <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+                      — sélectionnez 2 à 4 groupes
+                    </span>
+                    <span className="ms-auto text-[10px] font-normal tabular-nums text-muted-foreground">
+                      {selectedDays !== null
+                        ? `${formatCanalDate(dateFrom)} → ${formatCanalDate(dateTo)}`
+                        : "Toutes les données"}
+                    </span>
+                  </div>
+                  <CanalComparePanel
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    fetchSpecChannelStats={fetchSpecChannelStats}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Card>
+      </motion.div>
+
+      {/* ── Interactive sunburst explorer: click a section → its statuses ── */}
+      <CanalSunburstExplorer
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+      />
+
+      {/* ── I. Bill Payment ────────────────────────────────────── */}
+      <CL1
+        title={`I. ${SPEC_CATEGORY_LABELS.billPayment}`}
+        defaultOpen
+        icon={FileText}
+        accentBg="bg-blue-500/15"
+        accentColor="text-blue-600 dark:text-blue-400"
+        accentGlow="bg-linear-to-r from-blue-500/0 via-blue-500/50 to-blue-500/0"
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        fetchSpecChannelStats={fetchSpecChannelStats}
+      >
+        <SpecChannelTable
+          channels={BILL_PAYMENT_CHANNELS}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+          fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+        />
+      </CL1>
+
+      {/* ── II. Recharge ──────────────────────────────────────────────── */}
+      <CL1
+        title="II. Recharge"
+        icon={Zap}
+        accentBg="bg-emerald-500/15"
+        accentColor="text-emerald-600 dark:text-emerald-400"
+        accentGlow="bg-linear-to-r from-emerald-500/0 via-emerald-500/50 to-emerald-500/0"
+        summaryGroups={RECHARGE_SUMMARY_GROUPS}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        fetchSpecChannelStats={fetchSpecChannelStats}
+      >
+        {/* 1. Recharge Voix */}
+        <CL2
+          title="1. Recharge Voix"
+          summaryGroups={VOIX_SUMMARY_GROUPS}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+        >
+          {/* Lignes Fixes */}
+          <CL3 title="Lignes Fixes">
+            <VoiceLineSection
+              lineType="fixe"
+              ttcash={RECHARGE_VOICE_FIXED_TTCASH}
+              voucher={RECHARGE_VOICE_FIXED_VOUCHER}
+              evoucherOnDemand={RECHARGE_VOICE_FIXED_VOUCHER_EVOUCHER}
+              legacyVoucher={RECHARGE_VOICE_FIXED_VOUCHER_LEGACY}
+              tbtVoucher={RECHARGE_VOICE_FIXED_VOUCHER_TBT}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecChannelStats={fetchSpecChannelStats}
+              fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+            />
+          </CL3>
+          {/* Lignes Mobiles */}
+          <CL3 title="Lignes Mobiles">
+            <VoiceLineSection
+              lineType="mobile"
+              ttcash={RECHARGE_VOICE_MOBILE_TTCASH}
+              voucher={RECHARGE_VOICE_MOBILE_VOUCHER}
+              legacyVoucher={RECHARGE_VOICE_MOBILE_VOUCHER_LEGACY}
+              tbtVoucher={RECHARGE_VOICE_MOBILE_VOUCHER_TBT}
+              evoucherOnDemand={RECHARGE_VOICE_MOBILE_VOUCHER_EVOUCHER}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecChannelStats={fetchSpecChannelStats}
+              fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+            />
+          </CL3>
+        </CL2>
+
+        {/* 2. Recharge DATA */}
+        <CL2
+          title="2. Recharge DATA (Mobiles)"
+          summaryGroups={DATA_SUMMARY_GROUPS}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+        >
+          <CL3 title="Internet Sabba (électronique)">
+            <SpecChannelTable
+              channels={RECHARGE_DATA_SABBA}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecChannelStats={fetchSpecChannelStats}
+              fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+            />
+          </CL3>
+          <CL3 title="Evoucher DATA">
+            <SpecChannelTable
+              channels={RECHARGE_DATA_EVOUCHER}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecChannelStats={fetchSpecChannelStats}
+              fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+            />
+          </CL3>
+        </CL2>
+      </CL1>
+
+      {/* ── III. Voucher For Payment ─────────────────────────────────── */}
+      <CL1
+        title={`III. ${SPEC_CATEGORY_LABELS.voucherForPayment}`}
+        icon={Tag}
+        accentBg="bg-cyan-500/15"
+        accentColor="text-cyan-600 dark:text-cyan-400"
+        accentGlow="bg-linear-to-r from-cyan-500/0 via-cyan-500/50 to-cyan-500/0"
+        summaryGroups={VOUCHER_PAYMENT_SUMMARY_GROUPS}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        fetchSpecChannelStats={fetchSpecChannelStats}
+      >
+        <CL2 title="Statuts consolidés">
+          <SpecStatusTable
+            channels={VOUCHER_FOR_PAYMENT}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            fetchSpecStatusStats={fetchSpecStatusStats}
+          />
+        </CL2>
+        <CL2 title={`${SPEC_CATEGORY_LABELS.voucherForPayment} — montants par type`}>
+          <SpecChannelTable
+            channels={VOUCHER_FOR_PAYMENT_TYPE_ROWS}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            title="Génération / Rédemption / Remboursement"
+            channelStatsOptions={{ amountSuccessOnly: false }}
+            fetchSpecChannelStats={fetchSpecChannelStats}
+          />
+        </CL2>
+        <CL2
+          title="1. Génération"
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+        >
+          <SpecChannelTable
+            channels={VOUCHER_FOR_PAYMENT_GENERATION}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            fetchSpecChannelStats={fetchSpecChannelStats}
+            fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+          />
+        </CL2>
+        <CL2
+          title="2. Rédemption & Remboursement"
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+        >
+          <SpecChannelTable
+            channels={VOUCHER_FOR_PAYMENT_REDEMPTION}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            fetchSpecChannelStats={fetchSpecChannelStats}
+            fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+          />
+        </CL2>
+      </CL1>
+
+      {/* ── IV. Credit Transfer ──────────────────────────────────────── */}
+      <CL1
+        title={`IV. ${SPEC_CATEGORY_LABELS.creditTransfer}`}
+        icon={ArrowUpRight}
+        accentBg="bg-orange-500/15"
+        accentColor="text-orange-600 dark:text-orange-400"
+        accentGlow="bg-linear-to-r from-orange-500/0 via-orange-500/50 to-orange-500/0"
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        fetchSpecChannelStats={fetchSpecChannelStats}
+      >
+        <CL2 title="Statuts consolidés">
+          <SpecStatusTable
+            channels={CREDIT_TRANSFER}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            fetchSpecStatusStats={fetchSpecStatusStats}
+          />
+        </CL2>
+        <SpecChannelTable
+          channels={CREDIT_TRANSFER}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+          fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+        />
+      </CL1>
+
+      {/* ── V. Voucher For Recharge Management ─────────────────────────── */}
+      <CL1
+        title={`V. ${SPEC_CATEGORY_LABELS.voucherForRechargeManagement}`}
+        icon={Layers}
+        accentBg="bg-lime-500/15"
+        accentColor="text-lime-600 dark:text-lime-400"
+        accentGlow="bg-linear-to-r from-lime-500/0 via-lime-500/50 to-lime-500/0"
+        summaryGroups={VOUCHER_CONVERGENT_SUMMARY_GROUPS}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        fetchSpecChannelStats={fetchSpecChannelStats}
+      >
+        <CL2
+          title="1. Evoucher on Demand (Génération)"
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+        >
+          <SpecStatusTable
+            channels={EVOUCHER_ON_DEMAND_GENERATION}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            fetchSpecStatusStats={fetchSpecStatusStats}
+          />
+          <SpecChannelTable
+            channels={EVOUCHER_ON_DEMAND_GENERATION}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            fetchSpecChannelStats={fetchSpecChannelStats}
+            fetchSpecCanalStatusMatrix={fetchSpecCanalStatusMatrix}
+          />
+        </CL2>
+        <CL2
+          title="2. Carte & Ticket de recharge"
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          fetchSpecChannelStats={fetchSpecChannelStats}
+        >
+          <CL3 title="Génération">
+            <SpecUnitAmountTable
+              channels={VOUCHER_CONVERGENT_CARTE_GENERATION}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
+            />
+          </CL3>
+          <CL3 title="Activation des cartes">
+            <SpecUnitAmountTable
+              channels={VOUCHER_CONVERGENT_CARTE_ACTIVATION_ONLY}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
+            />
+          </CL3>
+          <CL3 title="Remboursement suite activation (Refund)">
+            <SpecUnitAmountTable
+              channels={VOUCHER_CONVERGENT_CARTE_REFUND}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              fetchSpecUnitAmountStats={fetchSpecUnitAmountStats}
+            />
+          </CL3>
+        </CL2>
+      </CL1>
+    </div>
+  );
+});

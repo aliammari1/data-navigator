@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchLanStatusFromSidecar } from "@/platform/lan/fetch-lan-status";
-import { isPrivateLanHost } from "@/platform/lan/private-lan-host";
+import { fetchLanStatusFromSidecar } from "@/adapters/lan/fetch-lan-status";
+import { isPrivateLanHost } from "@/adapters/lan/private-lan-host";
 
 afterEach(() => {
   vi.unstubAllGlobals();

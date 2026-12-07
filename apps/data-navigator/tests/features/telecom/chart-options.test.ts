@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   buildCanalHeatmapOption,
   buildCanalShareOption,
@@ -9,8 +8,9 @@ import {
   type ChartTheme,
   chartTheme,
   retintOption,
-} from "@/features/telecom/lib/chart-options";
-import type { CanalHourCell, CanalSummary, HourlyRow, StatusRow } from "@/features/telecom/types";
+} from "@dn/telecom/domain/chart-options";
+import type { CanalHourCell, CanalSummary, HourlyRow, StatusRow } from "@dn/telecom/domain/types";
+import { describe, expect, it } from "vitest";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

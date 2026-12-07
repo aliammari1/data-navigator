@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { RegisteredDataset } from "@/adapters/duckdb/duckdb";
 import {
   type ColMeta,
   computeQualityScore,
@@ -10,7 +11,6 @@ import {
   toTableName,
   useDataStore,
 } from "@/core/stores/data-store";
-import type { RegisteredDataset } from "@/platform/duckdb/duckdb";
 
 // ─── Fixtures ───────────────────────────────────────────────────────────────
 

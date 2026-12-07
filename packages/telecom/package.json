@@ -1,0 +1,102 @@
+{
+  "name": "@dn/telecom",
+  "version": "0.1.0",
+  "description": "Portable telecom domain models, formulas, spec, SQL builders and session state",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./domain/*": {
+      "import": {
+        "types": "./dist/domain/*.d.ts",
+        "default": "./dist/domain/*.js"
+      },
+      "require": {
+        "types": "./dist/domain/*.d.cts",
+        "default": "./dist/domain/*.cjs"
+      }
+    },
+    "./ui/*": {
+      "import": {
+        "types": "./dist/ui/*.d.ts",
+        "default": "./dist/ui/*.js"
+      },
+      "require": {
+        "types": "./dist/ui/*.d.cts",
+        "default": "./dist/ui/*.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "tsdown --watch --no-clean"
+  },
+  "dependencies": {
+    "@dn/analytics": "workspace:*",
+    "@dn/core": "workspace:*",
+    "@dn/data-engine": "workspace:*",
+    "@dn/desktop": "workspace:*",
+    "@dn/documents": "workspace:*",
+    "@dn/storage": "workspace:*",
+    "@dn/ui": "workspace:*",
+    "@dn/visualization": "workspace:*",
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
+    "@tanstack/react-query": "5.101.2",
+    "@tanstack/react-table": "8.21.3",
+    "@tanstack/react-virtual": "3.14.22",
+    "@xyflow/react": "12.11.6",
+    "date-fns": "4.4.0",
+    "docx": "9.8.1",
+    "echarts-for-react": "3.0.6",
+    "exceljs": "4.4.0",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9",
+    "lucide-react": "1.23.0",
+    "motion": "12.42.2",
+    "papaparse": "5.5.4",
+    "pptxgenjs": "4.0.1",
+    "react-day-picker": "10.0.2",
+    "simple-statistics": "7.9.2",
+    "sonner": "2.0.7",
+    "zod": "4.6.7",
+    "zustand": "5.0.14"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
+    "@types/papaparse": "5.5.2",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

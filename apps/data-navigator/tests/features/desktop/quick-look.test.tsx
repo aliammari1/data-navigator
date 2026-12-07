@@ -1,10 +1,10 @@
+import { useContextBus } from "@dn/desktop/context-bus";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QuickLook } from "@/adapters/desktop/quick-look";
 import { useDataStore } from "@/core/stores/data-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import { QuickLook } from "@/features/desktop/components/quick-look";
-import { useContextBus } from "@/features/desktop/core/context-bus";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 describe("Desktop QuickLook (Spacebar preview)", () => {
   beforeEach(() => {

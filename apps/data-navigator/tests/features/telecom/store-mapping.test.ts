@@ -1,6 +1,6 @@
+import { DEFAULT_MAPPING, inferColumnMapping } from "@dn/telecom/domain/session-store";
+import { colExpr } from "@dn/telecom/domain/sql";
 import { describe, expect, it } from "vitest";
-import { colExpr } from "@/features/telecom/lib/sql";
-import { DEFAULT_MAPPING, inferColumnMapping } from "@/features/telecom/store";
 
 describe("inferColumnMapping", () => {
   it("falls back to DEFAULT_MAPPING when columns array is empty", () => {

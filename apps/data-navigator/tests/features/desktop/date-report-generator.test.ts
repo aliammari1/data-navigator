@@ -1,15 +1,20 @@
+import { bindTelecomQueryHost } from "@dn/telecom/domain/host-port";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Dataset, useDataStore } from "@/core/stores/data-store";
-import { useFoldersStore } from "@/core/stores/folders-store";
+import { runReadOnlyQuery } from "@/adapters/duckdb/duckdb";
+import "@/adapters/telecom/date-report-host";
 import {
   bytesToDataUrl,
   createDateReport,
   getDateVariants,
   verifyFileForDate,
-} from "@/features/desktop/lib/date-report-generator";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+} from "@dn/telecom/domain/date-report-generator";
+import { type Dataset, useDataStore } from "@/core/stores/data-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
+import { useFoldersStore } from "@/core/stores/folders-store";
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+bindTelecomQueryHost((sql) => runReadOnlyQuery(sql));
+
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   quoteIdent: (s: string) => `"${s}"`,
   runReadOnlyQuery: vi.fn(async (sql: string) => {
     if (sql.includes("dailytransactions_test")) {
@@ -36,7 +41,10 @@ vi.mock("@/platform/duckdb/duckdb", () => ({
   }),
 }));
 
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
+  hasElectronFS: () => false,
+  saveFileDialog: vi.fn(),
+  writeLocalFile: vi.fn(),
   localFileExists: vi.fn(async (name: string) => name.includes("20260301")),
   readLocalFile: vi.fn(async (filePath: string) => {
     if (filePath.includes("untrusted")) {
@@ -51,16 +59,16 @@ vi.mock("@/platform/electron/electron-fs", () => ({
   }),
 }));
 
-vi.mock("@/features/telecom/export/excel-export", () => ({
+vi.mock("@dn/telecom/domain/export-excel", () => ({
   exportTelecomExcel: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer),
 }));
-vi.mock("@/features/telecom/export/docx-export", () => ({
+vi.mock("@dn/telecom/domain/export-docx", () => ({
   exportTelecomDocx: vi.fn(async () => new Uint8Array([4, 5, 6]).buffer),
 }));
-vi.mock("@/features/telecom/export/pptx-export", () => ({
+vi.mock("@dn/telecom/domain/export-pptx", () => ({
   exportTelecomPptx: vi.fn(async () => new Uint8Array([7, 8, 9]).buffer),
 }));
-vi.mock("@/features/telecom/export/pdf-export", () => ({
+vi.mock("@dn/telecom/domain/export-pdf", () => ({
   exportTelecomPdf: vi.fn(async () => new Uint8Array([10, 11, 12]).buffer),
 }));
 

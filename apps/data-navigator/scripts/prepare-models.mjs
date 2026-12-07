@@ -37,7 +37,7 @@
  *   node scripts/prepare-models.mjs --low-ram       # also fetch the Granite 3B alternative GGUF
  *
  * The manifest is intentionally embedded here (single source of truth shared in
- * spirit with src/platform/ai/models/model-manifest.ts and
+ * spirit with packages/ai-engine model manifest and
  * electron/model-download-service.ts) so the script has no import dependency on
  * the TS app code.
  */

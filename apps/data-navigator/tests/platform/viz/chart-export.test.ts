@@ -9,7 +9,6 @@
  * Blob rather than reimplementing jsdom).
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildChartPngDataUrl,
   copyChartPng,
@@ -17,7 +16,8 @@ import {
   encodeRowsToCsv,
   exportChartPng,
   exportRowsCsv,
-} from "@/platform/viz/chart-export";
+} from "@dn/visualization";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("encodeRowsToCsv", () => {
   it("returns an empty string for no rows", () => {

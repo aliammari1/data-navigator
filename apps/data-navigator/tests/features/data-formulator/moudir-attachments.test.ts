@@ -1,10 +1,10 @@
+import type { AttachmentData } from "@dn/ai-assistant/ai-elements/attachments";
+import { type ChatMessage, useMoudirChatStore } from "@dn/ai-assistant/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AttachmentData } from "@/components/ai-elements/attachments";
-import {
-  type ChatMessage,
-  useMoudirChatStore,
-} from "@/features/data-formulator/store/moudir-chat-store";
-import { deleteConversationRemote } from "@/platform/chat/chat-history-client";
+import { deleteConversationRemote } from "@/adapters/chat/chat-history-adapter";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+
+installMoudirChatHost();
 
 // Mock platform IPC clients
 const mockSendChatPrompt = vi.fn();
@@ -13,11 +13,11 @@ const mockAppendMessageRemote = vi.fn();
 const mockGetMessagesRemote = vi.fn();
 const mockLoadTelecomContext = vi.fn();
 
-vi.mock("@/features/telecom/lib/moudir-report-context", () => ({
+vi.mock("@dn/telecom/domain/moudir-report-context", () => ({
   loadTelecomReportContextForMoudir: (...args: unknown[]) => mockLoadTelecomContext(...args),
 }));
 
-vi.mock("@/platform/chat/chat-session-client", () => ({
+vi.mock("@/adapters/chat/chat-session-adapter", () => ({
   sendChatPrompt: (...args: any[]) => mockSendChatPrompt(...args),
   openChatSession: (...args: any[]) => mockOpenChatSession(...args),
   disposeChatSession: vi.fn().mockResolvedValue(true),
@@ -26,7 +26,7 @@ vi.mock("@/platform/chat/chat-session-client", () => ({
   ChatModelUnavailableError: class ChatModelUnavailableError extends Error {},
 }));
 
-vi.mock("@/platform/chat/chat-history-client", () => ({
+vi.mock("@/adapters/chat/chat-history-adapter", () => ({
   appendMessageRemote: (...args: any[]) => mockAppendMessageRemote(...args),
   getMessagesRemote: (...args: any[]) => mockGetMessagesRemote(...args),
   createConversationRemote: vi.fn().mockResolvedValue({ id: "conv-1" }),
@@ -37,7 +37,7 @@ vi.mock("@/platform/chat/chat-history-client", () => ({
   deleteConversationRemote: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   getAppSettingRemote: vi.fn().mockResolvedValue(null),
 }));
 
@@ -80,10 +80,16 @@ describe("Moudir AI Elements Attachments Integration", () => {
     });
 
     expect(mockLoadTelecomContext).toHaveBeenCalledWith("ds-telecom");
+    expect(mockOpenChatSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        systemPrompt: expect.not.stringContaining("precomputed KPI"),
+      }),
+    );
     expect(mockSendChatPrompt).toHaveBeenCalledWith(
       expect.objectContaining({
         datasetId: "ds-telecom",
-        text: expect.stringContaining("precomputed KPI"),
+        reportContext: expect.stringContaining("precomputed KPI"),
+        text: "Quel est le taux de réussite ?",
       }),
     );
     expect(

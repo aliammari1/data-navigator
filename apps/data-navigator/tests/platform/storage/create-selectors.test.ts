@@ -5,7 +5,7 @@ import {
   createSelectors,
   SELECTOR_GUIDANCE,
   useShallowSelector,
-} from "@/platform/storage/create-selectors";
+} from "@/adapters/storage/create-selectors";
 
 // ---------------------------------------------------------------------------
 // Helpers

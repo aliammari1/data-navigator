@@ -5,6 +5,7 @@ import { importPluginDescriptor } from "@dn/data-import/plugin";
 import { documentsPluginDescriptor } from "@dn/documents/plugin";
 import type { FeaturePluginDescriptor } from "@dn/plugin-sdk";
 import { settingsPluginDescriptor } from "@dn/settings/plugin";
+import type { HostServicePorts } from "./feature-composition";
 
 /**
  * Host registration metadata for a feature plugin.
@@ -104,6 +105,15 @@ export function getPluginForAppId(appId: string): HostPluginRegistration | undef
   const reg = HOST_PLUGIN_BY_APP_ID.get(appId);
   if (!reg || reg.enabled === false) return undefined;
   return reg;
+}
+
+/**
+ * Creates a typed host service port map for composition-time dependency injection.
+ * Callers supply concrete host adapters (DuckDB query, storage, file save, workers,
+ * native chat/settings command invokers) without introducing a global service locator.
+ */
+export function createHostServicePorts(ports: Partial<HostServicePorts> = {}): HostServicePorts {
+  return { ...ports };
 }
 
 // Re-export plugin descriptors for consumer convenience

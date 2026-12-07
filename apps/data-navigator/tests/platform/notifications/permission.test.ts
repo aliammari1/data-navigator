@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   notificationPermission,
   requestNotificationPermission,
-} from "@/platform/notifications/permission";
+} from "@/adapters/notifications/permission";
 
 function stubNotification(value: unknown) {
   Object.defineProperty(window, "Notification", {

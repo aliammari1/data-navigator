@@ -304,8 +304,16 @@ function auditSqlGuardrails() {
   header("Tier 2: SQL Injection Guardrails & AST Safety Verification");
 
   const filterGuardPath = join(ROOT, "electron", "filter-guard.ts");
-  const readOnlySqlGuardPath = join(ROOT, "src", "platform", "duckdb", "sql-guard.ts");
-  const telecomSqlPath = join(ROOT, "src", "features", "telecom", "lib", "sql.ts");
+  const readOnlySqlGuardPath = join(
+    ROOT,
+    "..",
+    "..",
+    "packages",
+    "data-engine",
+    "src",
+    "sql-guard.ts",
+  );
+  const telecomSqlPath = join(ROOT, "..", "..", "packages", "telecom", "src", "domain", "sql.ts");
 
   recordCheck(
     existsSync(filterGuardPath),
@@ -314,13 +322,13 @@ function auditSqlGuardrails() {
   );
   recordCheck(
     existsSync(readOnlySqlGuardPath),
-    "AST Parser File: src/platform/duckdb/sql-guard.ts (assertReadOnlySql) exists",
-    "src/platform/duckdb/sql-guard.ts not found",
+    "AST Parser File: packages/data-engine/src/sql-guard.ts (assertReadOnlySql) exists",
+    "packages/data-engine/src/sql-guard.ts not found",
   );
   recordCheck(
     existsSync(telecomSqlPath),
-    "Quoting File: src/features/telecom/lib/sql.ts exists",
-    "src/features/telecom/lib/sql.ts not found",
+    "Quoting File: packages/telecom/src/domain/sql.ts exists",
+    "packages/telecom/src/domain/sql.ts not found",
   );
 
   // Read actual file contents to verify synchronization.

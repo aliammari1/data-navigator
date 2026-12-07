@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import type { RegisteredDataset } from "@/platform/duckdb/duckdb";
-import { STORAGE_KEYS } from "@/platform/storage";
-import { createDrizzleStorage } from "@/platform/storage/drizzle-storage";
+import type { RegisteredDataset } from "@/adapters/duckdb/duckdb";
+import { STORAGE_KEYS } from "@/adapters/storage";
+import { createDrizzleStorage } from "@/adapters/storage/drizzle-storage";
 import type { SupportedExtensions } from "@/shared/types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────

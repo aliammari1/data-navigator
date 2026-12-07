@@ -1,12 +1,7 @@
+import { FOLDER_COLORS, formatAge, formatBytes, qualityColor } from "@dn/data-catalog/model";
+import { fileTypeStyle } from "@dn/data-catalog/ui";
 import { Database, File, FileSpreadsheet, Folder, Hash } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import {
-  FOLDER_COLORS,
-  fileTypeStyle,
-  formatAge,
-  formatBytes,
-  qualityColor,
-} from "@/features/folders/lib/format";
 
 // ---------------------------------------------------------------------------
 // formatBytes

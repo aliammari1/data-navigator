@@ -1,15 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { StatusBadge } from "@/features/telecom/components/status-badge";
-import {
-  StatusDictionaryButton,
-  StatusDictionaryModal,
-} from "@/features/telecom/components/status-dictionary-modal";
 import {
   lookupStatusCode,
   searchStatusDictionary,
   TELECOM_STATUS_DICTIONARY,
-} from "@/features/telecom/lib/telecom-status-dictionary";
+} from "@dn/telecom/domain/telecom-status-dictionary";
+import { StatusBadge } from "@dn/telecom/ui/components/status-badge";
+import {
+  StatusDictionaryButton,
+  StatusDictionaryModal,
+} from "@dn/telecom/ui/components/status-dictionary-modal";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("Telecom Status & Error Code Dictionary Knowledge Base", () => {
   describe("lookupStatusCode", () => {

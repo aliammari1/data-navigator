@@ -1,14 +1,11 @@
+import { fetchReplayDates, fetchReplayDay, selectReplaySlice } from "@dn/telecom/domain/replay-day";
+import type { CanalSummary, KPISummary } from "@dn/telecom/domain/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  fetchReplayDates,
-  fetchReplayDay,
-  selectReplaySlice,
-} from "@/features/telecom/lib/replay-day";
-import { DEFAULT_MAPPING } from "@/features/telecom/store";
-import type { CanalSummary, KPISummary } from "@/features/telecom/types";
+import "@/adapters/telecom/bind-host";
+import { DEFAULT_MAPPING } from "@dn/telecom/domain/session-store";
 
 const runReadOnlyQuery = vi.fn();
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: (...args: unknown[]) => runReadOnlyQuery(...args),
 }));
 

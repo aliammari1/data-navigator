@@ -21,14 +21,14 @@
  * blocks are gone with it; every model now probes through `probeGguf`.
  */
 
+import { primaryForLane } from "@dn/ai-engine";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { primaryForLane } from "@/platform/ai/models/model-manifest";
 import {
   ensureModelsReady,
   isPrimaryLlmReady,
   useModelStatus,
-} from "@/platform/ai/models/use-model-status";
+} from "@/adapters/ai/models/use-model-status";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

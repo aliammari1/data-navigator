@@ -36,17 +36,17 @@
  *   DN_BENCH_ROWS  (default 100000)  e.g. DN_BENCH_ROWS=1000000 for 1M rows
  */
 
-import { DuckDBInstance } from "@duckdb/node-api";
-import { afterAll, beforeAll, bench, describe } from "vitest";
-import { buildSpecDateFilter, transactionDayExpr } from "@/features/telecom/lib/queries";
-import { canalCaseExpr, hourExpr, qc, statusNorm } from "@/features/telecom/lib/sql";
+import { buildSpecDateFilter, transactionDayExpr } from "@dn/telecom/domain/queries";
+import { DEFAULT_MAPPING } from "@dn/telecom/domain/session-store";
+import { canalCaseExpr, hourExpr, qc, statusNorm } from "@dn/telecom/domain/sql";
 import {
   SPEC_DECLINED_FILTER,
   SPEC_INSTANCE_FILTER,
   SPEC_REFUND_FILTER,
   SPEC_SUCCESS_FILTER,
-} from "@/features/telecom/lib/status-definitions";
-import { DEFAULT_MAPPING } from "@/features/telecom/store";
+} from "@dn/telecom/domain/status-definitions";
+import { DuckDBInstance } from "@duckdb/node-api";
+import { afterAll, beforeAll, bench, describe } from "vitest";
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 

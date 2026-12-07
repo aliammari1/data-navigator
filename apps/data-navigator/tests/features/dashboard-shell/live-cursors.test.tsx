@@ -19,11 +19,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => mocks.pathname,
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => mocks.pathname,
 }));
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANStatus: () => mocks.lanStatus,
   getLANAwareness: () => mocks.awareness,
   publishPointer: (x: number, y: number) => {
@@ -40,7 +40,7 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
-vi.mock("@/platform/collab/awareness", () => ({
+vi.mock("@dn/collaboration/crdt", () => ({
   readPeers: () => mocks.peers,
   subscribePeers: (_awareness: any, fn: () => void) => {
     mocks.peerWatchers.add(fn);
@@ -48,7 +48,7 @@ vi.mock("@/platform/collab/awareness", () => ({
   },
 }));
 
-import { LiveCursors } from "@/features/dashboard-shell/components/live-cursors";
+import { LiveCursors } from "@/composition/shell/components/live-cursors";
 
 describe("LiveCursors Component", () => {
   let mainContainer: HTMLElement;

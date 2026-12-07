@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutForPhase } from "@/features/dashboard-shell/shell/use-import-screen-layout";
+import { layoutForPhase } from "@/composition/shell/shell/use-import-screen-layout";
 
 describe("import screen layout", () => {
   it("waits for catalog bootstrap before hero layout", () => {

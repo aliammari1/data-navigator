@@ -1,11 +1,11 @@
-import { vi } from "vitest";
 import type {
   MenuActionItem,
   MenuContext,
   MenuGroup,
   MenuItem,
   MenuSubmenuItem,
-} from "@/features/desktop/core/menu/types";
+} from "@dn/desktop/menu";
+import { vi } from "vitest";
 
 /**
  * Shared test helpers for the `menu/apps/*` `buildMenu` suites.

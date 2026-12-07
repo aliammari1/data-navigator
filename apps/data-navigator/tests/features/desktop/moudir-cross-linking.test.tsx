@@ -1,24 +1,19 @@
+import { useMoudirChatStore } from "@dn/ai-assistant/client";
+import { MoudirChatScreen } from "@dn/ai-assistant/components";
+import { type DesktopDragPayload, WINDOW_DROP_EVENT, type WindowDropDetail } from "@dn/desktop/dnd";
+import { WindowProvider } from "@dn/desktop/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import FoldersScreen from "@/adapters/catalog/folders-screen-host";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+import PdfViewerScreen from "@/adapters/documents/pdf-viewer-screen";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { resolveCommands } from "@/composition/desktop/core/commands";
 import { useDataStore } from "@/core/stores/data-store";
+import { type DesktopFile, useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import MoudirChatScreen from "@/features/data-formulator/screens/MoudirChatScreen";
-import { useMoudirChatStore } from "@/features/data-formulator/store/moudir-chat-store";
-import { resolveCommands } from "@/features/desktop/core/commands";
-import {
-  type DesktopDragPayload,
-  WINDOW_DROP_EVENT,
-  type WindowDropDetail,
-} from "@/features/desktop/core/dnd";
-import { WindowProvider } from "@/features/desktop/core/menu/window-context";
-import PdfViewerScreen from "@/features/desktop/screens/PdfViewerScreen";
-import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
-import FoldersScreen from "@/features/folders/screens/FoldersScreen";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-}));
+installMoudirChatHost();
 
 describe("Moudir Cross-Linking and DnD User Journey", () => {
   const samplePdf1: DesktopFile = {

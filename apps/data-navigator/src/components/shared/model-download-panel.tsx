@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * ModelDownloadPanel — Panneau de gestion et de sélection des modèles d'IA locale.
  *
@@ -25,14 +23,15 @@ import {
   XCircle,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useModelStatus } from "@/adapters/ai/models";
+import { useModelRequiredDialogStore } from "@/adapters/ai/models/model-required-dialog-store";
+import { useAIRuntimeStore } from "@/adapters/ai/provider";
+import { isElectron } from "@/adapters/electron/electron-fs";
+import { OnlineModeGate } from "@/components/shared/online-mode-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useModelStatus } from "@/platform/ai/models";
-import { useModelRequiredDialogStore } from "@/platform/ai/models/model-required-dialog-store";
-import { useAIRuntimeStore } from "@/platform/ai/provider";
-import { isElectron } from "@/platform/electron/electron-fs";
 import { cn } from "@/shared/utils";
 
 function humanBytes(n: number): string {
@@ -80,7 +79,7 @@ export function ModelDownloadPanel() {
   );
 
   // Sync default tab when installed models load if currently on installed with 0 models
-  useMemo(() => {
+  useEffect(() => {
     if (
       installedChatModels.length === 0 &&
       downloadableChatModels.length > 0 &&
@@ -294,142 +293,147 @@ export function ModelDownloadPanel() {
         </div>
       ) : (
         /* ── Onglet 2 : Catalogue de téléchargement ──────────────────────── */
-        <div className="space-y-3">
-          {downloadableChatModels.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-muted/20 p-8 text-center text-xs text-muted-foreground">
-              Tous les modèles du catalogue sont déjà installés sur votre poste.
-            </div>
-          ) : (
-            <div className="grid gap-2.5">
-              {downloadableChatModels.map((record) => {
-                const dl = downloads[record.key];
-                const inProgress = dl?.active ?? false;
-                const pct = dl ? dl.percent : 0;
-                const sizeStr = formatMb(record.downloadMb);
+        <OnlineModeGate
+          title="Catalogue de téléchargement indisponible en mode Hors-ligne"
+          description="Passez en mode En ligne pour télécharger un modèle GGUF. Une fois installé, il s'exécute 100 % hors-ligne sur votre machine."
+        >
+          <div className="space-y-3">
+            {downloadableChatModels.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-8 text-center text-xs text-muted-foreground">
+                Tous les modèles du catalogue sont déjà installés sur votre poste.
+              </div>
+            ) : (
+              <div className="grid gap-2.5">
+                {downloadableChatModels.map((record) => {
+                  const dl = downloads[record.key];
+                  const inProgress = dl?.active ?? false;
+                  const pct = dl ? dl.percent : 0;
+                  const sizeStr = formatMb(record.downloadMb);
 
-                return (
-                  <div
-                    key={record.key}
-                    className="rounded-xl border border-border bg-card/60 p-4 transition-colors hover:border-border/90"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-xs text-foreground">
-                            {record.label}
-                          </span>
-                          <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-mono">
-                            {record.sizeLabel}
-                          </Badge>
-                          <span className="text-[11px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-md">
-                            {sizeStr}
-                          </span>
-                          {record.capabilities.vision && (
-                            <Badge
-                              variant="secondary"
-                              className="text-[10px] py-0 px-1.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
-                            >
-                              Vision
+                  return (
+                    <div
+                      key={record.key}
+                      className="rounded-xl border border-border bg-card/60 p-4 transition-colors hover:border-border/90"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-xs text-foreground">
+                              {record.label}
+                            </span>
+                            <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-mono">
+                              {record.sizeLabel}
                             </Badge>
-                          )}
-                          {record.capabilities.tools && (
-                            <Badge
-                              variant="secondary"
-                              className="text-[10px] py-0 px-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                            >
-                              Outils
-                            </Badge>
-                          )}
-                          {record.capabilities.thinking && (
-                            <Badge
-                              variant="secondary"
-                              className="text-[10px] py-0 px-1.5 bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
-                            >
-                              Raisonnement
-                            </Badge>
-                          )}
-                        </div>
-                        {record.capabilityNote ? (
-                          <p className="mt-1.5 text-[11px] text-muted-foreground">
-                            {record.capabilityNote}
-                          </p>
-                        ) : (
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            Modèle optimisé pour l'exécution locale hors-ligne sans clé API.
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="shrink-0 flex items-center">
-                        {record.downloadable ? (
-                          inProgress ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => cancel(record.key)}
-                              className="text-xs h-8 text-destructive hover:bg-destructive/10"
-                            >
-                              <XCircle className="mr-1.5 h-3.5 w-3.5" /> Annuler
-                            </Button>
+                            <span className="text-[11px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-md">
+                              {sizeStr}
+                            </span>
+                            {record.capabilities.vision && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] py-0 px-1.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                              >
+                                Vision
+                              </Badge>
+                            )}
+                            {record.capabilities.tools && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] py-0 px-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                              >
+                                Outils
+                              </Badge>
+                            )}
+                            {record.capabilities.thinking && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] py-0 px-1.5 bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                              >
+                                Raisonnement
+                              </Badge>
+                            )}
+                          </div>
+                          {record.capabilityNote ? (
+                            <p className="mt-1.5 text-[11px] text-muted-foreground">
+                              {record.capabilityNote}
+                            </p>
                           ) : (
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => download(record.key)}
-                              className="text-xs h-8 px-3.5 shadow-xs"
-                            >
-                              <Download className="mr-1.5 h-3.5 w-3.5" /> Télécharger ({sizeStr})
-                            </Button>
-                          )
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            {electron ? "Pré-packagé" : "Mode bureau requis"}
-                          </span>
-                        )}
+                            <p className="mt-1 text-[11px] text-muted-foreground">
+                              Modèle optimisé pour l&apos;exécution locale hors-ligne sans clé API.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="shrink-0 flex items-center">
+                          {record.downloadable ? (
+                            inProgress ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => cancel(record.key)}
+                                className="text-xs h-8 text-destructive hover:bg-destructive/10"
+                              >
+                                <XCircle className="mr-1.5 h-3.5 w-3.5" /> Annuler
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => download(record.key)}
+                                className="text-xs h-8 px-3.5 shadow-xs"
+                              >
+                                <Download className="mr-1.5 h-3.5 w-3.5" /> Télécharger ({sizeStr})
+                              </Button>
+                            )
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              {electron ? "Pré-packagé" : "Mode bureau requis"}
+                            </span>
+                          )}
+                        </div>
                       </div>
+
+                      {inProgress && (
+                        <div className="mt-3.5 pt-3 border-t border-border/40">
+                          <div className="mb-1.5 flex justify-between text-[11px]">
+                            <span className="text-muted-foreground flex items-center gap-1.5">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                              Téléchargement en cours…
+                            </span>
+                            <span className="font-mono font-semibold text-foreground">
+                              {pct >= 0 ? `${pct}%` : humanBytes(dl?.receivedBytes ?? 0)}
+                            </span>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-muted">
+                            <motion.div
+                              className="h-full rounded-full bg-primary"
+                              animate={{ width: pct >= 0 ? `${pct}%` : "100%" }}
+                              transition={{ duration: 0.2 }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {dl?.error && (
+                        <p className="mt-2 flex items-center gap-1.5 text-xs text-destructive">
+                          <AlertTriangle className="h-3.5 w-3.5 flex-none" />
+                          {dl.error}
+                        </p>
+                      )}
                     </div>
-
-                    {inProgress && (
-                      <div className="mt-3.5 pt-3 border-t border-border/40">
-                        <div className="mb-1.5 flex justify-between text-[11px]">
-                          <span className="text-muted-foreground flex items-center gap-1.5">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                            Téléchargement en cours…
-                          </span>
-                          <span className="font-mono font-semibold text-foreground">
-                            {pct >= 0 ? `${pct}%` : humanBytes(dl?.receivedBytes ?? 0)}
-                          </span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-muted">
-                          <motion.div
-                            className="h-full rounded-full bg-primary"
-                            animate={{ width: pct >= 0 ? `${pct}%` : "100%" }}
-                            transition={{ duration: 0.2 }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {dl?.error && (
-                      <p className="mt-2 flex items-center gap-1.5 text-xs text-destructive">
-                        <AlertTriangle className="h-3.5 w-3.5 flex-none" />
-                        {dl.error}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </OnlineModeGate>
       )}
 
       {/* ─── Informations système discrètes ──────────────────────────────── */}
       <div className="rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Cpu className="h-3.5 w-3.5 text-primary shrink-0" />
-          <span>Moteur on-device node-llama-cpp (accélération matérielle active)</span>
+          <span>Moteur local llama.cpp (Rust · accélération matérielle)</span>
         </div>
 
         {embedModels.length > 0 && (
@@ -444,15 +448,17 @@ export function ModelDownloadPanel() {
                 <CheckCircle2 className="h-3 w-3 mr-1" /> Opérationnelle
               </Badge>
             ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => download(embedModels[0]?.key)}
-                className="text-[11px] h-6 px-2"
-              >
-                Télécharger (25 Mo)
-              </Button>
+              <OnlineModeGate inline>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => download(embedModels[0]?.key)}
+                  className="text-[11px] h-6 px-2"
+                >
+                  Télécharger (25 Mo)
+                </Button>
+              </OnlineModeGate>
             )}
           </div>
         )}

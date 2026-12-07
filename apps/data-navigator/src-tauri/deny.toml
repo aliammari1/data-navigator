@@ -1,0 +1,13 @@
+# cargo-deny configuration for Data Navigator Tauri workspace.
+# Run: cargo deny check advisories
+
+[advisories]
+ignore = [
+  # Transitive via typst-library 0.15.1 -> hayagriva 0.10.1 -> citationberg 0.7.0 (pins quick-xml ^0.38.1).
+  # Data Navigator's MinimalTypstWorld blocks all filesystem reads (FileError::NotFound) and does not parse
+  # untrusted CSL/XML bibliographies. Remove once upstream typst/citationberg upgrades quick-xml >= 0.41.0.
+  { id = "RUSTSEC-2026-0194", reason = "Transitive via typst/citationberg; MinimalTypstWorld does not parse untrusted XML/CSL" },
+  { id = "RUSTSEC-2026-0195", reason = "Transitive via typst/citationberg; MinimalTypstWorld does not parse untrusted XML/CSL" },
+  # Transitive via arrow 60.2.0 -> duckdb 1.20001.0; no upstream replacement available yet.
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; required transitively by arrow/duckdb" },
+]

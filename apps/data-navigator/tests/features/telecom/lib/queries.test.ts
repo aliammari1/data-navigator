@@ -1,3 +1,4 @@
+import "@/adapters/telecom/bind-host";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ─── Boundary mock ────────────────────────────────────────────────────────────
@@ -15,13 +16,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const runReadOnlyQuery = vi.fn<(sql: string) => Promise<Record<string, unknown>[]>>();
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: (sql: string) => runReadOnlyQuery(sql),
 }));
 
-import { CANAL_HIERARCHY, VFP_STATUS_CHANNELS } from "@/features/telecom/lib/canal-hierarchy";
-import { ALL_CANAL_RULES } from "@/features/telecom/lib/canal-rule-defaults";
-import * as QueriesModule from "@/features/telecom/lib/queries";
+import { CANAL_HIERARCHY, VFP_STATUS_CHANNELS } from "@dn/telecom/domain/canal-hierarchy";
+import * as QueriesModule from "@dn/telecom/domain/queries";
 import {
   buildSpecDateFilter,
   CANAL_KEY_TO_LABEL,
@@ -49,7 +49,6 @@ import {
   fetchRawCanalSummaries,
   fetchRegions,
   fetchRegionsForGroup,
-  fetchServiceCodeRows,
   fetchSpecCanalStatusMatrix,
   fetchSpecChannelStats,
   fetchSpecStatusStats,
@@ -57,15 +56,15 @@ import {
   fetchStatusAmounts,
   fetchStatusBreakdown,
   runCustomKPIExpr,
-} from "@/features/telecom/lib/queries";
-import type { ChannelDef } from "@/features/telecom/lib/report-engine";
+} from "@dn/telecom/domain/queries";
+import type { ChannelDef } from "@dn/telecom/domain/report-engine";
 import {
   VOUCHER_CONVERGENT_CARTE_REFUND,
   VOUCHER_FOR_PAYMENT,
   VOUCHER_FOR_PAYMENT_TYPE_ROWS,
-} from "@/features/telecom/lib/report-engine";
-import { SPEC_STATUS_CODES } from "@/features/telecom/lib/status-definitions";
-import type { CanalKey, ColumnMapping, FilterState } from "@/features/telecom/types";
+} from "@dn/telecom/domain/report-engine";
+import { SPEC_STATUS_CODES } from "@dn/telecom/domain/status-definitions";
+import type { CanalKey, ColumnMapping, FilterState } from "@dn/telecom/domain/types";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -1297,44 +1296,6 @@ describe("fetchSpecUnitAmountStats", () => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
-// fetchServiceCodeRows
-// ──────────────────────────────────────────────────────────────────────────────
-
-describe("fetchServiceCodeRows", () => {
-  it("maps service-code rows with matched canal", async () => {
-    runReadOnlyQuery.mockResolvedValue([
-      { service_code: "SVC1", category: "RECHARGE", count: 42, matched_canal: "Bill Payment" },
-    ]);
-
-    const rows = await fetchServiceCodeRows(TABLE, m);
-
-    expect(rows[0]).toEqual({
-      serviceCode: "SVC1",
-      category: "RECHARGE",
-      count: 42,
-      matchedCanal: "Bill Payment",
-    });
-  });
-
-  it("defaults matchedCanal to 'Other' and stringifies null code/category", async () => {
-    runReadOnlyQuery.mockResolvedValue([
-      { service_code: null, category: null, count: 0, matched_canal: null },
-    ]);
-
-    const rows = await fetchServiceCodeRows(TABLE, m);
-
-    expect(rows[0].serviceCode).toBe("");
-    expect(rows[0].category).toBe("");
-    expect(rows[0].matchedCanal).toBe("Other");
-  });
-
-  it("returns an empty array when the query throws", async () => {
-    runReadOnlyQuery.mockRejectedValue(new Error("x"));
-    expect(await fetchServiceCodeRows(TABLE, m)).toEqual([]);
-  });
-});
-
-// ──────────────────────────────────────────────────────────────────────────────
 // runCustomKPIExpr — only fetch fn that RE-THROWS instead of swallowing
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -1652,13 +1613,6 @@ describe("fetchSpecCanalStatusMatrix", () => {
     runReadOnlyQuery.mockRejectedValue(new Error("x"));
 
     await expect(fetchSpecCanalStatusMatrix(TABLE, channels, "", "")).rejects.toThrow("x");
-  });
-});
-
-describe("canal rule defaults", () => {
-  it("exposes the default rule list", () => {
-    expect(Array.isArray(ALL_CANAL_RULES)).toBe(true);
-    expect(ALL_CANAL_RULES.length).toBeGreaterThan(50);
   });
 });
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { useTheme } from "@/components/theme-provider";
 import { useSettingsStore } from "@/core/stores/settings-store";

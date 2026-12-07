@@ -1,5 +1,5 @@
+import { parseCSV } from "@dn/data-import/parsers";
 import { describe, expect, it, vi } from "vitest";
-import { parseCSV } from "@/platform/parsers/file-parsers/csv-parser";
 
 // ---------------------------------------------------------------------------
 // papaparse mock

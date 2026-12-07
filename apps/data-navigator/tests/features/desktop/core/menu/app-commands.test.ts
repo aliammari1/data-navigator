@@ -1,6 +1,3 @@
-import { act, renderHook } from "@testing-library/react";
-import type { LucideIcon } from "lucide-react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   APP_COMMAND_EVENT,
   type AppCommandDetail,
@@ -9,8 +6,11 @@ import {
   usePageStore,
   useRegisterPages,
   useWindowPages,
-} from "@/features/desktop/core/menu/app-commands";
-import type { AppPage } from "@/features/desktop/core/menu/types";
+} from "@dn/desktop/app-commands";
+import type { AppPage } from "@dn/desktop/menu";
+import { act, renderHook } from "@testing-library/react";
+import type { LucideIcon } from "lucide-react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Behavioral tests for the app-command bus and the per-window page registry.

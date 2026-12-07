@@ -2,19 +2,19 @@ import { bench, describe, vi } from "vitest";
 
 /**
  * The module under test imports `summarizeDataset` from the Electron IPC bridge
- * (`@/platform/electron/electron-fs`, a `"use client"` boundary). The pure
+ * (`@/adapters/electron/electron-fs`, a `"use client"` boundary). The pure
  * hot-path functions we benchmark — `mapDuckTypeToColumnInfoType` and
  * `summarizeRowsToColumnInfo` — never touch IPC, so we stub the boundary to keep
  * the bench isolated from Electron / DuckDB.
  */
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   summarizeDataset: vi.fn(async () => []),
 }));
 
 import {
   mapDuckTypeToColumnInfoType,
   summarizeRowsToColumnInfo,
-} from "@/features/data-import/model/summarize";
+} from "@/adapters/import/summarize";
 
 /**
  * Performance benchmarks for the DuckDB SUMMARIZE → ColumnInfo mapping

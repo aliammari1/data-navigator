@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { duckdbClient } from "@/adapters/duckdb/duckdb-client";
 import {
   fetchFullTableColumnInfo,
   mapDuckTypeToColumnInfoType,
   summarizeRowsToColumnInfo,
-} from "@/features/data-import/model/summarize";
-import { duckdbClient } from "@/platform/duckdb/duckdb-client";
+} from "@/adapters/import/summarize";
 
 /**
  * Locks in the shared DuckDB-type mapper and the SUMMARIZE-row -> ColumnInfo
@@ -12,7 +12,7 @@ import { duckdbClient } from "@/platform/duckdb/duckdb-client";
  * query runs.
  */
 
-vi.mock("@/platform/duckdb/duckdb-client", () => ({
+vi.mock("@/adapters/duckdb/duckdb-client", () => ({
   duckdbClient: {
     summarizeDataset: vi.fn(),
   },

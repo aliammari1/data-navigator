@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
 import {
   CHAT_CONTEXT_MAX_TOKENS,
   type ChatMessage,
   estimateUsedTokens,
-} from "@/features/data-formulator/store/moudir-chat-store";
+} from "@dn/ai-assistant/client";
+import { describe, expect, it } from "vitest";
 
 describe("Moudir context memory management", () => {
   it("exports CHAT_CONTEXT_MAX_TOKENS as 4096", () => {

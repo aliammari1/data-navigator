@@ -1,11 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import PdfViewerScreen from "@/adapters/documents/pdf-viewer-screen";
+import { type DesktopFile, useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import PdfViewerScreen from "@/features/desktop/screens/PdfViewerScreen";
-import { type DesktopFile, useDesktopStore } from "@/features/desktop/store/desktop-store";
 
-vi.mock("@/platform/electron/electron-fs", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@/platform/electron/electron-fs")>();
+vi.mock("@/adapters/electron/electron-fs", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/adapters/electron/electron-fs")>();
   return {
     ...mod,
     hasElectronFS: () => true,
@@ -13,7 +13,7 @@ vi.mock("@/platform/electron/electron-fs", async (importOriginal) => {
   };
 });
 
-const { readLocalFile } = await import("@/platform/electron/electron-fs");
+const { readLocalFile } = await import("@/adapters/electron/electron-fs");
 
 describe("PdfViewerScreen disk fallback (repro: path-only entry)", () => {
   const pathOnlyFile: DesktopFile = {

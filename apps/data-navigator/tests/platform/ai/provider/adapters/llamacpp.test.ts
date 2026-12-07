@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // ─── Mock external dependencies ───────────────────────────────────────────────
 // Mock isElectron so we control it per-test
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   isElectron: vi.fn(),
 }));
 
@@ -13,29 +13,37 @@ vi.mock("@/platform/electron/electron-fs", () => ({
 // tests/platform/ai/models/model-manifest.test.ts).
 vi.mock("electron", () => ({ app: { getPath: () => "" } }));
 
-// Mock zodToInlineJsonSchema so we can control schema conversion
-vi.mock("@/platform/ai/provider/zod-json-schema", () => ({
-  zodToInlineJsonSchema: vi.fn(),
-}));
+// Mock @dn/ai-engine helpers used by llamacppProvider while keeping manifest exports real
+vi.mock("@dn/ai-engine", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@dn/ai-engine")>();
+  return {
+    ...actual,
+    zodToInlineJsonSchema: vi.fn(),
+    generateStructuredByPrompt: vi.fn(),
+    toSystemUser: vi.fn(),
+  };
+});
 
-// Mock generateStructuredByPrompt and toSystemUser from base
-vi.mock("@/platform/ai/provider/adapters/base", () => ({
-  generateStructuredByPrompt: vi.fn(),
-  toSystemUser: vi.fn(),
-}));
-
-import { generateStructuredByPrompt, toSystemUser } from "@/platform/ai/provider/adapters/base";
+import {
+  generateStructuredByPrompt,
+  MODEL_MANIFEST,
+  toSystemUser,
+  zodToInlineJsonSchema,
+} from "@dn/ai-engine";
 // ─── Import AFTER mocking ─────────────────────────────────────────────────────
-import { llamacppProvider } from "@/platform/ai/provider/adapters/llamacpp";
-import { zodToInlineJsonSchema } from "@/platform/ai/provider/zod-json-schema";
-import { isElectron } from "@/platform/electron/electron-fs";
-import { MODEL_DOWNLOADS } from "../../../../../electron/model-download-service";
+import { llamacppProvider } from "@/adapters/ai/provider/adapters/llamacpp";
+import { isElectron } from "@/adapters/electron/electron-fs";
+
+const MODEL_DOWNLOADS = MODEL_MANIFEST.filter((m) => m.ggufFile).map((m) => ({
+  file: m.ggufFile as string,
+  bytes: Math.round(m.downloadMb * 1_000_000),
+}));
 
 /** The MODEL_DOWNLOADS entry for `id`, or throws — used to derive expected values. */
 function downloadEntry(id: string) {
   const entry = MODEL_DOWNLOADS.find((m) => m.file === id);
   if (!entry) {
-    throw new Error(`No MODEL_DOWNLOADS entry for "${id}" — update the cross-check test.`);
+    throw new Error(`No MODEL_MANIFEST entry for "${id}" — update the cross-check test.`);
   }
   return entry;
 }

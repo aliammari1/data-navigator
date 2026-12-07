@@ -1,10 +1,5 @@
+import { deepMergeDefaults, durablePersist, makeDeepMergeMigrate, pickKeys } from "@dn/storage";
 import { describe, expect, it, vi } from "vitest";
-import {
-  deepMergeDefaults,
-  durablePersist,
-  makeDeepMergeMigrate,
-  pickKeys,
-} from "@/platform/storage/persist-helpers";
 
 // ─── isPlainObject (tested indirectly through deepMergeDefaults) ───────────────
 

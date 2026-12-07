@@ -10,9 +10,9 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { assertReadOnlySql } from "@dn/data-engine";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect } from "vitest";
-import { assertReadOnlySql } from "@/platform/duckdb/sql-guard";
 import { report } from "./_harness";
 import { hasLocalModel, liveIt, loadLocalEngine } from "./_model";
 import {

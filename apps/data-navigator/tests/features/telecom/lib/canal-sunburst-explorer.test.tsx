@@ -1,7 +1,7 @@
+import { ALL_CANAL_CHANNELS, VFP_STATUS_CHANNELS } from "@dn/telecom/domain/canal-hierarchy";
+import { CanalSunburstExplorer } from "@dn/telecom/ui/components/canal-sunburst-explorer";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CanalSunburstExplorer } from "@/features/telecom/components/canal-sunburst-explorer";
-import { ALL_CANAL_CHANNELS, VFP_STATUS_CHANNELS } from "@/features/telecom/lib/canal-hierarchy";
 
 vi.mock("echarts-for-react/lib/core", () => ({ default: () => null }));
 

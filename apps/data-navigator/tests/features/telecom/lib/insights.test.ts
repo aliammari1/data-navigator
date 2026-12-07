@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
 import {
   computeAIInsights,
   computeCanalRiskScore,
   detectHourlyAnomalies,
   generateNarrative,
   linearRegression,
-} from "@/features/telecom/lib/insights";
-import type { CanalSummary, HourlyRow, KPISummary, StatusRow } from "@/features/telecom/types";
+} from "@dn/telecom/domain/insights";
+import type { CanalSummary, HourlyRow, KPISummary, StatusRow } from "@dn/telecom/domain/types";
+import { describe, expect, it } from "vitest";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 

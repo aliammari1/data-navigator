@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
 import {
   computeChromeHiddenForFirstImport,
   DASHBOARD_UPLOAD_PATH,
   isDashboardUploadPath,
-} from "@/features/dashboard-shell/shell/first-import-journey";
-import { useShellStore } from "@/features/dashboard-shell/shell/shell-store";
+} from "@dn/desktop";
+import { describe, expect, it } from "vitest";
+import { useShellStore } from "@/core/stores/shell-store";
 
 describe("first-import journey", () => {
   it("hides chrome only for the empty-catalog upload journey", () => {

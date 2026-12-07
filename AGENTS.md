@@ -6,7 +6,7 @@ Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo
 
 ### Root folders
 
-- `apps/data-navigator/`: The product — Next.js renderer (`src/`), Electron main/preload and utility processes (`electron/`), tests (`tests/`), Playwright/e2e surface, and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `src/features/telecom/lib/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` (Next.js rules) and takes precedence for code under that directory.
+- `apps/data-navigator/`: The product — Next.js renderer (`src/`), Electron main/preload and utility processes (`electron/`), tests (`tests/`), Playwright/e2e surface, and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` (Next.js rules) and takes precedence for code under that directory.
 - `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `electron-bridge`, `plugin-sdk`. Portable packages must never import native/Electron runtimes (`electron`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by `.dependency-cruiser.js`.
 - `tooling/`: Workspace generators, release tooling, monorepo test suites.
 

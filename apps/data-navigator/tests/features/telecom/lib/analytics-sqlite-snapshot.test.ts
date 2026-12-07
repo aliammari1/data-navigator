@@ -1,3 +1,4 @@
+import "@/adapters/telecom/bind-host";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockSave, mockList, mockGet, mockPutSetting, mockGetSetting } = vi.hoisted(() => ({
@@ -8,13 +9,13 @@ const { mockSave, mockList, mockGet, mockPutSetting, mockGetSetting } = vi.hoist
   mockGetSetting: vi.fn(),
 }));
 
-vi.mock("@/platform/settings/analytics-snapshot-client", () => ({
+vi.mock("@/adapters/settings/analytics-snapshot-client", () => ({
   saveAnalyticsSnapshotRemote: (...args: unknown[]) => mockSave(...args),
   listAnalyticsSnapshotsRemote: (...args: unknown[]) => mockList(...args),
   getAnalyticsSnapshotRemote: (...args: unknown[]) => mockGet(...args),
 }));
 
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   putAppSettingRemote: (...args: unknown[]) => mockPutSetting(...args),
   getAppSettingRemote: (...args: unknown[]) => mockGetSetting(...args),
 }));
@@ -28,7 +29,7 @@ import {
   type SQLiteAnalyticsSnapshot,
   saveAnalyticsSnapshot,
   saveAnalyticsSnapshotToSQLite,
-} from "@/features/telecom/lib/analytics-sqlite-snapshot";
+} from "@dn/telecom/domain/analytics-sqlite-snapshot";
 
 function basePersistedSnapshot(): PersistedAnalyticsSnapshot {
   return {

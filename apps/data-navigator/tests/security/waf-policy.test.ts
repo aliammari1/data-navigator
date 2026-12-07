@@ -6,7 +6,7 @@ import {
   formatWafBlockDiagnostics,
   TRUSTED_SKIP_BODY_ROUTES,
   type TrustedSkipBodyRoute,
-} from "../../src/platform/security/waf-policy";
+} from "../../src/adapters/security/waf-policy";
 
 /**
  * Pure unit tests for the runtime-WAF body policy. The security-critical

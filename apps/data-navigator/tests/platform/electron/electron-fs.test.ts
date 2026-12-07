@@ -14,7 +14,7 @@ import type {
   QueryMetric,
   RegisteredDataset,
   RegisteredDatasetWithPreview,
-} from "@/platform/electron/electron-fs";
+} from "@/adapters/electron/electron-fs";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -100,19 +100,19 @@ afterEach(() => {
 
 describe("isElectron()", () => {
   it("returns false when no bridges are present", async () => {
-    const { isElectron } = await import("@/platform/electron/electron-fs");
+    const { isElectron } = await import("@/adapters/electron/electron-fs");
     expect(isElectron()).toBe(false);
   });
 
   it("returns false when only electronFS is present", async () => {
     vi.stubGlobal("window", { electronFS: makeFsBridge(), electronDuckDB: undefined });
-    const { isElectron } = await import("@/platform/electron/electron-fs");
+    const { isElectron } = await import("@/adapters/electron/electron-fs");
     expect(isElectron()).toBe(false);
   });
 
   it("returns false when only electronDuckDB is present", async () => {
     vi.stubGlobal("window", { electronFS: undefined, electronDuckDB: makeDuckDBBridge() });
-    const { isElectron } = await import("@/platform/electron/electron-fs");
+    const { isElectron } = await import("@/adapters/electron/electron-fs");
     expect(isElectron()).toBe(false);
   });
 
@@ -121,20 +121,20 @@ describe("isElectron()", () => {
       electronFS: makeFsBridge(),
       electronDuckDB: makeDuckDBBridge(),
     });
-    const { isElectron } = await import("@/platform/electron/electron-fs");
+    const { isElectron } = await import("@/adapters/electron/electron-fs");
     expect(isElectron()).toBe(true);
   });
 });
 
 describe("hasElectronFS()", () => {
   it("returns false when electronFS is absent", async () => {
-    const { hasElectronFS } = await import("@/platform/electron/electron-fs");
+    const { hasElectronFS } = await import("@/adapters/electron/electron-fs");
     expect(hasElectronFS()).toBe(false);
   });
 
   it("returns true when electronFS is present", async () => {
     vi.stubGlobal("window", { electronFS: makeFsBridge() });
-    const { hasElectronFS } = await import("@/platform/electron/electron-fs");
+    const { hasElectronFS } = await import("@/adapters/electron/electron-fs");
     expect(hasElectronFS()).toBe(true);
   });
 });
@@ -147,7 +147,7 @@ describe("Filesystem API — happy paths", () => {
   it("getDataDir() delegates to fsBridge().getDataDir()", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { getDataDir } = await import("@/platform/electron/electron-fs");
+    const { getDataDir } = await import("@/adapters/electron/electron-fs");
     await expect(getDataDir()).resolves.toBe("/data");
     expect(fs.getDataDir).toHaveBeenCalledTimes(1);
   });
@@ -155,7 +155,7 @@ describe("Filesystem API — happy paths", () => {
   it("readLocalFile() delegates to fsBridge().readFile()", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { readLocalFile } = await import("@/platform/electron/electron-fs");
+    const { readLocalFile } = await import("@/adapters/electron/electron-fs");
     const buf = await readLocalFile("/tmp/test.csv");
     expect(buf).toBeInstanceOf(ArrayBuffer);
     expect(fs.readFile).toHaveBeenCalledWith("/tmp/test.csv");
@@ -164,7 +164,7 @@ describe("Filesystem API — happy paths", () => {
   it("writeLocalFile() delegates to fsBridge().writeFile()", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { writeLocalFile } = await import("@/platform/electron/electron-fs");
+    const { writeLocalFile } = await import("@/adapters/electron/electron-fs");
     const buf = new ArrayBuffer(4);
     await writeLocalFile("/tmp/out.csv", buf);
     expect(fs.writeFile).toHaveBeenCalledWith("/tmp/out.csv", buf);
@@ -173,7 +173,7 @@ describe("Filesystem API — happy paths", () => {
   it("deleteLocalFile() delegates to fsBridge().deleteFile() and returns boolean", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { deleteLocalFile } = await import("@/platform/electron/electron-fs");
+    const { deleteLocalFile } = await import("@/adapters/electron/electron-fs");
     await expect(deleteLocalFile("/tmp/del.csv")).resolves.toBe(true);
     expect(fs.deleteFile).toHaveBeenCalledWith("/tmp/del.csv");
   });
@@ -181,7 +181,7 @@ describe("Filesystem API — happy paths", () => {
   it("listLocalFiles() delegates to fsBridge().listFiles()", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { listLocalFiles } = await import("@/platform/electron/electron-fs");
+    const { listLocalFiles } = await import("@/adapters/electron/electron-fs");
     await expect(listLocalFiles()).resolves.toEqual(["a.csv", "b.csv"]);
     expect(fs.listFiles).toHaveBeenCalledWith(undefined);
   });
@@ -189,7 +189,7 @@ describe("Filesystem API — happy paths", () => {
   it("listLocalFiles() passes dir argument when provided", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { listLocalFiles } = await import("@/platform/electron/electron-fs");
+    const { listLocalFiles } = await import("@/adapters/electron/electron-fs");
     await listLocalFiles("/some/dir");
     expect(fs.listFiles).toHaveBeenCalledWith("/some/dir");
   });
@@ -197,7 +197,7 @@ describe("Filesystem API — happy paths", () => {
   it("listLocalFilesRecursive() delegates to fsBridge().listFilesRecursive()", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { listLocalFilesRecursive } = await import("@/platform/electron/electron-fs");
+    const { listLocalFilesRecursive } = await import("@/adapters/electron/electron-fs");
     await expect(listLocalFilesRecursive("/root")).resolves.toEqual(["sub/a.csv"]);
     expect(fs.listFilesRecursive).toHaveBeenCalledWith("/root");
   });
@@ -205,7 +205,7 @@ describe("Filesystem API — happy paths", () => {
   it("localFileExists() delegates to fsBridge().fileExists()", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { localFileExists } = await import("@/platform/electron/electron-fs");
+    const { localFileExists } = await import("@/adapters/electron/electron-fs");
     await expect(localFileExists("/tmp/check.csv")).resolves.toBe(true);
     expect(fs.fileExists).toHaveBeenCalledWith("/tmp/check.csv");
   });
@@ -213,24 +213,24 @@ describe("Filesystem API — happy paths", () => {
 
 describe("Filesystem API — error paths (missing bridge)", () => {
   it("getDataDir() throws when electronFS is absent", async () => {
-    const { getDataDir } = await import("@/platform/electron/electron-fs");
+    const { getDataDir } = await import("@/adapters/electron/electron-fs");
     expect(() => getDataDir()).toThrow(
       "electronFS not available — ensure the app is running inside Electron.",
     );
   });
 
   it("readLocalFile() throws when electronFS is absent", async () => {
-    const { readLocalFile } = await import("@/platform/electron/electron-fs");
+    const { readLocalFile } = await import("@/adapters/electron/electron-fs");
     expect(() => readLocalFile("/x")).toThrow("electronFS not available");
   });
 
   it("writeLocalFile() throws when electronFS is absent", async () => {
-    const { writeLocalFile } = await import("@/platform/electron/electron-fs");
+    const { writeLocalFile } = await import("@/adapters/electron/electron-fs");
     expect(() => writeLocalFile("/x", new ArrayBuffer(0))).toThrow("electronFS not available");
   });
 
   it("deleteLocalFile() throws when electronFS is absent", async () => {
-    const { deleteLocalFile } = await import("@/platform/electron/electron-fs");
+    const { deleteLocalFile } = await import("@/adapters/electron/electron-fs");
     expect(() => deleteLocalFile("/x")).toThrow("electronFS not available");
   });
 });
@@ -243,7 +243,7 @@ describe("openFileDialog()", () => {
       openDialog: vi.fn().mockResolvedValue({ canceled: false, filePaths: ["/a.csv", "/b.csv"] }),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { openFileDialog } = await import("@/platform/electron/electron-fs");
+    const { openFileDialog } = await import("@/adapters/electron/electron-fs");
     const result = await openFileDialog({ title: "Open" });
     expect(result).toEqual(["/a.csv", "/b.csv"]);
   });
@@ -253,7 +253,7 @@ describe("openFileDialog()", () => {
       openDialog: vi.fn().mockResolvedValue({ canceled: true, filePaths: [] }),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { openFileDialog } = await import("@/platform/electron/electron-fs");
+    const { openFileDialog } = await import("@/adapters/electron/electron-fs");
     const result = await openFileDialog({ title: "Open" });
     expect(result).toEqual([]);
   });
@@ -261,7 +261,7 @@ describe("openFileDialog()", () => {
   it("passes options through to the bridge", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { openFileDialog } = await import("@/platform/electron/electron-fs");
+    const { openFileDialog } = await import("@/adapters/electron/electron-fs");
     const options = {
       title: "Select CSV",
       filters: [{ name: "CSV", extensions: ["csv"] }],
@@ -280,7 +280,7 @@ describe("saveFileDialog()", () => {
       saveDialog: vi.fn().mockResolvedValue({ canceled: false, filePath: "/out/export.csv" }),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { saveFileDialog } = await import("@/platform/electron/electron-fs");
+    const { saveFileDialog } = await import("@/adapters/electron/electron-fs");
     await expect(saveFileDialog({ title: "Save" })).resolves.toBe("/out/export.csv");
   });
 
@@ -289,7 +289,7 @@ describe("saveFileDialog()", () => {
       saveDialog: vi.fn().mockResolvedValue({ canceled: true, filePath: undefined }),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { saveFileDialog } = await import("@/platform/electron/electron-fs");
+    const { saveFileDialog } = await import("@/adapters/electron/electron-fs");
     await expect(saveFileDialog({ title: "Save" })).resolves.toBeNull();
   });
 
@@ -299,14 +299,14 @@ describe("saveFileDialog()", () => {
       saveDialog: vi.fn().mockResolvedValue({ canceled: false, filePath: undefined }),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { saveFileDialog } = await import("@/platform/electron/electron-fs");
+    const { saveFileDialog } = await import("@/adapters/electron/electron-fs");
     await expect(saveFileDialog({})).resolves.toBeNull();
   });
 
   it("passes options (defaultPath, filters) through to the bridge", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { saveFileDialog } = await import("@/platform/electron/electron-fs");
+    const { saveFileDialog } = await import("@/adapters/electron/electron-fs");
     const options = {
       title: "Export",
       defaultPath: "/home/user/export.csv",
@@ -323,14 +323,14 @@ describe("localDataPath()", () => {
   it("concatenates the data directory and the filename with a slash", async () => {
     const fs = makeFsBridge({ getDataDir: vi.fn().mockResolvedValue("/app/data") });
     vi.stubGlobal("window", { electronFS: fs });
-    const { localDataPath } = await import("@/platform/electron/electron-fs");
+    const { localDataPath } = await import("@/adapters/electron/electron-fs");
     await expect(localDataPath("settings.json")).resolves.toBe("/app/data/settings.json");
   });
 
   it("works with nested filenames containing slashes", async () => {
     const fs = makeFsBridge({ getDataDir: vi.fn().mockResolvedValue("/base") });
     vi.stubGlobal("window", { electronFS: fs });
-    const { localDataPath } = await import("@/platform/electron/electron-fs");
+    const { localDataPath } = await import("@/adapters/electron/electron-fs");
     await expect(localDataPath("sub/file.db")).resolves.toBe("/base/sub/file.db");
   });
 });
@@ -340,7 +340,7 @@ describe("localDataPath()", () => {
 describe("getDroppedFilePaths()", () => {
   it("returns empty array when electronFS is absent (web context)", async () => {
     // window has no electronFS
-    const { getDroppedFilePaths } = await import("@/platform/electron/electron-fs");
+    const { getDroppedFilePaths } = await import("@/adapters/electron/electron-fs");
     const result = getDroppedFilePaths([new File([""], "test.csv")]);
     expect(result).toEqual([]);
   });
@@ -350,7 +350,7 @@ describe("getDroppedFilePaths()", () => {
       getPathForFile: vi.fn().mockReturnValue("/disk/dropped.csv"),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { getDroppedFilePaths } = await import("@/platform/electron/electron-fs");
+    const { getDroppedFilePaths } = await import("@/adapters/electron/electron-fs");
     const file = new File(["data"], "dropped.csv");
     const result = getDroppedFilePaths([file]);
     expect(result).toEqual(["/disk/dropped.csv"]);
@@ -367,7 +367,7 @@ describe("getDroppedFilePaths()", () => {
         .mockReturnValueOnce("/disk/good.csv"),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { getDroppedFilePaths } = await import("@/platform/electron/electron-fs");
+    const { getDroppedFilePaths } = await import("@/adapters/electron/electron-fs");
     const bad = new File([""], "bad.csv");
     const good = new File(["data"], "good.csv");
     const result = getDroppedFilePaths([bad, good]);
@@ -379,7 +379,7 @@ describe("getDroppedFilePaths()", () => {
       getPathForFile: vi.fn().mockReturnValue(""),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { getDroppedFilePaths } = await import("@/platform/electron/electron-fs");
+    const { getDroppedFilePaths } = await import("@/adapters/electron/electron-fs");
     const result = getDroppedFilePaths([new File([""], "empty-path.csv")]);
     expect(result).toEqual([]);
   });
@@ -392,7 +392,7 @@ describe("getDroppedFilePaths()", () => {
         .mockReturnValueOnce("/path/b.parquet"),
     });
     vi.stubGlobal("window", { electronFS: fs });
-    const { getDroppedFilePaths } = await import("@/platform/electron/electron-fs");
+    const { getDroppedFilePaths } = await import("@/adapters/electron/electron-fs");
     const files = [new File([""], "a.csv"), new File([""], "b.parquet")];
     const result = getDroppedFilePaths(files);
     expect(result).toEqual(["/path/a.csv", "/path/b.parquet"]);
@@ -401,7 +401,7 @@ describe("getDroppedFilePaths()", () => {
   it("returns empty array for empty file list", async () => {
     const fs = makeFsBridge();
     vi.stubGlobal("window", { electronFS: fs });
-    const { getDroppedFilePaths } = await import("@/platform/electron/electron-fs");
+    const { getDroppedFilePaths } = await import("@/adapters/electron/electron-fs");
     expect(getDroppedFilePaths([])).toEqual([]);
   });
 });
@@ -413,7 +413,7 @@ describe("getDroppedFilePaths()", () => {
 describe("fsBridge() — window undefined branch", () => {
   it("throws 'window is not available' when window is undefined (via getDataDir)", async () => {
     vi.stubGlobal("window", undefined);
-    const { getDataDir } = await import("@/platform/electron/electron-fs");
+    const { getDataDir } = await import("@/adapters/electron/electron-fs");
     expect(() => getDataDir()).toThrow("window is not available.");
   });
 });

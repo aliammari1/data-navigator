@@ -19,9 +19,9 @@
  *    blocking DDL/DML, side effects, and multi-statement injection.
  */
 
+import { assertReadOnlySql } from "@dn/data-engine";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assertReadOnlySql } from "@/platform/duckdb/sql-guard";
 import { accuracy, assertAtLeast, mean, report } from "./_harness";
 import {
   ANALYTICS_ALL_COLUMNS,

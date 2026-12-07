@@ -22,7 +22,7 @@ const bridgeMocks = vi.hoisted(() => ({
   resetCancelToken: vi.fn(),
 }));
 
-import { duckdbBridge, duckdbClient, hasElectronDuckDB } from "@/platform/duckdb/duckdb-client";
+import { duckdbBridge, duckdbClient, hasElectronDuckDB } from "@/adapters/duckdb/duckdb-client";
 
 type CSVInput = Parameters<typeof duckdbClient.registerCSVPathDataset>[0];
 type ParquetInput = Parameters<typeof duckdbClient.registerParquetPathDataset>[0];

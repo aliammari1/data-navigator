@@ -1,8 +1,11 @@
-"use client";
-
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { persistQueryClient, restoreQueryClient } from "@/platform/storage";
+import { installTauriDesktopBridge } from "@/adapters/desktop/tauri-bridge";
+import { persistQueryClient, restoreQueryClient } from "@/adapters/storage";
+
+if (typeof window !== "undefined") {
+  installTauriDesktopBridge();
+}
 
 /**
  * Create a QueryClient with performance-optimized defaults.

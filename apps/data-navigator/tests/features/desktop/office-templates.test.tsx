@@ -1,13 +1,10 @@
+import { createOfficeTemplateFile, OFFICE_TEMPLATES } from "@dn/documents";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createOfficeTemplateFile,
-  OFFICE_TEMPLATES,
-} from "@/features/desktop/lib/blank-office-file";
-import OfficeAppScreen from "@/features/desktop/screens/OfficeAppScreen";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import OfficeAppScreen from "@/adapters/documents/office-app-screen";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
-vi.mock("@/features/desktop/screens/DocumentEditorScreen", () => ({
+vi.mock("@dn/telecom/ui/screens/DocumentEditorScreen", () => ({
   default: ({ fileId, exportId }: { fileId?: string; exportId?: string }) => (
     <div>Document {fileId ?? exportId}</div>
   ),

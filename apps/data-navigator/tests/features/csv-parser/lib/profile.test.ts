@@ -1,6 +1,6 @@
+import type { ColProfile } from "@dn/data-import/csv";
+import { castValue, detectType, profileColumn } from "@dn/data-import/csv";
 import { describe, expect, it } from "vitest";
-import { castValue, detectType, profileColumn } from "@/features/csv-parser/lib/profile";
-import type { ColProfile } from "@/features/csv-parser/lib/types";
 
 // profile.ts is a pure, dependency-light module (only `simple-statistics`).
 // No IO, no React, no timers — straight behavioral assertions on real output.

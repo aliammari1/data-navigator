@@ -14,7 +14,7 @@ import { useFoldersStore } from "@/core/stores/folders-store";
 import { createTestQueryClient } from "../../test-utils";
 
 // Mock the persistence boundary so the store never reaches the network.
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   canUseSettingsApi: () => false,
   getAppSettingRemote: vi.fn(async () => ({ value: null, updatedAt: null })),
   putAppSettingRemote: vi.fn(async () => null),

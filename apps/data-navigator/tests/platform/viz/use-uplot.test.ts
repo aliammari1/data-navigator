@@ -18,6 +18,9 @@ import { act, render } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// Cold first import of the full `@dn/visualization/ui` barrel can exceed the 5s default under load.
+vi.setConfig({ testTimeout: 30_000 });
+
 // ─── Hoisted mock fns — shared between vi.mock factory and test assertions ────
 
 const { mockSetSize, mockSetData, mockDestroy, MockUPlot } = vi.hoisted(() => {
@@ -82,7 +85,7 @@ describe("useUPlot", () => {
 
   describe("mount — el.current attached to DOM", () => {
     it("creates a uPlot instance (setData is called) when el.current is an HTMLDivElement", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(), makeData());
@@ -96,7 +99,7 @@ describe("useUPlot", () => {
     });
 
     it("passes data to the uPlot instance (verifies constructor ran with correct data)", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
       const data = makeData();
 
       function Wrapper() {
@@ -120,7 +123,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = TrackingResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(), makeData());
@@ -133,7 +136,7 @@ describe("useUPlot", () => {
     });
 
     it("returns a React ref object whose current is the mounted div", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       let capturedRef: React.RefObject<HTMLDivElement | null> | null = null;
 
@@ -153,7 +156,7 @@ describe("useUPlot", () => {
 
   describe("early return when el.current is null (ref not attached)", () => {
     it("does NOT call setData when the ref is not attached to any element", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function DetachedWrapper() {
         useUPlot(makeOpts(), makeData());
@@ -167,7 +170,7 @@ describe("useUPlot", () => {
     });
 
     it("does NOT call setSize when ref is not attached", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function DetachedWrapper({ data }: { data: uPlot.AlignedData }) {
         useUPlot(makeOpts(), data);
@@ -208,7 +211,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = TestResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(300), makeData());
@@ -245,7 +248,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = FallbackResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(500), makeData()); // opts.height = 500
@@ -283,7 +286,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = UndefinedEntryResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(), makeData());
@@ -314,7 +317,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = LateResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(300), makeData());
@@ -348,7 +351,7 @@ describe("useUPlot", () => {
 
   describe("setData streaming effect", () => {
     it("calls plot.setData once on initial mount with the initial data", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
       const data = makeData();
 
       function Wrapper() {
@@ -362,7 +365,7 @@ describe("useUPlot", () => {
     });
 
     it("calls plot.setData when the data prop changes", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper({ data }: { data: uPlot.AlignedData }) {
         const ref = useUPlot(makeOpts(), data);
@@ -384,7 +387,7 @@ describe("useUPlot", () => {
     });
 
     it("does not call setData when plot.current is null (optional chaining skips)", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       // Do NOT attach the ref → plot.current stays null
       function DetachedWrapper({ data }: { data: uPlot.AlignedData }) {
@@ -425,7 +428,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = CleanupResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(), makeData());
@@ -442,7 +445,7 @@ describe("useUPlot", () => {
     });
 
     it("calls plot.destroy when the component unmounts", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(), makeData());
@@ -472,7 +475,7 @@ describe("useUPlot", () => {
 
       (window as unknown as Record<string, unknown>).ResizeObserver = NullCheckResizeObserver;
 
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function Wrapper() {
         const ref = useUPlot(makeOpts(300), makeData());
@@ -503,7 +506,7 @@ describe("useUPlot", () => {
     });
 
     it("does NOT call destroy when no chart was created (el.current was null)", async () => {
-      const { useUPlot } = await import("@/platform/viz/use-uplot");
+      const { useUPlot } = await import("@dn/visualization/ui");
 
       function DetachedWrapper() {
         useUPlot(makeOpts(), makeData());

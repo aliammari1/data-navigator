@@ -1,7 +1,7 @@
+import type { ReadingBlock } from "@dn/documents/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ReadingBlock } from "@/features/desktop/screens/OfficeReadingView";
-import WordEditingWorkspace from "@/features/desktop/screens/WordEditingWorkspace";
+import { WordEditingWorkspace } from "@/adapters/documents";
 
 describe("Office Features Suite - Word Lot B", () => {
   const initialBlocks: ReadingBlock[] = [
@@ -159,7 +159,7 @@ describe("Office Features Suite - Excel (1, 2, 3) & Transverse (Lot D)", () => {
     const csvContent = "Produit,Quantite,Prix\nPommes,10,25.5\nPoires,5,15.0";
     const dataUrl = `data:text/csv;base64,${Buffer.from(csvContent).toString("base64")}`;
 
-    const DocumentEditorScreen = (await import("@/features/desktop/screens/DocumentEditorScreen"))
+    const DocumentEditorScreen = (await import("@/adapters/documents/document-editor-screen"))
       .default;
 
     render(
@@ -193,7 +193,7 @@ describe("Office Features Suite - Excel (1, 2, 3) & Transverse (Lot D)", () => {
     const csvContent = "Produit,Quantite,Prix\nPommes,10,25.5\nPoires,5,15.0";
     const dataUrl = `data:text/csv;base64,${Buffer.from(csvContent).toString("base64")}`;
 
-    const DocumentEditorScreen = (await import("@/features/desktop/screens/DocumentEditorScreen"))
+    const DocumentEditorScreen = (await import("@/adapters/documents/document-editor-screen"))
       .default;
 
     render(
@@ -230,7 +230,7 @@ describe("Office Features Suite - Excel (1, 2, 3) & Transverse (Lot D)", () => {
   it("reports observed empty spreadsheet cells without claiming a full anomaly audit", async () => {
     const csvContent = "Produit,Quantite\nPommes,10\nPoires,";
     const dataUrl = `data:text/csv;base64,${Buffer.from(csvContent).toString("base64")}`;
-    const DocumentEditorScreen = (await import("@/features/desktop/screens/DocumentEditorScreen"))
+    const DocumentEditorScreen = (await import("@/adapters/documents/document-editor-screen"))
       .default;
     render(
       <DocumentEditorScreen
@@ -256,7 +256,7 @@ describe("Office Features Suite - Excel (1, 2, 3) & Transverse (Lot D)", () => {
     const csvContent = "Nom,Valeur\nTest,123";
     const dataUrl = `data:text/csv;base64,${Buffer.from(csvContent).toString("base64")}`;
 
-    const DocumentEditorScreen = (await import("@/features/desktop/screens/DocumentEditorScreen"))
+    const DocumentEditorScreen = (await import("@/adapters/documents/document-editor-screen"))
       .default;
 
     render(

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // vi.mock() is hoisted to the top of the file so the factory must not reference
 // variables declared in module scope.
-vi.mock("@/platform/ai/provider/adapters/llamacpp", () => ({
+vi.mock("@/adapters/ai/provider/adapters/llamacpp", () => ({
   llamacppProvider: {
     id: "llamacpp",
     label: "Mock llamacpp",
@@ -27,7 +27,7 @@ import {
   listProviders,
   PROVIDERS,
   pickDefaultProvider,
-} from "@/platform/ai/provider/registry";
+} from "@/adapters/ai/provider/registry";
 
 beforeEach(() => {
   vi.mocked(PROVIDERS[0].isAvailable).mockReset();

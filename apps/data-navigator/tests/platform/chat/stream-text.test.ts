@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createRendererTextChunkNormalizer,
   normalizeCompleteStreamText,
-} from "@/platform/chat/stream-text";
+} from "@/adapters/chat/stream-text-adapter";
 
 describe("stream-text", () => {
   describe("normalizeCompleteStreamText", () => {

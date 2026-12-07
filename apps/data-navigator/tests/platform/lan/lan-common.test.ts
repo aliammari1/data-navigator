@@ -6,7 +6,7 @@ import {
   signSessionToken,
   verifyInviteToken,
   verifySessionToken,
-} from "@/platform/lan/lan-common";
+} from "@/adapters/lan/lan-common";
 
 const SECRET = "test-host-secret-that-is-long-enough-32";
 
@@ -209,7 +209,7 @@ describe("short env secrets", () => {
     const prev = process.env.DATA_NAVIGATOR_HOST_SECRET;
     process.env.DATA_NAVIGATOR_HOST_SECRET = "too-short";
     try {
-      const mod = await import("@/platform/lan/lan-common");
+      const mod = await import("@/adapters/lan/lan-common");
       const first = mod.getHostSecret();
       expect(typeof first).toBe("string");
       expect(first).not.toBe("too-short");
@@ -227,7 +227,7 @@ describe("short env secrets", () => {
       getHostSecret: async () => "electron-secret-value",
     };
     try {
-      const mod = await import("@/platform/lan/lan-common");
+      const mod = await import("@/adapters/lan/lan-common");
       await new Promise((r) => setTimeout(r, 0));
       expect(mod.getHostSecret()).toBe("electron-secret-value");
     } finally {

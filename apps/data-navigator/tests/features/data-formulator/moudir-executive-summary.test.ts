@@ -1,10 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useMoudirChatStore } from "@dn/ai-assistant/client";
 import {
   exportMoudirToOffice,
   generateExecutiveHtmlBrief,
   parseMarkdownTable,
-} from "@/features/data-formulator/lib/moudir-office-exporter";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+} from "@dn/ai-assistant/export";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+import { useDesktopStore } from "@/core/stores/desktop-store";
+
+installMoudirChatHost();
 
 describe("Moudir Copilot Executive PDF & HTML Summary One-Click Exporter", () => {
   beforeEach(() => {
@@ -51,7 +55,7 @@ describe("Moudir Copilot Executive PDF & HTML Summary One-Click Exporter", () =>
   });
 
   describe("exportMoudirToOffice with PDF format", () => {
-    it("generates an executive PDF document with autotable, adds to desktop, and opens editor", async () => {
+    it("generates an executive PDF document with autotable, adds to desktop, and opens the canvas", async () => {
       const content = `
 # Note de Synthèse Télécom Q3
 Le réseau a démontré une excellente résilience avec plus de 98.5% de transactions approuvées.
@@ -83,11 +87,10 @@ Le réseau a démontré une excellente résilience avec plus de 98.5% de transac
       expect(createdFile?.size).toBeGreaterThan(0);
       expect(createdFile?.dataUrl.startsWith("data:application/pdf;base64,")).toBe(true);
 
-      // Verify opened in document editor
-      const windows = useDesktopStore.getState().windows;
-      expect(
-        windows.some((w) => w.appId === "document-editor" && w.props?.fileId === res.fileId),
-      ).toBe(true);
+      expect(useMoudirChatStore.getState().canvasArtifact).toMatchObject({
+        kind: "document",
+        fileId: res.fileId,
+      });
     });
   });
 

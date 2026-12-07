@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const listRegisteredDatasets = vi.fn<() => Promise<unknown[]>>();
 const runReadOnlyQuery = vi.fn<(sql: string) => Promise<Record<string, unknown>[]>>();
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   listRegisteredDatasets: () => listRegisteredDatasets(),
   runReadOnlyQuery: (sql: string) => runReadOnlyQuery(sql),
 }));

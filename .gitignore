@@ -223,3 +223,18 @@ build/
 **/node_modules/
 .turbo/
 apps/data-navigator/DailyTransactions*.csv
+
+# Tauri on-demand sidecar binaries (fetched via sidecars:fetch)
+apps/data-navigator/src-tauri/binaries/
+
+# Cargo build output for the Tauri workspace
+apps/data-navigator/src-tauri/target/
+
+# Tauri regenerates its ACL/capability schemas on every build
+apps/data-navigator/src-tauri/gen/schemas/
+
+# Stray ts-rs output; the IPC bindings are exported to src/adapters/desktop/bindings
+apps/data-navigator/src-tauri/bindings/
+
+# Agent worker prompts left by orchestrated spec runs
+specs/**/.worker-*.md

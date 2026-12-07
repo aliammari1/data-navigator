@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
 import {
   fmtAverageTicket as formatAverageTicket,
   fmtCurrencyDinars as formatCurrencyDinars,
-} from "@/features/telecom/lib/format";
-import { buildDeepHierarchy } from "@/features/telecom/lib/overview-model";
-import type * as Types from "@/features/telecom/types";
+} from "@dn/telecom/domain/format";
+import { buildDeepHierarchy } from "@dn/telecom/domain/overview-model";
+import type * as Types from "@dn/telecom/domain/types";
+import { describe, expect, it } from "vitest";
 
 describe("overview-scorecard calculations & wiring", () => {
   const sampleCanals: Types.CanalSummary[] = [
@@ -428,7 +428,7 @@ describe("overview-scorecard calculations & wiring", () => {
   });
 
   it("OVERVIEW_LEAF_DEFINITIONS defines all canonical leaf keys", async () => {
-    const { OVERVIEW_LEAF_DEFINITIONS } = await import("@/features/telecom/lib/queries");
+    const { OVERVIEW_LEAF_DEFINITIONS } = await import("@dn/telecom/domain/queries");
     expect(OVERVIEW_LEAF_DEFINITIONS["bill:izipay"]).toBeDefined();
     expect(OVERVIEW_LEAF_DEFINITIONS["recharge:voix:fixe:ttcash"]).toBeDefined();
     expect(OVERVIEW_LEAF_DEFINITIONS["recharge:data:sabba"]).toBeDefined();

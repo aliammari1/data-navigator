@@ -5,14 +5,14 @@ import { z } from "zod";
 // ─── Mock the Zustand store so we control every piece of state/actions ─────────
 // The target (use-ai.ts) must stay REAL for coverage to count.
 
-vi.mock("@/platform/ai/provider/store", () => ({
+vi.mock("@/adapters/ai/provider/store", () => ({
   useAIRuntimeStore: vi.fn(),
 }));
 
-import { useModelRequiredDialogStore } from "@/platform/ai/models/model-required-dialog-store";
-import { useAIRuntimeStore } from "@/platform/ai/provider/store";
+import { useModelRequiredDialogStore } from "@/adapters/ai/models/model-required-dialog-store";
+import { useAIRuntimeStore } from "@/adapters/ai/provider/store";
 // ─── Import target AFTER mocks ─────────────────────────────────────────────────
-import { useAI } from "@/platform/ai/provider/use-ai";
+import { useAI } from "@/adapters/ai/provider/use-ai";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

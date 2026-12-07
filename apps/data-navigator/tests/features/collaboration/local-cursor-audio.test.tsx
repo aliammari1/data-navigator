@@ -1,15 +1,16 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/adapters/collab";
 import {
   isCollabSoundEnabled,
   playCollabSound,
   setCollabSoundEnabled,
   subscribeCollabSound,
   toggleCollabSound,
-} from "@/features/collaboration/lib/collab-audio";
+} from "@dn/collaboration/client";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -27,11 +28,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/platform/runtime-mode", () => ({
+vi.mock("@/adapters/runtime-mode", () => ({
   useCollaborationEnabled: () => true,
 }));
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANStatus: () => mocks.lanStatus,
   readLANSettings: () => mocks.lanSettings,
   subscribeLAN: (_fn: () => void) => () => {},
@@ -43,8 +44,8 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
-import { LocalCursorChat } from "@/features/collaboration/components/LocalCursorChat";
-import { useCursorChatStore } from "@/features/collaboration/stores/cursor-chat-store";
+import { useCursorChatStore } from "@dn/collaboration/client";
+import { LocalCursorChat } from "@dn/collaboration/ui";
 
 describe("Real-Time LAN Audio Synthesizer & Acoustic Feedback", () => {
   beforeEach(() => {

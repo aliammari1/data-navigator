@@ -1,6 +1,6 @@
+import { InviteDialog } from "@dn/collaboration/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { InviteDialog } from "@/features/collaboration/components/InviteDialog";
 
 vi.mock("qrcode", () => ({
   default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,AA==") },

@@ -1,6 +1,5 @@
+import { copyTextToClipboard } from "@dn/collaboration/crdt";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyTextToClipboard } from "@/platform/collab/copy-text";
-import { ClipboardTextSchema } from "../../../electron/ipc-validation";
 
 describe("copyTextToClipboard", () => {
   afterEach(() => {
@@ -65,13 +64,5 @@ describe("copyTextToClipboard", () => {
     await expect(copyTextToClipboard("")).rejects.toThrow("no text");
     vi.stubGlobal("navigator", {});
     await expect(copyTextToClipboard("invite")).rejects.toThrow("unavailable");
-  });
-});
-
-describe("clipboard text IPC payload", () => {
-  it("accepts links and rejects empty or oversized clipboard writes", () => {
-    expect(ClipboardTextSchema.safeParse({ text: "http://lan/guest/join" }).success).toBe(true);
-    expect(ClipboardTextSchema.safeParse({ text: "" }).success).toBe(false);
-    expect(ClipboardTextSchema.safeParse({ text: "x".repeat(20_001) }).success).toBe(false);
   });
 });

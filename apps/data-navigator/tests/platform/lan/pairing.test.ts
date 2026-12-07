@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generatePairingCode } from "@/platform/lan/pairing";
+import { generatePairingCode } from "@/adapters/lan/pairing";
 
 describe("generatePairingCode (renderer, Web Crypto CSPRNG)", () => {
   it("always returns a 6-digit numeric string in [100000, 999999]", () => {

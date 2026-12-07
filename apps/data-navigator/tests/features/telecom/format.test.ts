@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   clamp,
   fmtAmount,
@@ -8,7 +7,8 @@ import {
   fmtPct,
   movingAverage,
   safeNum,
-} from "@/features/telecom/lib/format";
+} from "@dn/telecom/domain/format";
+import { describe, expect, it } from "vitest";
 
 // fr-FR formatting uses non-ASCII separators; normalise whitespace before asserting.
 const norm = (s: string) => s.replace(/\s/g, "");

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useModelRequiredDialogStore } from "@/platform/ai/models/model-required-dialog-store";
+import { useModelRequiredDialogStore } from "@/adapters/ai/models/model-required-dialog-store";
 
 describe("useModelRequiredDialogStore", () => {
   beforeEach(() => {

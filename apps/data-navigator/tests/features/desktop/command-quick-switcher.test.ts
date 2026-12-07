@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveCommands } from "@/features/desktop/core/commands";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { resolveCommands } from "@/composition/desktop/core/commands";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Spotlight Quick-Switcher — Windows and Desktop Files", () => {
   beforeEach(() => {

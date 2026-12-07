@@ -4,8 +4,6 @@
  * Goal: 100% line + branch + function coverage for helpers.tsx.
  */
 
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
 import {
   columnInfoToColMeta,
   computeQualityScores,
@@ -13,8 +11,10 @@ import {
   formatBytes,
   getFileIcon,
   StatusStep,
-} from "@/features/data-import/model/helpers";
-import type { ColumnInfo } from "@/features/data-import/model/types";
+} from "@dn/data-import/pipeline";
+import type { ColumnInfo } from "@dn/data-import/session";
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 // ─── formatBytes ─────────────────────────────────────────────────────────────
 

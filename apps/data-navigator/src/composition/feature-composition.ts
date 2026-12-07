@@ -7,6 +7,65 @@ import type {
 } from "@dn/plugin-sdk";
 
 /**
+ * Narrow host port for executing read-only analytical queries.
+ */
+export interface HostQueryPort {
+  readonly query: <TRow = Record<string, unknown>>(
+    sql: string,
+    params?: readonly unknown[],
+  ) => Promise<TRow[]>;
+}
+
+/**
+ * Narrow host port for key/value persistence storage.
+ */
+export interface HostStoragePort {
+  readonly getItem: (key: string) => string | null | Promise<string | null>;
+  readonly setItem: (key: string, value: string) => void | Promise<void>;
+  readonly removeItem: (key: string) => void | Promise<void>;
+}
+
+/**
+ * Narrow host port for saving exported binary payloads (PNG, CSV, Office, PDF).
+ */
+export interface HostFileSavePort {
+  readonly saveBytes: (options: {
+    readonly filename: string;
+    readonly bytes: Uint8Array;
+    readonly mimeType: string;
+  }) => Promise<string | undefined>;
+}
+
+/**
+ * Narrow host port for constructing background workers without package-to-app URLs.
+ */
+export interface HostWorkerFactoryPort {
+  readonly createWorker: (workerId: string) => Worker;
+}
+
+/**
+ * Narrow host port for invoking native desktop commands (chat, settings, operations).
+ */
+export interface HostNativeCommandPort {
+  readonly invoke: <TResult = unknown>(
+    command: string,
+    payload?: Record<string, unknown>,
+  ) => Promise<TResult>;
+}
+
+/**
+ * Explicit map of narrow host ports injected at composition time.
+ */
+export interface HostServicePorts extends Record<string, unknown> {
+  readonly queryPort?: HostQueryPort;
+  readonly storagePort?: HostStoragePort;
+  readonly fileSavePort?: HostFileSavePort;
+  readonly workerFactoryPort?: HostWorkerFactoryPort;
+  readonly chatCommandPort?: HostNativeCommandPort;
+  readonly settingsCommandPort?: HostNativeCommandPort;
+}
+
+/**
  * Actionable error thrown when a feature plugin's required host services are missing.
  */
 export class MissingServiceDependencyError extends Error {

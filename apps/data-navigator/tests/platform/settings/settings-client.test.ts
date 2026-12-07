@@ -5,7 +5,7 @@ import {
   exportAppSettingsRemote,
   getAppSettingRemote,
   putAppSettingRemote,
-} from "@/platform/settings/settings-client";
+} from "@/adapters/settings/settings-client";
 
 type Bridge = {
   get: ReturnType<typeof vi.fn>;

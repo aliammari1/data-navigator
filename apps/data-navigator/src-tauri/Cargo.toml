@@ -1,0 +1,160 @@
+[workspace]
+members = [".", "crates/dn-security", "crates/dn-collab"]
+resolver = "2"
+
+# One lint policy for every crate (members opt in with `[lints] workspace = true`). CI runs clippy with
+# `-D warnings`, so anything left at "warn" here blocks a merge.
+[workspace.lints.rust]
+unsafe_code = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -2 }
+# Pedantic lints that do not fit this codebase:
+# Tauri commands and axum handlers must take their arguments by value.
+needless_pass_by_value = "allow"
+# Numeric conversions between DuckDB, JSON and UI sizes are intentional and range-checked where it matters.
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+# Documentation and API-shape lints aimed at published libraries; these crates are private.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+module_name_repetitions = "allow"
+doc_markdown = "allow"
+# Long command handlers are tracked by review, not by a line budget.
+too_many_lines = "allow"
+struct_excessive_bools = "allow"
+similar_names = "allow"
+# `assert!(x.is_empty())` reads better than the `assert_eq!(x, [] as [T; 0])` this lint suggests.
+assert_is_empty = "allow"
+# Tauri commands and axum handlers keep `Result`/`Option` returns as part of their IPC contract.
+unnecessary_wraps = "allow"
+# Fires on hostname suffixes and on names that are lower-cased (or required lower-case) first.
+case_sensitive_file_extension_comparisons = "allow"
+
+[package]
+name = "data-navigator"
+version = "1.6.1"
+description = "Data Navigator — local-first enterprise data analysis platform"
+authors = ["Ali Ammari <ammari.ali.0001@gmail.com>"]
+edition = "2024"
+rust-version = "1.85"
+
+[lints]
+workspace = true
+
+[lib]
+name = "data_navigator_lib"
+crate-type = ["rlib"]
+
+[features]
+default = []
+bundled-duckdb = ["duckdb/bundled"]
+pilot = ["dep:tauri-plugin-pilot"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+dn-security = { path = "crates/dn-security" }
+dn-collab = { path = "crates/dn-collab" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+# Type-safe RPC router over Tauri IPC (with Channel streaming)
+orpc = "1.1"
+tauri-plugin-orpc = "1.1"
+# Debug/test-only runtime UI automation plugin (never compiled into release builds)
+tauri-plugin-pilot = { version = "0.8.2", optional = true }
+
+# Local AI orchestration (Stack A: llama-server sidecar + rig-core)
+rig-core = { version = "0.47", default-features = false, features = ["reqwest", "rustls"] }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# TypeScript types for IPC payloads, exported to ../src/adapters/desktop/bindings by `cargo test`.
+ts-rs = { version = "12", features = ["serde-json-impl", "chrono-impl", "uuid-impl", "no-serde-warnings"] }
+serde_yaml_ng = "0.10"
+tokio = { version = "1", features = ["full"] }
+
+# Databases: SQLite (bundled) + DuckDB (prebuilt via DUCKDB_DOWNLOAD_LIB=1, or --features bundled-duckdb)
+# SQLCipher (vendored OpenSSL, deterministic on every platform) replaces plain bundled SQLite: unkeyed
+# connections behave exactly like SQLite, so non-auth databases are unaffected until they are keyed.
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
+duckdb = "1.20001.0"
+arrow-ipc = "60"
+sqlparser = "0.64"
+
+# Hardware-aware model recommendations (zero telemetry, offline)
+llmfit-core = "1.1"
+
+# Native Rust Excel I/O, Typst PDF reporting, SVG rendering, local Whisper STT, CRDT & RAG
+calamine = "0.39"
+rust_xlsxwriter = "0.105"
+typst = "0.15"
+typst-pdf = "0.15"
+typst-assets = { version = "0.15", features = ["fonts"] }
+resvg = "0.50"
+whisper-rs = "0.16"
+tantivy = "0.27"
+
+# Cryptography & OS keyring (byte-compatible with existing auth.db scrypt hashes)
+scrypt = "0.11"
+sha2 = "0.10"
+subtle = "2"
+rand = "0.8"
+hex = "0.4"
+base64 = "0.22"
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Online-mode-only LAN collaboration (embedded Axum HTTP/WS + pure-Rust mDNS)
+axum = { version = "0.8", features = ["ws"] }
+mdns-sd = "0.22"
+axum-server = { version = "0.9", features = ["tls-rustls"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = 0
+
+# Optimize password-hashing crypto in dev builds so scrypt login takes ~50ms instead of ~4s.
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
+
+[profile.dev.package.pbkdf2]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.hmac]
+opt-level = 3
+
+[profile.release]
+# Never ship debug assertions: they would re-enable the debug-only cleartext LAN hatch and moderation routes.
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+
+[dev-dependencies]
+insta = "1"
+tauri = { version = "2", features = ["test"] }
+dn-security = { path = "crates/dn-security", features = ["test-support"] }

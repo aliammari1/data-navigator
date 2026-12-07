@@ -38,6 +38,46 @@
         "types": "./dist/plugin/index.d.cts",
         "default": "./dist/plugin/index.cjs"
       }
+    },
+    "./crdt": {
+      "import": {
+        "types": "./dist/crdt/index.d.ts",
+        "default": "./dist/crdt/index.js"
+      },
+      "require": {
+        "types": "./dist/crdt/index.d.cts",
+        "default": "./dist/crdt/index.cjs"
+      }
+    },
+    "./client": {
+      "import": {
+        "types": "./dist/client/index.d.ts",
+        "default": "./dist/client/index.js"
+      },
+      "require": {
+        "types": "./dist/client/index.d.cts",
+        "default": "./dist/client/index.cjs"
+      }
+    },
+    "./host": {
+      "import": {
+        "types": "./dist/host/index.d.ts",
+        "default": "./dist/host/index.js"
+      },
+      "require": {
+        "types": "./dist/host/index.d.cts",
+        "default": "./dist/host/index.cjs"
+      }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui/index.d.ts",
+        "default": "./dist/ui/index.js"
+      },
+      "require": {
+        "types": "./dist/ui/index.d.cts",
+        "default": "./dist/ui/index.cjs"
+      }
     }
   },
   "files": [
@@ -48,20 +88,33 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
   },
   "dependencies": {
     "@dn/core": "workspace:*",
     "@dn/plugin-sdk": "workspace:*",
-    "@dn/ui": "workspace:*"
+    "@dn/storage": "workspace:*",
+    "@dn/ui": "workspace:*",
+    "@dn/visualization": "workspace:*",
+    "@tanstack/react-virtual": "3.14.22",
+    "lucide-react": "1.23.0",
+    "motion": "12.42.2",
+    "nanoid": "5.1.16",
+    "qrcode": "1.5.4",
+    "sonner": "2.0.7",
+    "y-indexeddb": "9.0.12",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.31"
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/qrcode": "1.5.6",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
@@ -69,6 +122,7 @@
     "react-dom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zustand": "5.0.14"
   }
 }

@@ -1,11 +1,5 @@
+import { DEFAULT_SEED, mulberry32, randInt, reservoirSampleIndices } from "@dn/visualization";
 import { describe, expect, it } from "vitest";
-
-import {
-  DEFAULT_SEED,
-  mulberry32,
-  randInt,
-  reservoirSampleIndices,
-} from "@/platform/viz/seeded-rng";
 
 // DEFAULT_SEED is an arbitrary human choice with no independent "correct"
 // value (any reasonable seed works) — asserting the literal from the source

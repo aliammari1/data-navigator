@@ -1,5 +1,4 @@
-"use client";
-
+import { STORAGE_KEYS } from "@dn/storage";
 import {
   createContext,
   type Dispatch,
@@ -11,8 +10,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { getAppSettingRemote, putAppSettingRemote } from "@/platform/settings/settings-client";
-import { STORAGE_KEYS } from "@/platform/storage/storage-keys";
+import { getAppSettingRemote, putAppSettingRemote } from "@/adapters/settings/settings-client";
 
 type Theme = "light" | "dark" | "system";
 type ResolvedTheme = "light" | "dark";

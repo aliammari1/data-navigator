@@ -1,0 +1,113 @@
+name: Tauri Desktop
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+      release-tag:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-check:
+    name: Rust check & unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tauri Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libdbus-1-dev patchelf clang lld
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        working-directory: apps/data-navigator/src-tauri
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest,cargo-deny,cargo-shear,typos
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: apps/data-navigator/src-tauri -> target
+      - name: Spell check (typos)
+        run: typos
+      - name: Format, lint & unused dependencies
+        working-directory: apps/data-navigator/src-tauri
+        env:
+          DUCKDB_DOWNLOAD_LIB: "1"
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --no-default-features -- -D warnings
+          cargo shear
+      - name: cargo-deny & cargo nextest (workspace)
+        working-directory: apps/data-navigator/src-tauri
+        env:
+          DUCKDB_DOWNLOAD_LIB: "1"
+        run: |
+          cargo deny check advisories
+          cargo nextest run --workspace --lib --profile ci
+      - name: IPC TypeScript bindings are up to date
+        run: |
+          git add --intent-to-add apps/data-navigator/src/adapters/desktop/bindings
+          git diff --exit-code -- apps/data-navigator/src/adapters/desktop/bindings
+
+  build-desktop:
+    name: Build Tauri (${{ matrix.platform }})
+    needs: [rust-check]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-24.04
+          - platform: macos-latest
+          - platform: windows-latest
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Tauri Linux system libraries
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libdbus-1-dev patchelf clang lld
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: apps/data-navigator/src-tauri -> target
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build portable packages
+        run: pnpm run build:packages
+      - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        run: pnpm --filter @dn/data-navigator run sidecars:fetch
+      - uses: tauri-apps/tauri-action@v0.6.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DUCKDB_DOWNLOAD_LIB: "1"
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        with:
+          projectPath: apps/data-navigator
+          tagName: ${{ inputs.release && inputs.release-tag || '' }}
+          args: ${{ inputs.release && '--bundles all' || '--no-bundle' }}

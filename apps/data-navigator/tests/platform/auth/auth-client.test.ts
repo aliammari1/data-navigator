@@ -30,7 +30,7 @@ vi.mock("better-auth/react", () => ({
 // ---------------------------------------------------------------------------
 // Import the real module under test (mocks are already in place due to hoisting)
 // ---------------------------------------------------------------------------
-import { authClient, signIn, signOut, signUp, useSession } from "@/platform/auth/auth-client";
+import { authClient, signIn, signOut, signUp, useSession } from "@/adapters/auth/auth-client";
 
 // ---------------------------------------------------------------------------
 describe("auth-client.ts", () => {

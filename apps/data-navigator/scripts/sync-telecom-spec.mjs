@@ -1,6 +1,6 @@
 /**
  * Syncs `telecom-spec.config.yaml` (loaded via `c12`) into the browser-safe
- * `src/features/telecom/lib/telecom-spec-default.ts` module so every UI label,
+ * `packages/telecom/src/domain/telecom-spec-default.ts` module so every UI label,
  * SQL predicate, chart, export, and AI context updates from the single YAML file.
  *
  * Usage:
@@ -13,7 +13,7 @@ import { loadConfig } from "c12";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
-const outFile = join(root, "src/features/telecom/lib/telecom-spec-default.ts");
+const outFile = join(root, "../../packages/telecom/src/domain/telecom-spec-default.ts");
 
 const { config: spec, configFile } = await loadConfig({
   name: "telecom-spec",
@@ -35,7 +35,7 @@ const serialized = JSON.stringify(spec, null, 2);
 const content = `// AUTO-GENERATED from \`telecom-spec.config.yaml\` via \`pnpm --filter @dn/data-navigator run telecom:spec:sync\`.
 // Edit \`telecom-spec.config.yaml\` and re-run the sync script instead of editing this file by hand.
 
-import type { TelecomSpec } from "@/features/telecom/lib/telecom-spec-schema";
+import type { TelecomSpec } from "./telecom-spec-schema";
 
 export const DEFAULT_TELECOM_SPEC: TelecomSpec = ${serialized};
 

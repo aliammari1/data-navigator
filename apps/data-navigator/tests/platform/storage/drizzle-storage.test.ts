@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetDurableSyncForTests,
   createDrizzleStorage,
-} from "@/platform/storage/drizzle-storage";
+  discardLocalWorkingCopy,
+} from "@/adapters/storage/drizzle-storage";
 
 type Bridge = {
   get: ReturnType<typeof vi.fn>;
@@ -154,6 +155,32 @@ describe("createDrizzleStorage", () => {
     await flush();
 
     expect(onError).toHaveBeenCalledWith("set", "warm-key", expect.any(Error));
+  });
+
+  it("retries the warm-path durable mirror after a failed write", async () => {
+    bridge.set.mockRejectedValueOnce(new Error("locked"));
+    const onError = vi.fn();
+    window.localStorage.setItem("retry-key", "retry-value");
+    const storage = createDrizzleStorage({ onError });
+
+    await storage.getItem("retry-key");
+    await flush();
+    expect(bridge.set).toHaveBeenCalledTimes(1);
+
+    // The dedup mark was not kept, so a later read lifts the working copy again.
+    await storage.getItem("retry-key");
+    await flush();
+    expect(bridge.set).toHaveBeenCalledTimes(2);
+  });
+
+  it("discards the local working copy without deleting the durable row", async () => {
+    window.localStorage.setItem("stale-key", "old");
+
+    discardLocalWorkingCopy("stale-key");
+
+    expect(window.localStorage.getItem("stale-key")).toBeNull();
+    await flush();
+    expect(bridge.delete).not.toHaveBeenCalled();
   });
 
   it("fires onError('get') from the cold path when the durable read throws", async () => {

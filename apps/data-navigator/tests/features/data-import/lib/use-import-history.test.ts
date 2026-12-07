@@ -16,11 +16,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockIsElectron = vi.fn<() => boolean>();
 const mockListDatasets = vi.fn();
 
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   isElectron: () => mockIsElectron(),
 }));
 
-vi.mock("@/platform/duckdb/duckdb-client", () => ({
+vi.mock("@/adapters/duckdb/duckdb-client", () => ({
   duckdbClient: {
     listDatasets: () => mockListDatasets(),
   },
@@ -28,8 +28,8 @@ vi.mock("@/platform/duckdb/duckdb-client", () => ({
 
 // ─── Import after mocks ───────────────────────────────────────────────────────
 
-import { useImportHistory } from "@/features/data-import/lib/use-import-history";
-import type { RegisteredDataset } from "@/platform/electron/electron-fs";
+import type { RegisteredDataset } from "@/adapters/electron/electron-fs";
+import { useImportHistory } from "@/adapters/import/use-import-history";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

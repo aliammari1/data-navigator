@@ -261,15 +261,15 @@ export function countCacheKey(view: string, where?: string): string {
 
 // ─── Keyset / seek pagination — replace LIMIT n OFFSET (§1.4) ──────────────────
 
-type SortDirection = "ASC" | "DESC";
+export type SortDirection = "ASC" | "DESC";
 
-interface KeysetSortKey {
+export interface KeysetSortKey {
   /** Column to sort by (quoted internally). */
   column: string;
   direction?: SortDirection;
 }
 
-interface KeysetCursor {
+export interface KeysetCursor {
   /**
    * Last-seen values for each sort key, in the SAME order as `sortKeys`.
    * The trailing tiebreaker `rowid` value (number) is supplied separately.

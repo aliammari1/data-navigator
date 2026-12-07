@@ -5,7 +5,7 @@ import {
   getDesktopFileApp,
   getDesktopFileRoute,
   openDesktopApp,
-} from "@/features/folders/lib/open-app";
+} from "@/adapters/catalog/open-app";
 
 describe("catalog export destination", () => {
   it("opens PDFs in the in-app reader and Office files in the editor", () => {
@@ -227,7 +227,7 @@ describe("askMoudirAboutDatasets", () => {
   });
 
   it("attaches multiple dataset files for comparative analysis", async () => {
-    const { askMoudirAboutDatasets } = await import("@/features/folders/lib/open-app");
+    const { askMoudirAboutDatasets } = await import("@/adapters/catalog/open-app");
     askMoudirAboutDatasets([
       { id: "ds-1", name: "Janvier" },
       { id: "ds-2", name: "Fevrier" },
@@ -246,7 +246,7 @@ describe("askMoudirAboutDatasets", () => {
   });
 
   it("handles edge cases in askMoudirAboutDatasets (empty array and single item)", async () => {
-    const { askMoudirAboutDatasets } = await import("@/features/folders/lib/open-app");
+    const { askMoudirAboutDatasets } = await import("@/adapters/catalog/open-app");
     (window.dispatchEvent as ReturnType<typeof vi.spyOn>).mockClear();
 
     askMoudirAboutDatasets([]);

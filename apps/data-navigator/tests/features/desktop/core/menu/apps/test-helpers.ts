@@ -1,14 +1,9 @@
+import type { MenuActionItem, MenuContext, MenuGroup, MenuItem } from "@dn/desktop/menu";
 import { vi } from "vitest";
-import type {
-  MenuActionItem,
-  MenuContext,
-  MenuGroup,
-  MenuItem,
-} from "@/features/desktop/core/menu/types";
 
 /**
  * Builds a fully-mocked {@link MenuContext} for testing the app-specific
- * `buildMenu` builders under `src/features/desktop/core/menu/apps/*`.
+ * `buildMenu` builders under `src/composition/desktop/core/menu/apps/*`.
  *
  * Every method is a `vi.fn()` so a test can assert exactly which desktop
  * contract a menu item's `run()`/`onToggle()`/`onSelect()` invokes and with

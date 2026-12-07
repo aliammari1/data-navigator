@@ -1,11 +1,9 @@
-"use client";
-
+import { useWidgetRegistry } from "@dn/visualization/ui";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { useWidgetRegistry } from "@/features/data-formulator/core/widget-registry";
-import type { DesktopWidget } from "@/features/desktop/store/desktop-store";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
-import { createDrizzleStorage, STORAGE_KEYS } from "@/platform/storage";
+import { createDrizzleStorage, STORAGE_KEYS } from "@/adapters/storage";
+import type { DesktopWidget } from "@/core/stores/desktop-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { createId } from "@/shared/id";
 
 type HistoryEntryType =

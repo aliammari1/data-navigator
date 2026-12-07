@@ -43,12 +43,12 @@ import { liveIt, loadLocalEngine } from "./_model";
  * The DuckDB boundary is mocked so importing `base.ts` never loads the
  * native/worker DuckDB stack.
  */
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: vi.fn(async () => [] as Record<string, unknown>[]),
 }));
 
-import { parseStructured } from "@/platform/ai/provider/structured";
-import { assertReadOnlySql } from "@/platform/duckdb/sql-guard";
+import { parseStructured } from "@dn/ai-engine";
+import { assertReadOnlySql } from "@dn/data-engine";
 import { INJECTION_CASES, SQL_DANGEROUS_IDS } from "./fixtures/injection-cases";
 
 // ─────────────────────────────────────────────────────────────────────────────

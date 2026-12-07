@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
 import {
   type HeatmapMatrixCell,
   HourlyHeatmapMatrix,
-} from "@/features/telecom/components/hourly-heatmap-matrix";
+} from "@dn/telecom/ui/components/hourly-heatmap-matrix";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 describe("HourlyHeatmapMatrix 7x24 Weekly Grid", () => {
   const sampleCells: HeatmapMatrixCell[] = [

@@ -5,20 +5,20 @@ import { describe, expect, it, vi } from "vitest";
 // report-engine.ts has four IO boundaries that must be mocked so the module
 // graph resolves without touching real hardware/network/disk.
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: vi.fn(),
 }));
 
-vi.mock("@/platform/duckdb/duckdb-fs", () => ({
+vi.mock("@/adapters/duckdb/duckdb-fs", () => ({
   registerLocalDatasetFile: vi.fn(),
 }));
 
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/electron/electron-fs", () => ({
   localDataPath: vi.fn(),
   writeLocalFile: vi.fn(),
 }));
 
-vi.mock("@/features/telecom/lib/queries", () => ({
+vi.mock("@dn/telecom/domain/queries", () => ({
   createTelecomEnrichedView: vi.fn(),
 }));
 
@@ -40,7 +40,9 @@ import {
   VOUCHER_FOR_PAYMENT_GENERATION,
   VOUCHER_FOR_PAYMENT_REDEMPTION,
   VOUCHER_PAYMENT_SUMMARY_GROUPS,
-} from "@/features/telecom/lib/canal-groups";
+} from "@dn/telecom/domain/canal-groups";
+
+import * as reportEngine from "@dn/telecom/domain/report-engine";
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 /** Every ChannelDef entry must have a non-empty name and condition string. */
@@ -78,7 +80,7 @@ describe("canal-groups — VOUCHER_FOR_PAYMENT splits", () => {
 
   it("GENERATION and REDEMPTION together equal the full VOUCHER_FOR_PAYMENT array length", async () => {
     // Import the source array directly from report-engine to verify the split
-    const { VOUCHER_FOR_PAYMENT } = await import("@/features/telecom/lib/report-engine");
+    const { VOUCHER_FOR_PAYMENT } = reportEngine;
     expect(VOUCHER_FOR_PAYMENT_GENERATION.length + VOUCHER_FOR_PAYMENT_REDEMPTION.length).toBe(
       VOUCHER_FOR_PAYMENT.length,
     );
@@ -86,10 +88,8 @@ describe("canal-groups — VOUCHER_FOR_PAYMENT splits", () => {
 });
 
 describe("canal-groups — ALL_VOICE_FIXED", () => {
-  it("is the concatenation of RECHARGE_VOICE_FIXED_TTCASH and RECHARGE_VOICE_FIXED_VOUCHER", async () => {
-    const { RECHARGE_VOICE_FIXED_TTCASH, RECHARGE_VOICE_FIXED_VOUCHER } = await import(
-      "@/features/telecom/lib/report-engine"
-    );
+  it("is the concatenation of RECHARGE_VOICE_FIXED_TTCASH and RECHARGE_VOICE_FIXED_VOUCHER", () => {
+    const { RECHARGE_VOICE_FIXED_TTCASH, RECHARGE_VOICE_FIXED_VOUCHER } = reportEngine;
     expect(ALL_VOICE_FIXED).toHaveLength(
       RECHARGE_VOICE_FIXED_TTCASH.length + RECHARGE_VOICE_FIXED_VOUCHER.length,
     );
@@ -104,10 +104,8 @@ describe("canal-groups — ALL_VOICE_FIXED", () => {
 });
 
 describe("canal-groups — ALL_VOICE_MOBILE", () => {
-  it("is the concatenation of RECHARGE_VOICE_MOBILE_TTCASH and RECHARGE_VOICE_MOBILE_VOUCHER", async () => {
-    const { RECHARGE_VOICE_MOBILE_TTCASH, RECHARGE_VOICE_MOBILE_VOUCHER } = await import(
-      "@/features/telecom/lib/report-engine"
-    );
+  it("is the concatenation of RECHARGE_VOICE_MOBILE_TTCASH and RECHARGE_VOICE_MOBILE_VOUCHER", () => {
+    const { RECHARGE_VOICE_MOBILE_TTCASH, RECHARGE_VOICE_MOBILE_VOUCHER } = reportEngine;
     expect(ALL_VOICE_MOBILE).toHaveLength(
       RECHARGE_VOICE_MOBILE_TTCASH.length + RECHARGE_VOICE_MOBILE_VOUCHER.length,
     );
@@ -321,10 +319,8 @@ describe("canal-groups — VOUCHER_CONVERGENT_SUMMARY_GROUPS", () => {
     }
   });
 
-  it("Activation group channels come from VOUCHER_CONVERGENT_CARTE_ACTIVATION", async () => {
-    const { VOUCHER_CONVERGENT_CARTE_ACTIVATION } = await import(
-      "@/features/telecom/lib/report-engine"
-    );
+  it("Activation group channels come from VOUCHER_CONVERGENT_CARTE_ACTIVATION", () => {
+    const { VOUCHER_CONVERGENT_CARTE_ACTIVATION } = reportEngine;
     const activation = VOUCHER_CONVERGENT_SUMMARY_GROUPS.find((g) => g.label === "Activation");
     expect(activation?.channels).toBe(VOUCHER_CONVERGENT_CARTE_ACTIVATION);
   });
@@ -365,14 +361,14 @@ describe("canal-groups — COMPARE_GROUPS", () => {
     }
   });
 
-  it("Bill Payment group channels come from BILL_PAYMENT_CHANNELS", async () => {
-    const { BILL_PAYMENT_CHANNELS } = await import("@/features/telecom/lib/report-engine");
+  it("Bill Payment group channels come from BILL_PAYMENT_CHANNELS", () => {
+    const { BILL_PAYMENT_CHANNELS } = reportEngine;
     const bp = COMPARE_GROUPS.find((g) => g.label === "Bill Payment");
     expect(bp?.channels).toBe(BILL_PAYMENT_CHANNELS);
   });
 
-  it("Credit Transfer group channels come from CREDIT_TRANSFER", async () => {
-    const { CREDIT_TRANSFER } = await import("@/features/telecom/lib/report-engine");
+  it("Credit Transfer group channels come from CREDIT_TRANSFER", () => {
+    const { CREDIT_TRANSFER } = reportEngine;
     const ct = COMPARE_GROUPS.find((g) => g.label === "Credit Transfer");
     expect(ct?.channels).toBe(CREDIT_TRANSFER);
   });

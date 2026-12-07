@@ -5,7 +5,7 @@ import { useFoldersActions, useFoldersSlice, useFoldersStore } from "@/core/stor
 
 // Mock the persistence boundary so no real fetch / SQLite round-trip fires.
 // The store is otherwise a pure synchronous reducer over its slices.
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   canUseSettingsApi: () => false,
   getAppSettingRemote: vi.fn(async () => ({ value: null, updatedAt: null })),
   putAppSettingRemote: vi.fn(async () => null),

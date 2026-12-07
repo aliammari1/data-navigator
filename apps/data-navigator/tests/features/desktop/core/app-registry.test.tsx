@@ -1,8 +1,8 @@
 /**
- * Behavioral tests for @/features/desktop/core/app-registry
+ * Behavioral tests for @/composition/desktop/core/app-registry
  *
  * The module is a static registry — no IO, no hooks, no network.
- * We mock next/dynamic so the lazy loaders never actually execute,
+ * Feature screens are mocked so the lazy loaders resolve instantly,
  * and lucide-react so icon components resolve cleanly in jsdom.
  *
  * Coverage targets:
@@ -12,35 +12,10 @@
  *  - Every property contract on DesktopApp
  */
 
-import { render } from "@testing-library/react";
-import type { JSX } from "react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
-
-// Capture every (loader, opts) pair passed to dynamic() so tests can invoke
-// the loaders and the loading component — covering the otherwise-dead closures.
-const dynamicCalls = vi.hoisted(
-  () =>
-    [] as Array<{
-      loader: () => Promise<unknown>;
-      opts: { ssr?: boolean; loading?: () => JSX.Element };
-    }>,
-);
-
-// next/dynamic must be mocked before the registry module loads.
-vi.mock("next/dynamic", () => ({
-  // Return a stable placeholder component so `Component` fields are truthy.
-  // Also record each call so tests can invoke loaders and loading components.
-  default: vi.fn(
-    (loader: () => Promise<unknown>, opts?: { ssr?: boolean; loading?: () => JSX.Element }) => {
-      dynamicCalls.push({ loader, opts: opts ?? {} });
-      const Placeholder = () => null;
-      Placeholder.displayName = "DynamicPlaceholder";
-      return Placeholder;
-    },
-  ),
-}));
 
 // Mock lucide-react icons the registry itself uses (cheap, stable stubs), and
 // fall back to the REAL exports (via importOriginal) for everything else. This
@@ -92,26 +67,28 @@ vi.mock("lucide-react", async (importOriginal) => {
   };
 });
 
-// Mock all the feature screen imports so the dynamic loaders are never
-// actually resolved (they return undefined — the loader fn never runs in tests
-// because next/dynamic itself is mocked above).
-vi.mock("@/features/data-formulator/screens/FormulatorScreen", () => ({ default: () => null }));
-vi.mock("@/features/data-formulator/screens/MoudirChatScreen", () => ({
-  default: () => null,
+// Mock all the feature screen imports so the lazy loaders resolve to stubs.
+vi.mock("@dn/ai-assistant/components", () => ({
+  MoudirChatScreen: () => null,
 }));
-vi.mock("@/features/data-import/screens/DataImportScreen", () => ({ default: () => null }));
-vi.mock("@/features/folders/screens/FoldersScreen", () => ({ default: () => null }));
-vi.mock("@/features/collaboration/screens/CollaborationHostedScreen", () => ({
-  default: () => null,
+vi.mock("@/adapters/import/DataImportScreen", () => ({ default: () => null }));
+vi.mock("@/adapters/catalog/folders-screen-host", () => ({ default: () => null }));
+vi.mock("@dn/collaboration/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@dn/collaboration/ui")>()),
+  CollaborationHostedScreen: () => null,
 }));
-vi.mock("@/features/dashboard-shell/screens/shell-overview-screen", () => ({
+vi.mock("@/composition/shell/screens/shell-overview-screen", () => ({
   ShellOverviewScreen: () => null,
 }));
-vi.mock("@/features/desktop/apps/RecycleBinScreen", () => ({ default: () => null }));
-vi.mock("@/features/desktop/screens/TelecomDesktopScreen", () => ({
+vi.mock("@/adapters/desktop/desktop-apps", () => ({
+  RecycleBinScreen: () => null,
+  FileExplorerScreen: () => null,
+  StickyNotesApp: () => null,
+}));
+vi.mock("@dn/telecom/ui/screens/TelecomDesktopScreen", () => ({
   TelecomDesktopScreen: () => null,
 }));
-vi.mock("@/features/settings/screens/SettingsScreen", () => ({ default: () => null }));
+vi.mock("@/adapters/settings/settings-screen", () => ({ default: () => null }));
 
 // ── Import the real module AFTER mocks are registered ────────────────────────
 import {
@@ -120,7 +97,7 @@ import {
   getApp,
   LAUNCHER_APPS,
   PINNED_APPS,
-} from "@/features/desktop/core/app-registry";
+} from "@/composition/desktop/core/app-registry";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -337,7 +314,7 @@ describe("getApp", () => {
   });
 
   it("keeps collaboration closed in Offline mode and open in Online mode", async () => {
-    const { useRuntimeMode } = await import("@/platform/runtime-mode");
+    const { useRuntimeMode } = await import("@/adapters/runtime-mode");
     useRuntimeMode.setState({ mode: "offline" });
     expect(getApp("collaboration")).toBeUndefined();
 
@@ -488,85 +465,14 @@ describe("DesktopApp type shape at runtime", () => {
   });
 });
 
-// ── dynamic() loader invocation (covers the `d()` helper + all loader lambdas) ──────────────────
+// ── lazy screens (covers the `d()` helper) ───────────────────────────────────
 
-describe("dynamic loader invocation via captured calls", () => {
-  // dynamicCalls (populated by vi.hoisted + the updated mock) contains every
-  // (loader, opts) pair the registry passed to dynamic() while building DESKTOP_APPS.
-  // Invoking the captured loaders exercises:
-  //   • the `() => import(...)` lambda inside each d() call (lines 107-420)
-  //   • the `name ? () => loader().then(m => m[name]) : loader` branch (line 91)
-  // Both paths are needed to reach 100 % branch coverage on the ternary.
-
-  it("dynamic was called once per Component-bearing app (all 17 apps)", () => {
-    // Every app in the registry now carries a Component (telecom included).
-    expect(dynamicCalls.length).toBe(17);
-  });
-
-  it("every captured dynamic call received ssr:false and a loading option", () => {
-    for (const { opts } of dynamicCalls) {
-      expect(opts.ssr).toBe(false);
-      expect(typeof opts.loading).toBe("function");
-    }
-  });
-
-  it("invoking a no-name loader (default-export branch) resolves to a component", async () => {
-    // The home app (index 0) uses d() without a name — loader is the raw import lambda.
-    // Calling it returns { default: Component } because the feature module is mocked above.
-    const { loader } = dynamicCalls[0];
-    const result = await loader();
-    // The mock returns { default: () => null }
-    expect(result).toBeDefined();
-    expect(typeof (result as { default: unknown }).default).toBe("function");
-  }, 10000);
-
-  it("invoking all captured loaders resolves without throwing", async () => {
-    for (const { loader } of dynamicCalls) {
-      await expect(loader()).resolves.toBeDefined();
-    }
-  }, 30000);
-
-  it("name-branch loader resolves to the named export directly", async () => {
-    // Apps that use d(loader, name) wrap the loader: () => loader().then(m => m[name]).
-    // Those wrapped loaders return a function directly (the named export component)
-    // instead of a { default: fn } object.
-    const namedResults: unknown[] = [];
-    for (const { loader } of dynamicCalls) {
-      const result = await loader();
-      // Named-export loaders resolve to a plain function (after .then(m => m[name])).
-      // Default-export loaders resolve to { default: fn }.
-      if (typeof result === "function") {
-        namedResults.push(result);
-      }
-    }
-    // Apps using named exports:
-    // diagnostics — at least one must be a plain function.
-    expect(namedResults.length).toBeGreaterThan(0);
-  }, 30000);
-});
-
-// ── loading component rendering (covers lines 51-57) ─────────────────────────
-
-describe("loading component", () => {
-  it("renders without throwing", () => {
-    // The `loading` function is passed as opts.loading to every dynamic() call.
-    // Extract it from the first captured call and render it to cover the JSX.
-    const LoadingComponent = dynamicCalls[0].opts.loading!;
-    expect(() => render(<LoadingComponent />)).not.toThrow();
-  });
-
-  it("loading component renders the ping animation container", () => {
-    const LoadingComponent = dynamicCalls[0].opts.loading!;
-    const { container } = render(<LoadingComponent />);
-    // The outer div uses place-items-center grid layout.
-    const outer = container.querySelector("div");
-    expect(outer).not.toBeNull();
-    // There is a nested flex container with the spinner span.
-    const inner = container.querySelector("div > div");
-    expect(inner).not.toBeNull();
-    const span = container.querySelector("span");
-    expect(span).not.toBeNull();
-    // The span carries the animate-ping class.
-    expect(span?.className).toContain("animate-ping");
+describe("lazy app screens", () => {
+  it("shows the loading placeholder until the screen module resolves", async () => {
+    const Screen = DESKTOP_APPS[0].Component!;
+    render(<Screen />);
+    const loadingShown = screen.queryByText("Chargement…") !== null;
+    await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
+    expect(loadingShown).toBe(true);
   });
 });

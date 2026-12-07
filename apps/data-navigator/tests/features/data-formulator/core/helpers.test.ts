@@ -1,5 +1,5 @@
+import { fmtVal, genId, inferType } from "@dn/visualization";
 import { describe, expect, it, vi } from "vitest";
-import { fmtVal, genId, inferType } from "@/features/data-formulator/core/helpers";
 
 // ─── inferType ────────────────────────────────────────────────────────────────
 

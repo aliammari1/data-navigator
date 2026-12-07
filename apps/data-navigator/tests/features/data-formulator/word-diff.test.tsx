@@ -1,6 +1,6 @@
+import { WordDiff } from "@dn/ai-assistant/components";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { WordDiff } from "@/features/data-formulator/components/moudir-chat/word-diff";
 
 describe("WordDiff", () => {
   it("renders insertions and deletions without crashing (regression: diff_main needs strings)", () => {

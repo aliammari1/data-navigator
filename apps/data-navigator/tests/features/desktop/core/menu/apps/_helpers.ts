@@ -1,6 +1,5 @@
+import type { MenuContext, MenuGroup, MenuItem } from "@dn/desktop/menu";
 import { vi } from "vitest";
-
-import type { MenuContext, MenuGroup, MenuItem } from "@/features/desktop/core/menu/types";
 
 /**
  * Builds a fully-mocked {@link MenuContext} for testing an app's `buildMenu`.

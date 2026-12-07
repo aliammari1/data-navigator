@@ -23,9 +23,8 @@ if (typeof (globalThis as Record<string, unknown>).global === "undefined") {
  * symbols, no URL-loaded map GeoJSON.
  */
 
+import { type EChartsOption, echarts } from "@dn/visualization";
 import * as Comlink from "comlink";
-import type { EChartsOption } from "@/platform/viz/echarts-core";
-import { echarts } from "@/platform/viz/echarts-core";
 
 type ChartInstance = ReturnType<typeof echarts.init>;
 

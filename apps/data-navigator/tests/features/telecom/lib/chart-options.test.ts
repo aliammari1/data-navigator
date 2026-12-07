@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   buildAnomalyTimelineOption,
   buildCanalCompareBarOption,
@@ -19,14 +18,15 @@ import {
   REVENUE_SANKEY_OTHERS_ID,
   type RevenueSankeyDataset,
   retintOption,
-} from "@/features/telecom/lib/chart-options";
+} from "@dn/telecom/domain/chart-options";
 import type {
   CanalHourCell,
   CanalSummary,
   DailyTrendRow,
   HourlyRow,
   StatusRow,
-} from "@/features/telecom/types";
+} from "@dn/telecom/domain/types";
+import { describe, expect, it } from "vitest";
 
 // ─── Shared helpers ────────────────────────────────────────────────────────────
 

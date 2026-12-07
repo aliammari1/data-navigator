@@ -88,7 +88,7 @@ vi.mock("@/core/stores/folders-store", () => ({
 
 // ─── Import AFTER mocks ───────────────────────────────────────────────────────
 
-import { useFolderNodes } from "@/features/folders/hooks/use-folder-nodes";
+import { useFolderNodes } from "@/adapters/catalog/use-folder-nodes";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

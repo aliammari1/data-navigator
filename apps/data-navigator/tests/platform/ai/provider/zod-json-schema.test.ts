@@ -23,9 +23,9 @@ vi.mock("zod", async (importOriginal) => {
   return { ...real, z: zProxy };
 });
 
+import { zodToInlineJsonSchema } from "@dn/ai-engine";
 // ─── Imports AFTER the mock ───────────────────────────────────────────────────
 import { z } from "zod";
-import { zodToInlineJsonSchema } from "@/platform/ai/provider/zod-json-schema";
 
 // ─── Shared real implementation ───────────────────────────────────────────────
 let realToJSONSchema: ((...args: unknown[]) => unknown) | undefined;

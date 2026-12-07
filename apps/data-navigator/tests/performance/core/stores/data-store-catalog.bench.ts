@@ -1,6 +1,6 @@
 import { bench, describe } from "vitest";
+import type { RegisteredDataset, RegisteredDatasetColumn } from "@/adapters/duckdb/duckdb";
 import { useDataStore } from "@/core/stores/data-store";
-import type { RegisteredDataset, RegisteredDatasetColumn } from "@/platform/duckdb/duckdb";
 
 /**
  * Performance benchmark for catalog -> store sync.

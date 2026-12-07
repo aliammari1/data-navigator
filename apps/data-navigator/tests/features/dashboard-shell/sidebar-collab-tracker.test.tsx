@@ -33,16 +33,16 @@ const mocks = vi.hoisted(() => ({
   watchers: new Set<() => void>(),
 }));
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => mocks.pathname,
+vi.mock("@/adapters/routing/host-navigation", () => ({
+  useHostPathname: () => mocks.pathname,
 }));
 
-vi.mock("@/platform/runtime-mode", () => ({
+vi.mock("@/adapters/runtime-mode", () => ({
   useRuntimeMode: (selector: (s: { mode: string }) => boolean) =>
     selector({ mode: mocks.onlineMode ? "online" : "offline" }),
 }));
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANStatus: () => mocks.lanStatus,
   getLANPeers: () => mocks.peers,
   readLANSettings: () => mocks.settings,
@@ -52,8 +52,16 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
+import "@/adapters/collab";
+import { SidebarCollabTracker } from "@dn/collaboration/ui";
+import type { ComponentProps } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarCollabTracker } from "@/features/dashboard-shell/nav/sidebar-collab-tracker";
+
+const Link = ({ href, children, ...rest }: ComponentProps<"a">) => (
+  <a href={href} {...rest}>
+    {children}
+  </a>
+);
 
 describe("SidebarCollabTracker", () => {
   beforeEach(() => {
@@ -64,7 +72,7 @@ describe("SidebarCollabTracker", () => {
   it("renders live session details in expanded mode", () => {
     render(
       <TooltipProvider>
-        <SidebarCollabTracker collapsed={false} />
+        <SidebarCollabTracker collapsed={false} visible={mocks.onlineMode} Link={Link} />
       </TooltipProvider>,
     );
     expect(screen.getByText("Session LAN")).toBeInTheDocument();
@@ -76,7 +84,7 @@ describe("SidebarCollabTracker", () => {
   it("renders compact icon in collapsed mode", () => {
     render(
       <TooltipProvider>
-        <SidebarCollabTracker collapsed={true} />
+        <SidebarCollabTracker collapsed={true} visible={mocks.onlineMode} Link={Link} />
       </TooltipProvider>,
     );
     const link = screen.getByRole("link", { name: /collaboration multi-utilisateurs/i });
@@ -88,14 +96,18 @@ describe("SidebarCollabTracker", () => {
     mocks.lanStatus = "off";
     mocks.onlineMode = false;
     mocks.peers = [];
-    const { container } = render(<SidebarCollabTracker collapsed={false} />);
+    const { container } = render(
+      <SidebarCollabTracker collapsed={false} visible={mocks.onlineMode} Link={Link} />,
+    );
     expect(container).toBeEmptyDOMElement();
   });
 
   it("renders nothing in offline workspace mode even when LAN peers remain", () => {
     mocks.lanStatus = "connected";
     mocks.onlineMode = false;
-    const { container } = render(<SidebarCollabTracker collapsed={false} />);
+    const { container } = render(
+      <SidebarCollabTracker collapsed={false} visible={mocks.onlineMode} Link={Link} />,
+    );
     expect(container).toBeEmptyDOMElement();
   });
 });

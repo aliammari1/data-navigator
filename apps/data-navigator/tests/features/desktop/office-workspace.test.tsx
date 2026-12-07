@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import OfficeFileEditor from "@/features/desktop/screens/OfficeFileEditor";
+import { OfficeFileEditor } from "@/adapters/documents";
 
 describe("spreadsheet workspace", () => {
   it("can hide the ribbon while keeping the formula bar and sheet visible", async () => {

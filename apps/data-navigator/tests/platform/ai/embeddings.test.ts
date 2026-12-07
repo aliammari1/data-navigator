@@ -15,7 +15,7 @@ import type { ColMeta } from "@/core/stores/data-store";
 const mockEmbedTexts = vi.fn<(texts: string[], model?: string) => Promise<Float32Array[]>>();
 const mockPreloadEmbedder = vi.fn<(model?: string) => Promise<void>>();
 
-vi.mock("@/platform/ai/inference-client", () => ({
+vi.mock("@/adapters/ai/inference-client", () => ({
   embedTexts: (texts: string[], model?: string) => mockEmbedTexts(texts, model),
   preloadEmbedder: (model?: string) => mockPreloadEmbedder(model),
 }));
@@ -27,7 +27,7 @@ import {
   preloadEmbeddings,
   semanticColumnMatch,
   semanticColumnRelations,
-} from "@/platform/ai/embeddings";
+} from "@/adapters/ai/embeddings";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
