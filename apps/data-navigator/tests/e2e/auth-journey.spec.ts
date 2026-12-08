@@ -5,9 +5,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 /**
  * Authentication User Journey Tests
  *
- * The setup project provisions the local owner for authenticated journeys.
- * These tests deliberately reset browser storage so they exercise the public
- * login boundary instead of inheriting the shared authenticated session.
+ * These tests exercise only the public login boundary available in the Vite
+ * browser shell. Authenticated journeys are covered by the native Tauri suite.
  */
 test.describe("Authentication Journey", () => {
   test("should display the current local authentication screen", async ({ page }) => {

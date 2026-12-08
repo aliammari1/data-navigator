@@ -114,11 +114,78 @@ jobs:
         run: pnpm --filter @dn/data-navigator run sidecars:fetch
       - uses: tauri-apps/tauri-action@v0.6.2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DUCKDB_DOWNLOAD_LIB: "1"
           APPIMAGE_EXTRACT_AND_RUN: "1"
           NO_STRIP: "true"
         with:
           projectPath: apps/data-navigator
-          tagName: ${{ inputs.release && inputs.release-tag || '' }}
+          # Bundles are uploaded by the write-scoped job below, never by build code.
+          tagName: ""
           args: ${{ inputs.release && format('--bundles {0}', matrix.bundles) || '--no-bundle' }}
+      - name: Record independently computed bundle digests
+        if: inputs.release && matrix.platform != 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="sha256-manifest-${{ runner.os }}.txt"
+          : > "$manifest"
+          while IFS= read -r -d '' file; do
+            name="$(basename "$file")"
+            digest="$(sha256sum "$file" | cut -d' ' -f1)"
+            printf '%s %s\n' "$name" "$digest" >> "$manifest"
+          done < <(find apps/data-navigator/src-tauri/target/release/bundle -type f \
+            \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*.exe' \) -print0)
+          test -s "$manifest" || { echo '::error::No release bundles were built'; exit 1; }
+          cat "$manifest"
+      - uses: actions/upload-artifact@v7.0.1
+        if: inputs.release && matrix.platform != 'macos-latest'
+        with:
+          name: tauri-bundles-${{ runner.os }}
+          path: |
+            sha256-manifest-*.txt
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.deb
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.AppImage
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.msi
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.exe
+          if-no-files-found: error
+
+  upload-release:
+    name: Upload verified release bundles
+    needs: [build-desktop]
+    if: inputs.release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: tauri-bundles-*
+          path: bundles
+          merge-multiple: true
+      - name: Verify independently computed digests before upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: |
+          set -euo pipefail
+          mapfile -t expected < <(cat bundles/sha256-manifest-*.txt)
+          mapfile -t files < <(find bundles -type f \
+            \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*.exe' \))
+          if [ "${#expected[@]}" -ne 4 ] || [ "${#files[@]}" -ne 4 ]; then
+            echo '::error::Expected exactly four release bundles with build digests'
+            exit 1
+          fi
+          for entry in "${expected[@]}"; do
+            name="${entry%% *}"
+            digest="${entry##* }"
+            if [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+              echo "::error::Invalid build digest for $name"
+              exit 1
+            fi
+            path="$(find bundles -type f -name "$name" -print -quit)"
+            if [ -z "$path" ] || [ "$(sha256sum "$path" | cut -d' ' -f1)" != "$digest" ]; then
+              echo "::error::Release bundle $name does not match its build digest"
+              exit 1
+            fi
+          done
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber

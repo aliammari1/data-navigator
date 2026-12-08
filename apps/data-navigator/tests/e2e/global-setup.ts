@@ -4,15 +4,13 @@ import path from "node:path";
 import type { FullConfig } from "@playwright/test";
 
 const WEB_E2E_PROFILE = path.resolve(os.tmpdir(), "dn-e2e-web-profile");
-const AUTH_STATE_PATH = path.resolve(process.cwd(), ".playwright", "auth.json");
 
 /**
- * Browser E2E must start from a deterministic first-run auth state.
+ * Browser E2E must start from a deterministic public-shell state.
  *
- * The application auth DB is opened lazily by the Next server, so deleting the
- * dedicated profile here happens before the first auth request. Keeping browser
- * E2E out of the generic .data/ directory also prevents Storybook/dev artifacts
- * or a previous local run from putting OsLogin into "lock" mode unexpectedly.
+ * The browser shell has no auth backend; deleting the dedicated profile keeps
+ * browser E2E out of the generic .data/ directory so local artifacts cannot
+ * put the public login boundary into an unexpected state.
  */
 async function prewarmRoutes(baseURL = "http://127.0.0.1:3000"): Promise<void> {
   const routes = ["/login", "/dashboard"];
@@ -21,6 +19,5 @@ async function prewarmRoutes(baseURL = "http://127.0.0.1:3000"): Promise<void> {
 
 export default async function globalSetup(_config: FullConfig): Promise<void> {
   rmSync(WEB_E2E_PROFILE, { recursive: true, force: true });
-  rmSync(AUTH_STATE_PATH, { force: true });
   await prewarmRoutes();
 }
