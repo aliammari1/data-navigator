@@ -1,9 +1,9 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::path::{Component, Path, PathBuf};
 use tauri::State;
 use tauri_plugin_dialog::{DialogExt, FilePath};
+use ts_rs::TS;
 
 /// Resolve a user-provided relative or absolute path strictly inside `base_dir`,
 /// canonicalizing symlinks on existing ancestors to avoid false rejections while
@@ -267,7 +267,6 @@ pub fn fs_list_files_recursive(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct DialogFilterInput {
@@ -276,7 +275,6 @@ pub struct DialogFilterInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenDialogInput {
@@ -363,7 +361,6 @@ pub async fn fs_open_dialog(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveDialogInput {

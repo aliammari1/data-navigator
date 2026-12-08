@@ -1,7 +1,7 @@
 /**
  * AI briefing grounding eval.
  *
- * The telecom briefing engine (@dn/ai-engine report-ai) turns numeric KPIs
+ * The telecom briefing engine (src/adapters/ai/report-ai.ts) turns numeric KPIs
  * (a `StatusSummary` + `ChannelStat[]`) into a manager-facing narrative. The
  * cardinal failure for a tiny offline model is HALLUCINATION — citing numbers the
  * input never contained (invented revenue, made-up percentages, phantom regions).

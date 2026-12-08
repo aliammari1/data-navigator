@@ -320,7 +320,8 @@ async fn telecom_spec_reset(
     input: SpecRevisionInput,
 ) -> Result<crate::telecom_spec::TelecomSpecOverrideResponse, ORPCError> {
     let state = app_state(&ctx)?;
-    crate::telecom_spec::telecom_spec_reset(input.expected_yaml, state).map_err(ORPCError::internal_server_error)
+    crate::telecom_spec::telecom_spec_reset(input.expected_yaml, state)
+        .map_err(ORPCError::internal_server_error)
 }
 
 async fn voice_status(ctx: AppRpcCtx, _input: ()) -> Result<crate::voice::VoiceStatus, ORPCError> {

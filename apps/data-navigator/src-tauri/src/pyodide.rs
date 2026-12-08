@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::fs_ops::resolve_contained_path;
 use crate::state::AppState;
 use serde::Serialize;
@@ -6,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, State};
+use ts_rs::TS;
 
 pub const PYODIDE_VERSION: &str = "0.27.5";
 const PYODIDE_CDN_BASE: &str = "https://cdn.jsdelivr.net/pyodide/v0.27.5/full";

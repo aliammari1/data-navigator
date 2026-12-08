@@ -53,11 +53,15 @@ jobs:
       - name: Run full automated security audit
         run: pnpm run audit:security:full
 
-      - name: Audit Rust dependencies (cargo-audit)
-        uses: rustsec/audit-check@v2.0.0
+      - name: Install Rust advisory scanner
+        uses: taiki-e/install-action@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          cargo-lock: apps/data-navigator/src-tauri/Cargo.lock
+          tool: cargo-deny
+
+      - name: Audit Rust dependencies
+        working-directory: apps/data-navigator/src-tauri
+        # Share the desktop workflow's reviewed advisory policy in deny.toml.
+        run: cargo deny check advisories
 
   # ---------------------------------------------------------------------------
   # Secret scanning: Gitleaks inspecting Git commits rather than raw filesystem

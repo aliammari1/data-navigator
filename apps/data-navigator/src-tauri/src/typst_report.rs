@@ -1,8 +1,8 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::fmt::Write as _;
 use tauri::State;
+use ts_rs::TS;
 use typst::diag::{FileError, FileResult};
 use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
@@ -93,7 +93,6 @@ fn escape_typst(s: &str) -> String {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct TypstSectionInput {
@@ -102,7 +101,6 @@ pub struct TypstSectionInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct TypstReportInput {

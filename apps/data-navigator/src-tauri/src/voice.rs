@@ -1,9 +1,9 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use tauri::State;
+use ts_rs::TS;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 #[derive(Debug, Serialize, TS)]
@@ -16,7 +16,6 @@ pub struct VoiceStatus {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct TranscribePcmInput {

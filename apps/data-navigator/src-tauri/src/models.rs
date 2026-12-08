@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use futures_util::StreamExt;
 use serde::Serialize;
@@ -7,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Emitter, State};
 use tokio::io::AsyncWriteExt;
+use ts_rs::TS;
 
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]

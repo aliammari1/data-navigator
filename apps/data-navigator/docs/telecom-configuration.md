@@ -2,7 +2,7 @@
 
 The desktop app combines its bundled specification with an optional `telecom-spec.config.yaml` in the application data directory. The YAML editor displays the exact path and lets you copy it. Objects merge with the bundled rules; arrays replace their corresponding default arrays.
 
-Application preferences are stored separately in `databases/settings.db`. Telecom session settings (such as column mappings and custom canal rules) belong to session state. Neither writes the specification YAML. Saving in the YAML editor writes only the local override, preserving its comments and formatting.
+Application preferences are stored separately in `databases/settings.db`. Telecom session settings (such as column mappings) belong to session state; canal rules come from the specification. Neither writes the specification YAML. Saving in the YAML editor writes only the local override, preserving its comments and formatting.
 
 While the dashboard is mounted, the app reads the local override every two seconds. Manual edits, file creation, deletion and editor saves that replace the file are picked up automatically. Valid rules update the active spec and its analytics fingerprint. Invalid YAML or schema values leave the last valid rules active and show an error in the YAML editor; on first load, bundled defaults remain active. Unchanged reads preserve the spec object so they do not repeatedly invalidate analytics caches.
 

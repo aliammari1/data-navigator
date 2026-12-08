@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -7,6 +6,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::path::Path;
 use tauri::State;
+use ts_rs::TS;
 
 fn open_settings_db(databases_dir: &Path) -> Result<Connection, String> {
     let conn = Connection::open(databases_dir.join("settings.db")).map_err(|e| e.to_string())?;
@@ -188,7 +188,6 @@ pub fn settings_export(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct AuditInput {
@@ -272,7 +271,6 @@ pub fn analytics_get_audit_logs(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveAnalyticsSnapshotInput {

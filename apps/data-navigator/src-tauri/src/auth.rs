@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::state::{AppState, random_hex};
 use chrono::{DateTime, Duration, Local, TimeZone, Utc};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -7,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use subtle::ConstantTimeEq;
 use tauri::{Emitter, State};
+use ts_rs::TS;
 use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
@@ -62,14 +62,15 @@ pub struct SessionValidationResult {
 #[serde(rename_all = "camelCase")]
 pub struct OwnerInfo {
     pub exists: bool,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct SignUpInput {
@@ -79,7 +80,6 @@ pub struct SignUpInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct LoginInput {
@@ -88,7 +88,6 @@ pub struct LoginInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct ChangePasswordInput {

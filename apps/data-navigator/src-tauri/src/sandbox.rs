@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::state::{AppState, RuntimeMode};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -7,6 +6,7 @@ use std::time::{Duration, Instant};
 use tauri::State;
 use tokio::io::AsyncReadExt;
 use tokio::process::Command;
+use ts_rs::TS;
 
 const ALLOWED_SANDBOX_IMAGES: &[&str] = &["microsandbox/python"];
 const MAX_SANDBOX_OUTPUT_BYTES: u64 = 1024 * 1024;
@@ -22,7 +22,6 @@ pub struct SandboxStatus {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct SandboxRunInput {

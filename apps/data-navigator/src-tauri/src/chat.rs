@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::operations_metrics::{ResultCompleteness, VerifiedResult, VerifiedResultField};
 use crate::state::AppState;
 use chrono::Utc;
@@ -9,6 +8,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::Path;
 use tauri::State;
+use ts_rs::TS;
 use uuid::Uuid;
 
 pub const CURRENT_CHAT_DB_VERSION: i64 = 4;

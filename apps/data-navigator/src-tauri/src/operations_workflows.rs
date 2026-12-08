@@ -48,6 +48,7 @@ pub struct RecordFindingResult {
     pub investigation_id: String,
     pub finding_id: String,
     pub status: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub event_id: Option<String>,
 }
@@ -572,8 +573,10 @@ pub struct ProposeBriefInput {
 pub struct ProposeBriefResult {
     pub v: u32,
     pub brief_id: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub revision: Option<i64>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pending_proposal_id: Option<String>,
 }
@@ -1244,6 +1247,7 @@ pub struct SourceFamilyBindResult {
     pub v: u32,
     pub source_family_id: String,
     pub compatible: bool,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason_fr: Option<String>,
 }
@@ -1353,10 +1357,13 @@ pub struct RefreshAdoptInput {
 #[serde(rename_all = "camelCase")]
 pub struct RefreshAdoptResult {
     pub v: u32,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brief_id: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub revision: Option<i64>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pin_id: Option<String>,
 }

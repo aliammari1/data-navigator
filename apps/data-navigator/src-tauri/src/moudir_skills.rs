@@ -1,7 +1,7 @@
 //! Metadata-first bundled Agent Skills. Only named resources can be read.
-use ts_rs::TS;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ts_rs::TS;
 
 /// (name, SKILL.md body, optional named resource as (resource name, contents)).
 type BundledSkill = (
@@ -46,7 +46,6 @@ const SKILLS: &[BundledSkill] = &[
 ];
 
 #[derive(Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 struct Metadata {

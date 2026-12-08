@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::collab_hub::{Hub, HubConfig, MAX_FRAME_BYTES, codes_match};
 use crate::collab_tls::{ensure_material, insecure_transport_allowed, tls_directory, ws_scheme};
 use crate::state::{AppState, CollabHandle, random_hex};
@@ -19,6 +18,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tauri::State;
 use tokio::sync::watch;
+use ts_rs::TS;
 
 const MDNS_SERVICE_TYPE: &str = "_data-navigator._tcp.local.";
 
@@ -56,7 +56,6 @@ pub struct CollabStopped {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct CollabStartInput {
@@ -773,7 +772,6 @@ pub fn collab_guest_pending(state: State<'_, AppState>) -> Result<Vec<serde_json
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct GuestDecisionInput {

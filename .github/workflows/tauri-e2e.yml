@@ -5,8 +5,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "apps/data-navigator/src/**"
       - "apps/data-navigator/src-tauri/**"
       - "apps/data-navigator/tests/e2e-native/**"
+      - "packages/**"
       - ".github/workflows/tauri-e2e.yml"
   workflow_dispatch:
 
@@ -35,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
-            webkit2gtk-driver xvfb dbus-x11 gnome-keyring libsecret-1-dev libdbus-1-dev
+            webkit2gtk-driver xvfb dbus-x11 gnome-keyring libsecret-1-dev libdbus-1-dev clang lld
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -43,6 +45,8 @@ jobs:
       - run: cargo install tauri-driver --version 2.0.5 --locked
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build:packages
+      - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        run: pnpm --filter @dn/data-navigator run sidecars:fetch
       - name: Build the native shell
         env:
           DUCKDB_DOWNLOAD_LIB: "1"

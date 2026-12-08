@@ -1,8 +1,8 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use llmfit_core::{FitLevel, ModelDatabase, ModelFit, SystemSpecs, UseCase};
 use serde::Serialize;
 use tauri::State;
+use ts_rs::TS;
 
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
@@ -84,7 +84,18 @@ pub fn models_recommend_fit(
     state.ensure_unlocked()?;
     let specs = SystemSpecs::detect();
     let db = ModelDatabase::new();
-    let target_uc = use_case.as_deref().and_then(parse_use_case);
+    let target_uc = match use_case
+        .as_deref()
+        .map(str::trim)
+        .filter(|raw| !raw.is_empty())
+    {
+        Some(raw) => Some(parse_use_case(raw).ok_or_else(|| {
+            format!(
+                "Unknown use case: {raw}. Allowed: general, coding, reasoning, chat, multimodal, embedding."
+            )
+        })?),
+        None => None,
+    };
 
     let mut fits: Vec<ModelFit> = db
         .get_all_models()

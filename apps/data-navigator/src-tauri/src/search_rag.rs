@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -7,6 +6,7 @@ use tantivy::query::QueryParser;
 use tantivy::schema::{Field, STORED, STRING, Schema, TEXT, Value};
 use tantivy::{Index, ReloadPolicy, TantivyDocument, Term, doc};
 use tauri::State;
+use ts_rs::TS;
 
 struct RagFields {
     doc_id: Field,
@@ -44,7 +44,6 @@ fn open_rag_index(data_dir: &Path) -> Result<(Index, RagFields), String> {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct RagDocumentInput {

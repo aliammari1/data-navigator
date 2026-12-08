@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::fs_ops::resolve_contained_path;
 use crate::state::AppState;
 use futures_util::StreamExt;
@@ -17,6 +16,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
+use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -370,7 +370,6 @@ pub async fn llama_is_available(state: State<'_, AppState>) -> Result<bool, Stri
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct EnsureModelInput {
@@ -389,7 +388,6 @@ pub async fn llama_ensure_model(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct LlamaGenerateInput {
@@ -526,7 +524,6 @@ pub async fn llama_generate(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct LlamaGenerateStructuredInput {
@@ -628,7 +625,6 @@ fn l2_normalize(mut vec: Vec<f32>) -> Vec<f32> {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct EmbedBatchInput {
@@ -645,7 +641,6 @@ pub struct EmbedBatchResult {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct EmbedOneInput {
@@ -731,7 +726,6 @@ pub async fn embed_one(
 // ─── Moudir Chat Session (`window.electronChatSession` via `rig-core`) ───────
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenChatSessionInput {
@@ -779,7 +773,6 @@ pub async fn chat_session_open(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatSessionPromptInput {
@@ -928,7 +921,7 @@ fn validate_chart_parameters(params: &Value) -> Result<(), String> {
         Some("none" | "count" | "sum" | "avg" | "min" | "max")
     ) {
         return Err(format!(
-            "Invalid make_chart.aggregate: {}. Allowed: none, count, sum, avg, min, max. For category frequency use count with the exact category column for both x and y; never invent an aggregate such as channel_count. Use get_schema for exact columns before retrying.",
+            "Invalid make_chart.aggregate: {}. Allowed: none, count, sum, avg, min, max. For category frequency use count with the exact category column as x; y is derived from x. Never invent an aggregate such as channel_count. Use get_schema for exact columns before retrying.",
             params["aggregate"]
         ));
     }
@@ -943,7 +936,7 @@ fn validate_chart_columns(params: &Value, view: &str, columns: &[String]) -> Res
             .any(|column| column.eq_ignore_ascii_case(field))
         {
             return Err(format!(
-                "Invalid make_chart.{key}: {field:?} is not a column in {view}. Exact columns: {}. x/y must be column identifiers, not display labels. For category counts use the category column as both x and y with aggregate=count. Call get_schema if the intended column is unclear.",
+                "Invalid make_chart.{key}: {field:?} is not a column in {view}. Exact columns: {}. x/y must be column identifiers, not display labels. For category counts use the category column as x; y is derived from x. Call get_schema if the intended column is unclear.",
                 columns.join(", ")
             ));
         }
@@ -983,6 +976,23 @@ fn chat_history_with_skills(
 
 fn skill_is_loaded(loaded: &std::collections::BTreeMap<String, String>, skill: &str) -> bool {
     loaded.contains_key(&format!("{skill}:SKILL.md"))
+}
+
+// A playbook declares the tools it may use, but does not list every prerequisite skill.
+// Preload those skills so a declared tool is not hidden by workflow gating.
+fn preload_playbook_prerequisites(
+    loaded: &mut std::collections::BTreeMap<String, String>,
+    allowed_tools: &[String],
+) {
+    for tool_name in allowed_tools {
+        if let Some(skill) = required_tool_skill(tool_name) {
+            if !skill_is_loaded(loaded, skill) {
+                if let Ok(body) = crate::moudir_skills::read(skill, "SKILL.md") {
+                    loaded.insert(format!("{skill}:SKILL.md"), body);
+                }
+            }
+        }
+    }
 }
 
 fn available_chat_tools(
@@ -1694,6 +1704,21 @@ mod chat_tool_tests {
     }
 
     #[test]
+    fn playbook_prerequisites_unlock_declared_tools() {
+        let mut loaded = std::collections::BTreeMap::new();
+        let allowed = ["profile_column".to_string(), "make_chart".to_string()];
+        super::preload_playbook_prerequisites(&mut loaded, &allowed);
+        assert_eq!(
+            super::available_chat_tools(&loaded, &[])
+                .iter()
+                .map(|tool| tool.name.as_str())
+                .filter(|name| matches!(*name, "profile_column" | "make_chart"))
+                .collect::<Vec<_>>(),
+            ["profile_column", "make_chart"]
+        );
+    }
+
+    #[test]
     fn tool_definitions_cover_chat_capabilities() {
         let names: Vec<_> = chat_tools()
             .into_iter()
@@ -1856,6 +1881,9 @@ pub async fn chat_session_prompt(
             }
             crate::moudir_skills::playbook_allowed_tools(pb)
         });
+    if let Some(ref allowed_tools) = playbook_allowed_tools {
+        preload_playbook_prerequisites(&mut loaded_skills, allowed_tools);
+    }
     let mut messages = vec![
         Arc::new(Message::system(system_prompt.clone())),
         Arc::new(Message::user(prompt_text)),

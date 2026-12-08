@@ -2,6 +2,7 @@
 name: chart-creation
 description: Create a chart from dataset columns; choose a valid chart type, aggregation, ranking, and exact fields before calling make_chart.
 ---
+Si le tour dispose d'un catalogue de métriques vérifiées (`list_metrics`), n'utilise pas les colonnes brutes : appelle `list_metrics`, puis `evaluate_metric`, et passe le `resultId` obtenu à `make_chart` via `result` avec les `x`/`y` field ids. Réserve `get_schema` et les graphiques x/y/aggregate aux tours sans catalogue de métriques.
 1. Use get_schema to identify exact columns of the active dataset. x and y are column identifiers, not titles or invented output aliases. For example, "Channel Type" is not valid unless that exact column exists.
 2. Choose aggregate from none, count, sum, avg, min, max. Never invent names like channel_count. count is a category-frequency chart: supply the real category column as x and omit y. The runtime derives y from x and counts non-null category values; any supplied y is ignored. Other aggregations require a real y measure column. Use sum only for a real monetary/quantity column.
 3. Choose bar or horizontal-bar for comparisons, line/area for chronological trends, pie/donut for nonnegative shares, scatter for numeric pairs. Put human-friendly labels in title, never in x/y.

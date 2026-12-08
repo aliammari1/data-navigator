@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::state::AppState;
 use arrow_ipc::writer::StreamWriter;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -14,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tauri::State;
+use ts_rs::TS;
 
 const PARQUET_KEY_NAME: &str = "dn_vault";
 static DATASET_GENERATION_SEQ: AtomicU64 = AtomicU64::new(1);
@@ -656,7 +656,6 @@ pub fn duckdb_list_datasets(state: State<'_, AppState>) -> Result<Vec<Registered
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct RegisterCsvPathInput {
@@ -799,7 +798,6 @@ pub fn duckdb_register_csv_path(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct RegisterParquetPathInput {
@@ -899,7 +897,6 @@ pub fn duckdb_register_parquet_path(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct PreviewDatasetInput {
@@ -937,7 +934,6 @@ pub fn duckdb_preview_dataset(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct DatasetOnlyInput {
@@ -968,7 +964,6 @@ pub fn duckdb_summarize_dataset(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportDatasetInput {
@@ -1092,7 +1087,6 @@ pub fn duckdb_run_read_only_query_arrow(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileColumnDetailInput {
@@ -1220,7 +1214,6 @@ pub fn duckdb_profile_column_detail(
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct CountRowsInput {
@@ -1264,7 +1257,6 @@ pub fn duckdb_count_rows(input: CountRowsInput, state: State<'_, AppState>) -> R
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct KeysetSortKey {
@@ -1281,7 +1273,6 @@ pub struct KeysetCursor {
 }
 
 #[derive(Debug, Deserialize, TS)]
-
 #[ts(export, optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct KeysetPageInput {
@@ -1497,8 +1488,8 @@ pub fn duckdb_list_dataset_versions(
 #[cfg(test)]
 mod tests {
     use super::{
-        DuckDbManager, RegisteredDataset, assert_read_only_sql, assert_single_select_sql, now_iso,
-        normalize_manifest_timestamp,
+        DuckDbManager, RegisteredDataset, assert_read_only_sql, assert_single_select_sql,
+        normalize_manifest_timestamp, now_iso,
     };
     use serde_json::json;
 

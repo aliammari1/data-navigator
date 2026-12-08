@@ -45,6 +45,11 @@ jobs:
           workspaces: apps/data-navigator/src-tauri -> target
       - name: Spell check (typos)
         run: typos
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 24
+      - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        run: node apps/data-navigator/scripts/fetch-sidecars.mjs
       - name: Format, lint & unused dependencies
         working-directory: apps/data-navigator/src-tauri
         env:
@@ -74,8 +79,11 @@ jobs:
       matrix:
         include:
           - platform: ubuntu-24.04
+            bundles: "deb,appimage"
           - platform: macos-latest
+            bundles: none
           - platform: windows-latest
+            bundles: "msi,nsis"
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -92,6 +100,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libdbus-1-dev patchelf clang lld
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        working-directory: apps/data-navigator/src-tauri
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: apps/data-navigator/src-tauri -> target
@@ -110,4 +121,4 @@ jobs:
         with:
           projectPath: apps/data-navigator
           tagName: ${{ inputs.release && inputs.release-tag || '' }}
-          args: ${{ inputs.release && '--bundles all' || '--no-bundle' }}
+          args: ${{ inputs.release && format('--bundles {0}', matrix.bundles) || '--no-bundle' }}

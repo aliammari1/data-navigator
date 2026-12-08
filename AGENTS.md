@@ -2,20 +2,20 @@
 
 ## Project Overview
 
-Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo monorepo (Node >=24, pnpm 11.28.2). The app is a Next.js 16 renderer inside an Electron shell, backed by an in-process DuckDB query engine and a shared portable capability-package layer.
+Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo monorepo (Node >=24, pnpm 11.28.2). The app is a Vite renderer inside a Tauri shell, backed by an in-process DuckDB query engine and a shared portable capability-package layer.
 
 ### Root folders
 
-- `apps/data-navigator/`: The product — Next.js renderer (`src/`), Electron main/preload and utility processes (`electron/`), tests (`tests/`), Playwright/e2e surface, and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` (Next.js rules) and takes precedence for code under that directory.
-- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `electron-bridge`, `plugin-sdk`. Portable packages must never import native/Electron runtimes (`electron`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by `.dependency-cruiser.js`.
+- `apps/data-navigator/`: The product — Vite renderer (`src/`), Tauri shell and Rust integrations (`src-tauri/`), tests (`tests/`), Playwright/e2e surface, and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` and takes precedence for code under that directory.
+- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `electron-bridge`, `plugin-sdk`. Portable packages must never import native, Electron, or Tauri runtimes (`electron`, `@tauri-apps/*`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by `.dependency-cruiser.js`.
 - `tooling/`: Workspace generators, release tooling, monorepo test suites.
 
 ### Core architecture
 
-- **Portable core, runtime shells** — shared types/logic live in `packages/*`; the Next.js renderer, Electron main, and workers are thin shells over them.
+- **Portable core, runtime shells** — shared types/logic live in `packages/*`; the Vite renderer, Tauri shell, and workers are thin shells over them.
 - **Contribution model** — features register through `packages/plugin-sdk` and the `packages/*/src/plugin/` surface instead of ad-hoc imports.
-- **Cross-platform rendering** — the same UI runs in the Next.js web shell and the Electron shell; never assume Electron-only APIs in `packages/*` or renderer code.
-- **Native at the edges** — DuckDB, SQLite, and the local model already run natively (`@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`). Do not re-implement what a native engine already does.
+- **Cross-platform rendering** — the same UI runs in the Vite web shell and the Tauri shell; never assume Tauri-only APIs in `packages/*` or renderer code.
+- **Native at the edges** — DuckDB, SQLite, and the local model already run natively (`@duckdb/node-api`, `better-sqlite3`, and the Rust llama runtime). Do not re-implement what a native engine already does.
 
 ### Finding related code
 
@@ -28,7 +28,7 @@ Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo
 
 ```bash
 pnpm install
-pnpm run dev:app      # Next.js + Electron dev
+pnpm run dev:app      # Vite + Tauri dev
 ```
 
 ## Validating TypeScript Changes
@@ -40,7 +40,7 @@ Choose validation by scope and risk. Large builds and workspace-wide checks are 
 - Architecture/dep gates when layering may be affected: `pnpm run check:architecture`, `pnpm run check:deps`, `pnpm run check:workspaces`.
 - Reuse successful validation while its inputs are unchanged, including when moving into review, commit, or PR creation. Do not re-run broad checks as a completion ritual.
 - Dependencies install with pnpm only (`packageManager` pins the version) — never npm/yarn. Run `pnpm install` only when dependency inputs change or validation reports missing dependencies. Never share or symlink `node_modules` between worktrees.
-- e2e: `pnpm run test:e2e` (Playwright) and `pnpm run test:e2e:electron` for Electron-shell behavior; keep these for user-visible flows, not unit concerns.
+- e2e: `pnpm run test:e2e` (Playwright) and the native Tauri WebDriver suite for shell behavior; keep these for user-visible flows, not unit concerns.
 
 ## Coding Guidelines
 

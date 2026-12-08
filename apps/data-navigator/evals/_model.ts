@@ -9,6 +9,7 @@
  * Two gates must BOTH be true for live evals to run:
  *   1. `DN_EVAL_LIVE` is set (opt-in; the deterministic CI run never sets it).
  *   2. A `*.gguf` file actually exists under the resolved model directory.
+ *   3. The optional `node-llama-cpp` engine is installed and resolvable.
  *
  * IMPORTANT: importing THIS module must never load native modules. Detection
  * uses only `node:fs`/`node:os`/`node:path`. The real llama engine is pulled in
@@ -16,6 +17,7 @@
  */
 
 import { existsSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 
@@ -96,12 +98,19 @@ export function resolveModelDir(): string | null {
 }
 
 /**
- * True only when live evals should run: `DN_EVAL_LIVE` is set AND a GGUF model
- * is present under one of the candidate directories. Never throws.
+ * True only when live evals should run: `DN_EVAL_LIVE` is set, a GGUF model is
+ * present under one of the candidate directories, and the optional
+ * `node-llama-cpp` engine can be resolved. Never throws.
  */
 export function hasLocalModel(): boolean {
   if (!process.env.DN_EVAL_LIVE) return false;
-  return resolveModelDir() !== null;
+  if (resolveModelDir() === null) return false;
+  try {
+    createRequire(import.meta.url).resolve("node-llama-cpp");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -282,6 +291,13 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
 
     // Dynamic import — optional eval-only native module.
     const llamaPkg = "node-llama-cpp";
+    try {
+      createRequire(import.meta.url).resolve(llamaPkg);
+    } catch {
+      throw new Error(
+        "node-llama-cpp is not installed. Install it as a dev dependency to run live evals.",
+      );
+    }
     const { getLlama } = (await import(/* webpackIgnore: true */ llamaPkg)) as {
       getLlama: (o?: { gpu?: false }) => Promise<{
         loadModel: (o: { modelPath: string }) => Promise<NonNullable<typeof model>>;

@@ -1,4 +1,3 @@
-use ts_rs::TS;
 use crate::chat::{
     AnalysisResultGetInput, InsertAnalysisResultInput, find_reusable_analysis_result,
     get_analysis_result_from_conn, insert_or_reuse_analysis_result, open_chat_db, save_turn_scope,
@@ -10,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use tauri::State;
+use ts_rs::TS;
 
 pub const MODEL_FACING_MAX_ROWS: usize = 50;
 
@@ -31,8 +31,10 @@ pub struct OperationalPeriod {
 #[serde(rename_all = "camelCase")]
 pub struct OperationalComparison {
     pub rule: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end: Option<String>,
 }
@@ -98,6 +100,7 @@ pub struct ResultCompleteness {
     pub complete: bool,
     #[serde(default)]
     pub reasons: Vec<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -123,6 +126,7 @@ impl Default for ResultCompleteness {
 pub struct MetricDefinitionSummary {
     pub label_fr: String,
     pub population: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub denominator: Option<String>,
     #[serde(default)]
@@ -146,12 +150,16 @@ pub struct VerifiedResult {
     pub v: u32,
     pub id: String,
     pub source_kind: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metric_id: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metric_variant: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub definition_fingerprint: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dimension_id: Option<String>,
     pub scope: Value,
@@ -175,9 +183,11 @@ pub struct MetricRecipeInput {
     pub definition_fingerprint: String,
     pub label_fr: String,
     pub unit: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub currency_code: Option<String>,
     pub population: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub denominator: Option<String>,
     #[serde(default)]
@@ -229,6 +239,7 @@ pub struct ListMetricsEntry {
     pub variant: String,
     pub label_fr: String,
     pub unit: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub currency_code: Option<String>,
     pub dimensions: Vec<MetricDimensionDescriptor>,
@@ -862,8 +873,10 @@ pub struct ResultLinkedChartPayload {
     pub y: Vec<String>,
     pub chart_type: String,
     pub title: String,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sort: Option<String>,
+    #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<usize>,
 }
