@@ -3,4 +3,4 @@ import type { ResultCompleteness } from "./ResultCompleteness";
 import type { VerifiedResultField } from "./VerifiedResultField";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type VerifiedResult = { v: number, id: string, sourceKind: string, metricId: string | null, metricVariant: string | null, definitionFingerprint: string | null, dimensionId: string | null, scope: JsonValue, fields: Array<VerifiedResultField>, rows: Array<{ [key in string]: JsonValue }>, rowCountTotal: number, truncated: boolean, completeness: ResultCompleteness, queryText: string, createdAt: number, };
+export type VerifiedResult = { v: number, id: string, sourceKind: string, metricId?: string | null, metricVariant?: string | null, definitionFingerprint?: string | null, dimensionId?: string | null, scope: JsonValue, fields: Array<VerifiedResultField>, rows: Array<{ [key in string]: JsonValue }>, rowCountTotal: number, truncated: boolean, completeness: ResultCompleteness, queryText: string, createdAt: number, };

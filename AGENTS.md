@@ -29,6 +29,8 @@ Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo
 ```bash
 pnpm install
 pnpm run dev:app      # Vite + Tauri dev
+pnpm run setup:hooks  # re-register prek hooks after changing hook types
+pnpm run check:hooks  # run all prek hooks across the repository
 ```
 
 ## Validating TypeScript Changes

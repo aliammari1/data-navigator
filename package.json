@@ -57,15 +57,16 @@
     "package": "pnpm --filter @dn/data-navigator run package",
     "package:dir": "pnpm --filter @dn/data-navigator run package:dir",
     "package:gen": "node node_modules/@turbo/gen/dist/cli.js package",
-    "setup:hooks": "lefthook install",
-    "prepare": "lefthook install && pnpm run build:packages"
+    "setup:hooks": "prek install",
+    "check:hooks": "prek run --all-files --stage pre-commit && prek run --all-files --stage pre-push",
+    "prepare": "prek install && pnpm run build:packages"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "2.5.2",
     "@changesets/cli": "3.0.2",
+    "@j178/prek": "0.6.1",
     "@turbo/gen": "2.11.10",
-    "lefthook": "2.1.9",
     "publint": "^0.3.25",
     "turbo": "2.11.10",
     "typescript": "catalog:"

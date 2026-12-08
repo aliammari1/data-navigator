@@ -4,4 +4,8 @@ import type { LanAddress } from "./LanAddress";
 /**
  * Contract of the renderer's `ElectronCollabStatus` (see `adapters/lan/lan-collab.ts`).
  */
-export type CollabStatus = { running: boolean, port: number | null, pairingCode: string | null, guestCode: string | null, room: string | null, advertising: boolean, discovering: boolean, websocketUrls: Array<string>, loopbackUrl: string | null, ips: Array<LanAddress>, dbPath: string | null, startedAt: string | null, };
+export type CollabStatus = { running: boolean, port: number | null, pairingCode: string | null, guestCode: string | null, room: string | null, advertising: boolean, discovering: boolean, websocketUrls: Array<string>, 
+/**
+ * Plain `ws://127.0.0.1:<port>` for this app's own renderer connection.
+ */
+loopbackUrl: string | null, ips: Array<LanAddress>, dbPath: string | null, startedAt: string | null, };

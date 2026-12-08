@@ -22,6 +22,8 @@ extend-exclude = [
   "CHANGELOG.md",
   # Bundled Moudir agent skills are written in French.
   "apps/data-navigator/src-tauri/skills/**",
+  # Vendored Spec Kit scripts are not maintained in this repository.
+  ".specify/**",
   "**/CHANGELOG.md",
 ]
 

@@ -15,6 +15,10 @@ task.auto_infer = ["node"]
 description = "Biome lint + TypeScript typecheck across workspace"
 run = "pnpm run check:static"
 
+[tasks."check:hooks"]
+description = "Run prek hooks across the repository"
+run = "pnpm run check:hooks"
+
 [tasks."check:rust"]
 description = "Rust format, clippy, unused deps, cargo-deny advisories, and nextest (also regenerates IPC bindings)"
 dir = "apps/data-navigator/src-tauri"
