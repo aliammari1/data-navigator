@@ -90,13 +90,13 @@ export async function getAuthDbStatus(): Promise<string | null> {
 }
 
 /**
- * Forgets a remembered keyring failure and asks the OS keyring again.
+ * Retries the password-encrypted local vault after a failed unlock.
  * Returns the resulting auth store status, or null without a desktop bridge.
  */
-export async function retryAuthKeyring(): Promise<string | null> {
-  if (!isElectron() || !window.electronAuth.keyringRetry) return null;
+export async function retryLocalVault(): Promise<string | null> {
+  if (!isElectron() || !window.electronAuth.vaultRetry) return null;
   try {
-    return await window.electronAuth.keyringRetry();
+    return await window.electronAuth.vaultRetry();
   } catch {
     return null;
   }

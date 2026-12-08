@@ -111,7 +111,7 @@ impl DuckDbManager {
         let conn = Connection::open_in_memory().map_err(|e| format!("DuckDB init error: {e}"))?;
         let _ = conn.execute_batch("SET enable_external_access = true;");
 
-        // Register a 256-bit AES key derived from OS-keyring host_secret for DuckDB 2.0 native Parquet encryption.
+        // Register a 256-bit AES key derived from the vault-backed host secret for DuckDB 2.0 native Parquet encryption.
         let mut hasher = Sha256::new();
         hasher.update(b"dn-parquet-vault-v1:");
         hasher.update(host_secret.as_bytes());
@@ -622,7 +622,7 @@ fn generate_dataset_id(display_name: &str) -> String {
 pub fn duckdb_init(state: State<'_, AppState>) -> Result<DuckDbInitResult, String> {
     state.ensure_unlocked()?;
     let _mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     Ok(DuckDbInitResult { success: true })
@@ -632,7 +632,7 @@ pub fn duckdb_init(state: State<'_, AppState>) -> Result<DuckDbInitResult, Strin
 pub fn duckdb_get_status(state: State<'_, AppState>) -> Result<DuckDbStatus, String> {
     state.ensure_unlocked()?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     Ok(DuckDbStatus {
@@ -649,7 +649,7 @@ pub fn duckdb_get_status(state: State<'_, AppState>) -> Result<DuckDbStatus, Str
 pub fn duckdb_list_datasets(state: State<'_, AppState>) -> Result<Vec<RegisteredDataset>, String> {
     state.ensure_unlocked()?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     Ok(mgr.datasets.values().cloned().collect())
@@ -688,7 +688,7 @@ pub fn duckdb_register_csv_path(
     let view_name = id.clone();
 
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let cache_file = mgr.datasets_dir.join(format!("{id}.parquet"));
@@ -824,7 +824,7 @@ pub fn duckdb_register_parquet_path(
     let view_name = id.clone();
 
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let cache_file = mgr.datasets_dir.join(format!("{id}.parquet"));
@@ -912,7 +912,7 @@ pub fn duckdb_preview_dataset(
 ) -> Result<Vec<Map<String, Value>>, String> {
     state.ensure_unlocked()?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -947,7 +947,7 @@ pub fn duckdb_summarize_dataset(
 ) -> Result<Vec<Map<String, Value>>, String> {
     state.ensure_unlocked()?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -980,7 +980,7 @@ pub fn duckdb_export_dataset(
     let safe_target = crate::fs_ops::verify_save_target_allowed(&state, &input.target_path)?;
     let safe_target_str = safe_target.to_string_lossy().to_string();
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -1015,7 +1015,7 @@ pub fn duckdb_delete_dataset(
 ) -> Result<(), String> {
     state.ensure_unlocked()?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     if let Some(info) = mgr.datasets.remove(&input.dataset_id) {
@@ -1034,7 +1034,7 @@ pub fn duckdb_delete_dataset(
 pub fn duckdb_get_query_metrics(state: State<'_, AppState>) -> Result<Vec<QueryMetric>, String> {
     state.ensure_unlocked()?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     Ok(mgr.metrics.clone())
@@ -1044,7 +1044,7 @@ pub fn duckdb_get_query_metrics(state: State<'_, AppState>) -> Result<Vec<QueryM
 pub fn duckdb_clear_query_metrics(state: State<'_, AppState>) -> Result<(), String> {
     state.ensure_unlocked()?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     mgr.metrics.clear();
@@ -1059,7 +1059,7 @@ pub fn duckdb_run_read_only_query(
     state.ensure_unlocked()?;
     assert_read_only_sql(&sql)?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let started = Instant::now();
@@ -1077,7 +1077,7 @@ pub fn duckdb_run_read_only_query_arrow(
     state.ensure_unlocked()?;
     assert_read_only_sql(&sql)?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let started = Instant::now();
@@ -1129,7 +1129,7 @@ pub fn duckdb_profile_column_detail(
 ) -> Result<ColumnDetail, String> {
     state.ensure_unlocked()?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -1226,7 +1226,7 @@ pub struct CountRowsInput {
 pub fn duckdb_count_rows(input: CountRowsInput, state: State<'_, AppState>) -> Result<i64, String> {
     state.ensure_unlocked()?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -1301,7 +1301,7 @@ pub fn duckdb_fetch_keyset_page(
 ) -> Result<KeysetPageResult, String> {
     state.ensure_unlocked()?;
     let mut mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -1400,7 +1400,7 @@ pub fn duckdb_snapshot_dataset_version(
 ) -> Result<DatasetVersionInfo, String> {
     state.ensure_unlocked()?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let view = mgr
@@ -1457,7 +1457,7 @@ pub fn duckdb_list_dataset_versions(
         return Err("Invalid dataset_id.".to_string());
     }
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let versions_root = mgr.datasets_dir.join("versions");

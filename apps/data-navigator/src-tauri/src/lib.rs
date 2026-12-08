@@ -139,7 +139,7 @@ pub fn run() {
             runtime_set_mode,
             auth::auth_has_owner,
             auth::auth_db_status,
-            auth::keyring_retry,
+            auth::vault_retry,
             auth::auth_recover_key,
             auth::auth_get_owner_info,
             auth::auth_is_locked,

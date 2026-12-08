@@ -104,7 +104,7 @@ resvg = "0.50"
 whisper-rs = "0.16"
 tantivy = "0.27"
 
-# Cryptography & OS keyring (byte-compatible with existing auth.db scrypt hashes)
+# Cryptography (byte-compatible with existing auth.db scrypt hashes)
 scrypt = "0.11"
 sha2 = "0.10"
 subtle = "2"

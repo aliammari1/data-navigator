@@ -1924,7 +1924,7 @@ pub fn source_family_bind(
         fp.to_string()
     } else {
         let duckdb = state
-            .duckdb
+            .duckdb()?
             .lock()
             .map_err(|_| "DuckDB lock poisoned".to_string())?;
         duckdb

@@ -138,10 +138,64 @@ fn open_auth_db(
     Ok(conn)
 }
 
-/// Reports whether the encrypted auth store can be opened, without creating or changing anything.
+// Old encryption keys cannot be inferred from a login password. Never generate replacements over
+// existing encrypted files, and never silently migrate them.
+fn check_local_vault_installation(state: &AppState) -> Result<(), String> {
+    let Some(vault) = &state.password_vault else {
+        return Ok(());
+    };
+    if vault.exists() {
+        return Ok(());
+    }
+    let auth_path = state.databases_dir.join("auth.db");
+    let has_auth = match std::fs::metadata(auth_path) {
+        Ok(meta) => meta.len() > 0,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        Err(e) => return Err(e.to_string()),
+    };
+    let has_datasets = std::fs::read_dir(state.data_dir.join("data-navigator/datasets"))
+        .map_err(|e| e.to_string())?
+        .next()
+        .transpose()
+        .map_err(|e| e.to_string())?
+        .is_some();
+    if has_auth || has_datasets || state.data_dir.join(".host-secret").exists() {
+        return Err("This installation has older encrypted data but no local vault. Its original keys are required to migrate it. Existing files were left untouched.".into());
+    }
+    Ok(())
+}
+
+async fn unlock_local_vault(state: &AppState, password: &str, create: bool) -> Result<(), String> {
+    let Some(vault) = &state.password_vault else {
+        return Ok(());
+    };
+    check_local_vault_installation(state)?;
+    let vault = vault.clone();
+    let password: String = password.nfkc().collect();
+    tokio::task::spawn_blocking(move || {
+        if create {
+            vault.create(&password)
+        } else {
+            vault.unlock(&password)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Reports setup/migration readiness; a password vault is unlocked only during authentication.
 /// `ready` or a locked reason; the renderer shows the recovery step for the latter.
 #[tauri::command]
 pub fn auth_db_status(state: State<'_, AppState>) -> Result<String, String> {
+    if state.password_vault.is_some() {
+        return Ok(match check_local_vault_installation(&state) {
+            Ok(()) => "ready".into(),
+            Err(message) => format!("locked: {message}"),
+        });
+    }
+    if let Err(message) = state.host_secret() {
+        return Ok(format!("locked: {message}"));
+    }
     let path = state.databases_dir.join("auth.db");
     if !path.exists() {
         return Ok("ready".into());
@@ -152,17 +206,17 @@ pub fn auth_db_status(state: State<'_, AppState>) -> Result<String, String> {
     }
 }
 
-/// Explicit user retry after unlocking or starting the OS keyring: failed keyring accesses are
-/// remembered and never retried on a timer, so this is the only way to ask the keyring again.
+/// Retry the password-encrypted local vault after a failed unlock.
 #[tauri::command]
-pub fn keyring_retry(state: State<'_, AppState>) -> Result<String, String> {
+pub fn vault_retry(state: State<'_, AppState>) -> Result<String, String> {
+    state.retry_host_storage();
     state.auth_keys.retry();
     state.ca_keys.retry();
     auth_db_status(state)
 }
 
-/// Explicit recovery for an encrypted auth.db whose key is not in the OS keyring: the supplied
-/// key (64 hex characters) is stored only if it really opens the database. Never modifies the file.
+/// Explicit recovery for an encrypted auth.db whose key is not in the local vault: the supplied
+/// key (64 hex characters) is stored only if it really opens the database and its key store is unlocked.
 #[tauri::command]
 pub fn auth_recover_key(key: String, state: State<'_, AppState>) -> Result<(), String> {
     check_rate_limit(&state)?;
@@ -295,6 +349,12 @@ fn record_auth_failure(state: &AppState) {
 
 #[tauri::command]
 pub fn auth_has_owner(state: State<'_, AppState>) -> Result<bool, String> {
+    if let Some(vault) = &state.password_vault {
+        check_local_vault_installation(&state)?;
+        if !vault.is_unlocked() {
+            return Ok(vault.exists());
+        }
+    }
     let conn = open_auth_db(&state.databases_dir, state.auth_keys.as_ref())?;
     let count: i64 = conn
         .query_row("SELECT COUNT(*) FROM user", [], |r| r.get(0))
@@ -304,6 +364,16 @@ pub fn auth_has_owner(state: State<'_, AppState>) -> Result<bool, String> {
 
 #[tauri::command]
 pub fn auth_get_owner_info(state: State<'_, AppState>) -> Result<OwnerInfo, String> {
+    if let Some(vault) = &state.password_vault {
+        check_local_vault_installation(&state)?;
+        if !vault.is_unlocked() {
+            return Ok(OwnerInfo {
+                exists: vault.exists(),
+                email: None,
+                name: None,
+            });
+        }
+    }
     let conn = open_auth_db(&state.databases_dir, state.auth_keys.as_ref())?;
     let row = conn
         .query_row("SELECT email, name FROM user LIMIT 1", [], |r| {
@@ -352,6 +422,9 @@ pub fn auth_lock(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<()
             let _ = conn.execute("DELETE FROM session", []);
         }
     }
+    if let Some(vault) = &state.password_vault {
+        vault.lock();
+    }
     if let Ok(mut llama) = state.llama.try_lock() {
         llama.shutdown();
     }
@@ -377,10 +450,20 @@ pub async fn auth_sign_up(
         return Err("Password must be between 8 and 256 characters.".to_string());
     }
 
+    check_rate_limit(&state)?;
+    if let Err(error) = unlock_local_vault(&state, &input.password, true).await {
+        record_auth_failure(&state);
+        return Err(error);
+    }
     let password = input.password.clone();
-    let hashed = tokio::task::spawn_blocking(move || hash_password(&password))
-        .await
-        .map_err(|e| e.to_string())??;
+    let hashed = if state.password_vault.is_some() {
+        // The vault is the password authority; there is no second hash to synchronize on rekey.
+        "local-vault".to_string()
+    } else {
+        tokio::task::spawn_blocking(move || hash_password(&password))
+            .await
+            .map_err(|e| e.to_string())??
+    };
 
     let mut conn = open_auth_db(&state.databases_dir, state.auth_keys.as_ref())?;
     let tx = conn
@@ -467,6 +550,23 @@ pub async fn auth_login(
         return Err("Invalid email or password.".to_string());
     }
 
+    if let Err(error) = unlock_local_vault(&state, &input.password, false).await {
+        record_auth_failure(&state);
+        return Err(error);
+    }
+    // A crash after publishing the vault but before committing the first account can be
+    // resumed only by the same password. The vault is never overwritten to restart setup.
+    if state.password_vault.is_some() && !auth_has_owner(state.clone())? {
+        return auth_sign_up(
+            SignUpInput {
+                name: "Owner".into(),
+                email: input.email,
+                password: input.password,
+            },
+            state,
+        )
+        .await;
+    }
     let conn = open_auth_db(&state.databases_dir, state.auth_keys.as_ref())?;
     let user_row = conn
         .query_row(
@@ -493,28 +593,30 @@ pub async fn auth_login(
         return Err("Invalid email or password.".to_string());
     };
 
-    let stored_hash: Option<String> = conn
-        .query_row(
-            "SELECT password FROM account WHERE user_id = ?1 AND provider_id = ?2 LIMIT 1",
-            params![user_id, CREDENTIAL_PROVIDER_ID],
-            |r| r.get(0),
-        )
-        .optional()
-        .map_err(|e| e.to_string())?
-        .flatten();
+    if state.password_vault.is_none() {
+        let stored_hash: Option<String> = conn
+            .query_row(
+                "SELECT password FROM account WHERE user_id = ?1 AND provider_id = ?2 LIMIT 1",
+                params![user_id, CREDENTIAL_PROVIDER_ID],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?
+            .flatten();
 
-    let Some(hash) = stored_hash else {
-        record_auth_failure(&state);
-        return Err("Invalid email or password.".to_string());
-    };
+        let Some(hash) = stored_hash else {
+            record_auth_failure(&state);
+            return Err("Invalid email or password.".to_string());
+        };
 
-    let candidate = input.password.clone();
-    let valid = tokio::task::spawn_blocking(move || verify_password(&candidate, &hash))
-        .await
-        .map_err(|e| e.to_string())?;
-    if !valid {
-        record_auth_failure(&state);
-        return Err("Invalid email or password.".to_string());
+        let candidate = input.password.clone();
+        let valid = tokio::task::spawn_blocking(move || verify_password(&candidate, &hash))
+            .await
+            .map_err(|e| e.to_string())?;
+        if !valid {
+            record_auth_failure(&state);
+            return Err("Invalid email or password.".to_string());
+        }
     }
 
     let now_ms = Utc::now().timestamp_millis();
@@ -686,6 +788,32 @@ pub async fn auth_change_password(
         )
         .map_err(|_| "Authentication required to change password.".to_string())?;
 
+    if let Some(vault) = &state.password_vault {
+        if input.current_password.is_empty() || input.current_password.len() > MAX_PASSWORD_CHARS {
+            return Err("Current password is not correct.".into());
+        }
+        let vault = vault.clone();
+        let current: String = input.current_password.nfkc().collect();
+        let next: String = input.new_password.nfkc().collect();
+        let result = tokio::task::spawn_blocking(move || vault.change_password(&current, &next))
+            .await
+            .map_err(|e| e.to_string())?;
+        if let Err(error) = result {
+            record_auth_failure(&state);
+            return Err(error);
+        }
+        // Session cleanup is independent of the atomic vault rekey. A cleanup error must not
+        // misreport a completed password change as a failed one.
+        let _ = conn.execute(
+            "DELETE FROM session WHERE user_id = ?1 AND token != ?2",
+            params![user_id, active_token],
+        );
+        if let Ok(mut guard) = state.auth_lock.lock() {
+            guard.failure_count = 0;
+        }
+        return Ok(());
+    }
+
     let current = input.current_password.clone();
     let ok = tokio::task::spawn_blocking(move || verify_password(&current, &stored_hash))
         .await
@@ -776,6 +904,160 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.dir);
         }
+    }
+
+    #[test]
+    fn unavailable_host_storage_opens_locked_and_explicit_retry_recovers() {
+        use crate::auth_crypto::{KeyStore, MemoryKeyStore};
+        use std::sync::{Arc, atomic::Ordering};
+
+        let dir = std::env::temp_dir().join(format!("dn-host-startup-{}", Uuid::new_v4()));
+        let host_keys = Arc::new(MemoryKeyStore::new());
+        host_keys.unavailable.store(true, Ordering::SeqCst);
+        let app = mock_app();
+        app.manage(
+            AppState::with_key_stores(
+                dir.clone(),
+                Arc::new(MemoryKeyStore::new()),
+                host_keys.clone(),
+                Arc::new(MemoryKeyStore::new()),
+            )
+            .expect("unavailable vault must not prevent app setup"),
+        );
+        let fixture = Fixture { app, dir };
+        let status = auth_db_status(fixture.state()).unwrap();
+        assert_eq!(
+            (
+                status.starts_with("locked: The host secret is locked:"),
+                fixture.state().duckdb().is_err(),
+                fixture.dir.join("databases/auth.db").exists()
+            ),
+            (true, true, false),
+        );
+        host_keys.unavailable.store(false, Ordering::SeqCst);
+        assert_eq!(
+            (
+                vault_retry(fixture.state()).unwrap(),
+                fixture.state().host_secret().unwrap() == host_keys.get().unwrap().unwrap(),
+                fixture.state().duckdb().is_ok()
+            ),
+            ("ready".to_string(), true, true),
+        );
+    }
+
+    fn local_fixture_at(dir: PathBuf) -> Fixture {
+        let app = mock_app();
+        app.manage(AppState::new(dir.clone()).unwrap());
+        Fixture { app, dir }
+    }
+
+    // Production constructor uses only the password vault. Exercise actual SQLCipher files and
+    // auth commands, not key-store mocks.
+    #[tokio::test]
+    async fn local_vault_signup_restart_login_and_password_change() {
+        let dir = std::env::temp_dir().join(format!("dn-local-auth-{}", Uuid::new_v4()));
+        let mut fx = local_fixture_at(dir.clone());
+        assert_eq!(
+            (
+                auth_db_status(fx.state()).unwrap(),
+                auth_has_owner(fx.state()).unwrap()
+            ),
+            ("ready".to_string(), false)
+        );
+        auth_sign_up(sign_up_input(), fx.state()).await.unwrap();
+        let host_secret = fx.state().host_secret().unwrap();
+        let auth_key = fx.state().auth_keys.get().unwrap();
+        fx.state().ca_keys.set("synthetic CA private key").unwrap();
+        // Replace the managed application, preserving its on-disk files.
+        let old_app = std::mem::replace(&mut fx.app, mock_app());
+        drop(old_app);
+        fx.app.manage(AppState::new(dir.clone()).unwrap());
+        assert_eq!(
+            (
+                auth_get_owner_info(fx.state()).unwrap().exists,
+                auth_db_status(fx.state()).unwrap()
+            ),
+            (true, "ready".into())
+        );
+        assert!(
+            auth_login(login_input("WrongPass123!"), fx.state())
+                .await
+                .is_err()
+        );
+        auth_login(login_input("Synthetic-Pass-2026!"), fx.state())
+            .await
+            .unwrap();
+        auth_change_password(
+            ChangePasswordInput {
+                current_password: "Synthetic-Pass-2026!".into(),
+                new_password: "New-Synthetic-Pass!".into(),
+            },
+            fx.state(),
+        )
+        .await
+        .unwrap();
+        let old_app = std::mem::replace(&mut fx.app, mock_app());
+        drop(old_app);
+        fx.app.manage(AppState::new(dir).unwrap());
+        assert!(
+            auth_login(login_input("Synthetic-Pass-2026!"), fx.state())
+                .await
+                .is_err()
+        );
+        auth_login(login_input("New-Synthetic-Pass!"), fx.state())
+            .await
+            .unwrap();
+        assert_eq!(
+            (
+                fx.state().host_secret().unwrap(),
+                fx.state().auth_keys.get().unwrap(),
+                fx.state().ca_keys.get().unwrap()
+            ),
+            (
+                host_secret,
+                auth_key,
+                Some("synthetic CA private key".into())
+            )
+        );
+    }
+
+    #[tokio::test]
+    async fn local_vault_preserves_legacy_data_without_touching_other_stores() {
+        let dir = std::env::temp_dir().join(format!("dn-local-legacy-{}", Uuid::new_v4()));
+        let fx = local_fixture_at(dir);
+        let path = fx.dir.join("databases/auth.db");
+        let original = b"synthetic encrypted legacy database";
+        std::fs::write(&path, original).unwrap();
+        assert_eq!(
+            (
+                auth_db_status(fx.state()).unwrap().starts_with("locked:"),
+                auth_sign_up(sign_up_input(), fx.state()).await.is_err(),
+                fx.dir.join("local-vault.db").exists(),
+                std::fs::read(path).unwrap()
+            ),
+            (true, true, false, original.to_vec())
+        );
+    }
+
+    #[tokio::test]
+    async fn local_vault_resumes_interrupted_first_account_creation() {
+        let dir = std::env::temp_dir().join(format!("dn-local-resume-{}", Uuid::new_v4()));
+        let fx = local_fixture_at(dir);
+        fx.state()
+            .password_vault
+            .as_ref()
+            .unwrap()
+            .create("Synthetic-Pass-2026!")
+            .unwrap();
+        assert!(
+            auth_login(login_input("WrongPass123!"), fx.state())
+                .await
+                .is_err()
+        );
+        auth_login(login_input("Synthetic-Pass-2026!"), fx.state())
+            .await
+            .unwrap();
+        assert!(auth_has_owner(fx.state()).unwrap());
     }
 
     fn sign_up_input() -> SignUpInput {

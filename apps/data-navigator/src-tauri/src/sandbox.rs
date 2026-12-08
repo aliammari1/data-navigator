@@ -143,7 +143,7 @@ pub async fn sandbox_run_python(
 
     let dataset_mount: Option<String> = if let Some(ds_id) = input.dataset_id.as_deref() {
         let mgr = state
-            .duckdb
+            .duckdb()?
             .lock()
             .map_err(|_| "DuckDB lock poisoned".to_string())?;
         mgr.datasets

@@ -1,7 +1,7 @@
 // Native Tauri WebDriver journeys on an isolated synthetic profile.
 // Run by `pnpm --filter @dn/data-navigator run test:e2e:native` (see .github/workflows/tauri-e2e.yml).
-// Requires: tauri-driver, WebKitWebDriver (webkit2gtk-driver), a display (xvfb) and a Secret Service
-// keyring (gnome-keyring on a private D-Bus session) so the auth.db key custody path is the real one.
+// Requires: tauri-driver, WebKitWebDriver (webkit2gtk-driver), a display (xvfb) and a private
+// D-Bus session so the local-vault custody path is the real one.
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdtempSync, openSync, readSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -64,7 +64,7 @@ let session;
 try {
   session = await openSession(application);
 
-  // Journey 1: first-run workspace creation, sign-in, encrypted auth.db at rest, keyring custody.
+  // Journey 1: first-run workspace creation, sign-in, encrypted auth.db at rest, local-vault custody.
   await session.waitFor("[data-testid=auth-submit-btn]");
   const placeholder = (text) => session.find(`input[placeholder="${text}"]`);
   await session.type(await placeholder("Name (optional)"), owner.name);

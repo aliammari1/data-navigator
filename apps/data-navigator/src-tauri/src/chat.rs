@@ -793,7 +793,7 @@ pub fn chat_scope_get(
     state.ensure_unlocked()?;
     let conn = open_chat_db(&state.databases_dir)?;
     let duckdb = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     get_conversation_scope_from_conn(&conn, &input.conversation_id, Some(&duckdb))
@@ -807,7 +807,7 @@ pub fn chat_scope_set(
     state.ensure_unlocked()?;
     let conn = open_chat_db(&state.databases_dir)?;
     let duckdb = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     set_conversation_scope_in_conn(&conn, &input, Some(&duckdb))

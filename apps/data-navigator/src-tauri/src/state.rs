@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use tokio::sync::watch;
 use ts_rs::TS;
 
@@ -50,18 +50,25 @@ pub struct CollabHandle {
     pub shutdown_tx: Option<watch::Sender<bool>>,
 }
 
+struct HostStorage {
+    secret: String,
+    duckdb: Mutex<crate::duckdb_engine::DuckDbManager>,
+}
+
 pub struct AppState {
     pub data_dir: PathBuf,
     pub databases_dir: PathBuf,
     pub models_dir: PathBuf,
     pub runtime_mode: RwLock<RuntimeMode>,
     pub auth_lock: Mutex<AuthLockState>,
-    pub host_secret: String,
-    /// Custody of the auth database key (OS keyring in production).
+    host_keys: Arc<dyn crate::auth_crypto::KeyStore>,
+    host_storage: OnceLock<HostStorage>,
+    host_storage_init: Mutex<()>,
+    /// Custody of the auth database key (password-encrypted vault in production).
     pub auth_keys: Arc<dyn crate::auth_crypto::KeyStore>,
-    /// Custody of the generated LAN CA private key (OS keyring in production).
+    pub password_vault: Option<Arc<dn_security::password_vault::PasswordVault>>,
+    /// Custody of the generated LAN CA private key (password-encrypted vault in production).
     pub ca_keys: Arc<dyn crate::auth_crypto::KeyStore>,
-    pub duckdb: Mutex<crate::duckdb_engine::DuckDbManager>,
     pub collab: Mutex<CollabHandle>,
     pub download_cancels: Mutex<HashMap<String, Arc<std::sync::atomic::AtomicBool>>>,
     pub granted_paths: Mutex<HashSet<PathBuf>>,
@@ -72,16 +79,20 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(data_dir: PathBuf) -> Result<Self, String> {
-        use crate::secret_custody::{CA_KEY_ENTRY, HOST_SECRET_ENTRY, OsSecretStore};
-        Self::with_key_stores(
+        let vault = Arc::new(dn_security::password_vault::PasswordVault::new(
+            data_dir.join("local-vault.db"),
+        ));
+        let mut state = Self::with_key_stores(
             data_dir,
-            Arc::new(crate::auth_crypto::OsKeyStore::new()),
-            Arc::new(OsSecretStore::new(HOST_SECRET_ENTRY)),
-            Arc::new(OsSecretStore::new(CA_KEY_ENTRY)),
-        )
+            vault.entry("auth-db-key-v1"),
+            vault.entry(crate::secret_custody::HOST_SECRET_ENTRY),
+            vault.entry(crate::secret_custody::CA_KEY_ENTRY),
+        )?;
+        state.password_vault = Some(vault);
+        Ok(state)
     }
 
-    /// Custody injected per secret so tests never touch a real keyring.
+    /// Custody injected per secret so tests never touch the production vault.
     pub fn with_key_stores(
         data_dir: PathBuf,
         auth_keys: Arc<dyn crate::auth_crypto::KeyStore>,
@@ -96,23 +107,18 @@ impl AppState {
         std::fs::create_dir_all(&datasets_dir).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&models_dir).map_err(|e| e.to_string())?;
 
-        let host_secret = crate::secret_custody::resolve_host_secret(
-            &data_dir,
-            &datasets_dir,
-            host_keys.as_ref(),
-        )?;
-        let duckdb = crate::duckdb_engine::DuckDbManager::new(datasets_dir.clone(), &host_secret)?;
-
         Ok(Self {
             data_dir,
             databases_dir,
             models_dir,
             runtime_mode: RwLock::new(RuntimeMode::Offline),
             auth_lock: Mutex::new(AuthLockState::default()),
-            host_secret,
+            host_keys,
+            host_storage: OnceLock::new(),
+            host_storage_init: Mutex::new(()),
             auth_keys,
+            password_vault: None,
             ca_keys,
-            duckdb: Mutex::new(duckdb),
             collab: Mutex::new(CollabHandle::default()),
             download_cancels: Mutex::new(HashMap::new()),
             granted_paths: Mutex::new(HashSet::new()),
@@ -122,6 +128,44 @@ impl AppState {
             )),
             turn_recipes: Mutex::new(crate::operations_metrics::TurnRecipeRegistry::default()),
         })
+    }
+
+    // Initialize only when requested, so unavailable secure storage cannot abort Tauri setup.
+    // Serialize initialization and publish the secret and engine together; failures stay retryable.
+    fn host_storage(&self) -> Result<&HostStorage, String> {
+        let _guard = self
+            .host_storage_init
+            .lock()
+            .map_err(|_| "Host storage lock poisoned")?;
+        if let Some(storage) = self.host_storage.get() {
+            return Ok(storage);
+        }
+        let datasets_dir = self.data_dir.join("data-navigator").join("datasets");
+        let secret = crate::secret_custody::resolve_host_secret(
+            &self.data_dir,
+            &datasets_dir,
+            self.host_keys.as_ref(),
+        )?;
+        let duckdb = crate::duckdb_engine::DuckDbManager::new(datasets_dir, &secret)?;
+        Ok(self.host_storage.get_or_init(|| HostStorage {
+            secret,
+            duckdb: Mutex::new(duckdb),
+        }))
+    }
+
+    /// Resolve the persistent host secret, or report why secure storage is locked.
+    pub fn host_secret(&self) -> Result<String, String> {
+        Ok(self.host_storage()?.secret.clone())
+    }
+
+    /// Open the dataset engine only after its persistent encryption key is available.
+    pub fn duckdb(&self) -> Result<&Mutex<crate::duckdb_engine::DuckDbManager>, String> {
+        Ok(&self.host_storage()?.duckdb)
+    }
+
+    /// Allow another vault access after an explicit recovery action.
+    pub fn retry_host_storage(&self) {
+        self.host_keys.retry();
     }
 
     /// Enforce authentication perimeter and session expiry on every post-auth Tauri command.

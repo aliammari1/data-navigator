@@ -21,7 +21,7 @@ export interface DesktopAuthBridge {
   hasOwner: () => Promise<boolean>;
   getOwnerInfo: () => Promise<OwnerInfo>;
   dbStatus?: () => Promise<string>;
-  keyringRetry?: () => Promise<string>;
+  vaultRetry?: () => Promise<string>;
   recoverKey?: (key: string) => Promise<void>;
   isLocked: () => Promise<boolean>;
   lock: () => Promise<void>;

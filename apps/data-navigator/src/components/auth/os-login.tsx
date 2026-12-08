@@ -24,7 +24,7 @@ import {
   getAuthDbStatus,
   getOwnerInfo,
   recoverAuthKey,
-  retryAuthKeyring,
+  retryLocalVault,
 } from "@/adapters/auth/auth-ipc-client";
 import { type RuntimeMode, setLocalRuntimeMode, setRuntimeMode } from "@/adapters/runtime-mode";
 import { scorePassword } from "@/components/auth/password-strength";
@@ -380,7 +380,7 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
   async function handleRetryAuthDb() {
     setDbRetry("pending");
     try {
-      const status = await retryAuthKeyring();
+      const status = await retryLocalVault();
       if (status && status !== "ready") {
         const locked = status.replace(/^locked:\s*/, "");
         setDbLocked(locked);

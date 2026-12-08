@@ -37,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
-            webkit2gtk-driver xvfb dbus-x11 gnome-keyring libsecret-1-dev libdbus-1-dev clang lld
+            webkit2gtk-driver xvfb dbus-x11 libdbus-1-dev clang lld
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -51,11 +51,7 @@ jobs:
         env:
           DUCKDB_DOWNLOAD_LIB: "1"
         run: pnpm --filter @dn/data-navigator run desktop:build --no-bundle
-      - name: Run native journeys (private D-Bus session with an unlocked Secret Service keyring)
+      - name: Run native journeys (isolated synthetic profile)
         env:
           DN_NATIVE_APP: ${{ github.workspace }}/apps/data-navigator/src-tauri/target/release/data-navigator
-        run: |
-          xvfb-run -a dbus-run-session -- bash -c '
-            echo "ci-keyring-not-a-secret" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
-            pnpm --filter @dn/data-navigator run test:e2e:native
-          '
+        run: xvfb-run -a dbus-run-session -- pnpm --filter @dn/data-navigator run test:e2e:native

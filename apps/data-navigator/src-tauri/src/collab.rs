@@ -690,11 +690,11 @@ pub async fn collab_start(
         pairing_code: pairing_code.clone(),
         guest_code: guest_code.clone(),
         started_at: started_at.clone(),
-        host_secret: state.host_secret.clone(),
+        host_secret: state.host_secret()?,
         room: room.clone(),
     });
     let guests = crate::collab_guest::GuestJoin::new(
-        state.host_secret.clone(),
+        state.host_secret()?,
         room.clone(),
         pairing_code.clone(),
     );
@@ -852,7 +852,7 @@ pub fn collab_status(state: State<'_, AppState>) -> Result<CollabStatus, String>
 #[tauri::command]
 pub fn collab_get_host_secret(state: State<'_, AppState>) -> Result<String, String> {
     state.ensure_unlocked()?;
-    Ok(state.host_secret.clone())
+    state.host_secret()
 }
 
 /// Pure-Rust mDNS discovery of active Data Navigator LAN collaboration rooms (Online mode only).

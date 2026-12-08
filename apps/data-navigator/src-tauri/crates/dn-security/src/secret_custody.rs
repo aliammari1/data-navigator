@@ -1,93 +1,17 @@
-//! Custody of the two long-lived secrets that are not databases: the host signing secret and the
-//! LAN CA private key. Both live only in the OS keyring (Secret Service, Keychain, Credential
-//! Manager). Owner-only file modes are access control, not encryption, so there is no file
-//! fallback: with no keyring the dependent feature fails closed and existing files are left
-//! untouched. Plaintext files written by earlier builds are imported into the keyring, verified by
-//! reading the value back, and only then overwritten and removed.
+//! Custody of the host signing secret and LAN CA private key through an injected secure store.
+//! The desktop supplies a password-encrypted local vault. Locked stores fail closed; plaintext
+//! legacy files are adopted only after the destination store verifies their persistence.
 
-use crate::auth_crypto::{FailureLatch, KeyStore, real_keyring_allowed, shred};
+use crate::auth_crypto::{KeyStore, shred};
 use std::path::Path;
-use std::sync::Mutex;
 
-const SERVICE: &str = "com.datanavigator.desktop";
-/// Existing keyring entry name, kept so installs that already hold the secret keep working.
+/// Stable name of the host secret entry in the local vault.
 pub const HOST_SECRET_ENTRY: &str = "host-secret";
 pub const CA_KEY_ENTRY: &str = "collab-ca-key-v1";
 const MIN_SECRET_LEN: usize = 32;
 
-/// OS keyring entry holding an arbitrary string secret.
-pub struct OsSecretStore {
-    user: &'static str,
-    cached: Mutex<Option<String>>,
-    cooldown: FailureLatch,
-}
-
-impl OsSecretStore {
-    pub fn new(user: &'static str) -> Self {
-        Self {
-            user,
-            cached: Mutex::new(None),
-            cooldown: FailureLatch::new(),
-        }
-    }
-
-    fn entry(&self) -> Result<keyring::Entry, String> {
-        if !real_keyring_allowed() {
-            return Err("OS keyring unavailable: disabled in unit tests".into());
-        }
-        keyring::Entry::new(SERVICE, self.user).map_err(|e| format!("OS keyring unavailable: {e}"))
-    }
-}
-
-impl KeyStore for OsSecretStore {
-    fn get(&self) -> Result<Option<String>, String> {
-        if let Some(value) = self.cached.lock().unwrap().clone() {
-            return Ok(Some(value));
-        }
-        self.cooldown.run(|| self.read())
-    }
-
-    fn set(&self, value: &str) -> Result<(), String> {
-        self.cooldown.run(|| self.write(value))
-    }
-
-    fn retry(&self) {
-        self.cooldown.reset();
-    }
-}
-
-impl OsSecretStore {
-    fn read(&self) -> Result<Option<String>, String> {
-        match self.entry()?.get_password() {
-            Ok(value) => {
-                *self.cached.lock().unwrap() = Some(value.clone());
-                Ok(Some(value))
-            }
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(format!("OS keyring unavailable: {e}")),
-        }
-    }
-
-    fn write(&self, value: &str) -> Result<(), String> {
-        let entry = self.entry()?;
-        entry
-            .set_password(value)
-            .map_err(|e| format!("OS keyring unavailable: {e}"))?;
-        match entry.get_password() {
-            Ok(read) if read == value => {
-                *self.cached.lock().unwrap() = Some(value.to_string());
-                Ok(())
-            }
-            _ => Err(format!(
-                "OS keyring did not retain the {} secret.",
-                self.user
-            )),
-        }
-    }
-}
-
-/// Imports a plaintext file written by an earlier build into the keyring (verified by readback)
-/// and removes the file. A file whose content differs from the keyring value is left alone.
+/// Imports a plaintext file written by an earlier build into the injected store (verified by
+/// readback) and removes the file. A file whose content differs from the stored value is left alone.
 fn adopt_legacy_file(
     store: &dyn KeyStore,
     legacy: &Path,
@@ -113,17 +37,15 @@ fn adopt_legacy_file(
     }
 }
 
-/// The host signing secret (also the DuckDB Parquet key input). Generated into the keyring on
-/// first run. Keyring unavailable or entry malformed: error, never a file and never a new value.
+/// The host signing secret (also the DuckDB Parquet key input). Generated into the local vault on
+/// first run. Vault locked or entry malformed: error, never a file and never a new value.
 pub fn resolve_host_secret(
     data_dir: &Path,
     datasets_dir: &Path,
     store: &dyn KeyStore,
 ) -> Result<String, String> {
     let held = store.get().map_err(|why| {
-        format!(
-            "The host secret is locked: {why}. Unlock or start the OS keyring; nothing was changed."
-        )
+        format!("The host secret is locked: {why}. Unlock secure storage; nothing was changed.")
     })?;
     if let Some(value) = &held {
         if value.len() < MIN_SECRET_LEN {
@@ -141,12 +63,12 @@ pub fn resolve_host_secret(
         return Err("The legacy host secret file is empty; it was left untouched.".into());
     }
     // A missing secret is never replaced while data encrypted under it exists: a new value would make
-    // every existing dataset unreadable. Recovery is restoring the keyring entry.
+    // every existing dataset unreadable. Recovery is restoring the original vault entry.
     let has_datasets =
         std::fs::read_dir(datasets_dir).is_ok_and(|mut entries| entries.next().is_some());
     if has_datasets {
         return Err(
-            "The host secret is missing from the OS keyring but encrypted datasets exist; refusing to create a new secret. Restore the keyring entry; nothing was changed."
+            "The host secret is missing from secure storage but encrypted datasets exist; refusing to create a new secret. Restore the original secret; nothing was changed."
                 .into(),
         );
     }
@@ -156,13 +78,11 @@ pub fn resolve_host_secret(
 }
 
 /// The generated LAN CA private key (PEM): `Ok(None)` when none exists yet. A key file from an
-/// earlier build is imported into the keyring and removed; with the keyring unavailable the file
-/// is not read and the error stops TLS provisioning.
+/// earlier build is imported into the local vault and removed; with the vault locked the file is
+/// not read and the error stops TLS provisioning.
 pub fn load_ca_key(store: &dyn KeyStore, legacy_file: &Path) -> Result<Option<String>, String> {
     let held = store.get().map_err(|why| {
-        format!(
-            "The LAN CA key is locked: {why}. Unlock or start the OS keyring; nothing was changed."
-        )
+        format!("The LAN CA key is locked: {why}. Unlock secure storage; nothing was changed.")
     })?;
     adopt_legacy_file(store, legacy_file, held)
 }
@@ -180,7 +100,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_host_secret_goes_to_the_keyring_and_never_to_a_file() {
+    fn a_new_host_secret_goes_to_the_local_vault_and_never_to_a_file() {
         let d = dir();
         let keys = MemoryKeyStore::new();
         let first = resolve_host_secret(&d, &d.join("datasets"), &keys).unwrap();
@@ -197,7 +117,7 @@ mod tests {
     }
 
     #[test]
-    fn without_a_keyring_the_host_secret_fails_closed_and_the_legacy_file_is_untouched() {
+    fn a_locked_vault_fails_closed_and_the_legacy_file_is_untouched() {
         let d = dir();
         let legacy = "f".repeat(64);
         std::fs::write(d.join(".host-secret"), &legacy).unwrap();
@@ -229,7 +149,7 @@ mod tests {
     }
 
     #[test]
-    fn a_differing_legacy_file_never_replaces_the_keyring_value_and_is_kept() {
+    fn a_differing_legacy_file_never_replaces_the_stored_value_and_is_kept() {
         let d = dir();
         let keys = MemoryKeyStore::new();
         keys.set(&"c".repeat(64)).unwrap();
@@ -258,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn the_ca_key_file_is_imported_into_the_keyring_and_removed_but_never_read_without_one() {
+    fn the_ca_key_file_is_imported_into_the_vault_and_removed_but_never_read_when_locked() {
         let d = dir();
         let file = d.join("rootCA-key.pem");
         std::fs::write(&file, "PEM-BODY").unwrap();
@@ -272,50 +192,6 @@ mod tests {
             (refused.is_err(), kept, imported, file.exists()),
             (true, true, Some("PEM-BODY".to_string()), false)
         );
-        let _ = std::fs::remove_dir_all(d);
-    }
-
-    /// Needs a Secret Service, so it only runs through `tests/native/private-keyring.sh`, which
-    /// provides a throwaway daemon in a private runtime directory and drives the phases below as
-    /// separate processes with a test-only entry name (never a production entry).
-    #[test]
-    #[ignore = "touches the real OS keyring; run through the private-keyring harness"]
-    fn real_keyring_custody_phase() {
-        assert!(
-            real_keyring_allowed(),
-            "run through tests/native/private-keyring.sh, never against a desktop keyring"
-        );
-        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} not set"));
-        let user = var("DN_KEYRING_TEST_USER");
-        assert!(user.starts_with("dn-test-"), "test entries only");
-        let user: &'static str = Box::leak(user.into_boxed_str());
-        let record = std::path::PathBuf::from(var("DN_KEYRING_RECORD"));
-        let d = dir();
-        let store = OsSecretStore::new(user);
-        match var("DN_KEYRING_PHASE").as_str() {
-            "write" => {
-                let secret = resolve_host_secret(&d, &d.join("datasets"), &store).unwrap();
-                std::fs::write(&record, secret).unwrap();
-            }
-            "read" => {
-                let secret = resolve_host_secret(&d, &d.join("datasets"), &store).unwrap();
-                assert_eq!(secret, std::fs::read_to_string(&record).unwrap());
-            }
-            "absent" => {
-                let started = std::time::Instant::now();
-                let outcome = resolve_host_secret(&d, &d.join("datasets"), &store);
-                assert!(outcome.is_err() && started.elapsed().as_secs() < 10);
-                assert!(!d.join(".host-secret").exists());
-            }
-            "cleanup" => {
-                keyring::Entry::new(SERVICE, user)
-                    .unwrap()
-                    .delete_credential()
-                    .unwrap();
-            }
-            other => panic!("unknown phase {other}"),
-        }
-        assert!(!d.join(".host-secret").exists());
         let _ = std::fs::remove_dir_all(d);
     }
 

@@ -469,7 +469,7 @@ pub fn moudir_register_turn_recipes(
     let scope_val = serde_json::to_value(&input.scope).map_err(|e| e.to_string())?;
     let result = {
         let duckdb = state
-            .duckdb
+            .duckdb()?
             .lock()
             .map_err(|_| "DuckDB lock poisoned".to_string())?;
         let mut registry = state

@@ -44,7 +44,7 @@ export function installTauriDesktopBridge(): void {
     hasOwner: () => rpc.auth.hasOwner(),
     getOwnerInfo: () => rpc.auth.getOwnerInfo(),
     dbStatus: () => rpc.auth.dbStatus(),
-    keyringRetry: () => invoke<string>("keyring_retry"),
+    vaultRetry: () => invoke<string>("vault_retry"),
     recoverKey: (key: string) => invoke<void>("auth_recover_key", { key }),
     isLocked: () => rpc.auth.isLocked(),
     lock: () => rpc.auth.lock(),

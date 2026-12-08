@@ -1369,7 +1369,7 @@ fn execute_chat_tool(
                     .map_err(|e| format!("Paramètres evaluate_metric invalides : {e}"))?;
             // Preserve consistent lock order: duckdb before turn_recipes.
             let duckdb = state
-                .duckdb
+                .duckdb()?
                 .lock()
                 .map_err(|_| "DuckDB lock poisoned".to_string())?;
             let registry = state
@@ -2186,7 +2186,7 @@ pub async fn chat_session_run_ralph_loop(
 
     let (view_name, schema_desc) = {
         let mgr = state
-            .duckdb
+            .duckdb()?
             .lock()
             .map_err(|_| "DuckDB lock poisoned".to_string())?;
         let ds = mgr
@@ -2255,7 +2255,7 @@ pub async fn chat_session_run_ralph_loop(
 
         let exec_res = {
             let mgr = state
-                .duckdb
+                .duckdb()?
                 .lock()
                 .map_err(|_| "DuckDB lock poisoned".to_string())?;
             let mut stmt = mgr.conn.prepare(&bounded_sql).map_err(|e| e.to_string());

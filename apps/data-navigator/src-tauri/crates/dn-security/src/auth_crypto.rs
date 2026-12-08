@@ -1,8 +1,8 @@
 //! At-rest encryption of `auth.db` (SQLCipher, enabled by default, never opt-in).
 //!
 //! Invariants:
-//! - The database key is 32 random bytes held only by the OS keyring under its own entry. There is
-//!   no key file and no fallback: when the keyring is unavailable the store is locked, not opened.
+//! - The database key is 32 random bytes held by an injected secure store. The desktop uses a
+//!   password-encrypted vault; locked stores never fall back to plaintext or replacement keys.
 //! - A missing key never causes a new key to be generated for an existing encrypted database, and
 //!   an unreadable database (wrong key, unsupported format, foreign file) is never written to,
 //!   replaced or deleted.
@@ -14,138 +14,18 @@
 
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
+#[cfg(any(test, feature = "test-support"))]
 use std::sync::Mutex;
 
-const KEYRING_SERVICE: &str = "com.datanavigator.desktop";
-const KEYRING_USER: &str = "auth-db-key-v1";
 const PLAIN_HEADER: &[u8; 16] = b"SQLite format 3\0";
 
-/// Custody of the database key. The production implementation is the OS keyring.
+/// Custody of the database key, supplied by the desktop password vault or another secure store.
 pub trait KeyStore: Send + Sync {
     /// `Ok(None)` when no key has been stored; `Err` when the store itself is unavailable.
     fn get(&self) -> Result<Option<String>, String>;
     fn set(&self, key_hex: &str) -> Result<(), String>;
-    /// Forget a remembered failure so the next access asks the keyring again (explicit user retry).
+    /// Forget a remembered failure so the next access asks the store again (explicit user retry).
     fn retry(&self) {}
-}
-
-/// Remembers a failed keyring access until the user explicitly retries, so a locked or absent
-/// keyring is asked once, never on every poll or on a timer (each Secret Service call can raise an
-/// unlock prompt). The store stays locked meanwhile (no fallback); `reset` is the retry.
-pub struct FailureLatch {
-    failed: Mutex<Option<String>>,
-}
-
-impl FailureLatch {
-    pub fn new() -> Self {
-        Self {
-            failed: Mutex::new(None),
-        }
-    }
-
-    /// Runs `access` unless an earlier access failed, in which case that error is returned
-    /// without touching the keyring.
-    pub fn run<T>(&self, access: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-        if let Some(why) = self.failed.lock().unwrap().as_ref() {
-            return Err(why.clone());
-        }
-        let outcome = access();
-        *self.failed.lock().unwrap() = outcome.as_ref().err().cloned();
-        outcome
-    }
-
-    pub fn reset(&self) {
-        *self.failed.lock().unwrap() = None;
-    }
-}
-
-impl Default for FailureLatch {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Unit tests must never reach a real keyring (it can raise unlock prompts on a developer
-/// desktop). The real-keyring tests set this variable from a script that isolates the runtime dir.
-pub fn real_keyring_allowed() -> bool {
-    !cfg!(test) || std::env::var("DN_TEST_PRIVATE_KEYRING").is_ok_and(|v| v == "1")
-}
-
-/// OS keyring (Secret Service, Keychain, Credential Manager) under a dedicated entry.
-pub struct OsKeyStore {
-    cached: Mutex<Option<String>>,
-    cooldown: FailureLatch,
-}
-
-impl OsKeyStore {
-    pub fn new() -> Self {
-        Self {
-            cached: Mutex::new(None),
-            cooldown: FailureLatch::new(),
-        }
-    }
-
-    fn entry() -> Result<keyring::Entry, String> {
-        if !real_keyring_allowed() {
-            return Err("OS keyring unavailable: disabled in unit tests".into());
-        }
-        keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
-            .map_err(|e| format!("OS keyring unavailable: {e}"))
-    }
-}
-
-impl Default for OsKeyStore {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl KeyStore for OsKeyStore {
-    fn get(&self) -> Result<Option<String>, String> {
-        if let Some(key) = self.cached.lock().unwrap().clone() {
-            return Ok(Some(key));
-        }
-        self.cooldown.run(|| self.read())
-    }
-
-    fn set(&self, key_hex: &str) -> Result<(), String> {
-        self.cooldown.run(|| self.write(key_hex))
-    }
-
-    fn retry(&self) {
-        self.cooldown.reset();
-    }
-}
-
-impl OsKeyStore {
-    fn read(&self) -> Result<Option<String>, String> {
-        match Self::entry()?.get_password() {
-            Ok(key) if is_key_hex(&key) => {
-                *self.cached.lock().unwrap() = Some(key.clone());
-                Ok(Some(key))
-            }
-            Ok(_) => {
-                Err("The stored auth database key is malformed; refusing to replace it.".into())
-            }
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(format!("OS keyring unavailable: {e}")),
-        }
-    }
-
-    fn write(&self, key_hex: &str) -> Result<(), String> {
-        let entry = Self::entry()?;
-        entry
-            .set_password(key_hex)
-            .map_err(|e| format!("OS keyring unavailable: {e}"))?;
-        // Read back: a keyring that accepts a write but cannot return it must not hold the only key.
-        match entry.get_password() {
-            Ok(read) if read == key_hex => {
-                *self.cached.lock().unwrap() = Some(key_hex.to_string());
-                Ok(())
-            }
-            _ => Err("OS keyring did not retain the auth database key.".into()),
-        }
-    }
 }
 
 pub fn is_key_hex(value: &str) -> bool {
@@ -162,9 +42,9 @@ fn generate_key() -> String {
 /// Why the store could not be opened. Every variant leaves the files untouched.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Locked {
-    /// The OS keyring cannot be reached.
-    KeyringUnavailable(String),
-    /// The database is encrypted and no key is held (lost keyring entry, other machine, or the
+    /// The local secret store cannot be reached or is locked.
+    VaultUnavailable(String),
+    /// The database is encrypted and no key is held (lost vault entry, other machine, or the
     /// previous desktop app's key): recover with an exported key.
     KeyMissing,
     /// A key is held but does not open the file (wrong key or a format this build cannot read).
@@ -174,9 +54,9 @@ pub enum Locked {
 impl std::fmt::Display for Locked {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Locked::KeyringUnavailable(why) => write!(
+            Locked::VaultUnavailable(why) => write!(
                 f,
-                "auth.db is locked: {why}. Unlock or start the OS keyring (Secret Service, Keychain or Credential Manager); the database was not modified."
+                "auth.db is locked: {why}. The database was not modified."
             ),
             Locked::KeyMissing => write!(
                 f,
@@ -382,7 +262,7 @@ pub fn open_encrypted(path: &Path, keys: &dyn KeyStore) -> Result<Connection, St
     let locked = |l: Locked| l.to_string();
     let stored = keys
         .get()
-        .map_err(|e| locked(Locked::KeyringUnavailable(e)))?;
+        .map_err(|e| locked(Locked::VaultUnavailable(e)))?;
     match probe(path)? {
         Disk::Encrypted => {
             let Some(key) = stored else {
@@ -399,7 +279,7 @@ pub fn open_encrypted(path: &Path, keys: &dyn KeyStore) -> Result<Connection, St
             } else {
                 let key = generate_key();
                 keys.set(&key)
-                    .map_err(|e| locked(Locked::KeyringUnavailable(e)))?;
+                    .map_err(|e| locked(Locked::VaultUnavailable(e)))?;
                 key
             };
             if state == Disk::Plaintext {
@@ -449,13 +329,13 @@ impl Default for MemoryKeyStore {
 impl KeyStore for MemoryKeyStore {
     fn get(&self) -> Result<Option<String>, String> {
         if self.unavailable.load(std::sync::atomic::Ordering::SeqCst) {
-            return Err("no secret service".into());
+            return Err("local vault unavailable".into());
         }
         Ok(self.key.lock().unwrap().clone())
     }
     fn set(&self, key_hex: &str) -> Result<(), String> {
         if self.unavailable.load(std::sync::atomic::Ordering::SeqCst) {
-            return Err("no secret service".into());
+            return Err("local vault unavailable".into());
         }
         *self.key.lock().unwrap() = Some(key_hex.to_string());
         Ok(())
@@ -487,7 +367,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_database_is_created_encrypted_with_a_keyring_key() {
+    fn a_new_database_is_created_encrypted_with_a_local_vault_key() {
         let d = dir();
         let path = d.join("auth.db");
         let keys = MemoryKeyStore::new();
@@ -532,25 +412,6 @@ mod tests {
             (Disk::Encrypted, false, Vec::<String>::new())
         );
         let _ = std::fs::remove_dir_all(d);
-    }
-
-    #[test]
-    fn a_failed_keyring_access_is_not_repeated_until_an_explicit_retry() {
-        let cooldown = FailureLatch::new();
-        let calls = std::cell::Cell::new(0);
-        let attempt = || {
-            calls.set(calls.get() + 1);
-            Err::<(), String>("OS keyring unavailable: locked".into())
-        };
-        let results = [
-            cooldown.run(attempt),
-            cooldown.run(attempt),
-            cooldown.run(attempt),
-        ];
-        assert_eq!(
-            (calls.get(), results.iter().all(std::result::Result::is_err)),
-            (1, true)
-        );
     }
 
     #[test]
@@ -646,21 +507,21 @@ mod tests {
         let missing_key = MemoryKeyStore::new();
         let wrong_key = MemoryKeyStore::new();
         wrong_key.set(&generate_key()).unwrap();
-        let no_keyring = MemoryKeyStore::new();
-        no_keyring
+        let locked_vault = MemoryKeyStore::new();
+        locked_vault
             .unavailable
             .store(true, std::sync::atomic::Ordering::SeqCst);
 
         let errors = [
             open_encrypted(&path, &missing_key).err().unwrap(),
             open_encrypted(&path, &wrong_key).err().unwrap(),
-            open_encrypted(&path, &no_keyring).err().unwrap(),
+            open_encrypted(&path, &locked_vault).err().unwrap(),
         ];
         assert_eq!(
             (
                 errors[0].contains("key is not available"),
                 errors[1].contains("does not open it"),
-                errors[2].contains("keyring"),
+                errors[2].contains("auth.db is locked: local vault unavailable"),
                 missing_key.get().unwrap(),
                 std::fs::read(&path).unwrap() == before,
             ),
@@ -673,10 +534,10 @@ mod tests {
         keys.set(&key).unwrap();
         assert!(open_encrypted(&foreign, &keys).is_err());
         assert_eq!(std::fs::read(&foreign).unwrap(), vec![7u8; 4096]);
-        // Keyring down while the database is plaintext: nothing is created, nothing migrated.
+        // Vault locked while the database is plaintext: nothing is created, nothing migrated.
         let plain = d.join("plain.db");
         plaintext_db(&plain);
-        assert!(open_encrypted(&plain, &no_keyring).is_err());
+        assert!(open_encrypted(&plain, &locked_vault).is_err());
         assert_eq!(probe(&plain).unwrap(), Disk::Plaintext);
         let _ = std::fs::remove_dir_all(d);
     }

@@ -28,7 +28,7 @@ import {
   onSessionExpired,
   onSessionExpiringSoon,
   recoverAuthKey,
-  retryAuthKeyring,
+  retryLocalVault,
   signUp,
 } from "@/adapters/auth/auth-ipc-client";
 
@@ -125,11 +125,11 @@ describe("auth-ipc-client electron paths", () => {
     await expect(getAuthDbStatus()).resolves.toBeNull();
     stubElectronAuth({
       dbStatus: vi.fn().mockResolvedValue("locked: key missing"),
-      keyringRetry: vi.fn().mockResolvedValue("ready"),
+      vaultRetry: vi.fn().mockResolvedValue("ready"),
       recoverKey: vi.fn().mockResolvedValue(undefined),
     });
     await expect(getAuthDbStatus()).resolves.toBe("locked: key missing");
-    await expect(retryAuthKeyring()).resolves.toBe("ready");
+    await expect(retryLocalVault()).resolves.toBe("ready");
     await expect(recoverAuthKey("a".repeat(64))).resolves.toBeUndefined();
   });
 

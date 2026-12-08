@@ -166,7 +166,7 @@ fn generate(
     hosts: &[String],
     ca_keys: &dyn dn_security::auth_crypto::KeyStore,
 ) -> Result<TlsMaterial, String> {
-    // The CA key lives only in the OS keyring (a key file from an earlier build is imported once).
+    // The CA key lives only in the local vault (a key file from an earlier build is imported once).
     let legacy_ca_key = dir.join("rootCA-key.pem");
     let root_path = dir.join("rootCA.pem");
 
@@ -292,11 +292,11 @@ mod tests {
     }
 
     #[test]
-    fn a_ca_key_file_from_an_earlier_build_moves_into_the_keyring_and_keeps_the_same_ca() {
+    fn a_ca_key_file_from_an_earlier_build_moves_into_the_vault_and_keeps_the_same_ca() {
         let d = dir();
         let first_keys = MemoryKeyStore::new();
         ensure_material(&d, &["10.0.0.5".into()], &first_keys).unwrap();
-        // Recreate the earlier layout: key on disk, nothing in the keyring.
+        // Recreate the earlier layout: key on disk, nothing in the vault.
         let pem = first_keys.get().unwrap().unwrap();
         std::fs::write(d.join("rootCA-key.pem"), &pem).unwrap();
         let keys = MemoryKeyStore::new();
@@ -309,7 +309,7 @@ mod tests {
     }
 
     #[test]
-    fn without_a_keyring_no_ca_is_generated_and_a_key_file_is_left_untouched() {
+    fn a_locked_vault_prevents_ca_generation_and_leaves_a_key_file_untouched() {
         let d = dir();
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("rootCA-key.pem"), "legacy").unwrap();

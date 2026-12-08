@@ -57,7 +57,7 @@ pub fn excel_export_dataset(
     state.ensure_unlocked()?;
     let safe_target = crate::fs_ops::verify_save_target_allowed(&state, &target_path)?;
     let mgr = state
-        .duckdb
+        .duckdb()?
         .lock()
         .map_err(|_| "DuckDB lock poisoned".to_string())?;
     let ds = mgr
