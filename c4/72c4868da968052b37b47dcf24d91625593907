@@ -1,0 +1,60 @@
+apps/data-navigator/src-tauri/src/office_io.rs
+  s_177d52aa56a234::t_315c8dd11629db 7
+.github/workflows/tauri-e2e.yml
+  s_177d52aa56a234::t_7e55c9c3457d18 48-49
+  s_177d52aa56a234::t_cf2f70f20d55bf 40
+apps/data-navigator/src-tauri/src/settings.rs
+  s_177d52aa56a234::t_315c8dd11629db 9
+apps/data-navigator/src-tauri/src/sandbox.rs
+  s_177d52aa56a234::t_315c8dd11629db 9
+apps/data-navigator/src-tauri/src/fs_ops.rs
+  s_177d52aa56a234::t_315c8dd11629db 6
+apps/data-navigator/src-tauri/src/pyodide.rs
+  s_177d52aa56a234::t_315c8dd11629db 8
+apps/data-navigator/src-tauri/src/search_rag.rs
+  s_177d52aa56a234::t_315c8dd11629db 9
+apps/data-navigator/src-tauri/src/collab.rs
+  s_177d52aa56a234::t_315c8dd11629db 21
+apps/data-navigator/src-tauri/src/chat.rs
+  s_177d52aa56a234::t_315c8dd11629db 11
+apps/data-navigator/src-tauri/src/model_fit.rs
+  s_177d52aa56a234::t_315c8dd11629db 5
+.github/workflows/tauri-desktop.yml
+  s_177d52aa56a234::t_cf2f70f20d55bf 48-52
+apps/data-navigator/src-tauri/src/models.rs
+  s_177d52aa56a234::t_315c8dd11629db 9
+apps/data-navigator/src-tauri/src/rpc.rs
+  s_177d52aa56a234::t_315c8dd11629db 323-324
+apps/data-navigator/src-tauri/src/voice.rs
+  s_177d52aa56a234::t_315c8dd11629db 6
+apps/data-navigator/src-tauri/src/typst_report.rs
+  s_177d52aa56a234::t_315c8dd11629db 5
+apps/data-navigator/src-tauri/src/ai_runtime.rs
+  s_177d52aa56a234::t_315c8dd11629db 19
+apps/data-navigator/src-tauri/src/moudir_skills.rs
+  s_177d52aa56a234::t_315c8dd11629db 4
+apps/data-navigator/src-tauri/src/operations_metrics.rs
+  s_177d52aa56a234::t_315c8dd11629db 12
+.github/workflows/security.yml
+  s_177d52aa56a234::t_a76e7d2be76109 56-57,59-64
+apps/data-navigator/src-tauri/src/duckdb_engine.rs
+  s_177d52aa56a234::t_315c8dd11629db 16
+.github/workflows/actions.lock
+  s_177d52aa56a234::t_5a6ac7a55b411e 33,40,59-63,109-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c472c4868da968052b37b47dcf24d91625593907",
+  "prompts": {},
+  "sessions": {
+    "s_177d52aa56a234": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fa2-0d85-7ea0-b04e-6103b6dc4c79",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
