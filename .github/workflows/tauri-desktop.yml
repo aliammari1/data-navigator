@@ -49,6 +49,8 @@ jobs:
         with:
           node-version: 24
       - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node apps/data-navigator/scripts/fetch-sidecars.mjs
       - name: Format, lint & unused dependencies
         working-directory: apps/data-navigator/src-tauri
@@ -115,6 +117,8 @@ jobs:
       - name: Build portable packages
         run: pnpm run build:packages
       - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm --filter @dn/data-navigator run sidecars:fetch
       - uses: tauri-apps/tauri-action@v0.6.2
         env:

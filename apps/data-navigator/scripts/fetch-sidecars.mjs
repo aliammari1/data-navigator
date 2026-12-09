@@ -46,13 +46,20 @@ function findFileRecursive(dir, targetName) {
   return null;
 }
 
+const GITHUB_HEADERS = {
+  "User-Agent": "data-navigator-sidecars/1.0",
+  Accept: "application/vnd.github+json",
+};
+const githubToken = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+if (githubToken) GITHUB_HEADERS.Authorization = `Bearer ${githubToken}`;
+
 async function fetchGithubAsset(repo, assetMatcher, binaryName, destPath, directBinary = false) {
   if (existsSync(destPath)) {
     console.log(`[sidecars] already present: ${destPath}`);
     return;
   }
   const resp = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=5`, {
-    headers: { "User-Agent": "data-navigator-sidecars/1.0" },
+    headers: GITHUB_HEADERS,
   });
   if (!resp.ok) throw new Error(`GitHub API ${repo} returned HTTP ${resp.status}`);
   const releases = await resp.json();
@@ -72,9 +79,7 @@ async function fetchGithubAsset(repo, assetMatcher, binaryName, destPath, direct
   }
 
   console.log(`[sidecars] downloading ${repo}@${matchedRelease.tag_name} -> ${asset.name}`);
-  const dl = await fetch(asset.browser_download_url, {
-    headers: { "User-Agent": "data-navigator-sidecars/1.0" },
-  });
+  const dl = await fetch(asset.browser_download_url, { headers: GITHUB_HEADERS });
   if (!dl.ok) throw new Error(`Download failed (${dl.status}): ${asset.browser_download_url}`);
   const buf = Buffer.from(await dl.arrayBuffer());
 
