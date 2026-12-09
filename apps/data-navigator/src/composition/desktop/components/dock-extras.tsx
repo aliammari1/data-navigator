@@ -6,18 +6,9 @@ import { useDataStore } from "@/core/stores/data-store";
 import { useDesktopActions } from "@/core/stores/desktop-store";
 
 /**
- * Dock extras — three self-contained pieces the dock integration layer mounts:
- *
- *  - `useDockMagnify(ref)` — macOS "fisheye" magnification. Track the cursor over
- *    the dock container and return a per-index scale getter so each dock item can
- *    grow as the pointer approaches it and shrink as it moves away.
- *  - `<DockJumpList />` — a Windows-style right-click jump list anchored to a dock
- *    icon: the app's recent datasets (from `useDataStore`) plus a couple of quick
- *    actions (open the app, ask Moudir about it).
- *  - `<DockProgressRing />` — a circular progress ring + badge drawn around a dock
- *    icon, fed by the ephemeral `dockProgress` slice (`useDockProgress`).
- *
- * Everything is offline, French-first and uses the live glass palette tokens.
+ * Dock extras — the app-owned right-click jump list mounted by the dock integration layer:
+ * the user's recent datasets (from `useDataStore`) plus a couple of quick actions
+ * (open the app, ask Moudir about it). Offline, French-first, live glass palette tokens.
  */
 
 // ─── 2) Jump list ───────────────────────────────────────────────────────────────
@@ -177,6 +168,3 @@ export function DockJumpList({
     </AnimatePresence>
   );
 }
-
-export type { DockMagnify } from "@dn/desktop/ui";
-export { DockProgressRing, useDockMagnify } from "@dn/desktop/ui";

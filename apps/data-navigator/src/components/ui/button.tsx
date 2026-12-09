@@ -1,1 +1,1 @@
-export { Button, buttonVariants } from "@dn/ui";
+export { Button } from "@dn/ui";

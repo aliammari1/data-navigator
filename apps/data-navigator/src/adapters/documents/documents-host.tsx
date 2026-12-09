@@ -60,7 +60,7 @@ function useFileActions(): DocumentFileActions {
 }
 
 /** App binding of the `@dn/documents` host port: native file access, clipboard and the desktop stores. */
-export const documentsHost: DocumentsHost = {
+const documentsHost: DocumentsHost = {
   readLocalFile,
   writeLocalFile,
   copyText: copyTextToClipboard,

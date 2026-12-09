@@ -16,6 +16,7 @@
 
 import { act, render } from "@testing-library/react";
 import React from "react";
+import type uPlot from "uplot";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Cold first import of the full `@dn/visualization/ui` barrel can exceed the 5s default under load.

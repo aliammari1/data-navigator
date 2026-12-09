@@ -26,7 +26,7 @@ import {
 import { registerCSVPathDataset, registerParquetPathDataset } from "@/adapters/duckdb/duckdb";
 import type { SupportedExtensions } from "@/shared/types";
 
-export { type LoadedUploadTable, sanitizeUploadTableName, type UploadFileFormat };
+export { type LoadedUploadTable, sanitizeUploadTableName };
 
 export interface LoadUploadPathOptions {
   /**

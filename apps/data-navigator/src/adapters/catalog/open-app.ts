@@ -26,8 +26,6 @@ export {
   getDesktopFileRoute,
 } from "@dn/data-catalog/model";
 
-export type FolderTargetApp = CatalogTargetApp;
-
 /**
  * Dispatch the desktop open-app event for the given app id. Returns true when a
  * desktop listener claimed it (called `preventDefault`), false otherwise.

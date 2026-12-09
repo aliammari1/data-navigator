@@ -9,7 +9,6 @@
  */
 
 import type {
-  CsvEncoding,
   DatasetOnlyInput,
   ExportDatasetInput,
   RegisterCSVPathDatasetInput,
@@ -17,13 +16,10 @@ import type {
   RegisteredDatasetColumn,
   RegisteredDatasetWithPreview,
   RegisterParquetPathDatasetInput,
-  RejectError,
-  RejectSummary,
 } from "@dn/data-engine";
 import { duckdbClient } from "./duckdb-client";
 
 export type {
-  CsvEncoding,
   DatasetOnlyInput,
   ExportDatasetInput,
   RegisterCSVPathDatasetInput,
@@ -31,8 +27,6 @@ export type {
   RegisteredDatasetColumn,
   RegisteredDatasetWithPreview,
   RegisterParquetPathDatasetInput,
-  RejectError,
-  RejectSummary,
 };
 
 // ─── Dataset Registration ─────────────────────────────────────────────────────
@@ -68,7 +62,3 @@ export async function deleteRegisteredDataset(input: DatasetOnlyInput): Promise<
 export async function runReadOnlyQuery(sql: string): Promise<Record<string, unknown>[]> {
   return duckdbClient.runReadOnlyQuery(sql);
 }
-
-// ─── Re-exports: portable SQL helpers ─────────────────────────────────────────
-
-export { quoteIdent } from "@dn/data-engine";

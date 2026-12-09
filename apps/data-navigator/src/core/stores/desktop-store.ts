@@ -4,17 +4,7 @@ import { onDocumentSaved } from "@/adapters/viz/save-bytes-adapter";
 import { getApp } from "@/composition/desktop/core/app-registry";
 import { useFoldersStore } from "@/core/stores/folders-store";
 
-export type {
-  DesktopFile,
-  DesktopFileVersion,
-  DesktopSnapshot,
-  DesktopState,
-  DesktopWidget,
-  GlassPaletteId,
-  StickyNoteItem,
-  WallpaperId,
-} from "@dn/desktop";
-export { GLASS_PALETTES, WALLPAPERS } from "@dn/desktop";
+export type { DesktopFile, DesktopWidget } from "@dn/desktop";
 
 /**
  * The single desktop store instance. The store logic and persisted shape live in
@@ -30,22 +20,11 @@ export const desktopStoreBindings = createDesktopStore({
 export const {
   useDesktopStore,
   useDesktopWindows,
-  useLauncherOpen,
-  useSpotlightOpen,
   useWallpaper,
   useGlassPalette,
-  useRecycleBin,
   useDesktopFiles,
-  useStickyNotes,
-  useIconPositions,
-  useSnapshots,
   useWidgets,
-  useWorkspaces,
   usePinnedOnTop,
-  useDockProgress,
-  useWidgetDate,
-  useInspectorDockSide,
-  useInspectorOpen,
   useDesktopActions,
 } = desktopStoreBindings;
 

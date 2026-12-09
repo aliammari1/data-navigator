@@ -37,7 +37,7 @@ export interface SaveAnalyticsSnapshotInput {
 }
 
 /** The shape exposed on `window.electronAnalyticsSnapshots` by the desktop bridge. */
-export interface ElectronAnalyticsSnapshotsBridge {
+interface ElectronAnalyticsSnapshotsBridge {
   save(input: SaveAnalyticsSnapshotInput): Promise<AnalyticsSnapshotHistoryMeta>;
   list(
     tableName?: string,

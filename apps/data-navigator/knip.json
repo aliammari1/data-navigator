@@ -9,6 +9,7 @@
   ],
   "project": [
     "src/**/*.{ts,tsx}",
+    "src/**/*.css",
     "scripts/**/*.{ts,mjs}",
     "tests/**/*.{test,spec,bench}.{ts,tsx}",
     "!src/**/*.test.{ts,tsx}",
@@ -16,7 +17,8 @@
     "!src/**/*.bench.{ts,tsx}",
     "!src/**/*.d.ts"
   ],
-  "ignore": ["src/components/ui/**", "src/adapters/desktop/bindings/**"],
+  "ignore": ["src/adapters/desktop/bindings/**"],
+  "ignoreBinaries": ["changeset", "mkcert", "which", "tauri-driver"],
   "rules": {
     "files": "error",
     "exports": "warn",

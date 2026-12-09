@@ -9,16 +9,10 @@ import type { ChartBytesSaver } from "@dn/visualization";
 import { registerChartBytesSaver } from "@dn/visualization/ui";
 import { hasElectronFS, saveFileDialog, writeLocalFile } from "@/adapters/electron/electron-fs";
 
-export type {
-  ExportKind,
-  SavedDocumentEvent,
-  SavedDocumentListener,
-  SaveResult,
-} from "@dn/visualization";
 export { onDocumentSaved, saveBytes } from "@dn/visualization/ui";
 
 /** Singleton `ChartBytesSaver` host adapter. */
-export const chartBytesSaver: ChartBytesSaver = {
+const chartBytesSaver: ChartBytesSaver = {
   isAvailable: hasElectronFS,
   saveDialog: (options) => saveFileDialog(options),
   writeFile: (filePath, bytes) => writeLocalFile(filePath, bytes),

@@ -3,7 +3,7 @@ import { createSettingsNotifier, type NotificationKind } from "@dn/settings";
 import { toast } from "sonner";
 import { useSettingsStore } from "@/core/stores/settings-store";
 
-export type { NotificationCategory, NotifyOptions } from "@dn/settings";
+export type { NotificationCategory } from "@dn/settings";
 
 const notifier = createSettingsNotifier({
   isEnabled: (category) => useSettingsStore.getState().notifications[category] === true,

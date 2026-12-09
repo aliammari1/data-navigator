@@ -16,7 +16,7 @@ import { type DesktopFile, useDesktopFiles } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
 import { cn } from "@/shared/utils";
 
-export interface CanvasDocumentSelection {
+interface CanvasDocumentSelection {
   title: string;
   fileId?: string;
   exportId?: string;

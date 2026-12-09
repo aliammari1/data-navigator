@@ -8,7 +8,7 @@ import { LAUNCHER_APPS } from "@/composition/desktop/core/app-registry";
 import { askMoudir } from "@/composition/desktop/core/moudir-bridge";
 import { useDesktopStore } from "@/core/stores/desktop-store";
 
-export type { CommandKind, CommandResult, ResolveCommandsOptions } from "@dn/desktop/ui";
+export type { CommandResult, ResolveCommandsOptions } from "@dn/desktop/ui";
 export { tryEvalMath } from "@dn/desktop/ui";
 
 /**

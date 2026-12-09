@@ -18,7 +18,7 @@ export type { MoudirQueryResult };
 export { exportQueryResultsToCsv, translateNaturalLanguageToSql };
 
 /** Host read-only DuckDB executor bound to the `ChartQueryExecutor` port. */
-export const hostChartQueryExecutor: ChartQueryExecutor = {
+const hostChartQueryExecutor: ChartQueryExecutor = {
   executeQuery: async <TRow = Record<string, unknown>>(sql: string) =>
     (await runReadOnlyQuery(sql)) as unknown as TRow[],
 };

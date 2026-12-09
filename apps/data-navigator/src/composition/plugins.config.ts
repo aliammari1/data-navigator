@@ -79,14 +79,14 @@ export const ACTIVE_PLUGIN_DESCRIPTORS: readonly FeaturePluginDescriptor[] = HOS
 /**
  * Fast lookup map from plugin ID to host registration.
  */
-export const HOST_PLUGIN_BY_ID = new Map<string, HostPluginRegistration>(
+const HOST_PLUGIN_BY_ID = new Map<string, HostPluginRegistration>(
   HOST_PLUGINS.map((entry) => [entry.descriptor.id, entry]),
 );
 
 /**
  * Fast lookup map from desktop app ID to host registration.
  */
-export const HOST_PLUGIN_BY_APP_ID = new Map<string, HostPluginRegistration>(
+const HOST_PLUGIN_BY_APP_ID = new Map<string, HostPluginRegistration>(
   HOST_PLUGINS.map((entry) => [entry.desktopAppId ?? entry.descriptor.id, entry]),
 );
 
@@ -116,12 +116,5 @@ export function createHostServicePorts(ports: Partial<HostServicePorts> = {}): H
   return { ...ports };
 }
 
-// Re-export plugin descriptors for consumer convenience
-export {
-  analyticsPluginDescriptor,
-  catalogPluginDescriptor,
-  collaborationPluginDescriptor,
-  documentsPluginDescriptor,
-  importPluginDescriptor,
-  settingsPluginDescriptor,
-};
+/** Re-exported for the desktop app registry's plugin-aware app descriptors. */
+export { collaborationPluginDescriptor };

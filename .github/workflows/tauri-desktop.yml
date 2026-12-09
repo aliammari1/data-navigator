@@ -85,6 +85,10 @@ jobs:
           - platform: windows-latest
             bundles: "msi,nsis"
     runs-on: ${{ matrix.platform }}
+    # whisper.cpp uses std::filesystem, which the macOS SDK hides below 10.15.
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "10.15"
+      CMAKE_OSX_DEPLOYMENT_TARGET: "10.15"
     steps:
       - uses: actions/checkout@v7.0.1
         with:

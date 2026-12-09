@@ -20,7 +20,7 @@ export type AppSettingRemote<T = unknown> = {
 };
 
 /** The shape exposed on `window.electronSettings` by the desktop bridge. */
-export interface ElectronSettingsBridge {
+interface ElectronSettingsBridge {
   get(namespace: string, key: string): Promise<{ value: unknown; updatedAt: string | null }>;
   set(namespace: string, key: string, value: unknown): Promise<string>;
   delete(namespace: string, key: string): Promise<void>;

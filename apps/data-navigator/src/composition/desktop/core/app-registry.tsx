@@ -34,12 +34,9 @@ import { type ComponentType, lazy, Suspense } from "react";
 import { useRuntimeMode } from "@/adapters/runtime-mode";
 import { isFeatureAvailable } from "@/composition/host-features";
 import {
-  catalogPluginDescriptor,
   collaborationPluginDescriptor,
   getPluginForAppId,
   HOST_PLUGINS,
-  importPluginDescriptor,
-  settingsPluginDescriptor,
 } from "@/composition/plugins.config";
 
 const loading = () => (
@@ -359,11 +356,3 @@ export function getApp(appId: string): DesktopApp | undefined {
 
 export const LAUNCHER_APPS = DESKTOP_APPS.filter((a) => a.inLauncher !== false);
 export const PINNED_APPS = DESKTOP_APPS.filter((a) => a.pinned);
-
-// Re-export plugin descriptors for backwards compatibility
-export {
-  catalogPluginDescriptor,
-  collaborationPluginDescriptor,
-  importPluginDescriptor,
-  settingsPluginDescriptor,
-};

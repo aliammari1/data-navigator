@@ -9,7 +9,7 @@
 import { useMoudirChatStore } from "@dn/ai-assistant/client";
 import { useDataStore } from "@/core/stores/data-store";
 
-export interface MoudirBridgeFile {
+interface MoudirBridgeFile {
   id: string;
   name: string;
   url?: string;

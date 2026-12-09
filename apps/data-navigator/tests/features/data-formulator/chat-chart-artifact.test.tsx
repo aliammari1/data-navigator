@@ -3,6 +3,7 @@ import { ChatChartArtifact } from "@dn/ai-assistant/components";
 import { PinnedChartWidget } from "@dn/telecom/ui/widgets/pinned-chart-widget";
 import { useWidgetRegistry } from "@dn/visualization/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type ReactEChartsCore from "echarts-for-react/lib/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
 import { useDashboardHistoryStore } from "@/core/stores/dashboard-history-store";
@@ -19,7 +20,7 @@ vi.mock("@dn/visualization/ui", async (importOriginal) => ({
   ),
 }));
 vi.mock("echarts-for-react/lib/core", () => ({
-  default: ({ option }: { option: object }) => (
+  default: ({ option }: Pick<React.ComponentProps<typeof ReactEChartsCore>, "option">) => (
     <output data-testid="chart">{JSON.stringify(option)}</output>
   ),
 }));

@@ -1,7 +1,6 @@
 import {
   ChatModelUnavailableError,
   type ChatPromptResult,
-  type ChatSessionRole,
   type ChatToolEvent,
   type OpenChatSessionInput,
   type SendChatPromptInput,
@@ -14,7 +13,6 @@ import {
 export {
   ChatModelUnavailableError,
   type ChatPromptResult,
-  type ChatSessionRole,
   type ChatToolEvent,
   type OpenChatSessionInput,
 };

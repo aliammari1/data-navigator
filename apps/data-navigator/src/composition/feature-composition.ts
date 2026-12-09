@@ -9,7 +9,7 @@ import type {
 /**
  * Narrow host port for executing read-only analytical queries.
  */
-export interface HostQueryPort {
+interface HostQueryPort {
   readonly query: <TRow = Record<string, unknown>>(
     sql: string,
     params?: readonly unknown[],
@@ -19,7 +19,7 @@ export interface HostQueryPort {
 /**
  * Narrow host port for key/value persistence storage.
  */
-export interface HostStoragePort {
+interface HostStoragePort {
   readonly getItem: (key: string) => string | null | Promise<string | null>;
   readonly setItem: (key: string, value: string) => void | Promise<void>;
   readonly removeItem: (key: string) => void | Promise<void>;
@@ -28,7 +28,7 @@ export interface HostStoragePort {
 /**
  * Narrow host port for saving exported binary payloads (PNG, CSV, Office, PDF).
  */
-export interface HostFileSavePort {
+interface HostFileSavePort {
   readonly saveBytes: (options: {
     readonly filename: string;
     readonly bytes: Uint8Array;
@@ -39,14 +39,14 @@ export interface HostFileSavePort {
 /**
  * Narrow host port for constructing background workers without package-to-app URLs.
  */
-export interface HostWorkerFactoryPort {
+interface HostWorkerFactoryPort {
   readonly createWorker: (workerId: string) => Worker;
 }
 
 /**
  * Narrow host port for invoking native desktop commands (chat, settings, operations).
  */
-export interface HostNativeCommandPort {
+interface HostNativeCommandPort {
   readonly invoke: <TResult = unknown>(
     command: string,
     payload?: Record<string, unknown>,
@@ -88,7 +88,7 @@ export class MissingServiceDependencyError extends Error {
 /**
  * Composed navigation item with host metadata and originating plugin identifier.
  */
-export interface ComposedNavigationItem extends NavigationContribution {
+interface ComposedNavigationItem extends NavigationContribution {
   /** Identifier of the plugin that contributed this navigation item */
   readonly pluginId: string;
   /** Display title alias for host navigation compatibility */
@@ -100,7 +100,7 @@ export interface ComposedNavigationItem extends NavigationContribution {
 /**
  * Composed command item with originating plugin identifier.
  */
-export interface ComposedCommandItem extends CommandContribution {
+interface ComposedCommandItem extends CommandContribution {
   /** Identifier of the plugin that contributed this command */
   readonly pluginId: string;
 }
@@ -108,7 +108,7 @@ export interface ComposedCommandItem extends CommandContribution {
 /**
  * Composed screen contribution with originating plugin identifier.
  */
-export interface ComposedScreenItem extends ScreenContribution {
+interface ComposedScreenItem extends ScreenContribution {
   /** Identifier of the plugin that contributed this screen */
   readonly pluginId: string;
 }
@@ -116,7 +116,7 @@ export interface ComposedScreenItem extends ScreenContribution {
 /**
  * Composed settings contribution with originating plugin identifier.
  */
-export interface ComposedSettingsItem extends SettingsContribution {
+interface ComposedSettingsItem extends SettingsContribution {
   /** Identifier of the plugin that contributed this settings section */
   readonly pluginId: string;
 }

@@ -1,10 +1,6 @@
 import { InMemoryCollaborationService } from "@dn/collaboration";
 import { create } from "zustand";
-import {
-  type ComposedFeatures,
-  createFeatureComposition,
-  FeatureCompositionSeam,
-} from "@/composition";
+import { createFeatureComposition, FeatureCompositionSeam } from "@/composition";
 import {
   ACTIVE_PLUGIN_DESCRIPTORS,
   createHostServicePorts,
@@ -40,22 +36,13 @@ export const useFeatureCompositionStore = create<FeatureCompositionState>((set) 
  * Production host feature composition seam.
  * Binds available plugins from the central plugin configuration.
  */
-export const hostFeatureComposition: FeatureCompositionSeam = createFeatureComposition({
+const hostFeatureComposition: FeatureCompositionSeam = createFeatureComposition({
   plugins: ACTIVE_PLUGIN_DESCRIPTORS,
   services: {
     ...createHostServicePorts(),
     collaborationService: new InMemoryCollaborationService(),
   },
 });
-
-let cachedComposed: ComposedFeatures | null = null;
-
-export function getComposedFeatures(): ComposedFeatures {
-  if (!cachedComposed) {
-    cachedComposed = hostFeatureComposition.compose();
-  }
-  return cachedComposed;
-}
 
 /**
  * Checks whether a given feature plugin is available and enabled in composition.

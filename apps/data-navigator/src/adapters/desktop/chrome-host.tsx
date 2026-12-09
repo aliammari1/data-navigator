@@ -15,16 +15,7 @@ import {
   type DesktopChromeHost,
   DesktopChromeProvider,
   Dock as PackageDock,
-  DockWindowPreview as PackageDockWindowPreview,
-  Explainable as PackageExplainable,
-  Launcher as PackageLauncher,
-  MenuBar as PackageMenuBar,
-  SelectToAsk as PackageSelectToAsk,
-  SnapshotsLayer as PackageSnapshotsLayer,
-  Spotlight as PackageSpotlight,
   WindowFrame as PackageWindowFrame,
-  WindowTabBar as PackageWindowTabBar,
-  WorkspacesMenu as PackageWorkspacesMenu,
 } from "@dn/desktop/ui";
 import { fmtPct } from "@dn/telecom/domain/format";
 import { widgetSize } from "@dn/telecom/ui/widgets/widget-registry";
@@ -103,13 +94,4 @@ export function captureSnapshot(
 
 /** `@dn/desktop` chrome with the app host bound; the legacy `@/composition/desktop/components/*` paths forward here. */
 export const Dock = bindChrome(PackageDock);
-export const DockWindowPreview = bindChrome(PackageDockWindowPreview);
-export const Launcher = bindChrome(PackageLauncher);
-export const SnapshotsLayer = bindChrome(PackageSnapshotsLayer);
-export const MenuBar = bindChrome(PackageMenuBar);
-export const SelectToAsk = bindChrome(PackageSelectToAsk);
-export const Spotlight = bindChrome(PackageSpotlight);
-export const Explainable = bindChrome(PackageExplainable);
 export const WindowFrame = bindChrome(PackageWindowFrame);
-export const WindowTabBar = bindChrome(PackageWindowTabBar);
-export const WorkspacesMenu = bindChrome(PackageWorkspacesMenu);

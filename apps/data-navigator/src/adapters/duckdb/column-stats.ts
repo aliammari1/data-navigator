@@ -7,36 +7,17 @@
 
 import {
   buildColumnStatsSQL,
-  type CategoricalColumnStats,
   type ColumnStats,
   fetchColumnStatsWithQuery,
   NUM_BINS,
-  type NumericBin,
-  type NumericColumnStats,
   type StatColumn,
-  shapeCategoricalColumnStats,
-  shapeColumnStats,
-  shapeNumericColumnStats,
   TOP_K,
 } from "@dn/data-engine";
 // Transitional import through the compatibility shim so existing test mocks on
 // `@/adapters/duckdb/duckdb` continue to intercept calls until Phase 6 cleanup.
 import { runReadOnlyQuery } from "@/adapters/duckdb/duckdb";
 
-export {
-  buildColumnStatsSQL,
-  type CategoricalColumnStats,
-  type ColumnStats,
-  fetchColumnStatsWithQuery,
-  NUM_BINS,
-  type NumericBin,
-  type NumericColumnStats,
-  type StatColumn,
-  shapeCategoricalColumnStats,
-  shapeColumnStats,
-  shapeNumericColumnStats,
-  TOP_K,
-};
+export { buildColumnStatsSQL, type ColumnStats, NUM_BINS, type StatColumn, TOP_K };
 
 /**
  * Fetch one column's profile in a single read-only scan. `baseSql` is the

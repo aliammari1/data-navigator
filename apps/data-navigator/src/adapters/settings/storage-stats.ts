@@ -6,15 +6,10 @@
  * primitives lazily so existing consumers and mocks keep working unchanged.
  */
 
-import {
-  type CacheNamespaceStat,
-  createStorageStatsService,
-  type StorageCacheNamespaceId,
-  type StorageStats,
-} from "@dn/settings";
+import { createStorageStatsService, type StorageStats } from "@dn/settings";
 import { deleteDir, dirSize, getStorageInfo, isOpfsAvailable, OPFS_NS } from "@/adapters/storage";
 
-export type { CacheNamespaceStat, StorageCacheNamespaceId, StorageStats };
+export type { StorageStats };
 
 const storageStatsService = createStorageStatsService({
   namespaces: OPFS_NS,

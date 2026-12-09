@@ -30,13 +30,7 @@ import {
 } from "lucide-react";
 import type { GuestPermission } from "@/adapters/lan/lan-common";
 
-export {
-  isNavGroupActive,
-  isNavItemActive,
-  NAV_BADGE_TONE_CLASSES,
-  type NavAccessRole,
-  type NavBadgeTone,
-} from "@dn/desktop/nav";
+export { isNavItemActive, type NavAccessRole, type NavBadgeTone } from "@dn/desktop/nav";
 
 const NAV_ROLE_RANK: Record<NavAccessRole, number> = { viewer: 0, editor: 1, owner: 2 };
 

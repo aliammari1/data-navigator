@@ -24,7 +24,7 @@ const KNOWN_ACTIVITY_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
 
 const MAX_ACTIVITY_EVENTS = 500;
 
-export interface ActivityEvent {
+interface ActivityEvent {
   id: string;
   type: ActivityType;
   message: string;

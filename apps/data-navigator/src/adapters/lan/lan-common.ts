@@ -3,15 +3,10 @@
  * This file is usable on both Server and Client (no "use client" directive).
  */
 
-import {
-  GUEST_PERMISSIONS,
-  type GuestPermission,
-  isGuestPermission,
-  type LANRole,
-} from "@dn/collaboration/model";
+import { type GuestPermission, isGuestPermission, type LANRole } from "@dn/collaboration/model";
 import { getNextLocalMidnight } from "@/adapters/auth/session-expiry";
 
-export { GUEST_PERMISSIONS, type GuestPermission, isGuestPermission, type LANRole };
+export { type GuestPermission, isGuestPermission, type LANRole };
 
 export interface InvitePayload {
   iss: "data-navigator";

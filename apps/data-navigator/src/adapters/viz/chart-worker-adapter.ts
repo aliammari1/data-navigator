@@ -16,7 +16,7 @@ import {
 } from "@dn/visualization/ui";
 
 /** Constructs the host ECharts OffscreenCanvas Web Worker. */
-export function createHostChartWorker(): Worker {
+function createHostChartWorker(): Worker {
   return new Worker(new URL("../../workers/chart.worker.ts", import.meta.url), {
     type: "module",
     name: "echarts",
