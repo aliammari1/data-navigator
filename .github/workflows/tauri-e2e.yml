@@ -56,4 +56,14 @@ jobs:
       - name: Run native journeys (isolated synthetic profile)
         env:
           DN_NATIVE_APP: ${{ github.workspace }}/apps/data-navigator/src-tauri/target/release/data-navigator
-        run: xvfb-run -a dbus-run-session -- pnpm --filter @dn/data-navigator run test:e2e:native
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib="$(find apps/data-navigator/src-tauri/target/release/build -name libduckdb.so -print -quit)"
+          if [ -z "$lib" ]; then
+            echo "::error::libduckdb.so missing from the release build"
+            exit 1
+          fi
+          LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
+          export LD_LIBRARY_PATH
+          xvfb-run -a dbus-run-session -- pnpm --filter @dn/data-navigator run test:e2e:native

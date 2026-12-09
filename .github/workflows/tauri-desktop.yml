@@ -3,6 +3,14 @@ name: Tauri Desktop
 on:
   pull_request:
     branches: [main]
+    paths:
+      - "apps/data-navigator/**"
+      - "packages/**"
+      - "tooling/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/tauri-desktop.yml"
   push:
     branches: [main]
   workflow_call:
@@ -84,13 +92,13 @@ jobs:
             bundles: "deb,appimage"
           - platform: macos-latest
             bundles: none
-          - platform: windows-latest
+          - platform: windows-2025
             bundles: "msi,nsis"
     runs-on: ${{ matrix.platform }}
-    # whisper.cpp uses std::filesystem, which the macOS SDK hides below 10.15.
     env:
       MACOSX_DEPLOYMENT_TARGET: "10.15"
       CMAKE_OSX_DEPLOYMENT_TARGET: "10.15"
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -112,10 +120,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: apps/data-navigator/src-tauri -> target
+          # One warm cache per platform, shared with the other workflows. sccache is
+          # intentionally absent: on this dependency graph it has a 0% Rust hit rate
+          # and floods the 10 GB repo cache with per-object entries.
+          add-job-id-key: false
+          shared-key: tauri-${{ matrix.platform }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
       - name: Install workspace dependencies
+        # prepare already runs `prek install && pnpm run build:packages`; do not build twice.
         run: pnpm install --frozen-lockfile
-      - name: Build portable packages
-        run: pnpm run build:packages
       - name: Fetch Tauri sidecar binaries (llama-server + msb)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
