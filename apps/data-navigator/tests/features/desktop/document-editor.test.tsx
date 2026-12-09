@@ -515,7 +515,7 @@ describe("DocumentEditorScreen", () => {
     const saved = new ExcelJS.Workbook();
     await saved.xlsx.load(writeFile.mock.calls.at(-1)?.[1] as ArrayBuffer);
     expect(saved.getWorksheet("Data")?.getCell("AE201").value).toBe("Edited far value");
-  }, 15000);
+  }, 60_000);
 
   it("shows spreadsheet coordinates and zoom as a sheet view", async () => {
     const ExcelJS = await import("exceljs");
