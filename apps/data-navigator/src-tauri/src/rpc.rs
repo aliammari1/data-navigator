@@ -296,7 +296,7 @@ async fn collab_guest_revoke(ctx: AppRpcCtx, input: SubInput) -> Result<(), ORPC
     crate::collab::collab_guest_revoke(input.sub, state).map_err(ORPCError::internal_server_error)
 }
 
-// ── Telecom Spec, Voice, Sandbox, Pyodide ──────────────────────────────────
+// ── Telecom Spec, Sandbox, Pyodide ─────────────────────────────────────────
 
 async fn telecom_spec_load(
     ctx: AppRpcCtx,
@@ -322,11 +322,6 @@ async fn telecom_spec_reset(
     let state = app_state(&ctx)?;
     crate::telecom_spec::telecom_spec_reset(input.expected_yaml, state)
         .map_err(ORPCError::internal_server_error)
-}
-
-async fn voice_status(ctx: AppRpcCtx, _input: ()) -> Result<crate::voice::VoiceStatus, ORPCError> {
-    let state = app_state(&ctx)?;
-    crate::voice::voice_status(state).map_err(ORPCError::internal_server_error)
 }
 
 async fn sandbox_status(
@@ -475,9 +470,6 @@ pub fn build_router() -> Router<AppRpcCtx> {
             "reset" => os::<AppRpcCtx>()
                 .input(Identity::<SpecRevisionInput>::new())
                 .handler(telecom_spec_reset),
-        },
-        "voice" => {
-            "status" => os::<AppRpcCtx>().handler(voice_status),
         },
         "sandbox" => {
             "status" => os::<AppRpcCtx>().handler(sandbox_status),

@@ -52,9 +52,6 @@ export type AppRpcClient = {
     save: (input: { raw_yaml: string; expected_yaml: string | null }) => Promise<unknown>;
     reset: (input: { expected_yaml: string | null }) => Promise<unknown>;
   };
-  voice: {
-    status: () => Promise<unknown>;
-  };
   sandbox: {
     status: () => Promise<unknown>;
   };

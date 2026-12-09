@@ -21,7 +21,6 @@ mod settings;
 mod state;
 mod telecom_spec;
 mod typst_report;
-mod voice;
 
 use state::{AppState, RuntimeMode};
 use tauri::{Manager, State};
@@ -223,8 +222,6 @@ pub fn run() {
             office_io::excel_export_dataset,
             office_io::svg_render_to_png,
             typst_report::pdf_export_typst_report,
-            voice::voice_status,
-            voice::voice_transcribe_pcm,
             search_rag::rag_index_document,
             search_rag::rag_delete_document,
             search_rag::rag_search,

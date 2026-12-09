@@ -94,14 +94,13 @@ sqlparser = "0.64"
 # Hardware-aware model recommendations (zero telemetry, offline)
 llmfit-core = "1.1"
 
-# Native Rust Excel I/O, Typst PDF reporting, SVG rendering, local Whisper STT, CRDT & RAG
+# Native Rust Excel I/O, Typst PDF reporting, SVG rendering, CRDT & RAG
 calamine = "0.39"
 rust_xlsxwriter = "0.105"
 typst = "0.15"
 typst-pdf = "0.15"
 typst-assets = { version = "0.15", features = ["fonts"] }
 resvg = "0.50"
-whisper-rs = "0.16"
 tantivy = "0.27"
 
 # Cryptography (byte-compatible with existing auth.db scrypt hashes)

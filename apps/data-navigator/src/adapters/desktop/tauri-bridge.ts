@@ -642,12 +642,6 @@ export function installTauriDesktopBridge(): void {
       new Uint8Array(await invoke<ArrayBuffer>("svg_render_to_png", { svg, scale: scale ?? null })),
   };
 
-  win.tauriVoice = {
-    status: () => rpc.voice.status(),
-    transcribePcm: (samples: number[], language?: string) =>
-      invoke("voice_transcribe_pcm", { input: { samples, language: language ?? null } }),
-  };
-
   win.tauriRag = {
     indexDocument: (input: { docId: string; title: string; kind: string; body: string }) =>
       invoke<void>("rag_index_document", { input }),

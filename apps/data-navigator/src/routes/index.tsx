@@ -24,7 +24,7 @@ const CAPABILITIES = [
   {
     icon: Terminal,
     title: "Moudir — Analyste IA & Sandbox locale",
-    body: "Inférence GGUF locale (llama-server + rig-core), recommandations matérielles (llmfit-core), dictée vocale Whisper hors ligne, recherche RAG Tantivy et exécution isolée Microsandbox.",
+    body: "Inférence GGUF locale (llama-server + rig-core), recommandations matérielles (llmfit-core), recherche RAG Tantivy et exécution isolée Microsandbox.",
   },
   {
     icon: FileSpreadsheet,
@@ -50,7 +50,7 @@ const WORKFLOW = [
     step: "3",
     title: "Interroger avec Moudir",
     detail:
-      "Questions en langage naturel, dictée vocale Whisper ou boucle analytique vérifiée par DuckDB sans appel cloud.",
+      "Questions en langage naturel ou boucle analytique vérifiée par DuckDB sans appel cloud.",
   },
   {
     step: "4",
