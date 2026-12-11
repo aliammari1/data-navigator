@@ -66,24 +66,24 @@ fn parse_use_case(raw: &str) -> Option<UseCase> {
 
 /// Detect local CPU/RAM/GPU/VRAM/backend 100% offline with zero telemetry via `llmfit-core`.
 #[tauri::command]
-pub fn models_hardware_profile(
+pub async fn models_hardware_profile(
     state: State<'_, AppState>,
 ) -> Result<HardwareProfileSummary, String> {
     state.ensure_unlocked()?;
-    let specs = SystemSpecs::detect();
-    Ok(summarize_specs(&specs))
+    // Hardware probing can stall; keep it off the main thread (as scrypt in auth.rs).
+    tokio::task::spawn_blocking(|| summarize_specs(&SystemSpecs::detect()))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Score & rank the best runnable local models for this machine via `llmfit-core`.
 #[tauri::command]
-pub fn models_recommend_fit(
+pub async fn models_recommend_fit(
     use_case: Option<String>,
     limit: Option<usize>,
     state: State<'_, AppState>,
 ) -> Result<Vec<ModelFitRecommendation>, String> {
     state.ensure_unlocked()?;
-    let specs = SystemSpecs::detect();
-    let db = ModelDatabase::new();
     let target_uc = match use_case
         .as_deref()
         .map(str::trim)
@@ -96,26 +96,30 @@ pub fn models_recommend_fit(
         })?),
         None => None,
     };
-
-    let mut fits: Vec<ModelFit> = db
-        .get_all_models()
-        .iter()
-        .map(|m| ModelFit::analyze(m, &specs))
-        .filter(|f| f.fit_level != FitLevel::TooTight)
-        .filter(|f| target_uc.is_none_or(|uc| f.use_case == uc))
-        .collect();
-
-    fits.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-
     let cap = limit.unwrap_or(12).clamp(1, 50);
-    let out = fits
-        .into_iter()
-        .take(cap)
-        .map(|f| ModelFitRecommendation {
+
+    // Detection + scoring probe hardware and the model DB; keep off the main thread.
+    tokio::task::spawn_blocking(move || {
+        let specs = SystemSpecs::detect();
+        let db = ModelDatabase::new();
+
+        let mut fits: Vec<ModelFit> = db
+            .get_all_models()
+            .iter()
+            .map(|m| ModelFit::analyze(m, &specs))
+            .filter(|f| f.fit_level != FitLevel::TooTight)
+            .filter(|f| target_uc.is_none_or(|uc| f.use_case == uc))
+            .filter(|f| f.score.is_finite())
+            .collect();
+
+        // total_cmp gives a total order even for exotic scores; non-finite
+        // scores were filtered above (partial_cmp+Equal on NaN would break
+        // the sort contract and can panic in debug / abort in release).
+        fits.sort_by(|a, b| b.score.total_cmp(&a.score));
+
+        fits.into_iter()
+            .take(cap)
+            .map(|f| ModelFitRecommendation {
             name: f.model.name,
             provider: f.model.provider,
             parameter_count: f.model.parameter_count,
@@ -129,8 +133,9 @@ pub fn models_recommend_fit(
             utilization_pct: (f.utilization_pct * 10.0).round() / 10.0,
             effective_context_length: f.effective_context_length,
             use_case: format!("{:?}", f.use_case),
-        })
-        .collect();
-
-    Ok(out)
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
