@@ -1,0 +1,21 @@
+README.md
+  s_2e76c86e94acbc::t_f30c915371ba78 88
+apps/data-navigator/src-tauri/deny.toml
+  s_2e76c86e94acbc::t_3ec2ace1026fb9 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "211d2afe6e8efef7d4dc399e28e40acaf00e47fa",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
