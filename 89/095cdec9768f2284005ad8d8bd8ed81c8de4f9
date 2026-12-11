@@ -1,0 +1,56 @@
+apps/data-navigator/src-tauri/src/state.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 180
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 181-186
+apps/data-navigator/src-tauri/src/office_io.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 16
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 17-19
+apps/data-navigator/src-tauri/src/operations_metrics.rs
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 421-422,660-669,673-680,1132-1134,1137-1139
+  s_2e76c86e94acbc::t_d740a5713d9ca2 417-418,659,672,1131,1136
+apps/data-navigator/src-tauri/src/chat.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 260-261,278-279,282,424,832
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 262-264,283-285,426-427,642,644,833-838
+apps/data-navigator/src-tauri/src/rpc.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 142
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 143-146,148-149
+apps/data-navigator/src-tauri/src/duckdb_engine.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 486,1416,1470
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 487-489,1417-1419,1471-1478
+apps/data-navigator/src-tauri/src/fs_ops.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 74,348,412-413
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 75-81,349-353,414-416
+apps/data-navigator/src-tauri/src/ai_runtime.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 106,120,151,156,171-172,206,227,326,493,753,985-986,1423,1428
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 107-115,121-125,152-154,157-159,173-175,207-212,214-221,228-230,327-329,494-503,754-756,895,897,987-989,1424-1426,1429-1431
+apps/data-navigator/src-tauri/src/pyodide.rs
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 87-89
+  s_2e76c86e94acbc::t_d740a5713d9ca2 86
+apps/data-navigator/src-tauri/src/operations_workflows.rs
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 688,690,1094-1098
+  s_2e76c86e94acbc::t_d740a5713d9ca2 1093
+apps/data-navigator/src-tauri/src/lib.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 117,130
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 118-122,131-133
+apps/data-navigator/src-tauri/src/search_rag.rs
+  s_2e76c86e94acbc::t_d740a5713d9ca2 70
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 71-81
+apps/data-navigator/src-tauri/src/sandbox.rs
+  s_2e76c86e94acbc::t_e2f0c7f151f7a7 63-68
+  s_2e76c86e94acbc::t_d740a5713d9ca2 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89095cdec9768f2284005ad8d8bd8ed81c8de4f9",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
