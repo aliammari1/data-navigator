@@ -120,19 +120,19 @@ pub async fn models_recommend_fit(
         fits.into_iter()
             .take(cap)
             .map(|f| ModelFitRecommendation {
-            name: f.model.name,
-            provider: f.model.provider,
-            parameter_count: f.model.parameter_count,
-            best_quant: f.best_quant,
-            fit_level: format!("{:?}", f.fit_level),
-            run_mode: format!("{:?}", f.run_mode),
-            estimated_tps: (f.estimated_tps * 10.0).round() / 10.0,
-            score: (f.score * 10.0).round() / 10.0,
-            memory_required_gb: (f.memory_required_gb * 100.0).round() / 100.0,
-            memory_available_gb: (f.memory_available_gb * 100.0).round() / 100.0,
-            utilization_pct: (f.utilization_pct * 10.0).round() / 10.0,
-            effective_context_length: f.effective_context_length,
-            use_case: format!("{:?}", f.use_case),
+                name: f.model.name,
+                provider: f.model.provider,
+                parameter_count: f.model.parameter_count,
+                best_quant: f.best_quant,
+                fit_level: format!("{:?}", f.fit_level),
+                run_mode: format!("{:?}", f.run_mode),
+                estimated_tps: (f.estimated_tps * 10.0).round() / 10.0,
+                score: (f.score * 10.0).round() / 10.0,
+                memory_required_gb: (f.memory_required_gb * 100.0).round() / 100.0,
+                memory_available_gb: (f.memory_available_gb * 100.0).round() / 100.0,
+                utilization_pct: (f.utilization_pct * 10.0).round() / 10.0,
+                effective_context_length: f.effective_context_length,
+                use_case: format!("{:?}", f.use_case),
             })
             .collect()
     })
