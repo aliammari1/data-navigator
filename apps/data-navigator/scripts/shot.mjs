@@ -24,7 +24,7 @@ async function viaCDP() {
   if (!ctx) throw new Error("no CDP context");
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   if (route !== "current" && route.startsWith("/")) {
-    const url = new URL(route, page.url() || NEXT).toString();
+    const url = new URL(route, page.url() || VITE).toString();
     await page.goto(url, { waitUntil: "networkidle", timeout: 15000 }).catch(() => {});
   }
   await page.waitForTimeout(600);

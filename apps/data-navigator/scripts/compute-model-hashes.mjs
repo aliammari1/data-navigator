@@ -2,11 +2,12 @@
  * compute-model-hashes.mjs — print sha256 + byte length for downloaded model
  * weights so they can be PINNED into the integrity registry.
  *
- * The Tauri download command (`src-tauri/src/models.rs`) and the build-time
- * fetcher (`scripts/prepare-models.mjs`) both gate installs on `sha256` + `bytes`,
- * mirrored by `packages/ai-engine/src/model-manifest.ts`. Those fields ship empty
- * ("" / 0) until a
- * verified release pins them. This script computes the real values FROM FILES YOU
+ * The Rust download command (`src-tauri/src/models.rs`) hard-requires a valid
+ * sha256 on every download. The pinned values live in the build-time fetcher
+ * (`scripts/prepare-models.mjs`) and the frontend catalog (`MODEL_CATALOG` in
+ * `src/adapters/desktop/tauri-bridge.ts`); `packages/ai-engine/src/model-manifest.ts`
+ * treats sha256/bytes as optional metadata only. Those fields ship empty
+ * ("" / 0) until a verified release pins them. This script computes the real values FROM FILES YOU
  * ALREADY DOWNLOADED — it never touches the network and never fabricates values.
  *
  * It scans, in order, every readable directory below, plus any extra paths you

@@ -81,8 +81,9 @@ const HF = "https://huggingface.co";
  * @type {ModelEntry[]}
  */
 export const MODEL_MANIFEST = [
-  // Mirrors src-tauri/src/models.rs's MODEL_DOWNLOADS — the
-  // canonical in-app catalog — keep both in lockstep.
+  // Mirrors the frontend MODEL_CATALOG in
+  // src/adapters/desktop/tauri-bridge.ts (the runtime download catalog) —
+  // keep the entries in lockstep.
   // ── (a) Instruct GGUF — Tauri node-llama-cpp lane ───────────────────────
   // Default: MiniCPM-V 4.6 (1B Multimodal, ~529 MB). OpenBMB 2026.
   {
@@ -156,7 +157,7 @@ export const MODEL_MANIFEST = [
   },
 
   // ── (b) all-MiniLM-L6-v2 embedding GGUF — Tauri node-llama-cpp lane ──────
-  // Mirrors src-tauri/src/models.rs's MODEL_DOWNLOADS embed entry —
+  // Mirrors the MODEL_CATALOG embed entry in tauri-bridge.ts —
   // keep both in lockstep. sha256/bytes were computed from a real downloaded
   // file (see model-download-service.ts's comment); re-verify via
   // `pnpm run models:hash` before pinning a release.

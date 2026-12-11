@@ -35,7 +35,7 @@ async function loadTelecomWorkspaceStats() {
   return { analytics: analytics.length, sources: sources.length };
 }
 
-/** Resolved per call so the transport module is only touched when a capability is used. */
+/** Arrow wrappers defer property access to call time so tests can stub capabilities; the transport module itself is statically imported and evaluated at load. */
 const lan: CollaborationHostPorts["lan"] = {
   getLANPeers: (...args) => lanCollab.getLANPeers(...args),
   getLANStatus: (...args) => lanCollab.getLANStatus(...args),
