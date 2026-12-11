@@ -53,6 +53,50 @@ const GITHUB_HEADERS = {
 const githubToken = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
 if (githubToken) GITHUB_HEADERS.Authorization = `Bearer ${githubToken}`;
 
+/**
+ * Extract a zip archive without assuming a particular tool exists on the host:
+ * Windows runners have no `unzip` (the failure this replaces), GNU tar cannot
+ * read zip, and bsdtar/PowerShell/Python availability varies by platform.
+ * Tries each candidate in order and only fails when every one fails.
+ */
+export function extractZip(zipPath, destDir) {
+  const candidates = [
+    ["unzip", ["-qo", zipPath, "-d", destDir]],
+    // bsdtar on Windows/macOS reads zip; GNU tar fails fast and we move on.
+    ["tar", ["-xf", zipPath, "-C", destDir]],
+  ];
+  if (process.platform === "win32") {
+    const quoted = (p) => `'${p.replaceAll("'", "''")}'`;
+    candidates.push(
+      // `py` first: the `python3` name on Windows is often a Store stub.
+      ["py", ["-m", "zipfile", "-e", zipPath, destDir]],
+      [
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          `Expand-Archive -LiteralPath ${quoted(zipPath)} -DestinationPath ${quoted(destDir)} -Force`,
+        ],
+      ],
+    );
+  } else {
+    candidates.push(["python3", ["-m", "zipfile", "-e", zipPath, destDir]]);
+  }
+  candidates.push(["python", ["-m", "zipfile", "-e", zipPath, destDir]]);
+
+  const failures = [];
+  for (const [cmd, args] of candidates) {
+    try {
+      execFileSync(cmd, args, { stdio: "pipe" });
+      return cmd;
+    } catch (err) {
+      failures.push(`${cmd}: ${err.code ?? err.message}`);
+    }
+  }
+  throw new Error(`Could not extract ${zipPath} with any available tool (${failures.join("; ")})`);
+}
+
 async function fetchGithubAsset(repo, assetMatcher, binaryName, destPath, directBinary = false) {
   if (existsSync(destPath)) {
     console.log(`[sidecars] already present: ${destPath}`);
@@ -97,7 +141,7 @@ async function fetchGithubAsset(repo, assetMatcher, binaryName, destPath, direct
     if (asset.name.endsWith(".tar.gz") || asset.name.endsWith(".tgz")) {
       execFileSync("tar", ["-xzf", archivePath, "-C", work]);
     } else if (asset.name.endsWith(".zip")) {
-      execFileSync("unzip", ["-qo", archivePath, "-d", work]);
+      extractZip(archivePath, work);
     }
     const found = findFileRecursive(work, binaryName);
     if (!found) {
@@ -163,7 +207,13 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error("[sidecars] error:", err);
-  process.exit(1);
-});
+const isMainModule =
+  process.argv[1] !== undefined &&
+  path.basename(process.argv[1]) === "fetch-sidecars.mjs" &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  main().catch((err) => {
+    console.error("[sidecars] error:", err);
+    process.exit(1);
+  });
+}
