@@ -1,0 +1,37 @@
+.agents/skills/speckit-analyze/SKILL.md
+  s_7db009094456c2::t_b6c1ae00c2fa6d 1-259
+.agents/skills/speckit-checklist/SKILL.md
+  s_7db009094456c2::t_4e0a1cc11f7e95 1-383
+.agents/skills/speckit-clarify/SKILL.md
+  s_7db009094456c2::t_da585bf88fcf75 1-291
+.agents/skills/speckit-constitution/SKILL.md
+  s_7db009094456c2::t_26150968efd635 1-179
+.agents/skills/speckit-converge/SKILL.md
+  s_7db009094456c2::t_349d68f41c8066 1-283
+.agents/skills/speckit-implement/SKILL.md
+  s_7db009094456c2::t_b0280a935f3536 1-226
+.agents/skills/speckit-plan/SKILL.md
+  s_7db009094456c2::t_6307c5e3ee03ee 1-166
+.agents/skills/speckit-specify/SKILL.md
+  s_7db009094456c2::t_3589c73bfbd7b9 1-345
+.agents/skills/speckit-tasks/SKILL.md
+  s_7db009094456c2::t_9489e7345909c9 1-215
+.agents/skills/speckit-taskstoissues/SKILL.md
+  s_7db009094456c2::t_7baa948a2ba393 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9658ab80bb42606c5e00f8ee84e6d399367c6a93",
+  "prompts": {},
+  "sessions": {
+    "s_7db009094456c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23abf-ad6d-7a13-b175-a8967e8d0ea5",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
