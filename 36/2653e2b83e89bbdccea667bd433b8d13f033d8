@@ -1,0 +1,16 @@
+apps/data-navigator/tests/e2e-native/native-journeys.mjs
+  h_8b0cb32cd9c44b 72,75-77,108
+apps/data-navigator/tests/e2e-native/webdriver.mjs
+  h_8b0cb32cd9c44b 54-66,74-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "362653e2b83e89bbdccea667bd433b8d13f033d8",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
