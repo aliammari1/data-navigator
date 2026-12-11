@@ -18,7 +18,7 @@ outputSections:
   - constats-verifies
   - hypotheses-a-verifier
   - prochaines-verifications
-stopWhen: Chaque métrique demandée dispose d'un résultat de comparaison vérifié et chaque hypothèse indique sa prochaine vérification.
+stopWhen: Chaque métrique demandée dispose d'un résultat de comparaison vérifié ou est explicitement marquée indisponible, et chaque hypothèse indique sa prochaine vérification.
 ---
 Exécute le playbook `/ecarts` sur le périmètre figé du tour :
 1. Vérifie que `datasetId`, `period` et `comparison` sont définis ; sinon émets un seul `request_clarification` avant tout calcul.

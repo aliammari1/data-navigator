@@ -24,4 +24,4 @@ Exécute le playbook `/bilan` sur le périmètre figé du tour :
 1. Vérifie que le périmètre (`datasetId`, `period`) est complet ; sinon émets un seul `request_clarification` avant tout calcul.
 2. Appelle `list_metrics` puis `evaluate_metric` pour les indicateurs clés (volume, transactions réussies, montant réussi, taux de succès) et la ventilation par canal métier.
 3. Enregistre les constats établis via `record_finding` avec les `resultId` correspondants.
-4. Présente la synthèse structurée en français sans jamais confondre volume, montant réussi et taux de succès.
+4. Présente la synthèse structurée en français sans jamais confondre volume, montant réussi et taux de succès. Pour le montant réussi, indique la devise/unité, la période et la source ; si la devise ou la définition du revenu est absente des preuves, dis-le explicitement plutôt que de présenter le montant comme un revenu net.
