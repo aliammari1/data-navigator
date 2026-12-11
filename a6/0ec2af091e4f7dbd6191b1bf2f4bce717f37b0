@@ -1,0 +1,20 @@
+apps/data-navigator/src-tauri/Cargo.lock
+  h_8b0cb32cd9c44b 830,1019,4115,7236,7286,7339
+apps/data-navigator/src-tauri/Cargo.toml
+  h_8b0cb32cd9c44b 97
+apps/data-navigator/src-tauri/src/rpc.rs
+  h_8b0cb32cd9c44b 299
+apps/data-navigator/src/routes/index.tsx
+  h_8b0cb32cd9c44b 27,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a60ec2af091e4f7dbd6191b1bf2f4bce717f37b0",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
