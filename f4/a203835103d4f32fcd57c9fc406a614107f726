@@ -1,0 +1,16 @@
+.github/workflows/tauri-desktop.yml
+  h_8b0cb32cd9c44b 6-13,95,101,123-129,131
+.github/workflows/tauri-e2e.yml
+  h_8b0cb32cd9c44b 59-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4a203835103d4f32fcd57c9fc406a614107f726",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
