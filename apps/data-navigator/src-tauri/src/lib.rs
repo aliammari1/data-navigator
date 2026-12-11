@@ -75,6 +75,17 @@ pub fn run() {
         }));
     #[cfg(all(debug_assertions, feature = "pilot"))]
     let builder = builder.plugin(tauri_plugin_pilot::init());
+    // Embedded WebDriver server for native E2E journeys. Compiled only with
+    // --features webdriver and started only when the harness sets
+    // TAURI_WEBDRIVER_PORT, so normal launches never open the port.
+    #[cfg(feature = "webdriver")]
+    let builder = match std::env::var("TAURI_WEBDRIVER_PORT")
+        .ok()
+        .and_then(|port| port.parse::<u16>().ok())
+    {
+        Some(port) => builder.plugin(tauri_plugin_wdio_webdriver::init_with_port(port)),
+        None => builder,
+    };
     builder
         .register_uri_scheme_protocol("pyodide", |ctx, request| {
             let app = ctx.app_handle();

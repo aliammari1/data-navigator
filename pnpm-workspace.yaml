@@ -45,7 +45,11 @@ allowBuilds:
   autoevals: true
   better-sqlite3: true
   core-js: true
+  # Only needed by WebdriverIO's external-driver providers; the embedded
+  # provider used by our native journeys never runs their postinstalls.
+  edgedriver: false
   esbuild: true
+  geckodriver: false
   msw: true
 
 auditConfig:

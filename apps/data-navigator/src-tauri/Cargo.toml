@@ -59,6 +59,7 @@ crate-type = ["rlib"]
 default = ["bundled-duckdb"]
 bundled-duckdb = ["duckdb/bundled"]
 pilot = ["dep:tauri-plugin-pilot"]
+webdriver = ["dep:tauri-plugin-wdio-webdriver"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -77,6 +78,9 @@ orpc = "1.1"
 tauri-plugin-orpc = "1.1"
 # Debug/test-only runtime UI automation plugin (never compiled into release builds)
 tauri-plugin-pilot = { version = "0.8.2", optional = true }
+# Embedded WebDriver server for native E2E journeys (feature-gated; started
+# only when TAURI_WEBDRIVER_PORT is set by the harness — see lib.rs).
+tauri-plugin-wdio-webdriver = { version = "1", optional = true }
 
 # Local AI orchestration (Stack A: llama-server sidecar + rig-core)
 rig-core = { version = "0.47", default-features = false, features = ["reqwest", "rustls"] }
