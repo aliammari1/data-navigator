@@ -1,0 +1,22 @@
+apps/data-navigator/src/adapters/chat/chat-session-adapter.ts
+  h_8b0cb32cd9c44b 6,79,161-165,169,173
+apps/data-navigator/tests/platform/chat/chat-session-client.test.ts
+  h_8b0cb32cd9c44b 188-220
+packages/ai-assistant/src/components/moudir-chat/chat-composer.tsx
+  h_8b0cb32cd9c44b 64,115-119,138-143,328-330,421-506,607-619,634-659,700-705,829-832,834,836-837,839-844,846-847,849-873,875-879,881-884,886-888,891-893,895,897-908,910-912,914-935,938-939,941,943-1052,1054-1077,1079-1086,1092-1093,1095,1097,1101-1103,1105-1108,1111-1113,1118,1120-1245
+packages/ai-assistant/src/components/moudir-chat/playbook-popover.tsx
+  h_8b0cb32cd9c44b 1-147
+packages/ai-assistant/tests/playbook-popover.test.ts
+  h_8b0cb32cd9c44b 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "213b9b2a584283395a1ac9d99785b8be0f614611",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
