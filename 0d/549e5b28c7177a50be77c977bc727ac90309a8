@@ -1,0 +1,16 @@
+pnpm-lock.yaml
+  h_8b0cb32cd9c44b 53-55,5539-5540,5983-5985,8891-8893,14057,14250,14501,14515,15337,16690,17786
+pnpm-workspace.yaml
+  h_8b0cb32cd9c44b 26-30,66-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d549e5b28c7177a50be77c977bc727ac90309a8",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
