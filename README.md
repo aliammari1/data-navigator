@@ -85,6 +85,7 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 
 - **Node.js**: `>=24.0.0`
 - **Package Manager**: Strictly `pnpm@11.28.2`
+- **Rust** (stable via rustup) and, on Linux, **clang + lld** — the committed `apps/data-navigator/src-tauri/.cargo/config.toml` fast-linker config requires them for x86_64 builds
 
 > [!IMPORTANT]
 > This repository strictly enforces `pnpm@11.28.2`. Do not use `npm` or `yarn` as they bypass the lockfile integrity and native rebuild configurations.

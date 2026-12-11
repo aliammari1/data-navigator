@@ -9,5 +9,5 @@ ignore = [
   { id = "RUSTSEC-2026-0194", reason = "Transitive via typst/citationberg; MinimalTypstWorld does not parse untrusted XML/CSL" },
   { id = "RUSTSEC-2026-0195", reason = "Transitive via typst/citationberg; MinimalTypstWorld does not parse untrusted XML/CSL" },
   # Transitive via arrow 60.2.0 -> duckdb 1.20001.0; no upstream replacement available yet.
-  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; required transitively by arrow/duckdb" },
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; also a direct dependency (date/time formatting only) as well as transitive via arrow/duckdb — track an upstream replacement" },
 ]
