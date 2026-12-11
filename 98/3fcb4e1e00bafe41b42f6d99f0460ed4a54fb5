@@ -1,0 +1,23 @@
+apps/data-navigator/src-tauri/src/model_fit.rs
+  s_2e76c86e94acbc::t_1420eff0652004 81,99,101-104,106-113,115-122
+  s_2e76c86e94acbc::t_5b6bf701cc5b7f 136-140
+  s_2e76c86e94acbc::t_9425047ccad775 69,73-76
+apps/data-navigator/src-tauri/Cargo.toml
+  s_2e76c86e94acbc::t_7602db930f90f8 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "983fcb4e1e00bafe41b42f6d99f0460ed4a54fb5",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
