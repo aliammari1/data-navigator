@@ -52,14 +52,12 @@ crate-type = ["rlib"]
 
 [features]
 # DuckDB is statically bundled by default: the release binary must never depend
-# on a runtime libduckdb.so (that is what killed the native WebDriver E2E run —
-# tauri-driver launched the raw binary and the loader could not find the .so).
+# on a runtime libduckdb.so.
 # Pass --no-default-features to fall back to a downloaded prebuilt library
 # (DUCKDB_DOWNLOAD_LIB=1) for faster local iteration.
 default = ["bundled-duckdb"]
 bundled-duckdb = ["duckdb/bundled"]
 pilot = ["dep:tauri-plugin-pilot"]
-webdriver = ["dep:tauri-plugin-wdio-webdriver"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -78,11 +76,6 @@ orpc = "1.1"
 tauri-plugin-orpc = "1.1"
 # Debug/test-only runtime UI automation plugin (never compiled into release builds)
 tauri-plugin-pilot = { version = "0.8.2", optional = true }
-# Embedded WebDriver server for native E2E journeys (feature-gated; the
-# plugin starts its server only when TAURI_WEBDRIVER_PORT is set — see
-# lib.rs). v2 is required for tauri 2.13 (gtk 0.19 / webkit2gtk 3 stack);
-# v1 caps gtk at 0.18 and forces the whole tauri family down to 2.12.
-tauri-plugin-wdio-webdriver = { version = "2.0.0-next.1", optional = true }
 
 # Local AI orchestration (Stack A: llama-server sidecar + rig-core)
 rig-core = { version = "0.47", default-features = false, features = ["reqwest", "rustls"] }

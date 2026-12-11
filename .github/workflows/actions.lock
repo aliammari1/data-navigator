@@ -41,12 +41,6 @@ workflows:
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.90.19'
         - 'tauri-apps/tauri-action@v0.6.2'
-    '.github/workflows/tauri-e2e.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v6.5.0'
-        - 'dtolnay/rust-toolchain@stable'
-        - 'pnpm/action-setup@v6.1.1'
-        - 'swatinem/rust-cache@v2.9.3'
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'

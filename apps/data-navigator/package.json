@@ -46,7 +46,6 @@
     "test:release-provenance": "node scripts/release-provenance.test.mjs",
     "test:smoke:collab": "node scripts/collab-smoke.mjs",
     "test:native:collab-hub": "node scripts/collab-hub-conformance.mjs",
-    "test:e2e:native": "wdio run tests/e2e-native/wdio.conf.mjs",
     "bench": "vitest bench --run",
     "bench:duckdb": "vitest bench --run --config vitest.duckdb-bench.config.ts",
     "bench:engines": "node scripts/bench-engines.mjs"
@@ -133,10 +132,6 @@
     "@vitest/browser-playwright": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
     "@vitest/ui": "4.1.12",
-    "@wdio/cli": "^9.33.1",
-    "@wdio/local-runner": "^9.33.1",
-    "@wdio/mocha-framework": "^9.33.1",
-    "@wdio/tauri-service": "^1.5.1",
     "arquero": "8.0.3",
     "autoevals": "0.3.0",
     "cross-env": "10.1.0",
@@ -151,7 +146,6 @@
     "tailwindcss": "4.3.2",
     "typescript": "catalog:",
     "vite": "8.4.1",
-    "vitest": "catalog:",
-    "webdriverio": "^9.33.1"
+    "vitest": "catalog:"
   }
 }
