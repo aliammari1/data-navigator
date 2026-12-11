@@ -1,0 +1,19 @@
+apps/data-navigator/src-tauri/src/model_fit.rs
+  s_2e76c86e94acbc::t_ff03815693c78f 123-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a062bfd3038c0bb575ca5c108994ebcd329b9e1b",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
