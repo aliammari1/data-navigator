@@ -1,0 +1,53 @@
+apps/data-navigator/src-tauri/src/collab.rs
+  s_177d52aa56a234::t_6bedea3d9816ed 855
+apps/data-navigator/src-tauri/src/state.rs
+  s_177d52aa56a234::t_d5ac19fe251044 67,69-70,82-85,87-92,95,116-118,120,148
+  s_177d52aa56a234::t_e5be6341695d07 64-66
+  s_177d52aa56a234::t_d38fcb36b0a225 145-147
+  s_177d52aa56a234::t_c9ff59d6d7cb1f 149-151
+apps/data-navigator/src-tauri/crates/dn-security/src/lib.rs
+  s_177d52aa56a234::t_d5ac19fe251044 3
+apps/data-navigator/src-tauri/crates/dn-security/src/password_vault.rs
+  s_177d52aa56a234::t_d5ac19fe251044 1-255
+apps/data-navigator/src-tauri/src/auth.rs
+  s_177d52aa56a234::t_84bd3743baf0c1 141-186,190-198,209,211-212,218-219,352-357,367-376,425-427,453-457,459-466,553-569,596-610,612-619,791-815,926,936,945-946,952,966,981,986,988,994,996,1006,1008,1021-1022,1039-1040,1056,1058,1061
+  s_177d52aa56a234::t_f1c9dbb85aaf41 816
+  s_177d52aa56a234::t_964b5805154384 923-925
+  s_177d52aa56a234::t_1425512874406b 927-929,933-935
+  s_177d52aa56a234::t_3438c5b5727a9a 937-939,942-944
+  s_177d52aa56a234::t_414d05e936c869 947-951
+  s_177d52aa56a234::t_61def48239eb88 953-955,963-965
+  s_177d52aa56a234::t_2cfd0e1f30972b 967-969,978-980
+  s_177d52aa56a234::t_6ec257e30dfc3c 982-985
+  s_177d52aa56a234::t_00f5e7b4318beb 987
+  s_177d52aa56a234::t_4dc01c38638fd5 989-993
+  s_177d52aa56a234::t_2d7ac1d0be4b1f 995
+  s_177d52aa56a234::t_41b154a951ffc0 997-999,1003-1005
+  s_177d52aa56a234::t_09e680cb7d5640 1007
+  s_177d52aa56a234::t_8f7ebcb3de9919 1009-1011,1018-1020
+  s_177d52aa56a234::t_c04e816b2846cd 1023-1025,1036-1038
+  s_177d52aa56a234::t_324eda407d4de6 1041-1043,1053-1055
+  s_177d52aa56a234::t_de73babe5e4660 1057
+  s_177d52aa56a234::t_408d3cfe9eae12 1059-1060
+  s_177d52aa56a234::t_bbaf73392ff8ea 1062
+apps/data-navigator/src-tauri/crates/dn-security/src/auth_crypto.rs
+  s_177d52aa56a234::t_cf2f70f20d55bf 523
+apps/data-navigator/src-tauri/crates/dn-security/src/secret_custody.rs
+  s_177d52aa56a234::t_315c8dd11629db 48,66,71,81-82,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1cf3bd89f1110e04b1adfab1b1c7eb41f2937b51",
+  "prompts": {},
+  "sessions": {
+    "s_177d52aa56a234": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fa2-0d85-7ea0-b04e-6103b6dc4c79",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
