@@ -996,20 +996,28 @@ pub fn chat_history_create(
 #[tauri::command]
 pub fn chat_history_list(
     limit: Option<i64>,
+    search: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<ChatConversation>, String> {
     state.ensure_unlocked()?;
     let conn = open_chat_db(&state.databases_dir)?;
+    let needle = search
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| escape_like(s.trim()));
     let mut stmt = conn
         .prepare(
             "SELECT c.id, c.title, c.dataset_id, c.model, c.pinned,
                     (SELECT COUNT(*) FROM chat_message m WHERE m.conversation_id = c.id) AS message_count,
                     c.created_at, c.updated_at
-             FROM chat_conversation c ORDER BY c.pinned DESC, c.updated_at DESC LIMIT ?1",
+             FROM chat_conversation c
+             WHERE (?2 IS NULL OR c.title LIKE '%'||?2||'%' ESCAPE '\\'
+                OR EXISTS (SELECT 1 FROM chat_message m WHERE m.conversation_id = c.id
+                           AND m.content LIKE '%'||?2||'%' ESCAPE '\\'))
+             ORDER BY c.pinned DESC, c.updated_at DESC LIMIT ?1",
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
-        .query_map(params![limit.unwrap_or(100).clamp(1, 500)], |r| {
+        .query_map(params![limit.unwrap_or(100).clamp(1, 500), needle], |r| {
             Ok(ChatConversation {
                 id: r.get(0)?,
                 title: r.get(1)?,
@@ -1149,6 +1157,72 @@ pub fn chat_history_messages(
                     .and_then(|json| serde_json::from_str(&json).ok()),
             })
         })
+        .map_err(|e| e.to_string())?;
+    Ok(rows.filter_map(Result::ok).collect())
+}
+
+/// Escape LIKE pattern metacharacters so user search text matches literally
+/// (pairs with `ESCAPE '\'` in the queries below).
+fn escape_like(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatSearchHit {
+    pub message_id: String,
+    pub conversation_id: String,
+    pub role: String,
+    pub snippet: String,
+    pub source: String,
+}
+
+#[tauri::command]
+pub fn chat_history_search(
+    query: String,
+    limit: Option<i64>,
+    conversation_id: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<ChatSearchHit>, String> {
+    state.ensure_unlocked()?;
+    let needle = query.trim();
+    if needle.is_empty() {
+        return Ok(Vec::new());
+    }
+    let pattern = format!("%{}%", escape_like(needle));
+    let conn = open_chat_db(&state.databases_dir)?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT m.id, m.conversation_id, m.role,
+                    substr(m.content, max(1, instr(m.content, ?1) - 40), 160) AS snippet
+             FROM chat_message m
+             WHERE m.content LIKE ?2 ESCAPE '\\'
+               AND (?4 IS NULL OR m.conversation_id = ?4)
+             ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?3",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(
+            params![
+                needle,
+                pattern,
+                limit.unwrap_or(50).clamp(1, 200),
+                conversation_id
+            ],
+            |r| {
+                Ok(ChatSearchHit {
+                    message_id: r.get(0)?,
+                    conversation_id: r.get(1)?,
+                    role: r.get(2)?,
+                    snippet: r.get(3)?,
+                    source: "fts".to_string(),
+                })
+            },
+        )
         .map_err(|e| e.to_string())?;
     Ok(rows.filter_map(Result::ok).collect())
 }

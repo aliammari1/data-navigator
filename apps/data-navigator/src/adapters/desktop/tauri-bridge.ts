@@ -113,7 +113,7 @@ export function installTauriDesktopBridge(): void {
         model: input?.model ?? null,
       }),
     list: (input?: { limit?: number; search?: string }) =>
-      invoke("chat_history_list", { limit: input?.limit ?? null }),
+      invoke("chat_history_list", { limit: input?.limit ?? null, search: input?.search ?? null }),
     rename: (id: string, title: string) => invoke<void>("chat_history_rename", { id, title }),
     pin: (id: string, pinned: boolean) => invoke<void>("chat_history_pin", { id, pinned }),
     setModel: (id: string, model: string | null) =>
@@ -131,7 +131,12 @@ export function installTauriDesktopBridge(): void {
           : conversationIdOrInput.conversationId;
       return invoke("chat_history_messages", { conversationId });
     },
-    searchMessages: async () => [],
+    searchMessages: (input: { query: string; limit?: number; conversationId?: string }) =>
+      invoke("chat_history_search", {
+        query: input.query,
+        limit: input.limit ?? null,
+        conversationId: input.conversationId ?? null,
+      }),
     backfillEmbeddings: async () => ({ indexed: 0, skipped: 0, failed: 0 }),
   };
 

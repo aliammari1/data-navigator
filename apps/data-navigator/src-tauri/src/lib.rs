@@ -176,6 +176,7 @@ pub fn run() {
             chat::chat_history_delete,
             chat::chat_history_append_message,
             chat::chat_history_messages,
+            chat::chat_history_search,
             chat::chat_scope_get,
             chat::chat_scope_set,
             chat::analysis_result_get,

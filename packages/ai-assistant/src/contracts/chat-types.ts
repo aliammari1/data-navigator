@@ -21,7 +21,7 @@ export interface ConversationMeta {
 }
 
 export interface ChatMessageRow {
-  id: number;
+  id: string;
   conversationId: string;
   role: ChatRole;
   content: string;
@@ -30,7 +30,7 @@ export interface ChatMessageRow {
 }
 
 export interface ChatSearchHit {
-  messageId: number;
+  messageId: string;
   conversationId: string;
   role: string;
   snippet: string;
