@@ -1,0 +1,32 @@
+apps/data-navigator/scripts/shot.mjs
+  s_2e76c86e94acbc::t_37fff651706432 27
+apps/data-navigator/scripts/compute-model-hashes.mjs
+  s_2e76c86e94acbc::t_c93b415b709fd4 5-10
+apps/data-navigator/scripts/lan-server.mjs
+  s_2e76c86e94acbc::t_40571a20e158f5 94-95,113-114
+apps/data-navigator/scripts/bench-pagination.mjs
+  s_2e76c86e94acbc::t_b01a1e7a2643e3 255-257
+apps/data-navigator/scripts/prepare-models.mjs
+  s_2e76c86e94acbc::t_52252992c3af80 160
+  s_2e76c86e94acbc::t_93162bf7e1cc89 84-86
+apps/data-navigator/src/adapters/collab/index.ts
+  s_2e76c86e94acbc::t_f30c915371ba78 38
+apps/data-navigator/drizzle.settings.config.ts
+  s_2e76c86e94acbc::t_538432883733ac 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b23b0acb810442e97edce7458d928834ad34984",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
