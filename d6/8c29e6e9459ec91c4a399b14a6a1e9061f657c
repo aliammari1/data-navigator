@@ -1,0 +1,27 @@
+apps/data-navigator/src-tauri/src/chat.rs
+  s_2e76c86e94acbc::t_41576b60537680 1164-1229
+apps/data-navigator/src/adapters/desktop/tauri-bridge.ts
+  s_2e76c86e94acbc::t_a54bbb23a7c812 116,134-139
+packages/ai-assistant/src/contracts/chat-types.ts
+  s_2e76c86e94acbc::t_62d7b9af1d4a1b 24,33
+apps/data-navigator/src-tauri/src/lib.rs
+  s_2e76c86e94acbc::t_13ee35f09150f3 179
+apps/data-navigator/src/adapters/desktop/bindings/ChatSearchHit.ts
+  s_2e76c86e94acbc::t_0f69ddc90906d1 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d68c29e6e9459ec91c4a399b14a6a1e9061f657c",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
