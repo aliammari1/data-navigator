@@ -67,18 +67,18 @@ pub struct RagSearchHit {
 
 /// Best-effort indexing helper called when datasets are registered so RAG immediately finds them.
 pub fn index_dataset_schema_best_effort(data_dir: &Path, doc_id: &str, title: &str, body: &str) {
-    if let Ok((index, fields)) = open_rag_index(data_dir) {
-        if let Ok(mut writer) = index.writer::<TantivyDocument>(15_000_000) {
-            writer.delete_term(Term::from_field_text(fields.doc_id, doc_id));
-            let _ = writer.add_document(doc!(
-                fields.doc_id => doc_id,
-                fields.title => title,
-                fields.kind => "dataset",
-                fields.body => body,
-            ));
-            let _ = writer.commit();
-            let _ = writer.wait_merging_threads();
-        }
+    if let Ok((index, fields)) = open_rag_index(data_dir)
+        && let Ok(mut writer) = index.writer::<TantivyDocument>(15_000_000)
+    {
+        writer.delete_term(Term::from_field_text(fields.doc_id, doc_id));
+        let _ = writer.add_document(doc!(
+            fields.doc_id => doc_id,
+            fields.title => title,
+            fields.kind => "dataset",
+            fields.body => body,
+        ));
+        let _ = writer.commit();
+        let _ = writer.wait_merging_threads();
     }
 }
 

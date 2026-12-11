@@ -71,14 +71,14 @@ const RESERVED_DATA_SUBDIRS: &[&str] = &["databases", "bin", "pyodide", "models"
 fn resolve_non_reserved_data_path(base_dir: &Path, target: &str) -> Result<PathBuf, String> {
     let canonical_base = std::fs::canonicalize(base_dir).unwrap_or_else(|_| base_dir.to_path_buf());
     let resolved = resolve_contained_path(base_dir, target)?;
-    if let Ok(rel) = resolved.strip_prefix(&canonical_base) {
-        if let Some(Component::Normal(first)) = rel.components().next() {
-            let name = first.to_string_lossy();
-            if name.starts_with('.') || RESERVED_DATA_SUBDIRS.contains(&name.as_ref()) {
-                return Err(format!(
-                    "Access to protected internal directory or file '{name}' is forbidden."
-                ));
-            }
+    if let Ok(rel) = resolved.strip_prefix(&canonical_base)
+        && let Some(Component::Normal(first)) = rel.components().next()
+    {
+        let name = first.to_string_lossy();
+        if name.starts_with('.') || RESERVED_DATA_SUBDIRS.contains(&name.as_ref()) {
+            return Err(format!(
+                "Access to protected internal directory or file '{name}' is forbidden."
+            ));
         }
     }
     Ok(resolved)
@@ -345,12 +345,12 @@ pub async fn fs_open_dialog(
     }
 
     let file_paths = rx.await.unwrap_or_default();
-    if !file_paths.is_empty() {
-        if let Ok(mut granted) = state.granted_paths.lock() {
-            for p in &file_paths {
-                if let Ok(canon) = Path::new(p).canonicalize() {
-                    granted.insert(canon);
-                }
+    if !file_paths.is_empty()
+        && let Ok(mut granted) = state.granted_paths.lock()
+    {
+        for p in &file_paths {
+            if let Ok(canon) = Path::new(p).canonicalize() {
+                granted.insert(canon);
             }
         }
     }
@@ -409,12 +409,11 @@ pub async fn fs_save_dialog(
     });
 
     let file_path = rx.await.unwrap_or(None);
-    if let Some(ref chosen) = file_path {
-        if let Ok(normalized) = normalize_save_path(chosen) {
-            if let Ok(mut granted) = state.granted_save_paths.lock() {
-                granted.insert(normalized);
-            }
-        }
+    if let Some(ref chosen) = file_path
+        && let Ok(normalized) = normalize_save_path(chosen)
+        && let Ok(mut granted) = state.granted_save_paths.lock()
+    {
+        granted.insert(normalized);
     }
     Ok(SaveDialogResult {
         canceled: file_path.is_none(),

@@ -257,12 +257,11 @@ fn ensure_parts_column(conn: &Connection) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())
     };
-    if !has_parts()? {
-        if let Err(error) = conn.execute("ALTER TABLE chat_message ADD COLUMN parts TEXT", []) {
-            if !has_parts()? {
-                return Err(error.to_string());
-            }
-        }
+    if !has_parts()?
+        && let Err(error) = conn.execute("ALTER TABLE chat_message ADD COLUMN parts TEXT", [])
+        && !has_parts()?
+    {
+        return Err(error.to_string());
     }
     Ok(())
 }
@@ -276,15 +275,14 @@ fn ensure_dataset_id_column(conn: &Connection) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())
     };
-    if !has_dataset_id()? {
-        if let Err(error) = conn.execute(
+    if !has_dataset_id()?
+        && let Err(error) = conn.execute(
             "ALTER TABLE chat_conversation ADD COLUMN dataset_id TEXT",
             [],
-        ) {
-            if !has_dataset_id()? {
-                return Err(error.to_string());
-            }
-        }
+        )
+        && !has_dataset_id()?
+    {
+        return Err(error.to_string());
     }
     Ok(())
 }
@@ -423,12 +421,10 @@ pub fn insert_or_reuse_analysis_result(
         .definition_fingerprint
         .as_deref()
         .filter(|s| !s.trim().is_empty())
-    {
-        if let Some(existing) =
+        && let Some(existing) =
             find_reusable_analysis_result(conn, fp, input.dimension_id.as_deref(), &input.scope)?
-        {
-            return Ok(existing);
-        }
+    {
+        return Ok(existing);
     }
 
     let (kept_rows, rows_json, row_count_total, truncated) =
@@ -643,10 +639,9 @@ fn evaluate_scope_status(
         .get("datasetGeneration")
         .and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
+        && live_gen != expected_gen
     {
-        if live_gen != expected_gen {
-            return "unavailable".to_string();
-        }
+        return "unavailable".to_string();
     }
     "active".to_string()
 }
@@ -834,13 +829,13 @@ pub(crate) fn get_analysis_result_from_conn(
     conn: &Connection,
     input: &AnalysisResultGetInput,
 ) -> Result<VerifiedResult, String> {
-    if let Some(ref page) = input.page {
-        if page.size > MAX_PAGE_SIZE {
-            return Err(format!(
-                "La taille de page demandée ({}) dépasse le maximum autorisé ({MAX_PAGE_SIZE}).",
-                page.size
-            ));
-        }
+    if let Some(ref page) = input.page
+        && page.size > MAX_PAGE_SIZE
+    {
+        return Err(format!(
+            "La taille de page demandée ({}) dépasse le maximum autorisé ({MAX_PAGE_SIZE}).",
+            page.size
+        ));
     }
 
     let mut result = conn

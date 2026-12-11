@@ -13,10 +13,10 @@ fn verify_excel_read_allowed(file_path: &str, state: &AppState) -> Result<PathBu
     if !canon.is_file() {
         return Err("Path is not a file.".into());
     }
-    if let Ok(data_canon) = state.data_dir.canonicalize() {
-        if canon.starts_with(&data_canon) {
-            return Ok(canon);
-        }
+    if let Ok(data_canon) = state.data_dir.canonicalize()
+        && canon.starts_with(&data_canon)
+    {
+        return Ok(canon);
     }
     let granted = state
         .granted_paths

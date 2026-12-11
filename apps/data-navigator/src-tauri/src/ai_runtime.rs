@@ -103,27 +103,26 @@ fn find_llama_server_binary(data_dir: &Path) -> Option<PathBuf> {
     #[cfg(debug_assertions)]
     {
         let dev_bins = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries");
-        if dir_has_ggml_backends(&dev_bins) {
-            if let Ok(entries) = std::fs::read_dir(&dev_bins) {
-                for entry in entries.flatten() {
-                    let p = entry.path();
-                    if p.is_file() {
-                        if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                            if name == exe_name || name.starts_with("llama-server-") {
-                                return Some(p);
-                            }
-                        }
-                    }
+        if dir_has_ggml_backends(&dev_bins)
+            && let Ok(entries) = std::fs::read_dir(&dev_bins)
+        {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_file()
+                    && let Some(name) = p.file_name().and_then(|n| n.to_str())
+                    && (name == exe_name || name.starts_with("llama-server-"))
+                {
+                    return Some(p);
                 }
             }
         }
     }
-    if let Ok(current_exe) = std::env::current_exe() {
-        if let Some(dir) = current_exe.parent() {
-            let sibling = dir.join(exe_name);
-            if sibling.is_file() {
-                return Some(sibling);
-            }
+    if let Ok(current_exe) = std::env::current_exe()
+        && let Some(dir) = current_exe.parent()
+    {
+        let sibling = dir.join(exe_name);
+        if sibling.is_file() {
+            return Some(sibling);
         }
     }
     #[cfg(debug_assertions)]
@@ -149,15 +148,15 @@ fn resolve_gguf_path(models_dir: &Path, file: &str) -> Result<PathBuf, String> {
         ));
     }
     let llm_dir = models_dir.join("llm");
-    if let Ok(p) = resolve_contained_path(&llm_dir, trimmed) {
-        if p.is_file() {
-            return Ok(p);
-        }
+    if let Ok(p) = resolve_contained_path(&llm_dir, trimmed)
+        && p.is_file()
+    {
+        return Ok(p);
     }
-    if let Ok(p) = resolve_contained_path(models_dir, trimmed) {
-        if p.is_file() {
-            return Ok(p);
-        }
+    if let Ok(p) = resolve_contained_path(models_dir, trimmed)
+        && p.is_file()
+    {
+        return Ok(p);
     }
     Err(format!(
         "Missing GGUF model: {trimmed} is not downloaded yet."
@@ -169,12 +168,11 @@ fn find_any_gguf(models_dir: &Path) -> Option<String> {
         if let Ok(entries) = std::fs::read_dir(&dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
-                if p.is_file() {
-                    if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                        if name.to_lowercase().ends_with(".gguf") {
-                            return Some(name.to_string());
-                        }
-                    }
+                if p.is_file()
+                    && let Some(name) = p.file_name().and_then(|n| n.to_str())
+                    && name.to_lowercase().ends_with(".gguf")
+                {
+                    return Some(name.to_string());
                 }
             }
         }
@@ -205,31 +203,31 @@ async fn wait_for_llama_health(state: &AppState, base_url: &str) -> Result<(), S
     loop {
         {
             let mut rt_check = state.llama.lock().await;
-            if let Some(child) = rt_check.child.as_mut() {
-                if let Ok(Some(status)) = child.try_wait() {
-                    let mut err_text = String::new();
-                    if let Some(mut stderr) = child.stderr.take() {
-                        use std::io::Read;
-                        let _ = stderr.read_to_string(&mut err_text);
-                    }
-                    rt_check.child = None;
-                    rt_check.loaded_model = None;
-                    let detail = err_text.trim();
-                    return Err(if detail.is_empty() {
-                        format!("llama-server exited early ({status})")
-                    } else {
-                        format!("llama-server failed to start ({status}): {detail}")
-                    });
+            if let Some(child) = rt_check.child.as_mut()
+                && let Ok(Some(status)) = child.try_wait()
+            {
+                let mut err_text = String::new();
+                if let Some(mut stderr) = child.stderr.take() {
+                    use std::io::Read;
+                    let _ = stderr.read_to_string(&mut err_text);
                 }
+                rt_check.child = None;
+                rt_check.loaded_model = None;
+                let detail = err_text.trim();
+                return Err(if detail.is_empty() {
+                    format!("llama-server exited early ({status})")
+                } else {
+                    format!("llama-server failed to start ({status}): {detail}")
+                });
             }
         }
         if Instant::now() > deadline {
             return Err("llama-server sidecar timed out waiting for /health".into());
         }
-        if let Ok(resp) = client.get(&health_url).send().await {
-            if resp.status().is_success() {
-                return Ok(());
-            }
+        if let Ok(resp) = client.get(&health_url).send().await
+            && resp.status().is_success()
+        {
+            return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
@@ -325,10 +323,10 @@ async fn ensure_sidecar_running(
             .collect();
         #[cfg(target_os = "linux")]
         {
-            if let Ok(existing) = std::env::var("LD_LIBRARY_PATH") {
-                if !existing.is_empty() {
-                    lib_dirs.push(existing);
-                }
+            if let Ok(existing) = std::env::var("LD_LIBRARY_PATH")
+                && !existing.is_empty()
+            {
+                lib_dirs.push(existing);
             }
             cmd.env("LD_LIBRARY_PATH", lib_dirs.join(":"));
         }
@@ -492,17 +490,17 @@ pub async fn llama_generate(
                     continue;
                 }
                 if let Ok(v) = serde_json::from_str::<Value>(payload) {
-                    if let Some(delta) = v["choices"][0]["delta"]["content"].as_str() {
-                        if !delta.is_empty() {
-                            full_text.push_str(delta);
-                            let _ = app.emit(
-                                "llama:token",
-                                TokenEvent {
-                                    request_id: req_id.clone(),
-                                    chunk: delta.to_string(),
-                                },
-                            );
-                        }
+                    if let Some(delta) = v["choices"][0]["delta"]["content"].as_str()
+                        && !delta.is_empty()
+                    {
+                        full_text.push_str(delta);
+                        let _ = app.emit(
+                            "llama:token",
+                            TokenEvent {
+                                request_id: req_id.clone(),
+                                chunk: delta.to_string(),
+                            },
+                        );
                     }
                     if let Some(fr) = v["choices"][0]["finish_reason"].as_str() {
                         finish_reason = fr.to_string();
@@ -752,10 +750,10 @@ pub async fn chat_session_open(
     let (_, _, loaded) = ensure_sidecar_running(&state, input.model_file.as_deref()).await?;
     let mut rt = state.llama.lock().await;
     let reused = rt.sessions.contains_key(&input.conversation_id);
-    if let Some(session) = rt.sessions.get_mut(&input.conversation_id) {
-        if let Some(prompt) = &input.system_prompt {
-            session.system_prompt.clone_from(prompt);
-        }
+    if let Some(session) = rt.sessions.get_mut(&input.conversation_id)
+        && let Some(prompt) = &input.system_prompt
+    {
+        session.system_prompt.clone_from(prompt);
     }
     rt.sessions
         .entry(input.conversation_id)
@@ -894,10 +892,9 @@ fn canonical_chart_params(mut params: Value) -> Value {
     if params.get("aggregate").and_then(Value::as_str) == Some("count")
         && params.get("data").is_none()
         && params.get("result").is_none()
+        && let Some(x) = params.get("x").cloned()
     {
-        if let Some(x) = params.get("x").cloned() {
-            params["y"] = x;
-        }
+        params["y"] = x;
     }
     params
 }
@@ -985,12 +982,11 @@ fn preload_playbook_prerequisites(
     allowed_tools: &[String],
 ) {
     for tool_name in allowed_tools {
-        if let Some(skill) = required_tool_skill(tool_name) {
-            if !skill_is_loaded(loaded, skill) {
-                if let Ok(body) = crate::moudir_skills::read(skill, "SKILL.md") {
-                    loaded.insert(format!("{skill}:SKILL.md"), body);
-                }
-            }
+        if let Some(skill) = required_tool_skill(tool_name)
+            && !skill_is_loaded(loaded, skill)
+            && let Ok(body) = crate::moudir_skills::read(skill, "SKILL.md")
+        {
+            loaded.insert(format!("{skill}:SKILL.md"), body);
         }
     }
 }
@@ -1424,15 +1420,15 @@ fn execute_chat_tool(
                     .map(|column| column.name.clone())
                     .collect::<Vec<_>>();
                 validate_chart_columns(params, &dataset.view_name, &columns)?;
-                if let Some(limit) = params.get("limit") {
-                    if !limit.as_u64().is_some_and(|n| (1..=500).contains(&n)) {
-                        return Err("Invalid chart limit".into());
-                    }
+                if let Some(limit) = params.get("limit")
+                    && !limit.as_u64().is_some_and(|n| (1..=500).contains(&n))
+                {
+                    return Err("Invalid chart limit".into());
                 }
-                if let Some(sort) = params.get("sort") {
-                    if !matches!(sort.as_str(), Some("asc" | "desc")) {
-                        return Err("Invalid chart sort".into());
-                    }
+                if let Some(sort) = params.get("sort")
+                    && !matches!(sort.as_str(), Some("asc" | "desc"))
+                {
+                    return Err("Invalid chart sort".into());
                 }
                 Ok(json!({
                     "status": "accepted_for_rendering",

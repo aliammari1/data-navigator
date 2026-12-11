@@ -139,14 +139,14 @@ async fn runtime_set_mode(ctx: AppRpcCtx, input: SetModeInput) -> Result<Runtime
             .map_err(|_| ORPCError::internal_server_error("Runtime mode lock poisoned"))?;
         *guard = input.mode;
     }
-    if input.mode == RuntimeMode::Offline {
-        if let Ok(mut collab) = state.collab.lock() {
-            if let Some(tx) = collab.shutdown_tx.take() {
-                let _ = tx.send(true);
-            }
-            collab.running = false;
-            collab.port = 0;
+    if input.mode == RuntimeMode::Offline
+        && let Ok(mut collab) = state.collab.lock()
+    {
+        if let Some(tx) = collab.shutdown_tx.take() {
+            let _ = tx.send(true);
         }
+        collab.running = false;
+        collab.port = 0;
     }
     Ok(input.mode)
 }

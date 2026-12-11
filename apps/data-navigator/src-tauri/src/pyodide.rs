@@ -83,10 +83,10 @@ pub fn pyodide_version(state: State<'_, AppState>) -> Result<String, String> {
 #[tauri::command]
 pub fn pyodide_cancel(state: State<'_, AppState>) -> Result<(), String> {
     state.ensure_unlocked()?;
-    if let Ok(map) = state.download_cancels.lock() {
-        if let Some(flag) = map.get("__pyodide__") {
-            flag.store(true, Ordering::SeqCst);
-        }
+    if let Ok(map) = state.download_cancels.lock()
+        && let Some(flag) = map.get("__pyodide__")
+    {
+        flag.store(true, Ordering::SeqCst);
     }
     Ok(())
 }

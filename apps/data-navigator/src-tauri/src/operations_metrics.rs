@@ -414,13 +414,12 @@ impl TurnRecipeRegistry {
         conversation_id: &str,
         turn_id: Option<&str>,
     ) -> Option<&TurnRecipeBundle> {
-        if let Some(tid) = turn_id {
-            if let Some(bundle) = self
+        if let Some(tid) = turn_id
+            && let Some(bundle) = self
                 .bundles
                 .get(&(conversation_id.to_string(), tid.to_string()))
-            {
-                return Some(bundle);
-            }
+        {
+            return Some(bundle);
         }
         let latest = self.latest_turn_by_conversation.get(conversation_id)?;
         self.bundles
@@ -657,28 +656,28 @@ pub fn evaluate_registered_metric(
             variants: Vec::new(),
         })?;
 
-    if let Some(limit) = request.limit {
-        if !(1..=MODEL_FACING_MAX_ROWS).contains(&limit) {
-            return Err(MetricToolError {
-                code: "invalid-parameter".into(),
-                message_fr: format!(
-                    "La limite demandée ({limit}) doit être comprise entre 1 et {MODEL_FACING_MAX_ROWS}."
-                ),
-                hint_fr: "Spécifiez un entier limit entre 1 et 50.".into(),
-                variants: Vec::new(),
-            });
-        }
+    if let Some(limit) = request.limit
+        && !(1..=MODEL_FACING_MAX_ROWS).contains(&limit)
+    {
+        return Err(MetricToolError {
+            code: "invalid-parameter".into(),
+            message_fr: format!(
+                "La limite demandée ({limit}) doit être comprise entre 1 et {MODEL_FACING_MAX_ROWS}."
+            ),
+            hint_fr: "Spécifiez un entier limit entre 1 et 50.".into(),
+            variants: Vec::new(),
+        });
     }
 
-    if let Some(sort) = request.sort.as_deref() {
-        if !matches!(sort, "asc" | "desc") {
-            return Err(MetricToolError {
-                code: "invalid-parameter".into(),
-                message_fr: format!("Ordre de tri invalide : « {sort} »."),
-                hint_fr: "Utilisez sort = \"asc\" ou \"desc\".".into(),
-                variants: Vec::new(),
-            });
-        }
+    if let Some(sort) = request.sort.as_deref()
+        && !matches!(sort, "asc" | "desc")
+    {
+        return Err(MetricToolError {
+            code: "invalid-parameter".into(),
+            message_fr: format!("Ordre de tri invalide : « {sort} »."),
+            hint_fr: "Utilisez sort = \"asc\" ou \"desc\".".into(),
+            variants: Vec::new(),
+        });
     }
 
     // Resolve dimension: if requested, verify it is supported by the metric.
@@ -1129,15 +1128,15 @@ pub fn validate_explicit_synthetic_chart(params: &Value) -> Result<Value, String
     {
         return Err("Chart data must contain 1 to 50 label/value pairs".into());
     }
-    if let Some(limit) = params.get("limit") {
-        if !limit.as_u64().is_some_and(|n| (1..=500).contains(&n)) {
-            return Err("Invalid chart limit".into());
-        }
+    if let Some(limit) = params.get("limit")
+        && !limit.as_u64().is_some_and(|n| (1..=500).contains(&n))
+    {
+        return Err("Invalid chart limit".into());
     }
-    if let Some(sort) = params.get("sort") {
-        if !matches!(sort.as_str(), Some("asc" | "desc")) {
-            return Err("Invalid chart sort".into());
-        }
+    if let Some(sort) = params.get("sort")
+        && !matches!(sort.as_str(), Some("asc" | "desc"))
+    {
+        return Err("Invalid chart sort".into());
     }
     Ok(serde_json::json!({
         "status": "accepted_for_rendering",

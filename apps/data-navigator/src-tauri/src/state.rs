@@ -177,13 +177,13 @@ impl AppState {
         if guard.is_locked {
             return Err("Application is locked. Authenticate to continue.".to_string());
         }
-        if let Some(exp) = guard.expires_at_ms {
-            if chrono::Utc::now().timestamp_millis() >= exp {
-                guard.is_locked = true;
-                guard.active_token = None;
-                guard.expires_at_ms = None;
-                return Err("Session expired. Authenticate to continue.".to_string());
-            }
+        if let Some(exp) = guard.expires_at_ms
+            && chrono::Utc::now().timestamp_millis() >= exp
+        {
+            guard.is_locked = true;
+            guard.active_token = None;
+            guard.expires_at_ms = None;
+            return Err("Session expired. Authenticate to continue.".to_string());
         }
         Ok(())
     }

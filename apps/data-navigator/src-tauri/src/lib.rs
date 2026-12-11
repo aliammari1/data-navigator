@@ -114,12 +114,12 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
                 // Trust OS-delivered native file drops and grant them for DuckDB import.
-                if let Some(state) = window.try_state::<AppState>() {
-                    if let Ok(mut granted) = state.granted_paths.lock() {
-                        for p in paths {
-                            if let Ok(canon) = p.canonicalize() {
-                                granted.insert(canon);
-                            }
+                if let Some(state) = window.try_state::<AppState>()
+                    && let Ok(mut granted) = state.granted_paths.lock()
+                {
+                    for p in paths {
+                        if let Ok(canon) = p.canonicalize() {
+                            granted.insert(canon);
                         }
                     }
                 }
@@ -127,10 +127,10 @@ pub fn run() {
             tauri::WindowEvent::Destroyed => {
                 // Guarantee clean shutdown of any embedded LAN server & llama-server sidecar.
                 if let Some(state) = window.try_state::<AppState>() {
-                    if let Ok(mut collab) = state.collab.lock() {
-                        if let Some(tx) = collab.shutdown_tx.take() {
-                            let _ = tx.send(true);
-                        }
+                    if let Ok(mut collab) = state.collab.lock()
+                        && let Some(tx) = collab.shutdown_tx.take()
+                    {
+                        let _ = tx.send(true);
                     }
                     if let Ok(mut llama) = state.llama.try_lock() {
                         llama.shutdown();

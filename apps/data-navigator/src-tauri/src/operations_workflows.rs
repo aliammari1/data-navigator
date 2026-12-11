@@ -685,10 +685,9 @@ fn extract_brief_result_ids(sections_or_content: &Value) -> Vec<String> {
                     .and_then(Value::as_str)
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
+                    && seen.insert(rid.to_string())
                 {
-                    if seen.insert(rid.to_string()) {
-                        ids.push(rid.to_string());
-                    }
+                    ids.push(rid.to_string());
                 }
             }
         }
@@ -1091,12 +1090,12 @@ pub fn update_brief_action_in_conn(
     input: &BriefActionUpdateInput,
 ) -> Result<BriefActionRecord, String> {
     ensure_chat_db_writable(conn)?;
-    if let Some(ref st) = input.status {
-        if !matches!(st.as_str(), "a-faire" | "en-cours" | "fait") {
-            return Err(format!(
-                "Statut d'action invalide : « {st} ». Valeurs autorisées : a-faire, en-cours, fait."
-            ));
-        }
+    if let Some(ref st) = input.status
+        && !matches!(st.as_str(), "a-faire" | "en-cours" | "fait")
+    {
+        return Err(format!(
+            "Statut d'action invalide : « {st} ». Valeurs autorisées : a-faire, en-cours, fait."
+        ));
     }
 
     let now = Utc::now().timestamp_millis();

@@ -483,10 +483,10 @@ fn verify_source_file_allowed(file_path: &str, state: &AppState) -> Result<PathB
     if !canon.is_file() {
         return Err("Source path is not a file.".into());
     }
-    if let Ok(data_canon) = state.data_dir.canonicalize() {
-        if canon.starts_with(&data_canon) {
-            return Ok(canon);
-        }
+    if let Ok(data_canon) = state.data_dir.canonicalize()
+        && canon.starts_with(&data_canon)
+    {
+        return Ok(canon);
     }
     let granted = state
         .granted_paths
@@ -1413,10 +1413,10 @@ pub fn duckdb_snapshot_dataset_version(
     let mut next_ver = 1u32;
     if let Ok(entries) = std::fs::read_dir(&versions_dir) {
         for e in entries.flatten() {
-            if let Some(stem) = e.path().file_stem().and_then(|s| s.to_str()) {
-                if let Some(n) = stem.strip_prefix('v').and_then(|s| s.parse::<u32>().ok()) {
-                    next_ver = next_ver.max(n + 1);
-                }
+            if let Some(stem) = e.path().file_stem().and_then(|s| s.to_str())
+                && let Some(n) = stem.strip_prefix('v').and_then(|s| s.parse::<u32>().ok())
+            {
+                next_ver = next_ver.max(n + 1);
             }
         }
     }
@@ -1467,15 +1467,15 @@ pub fn duckdb_list_dataset_versions(
     if let Ok(entries) = std::fs::read_dir(&versions_dir) {
         for e in entries.flatten() {
             let p = e.path();
-            if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
-                if let Some(v) = stem.strip_prefix('v').and_then(|s| s.parse::<u32>().ok()) {
-                    let size_bytes = std::fs::metadata(&p).map_or(0, |m| m.len());
-                    out.push(DatasetVersionInfo {
-                        version: v,
-                        path: p.to_string_lossy().to_string(),
-                        size_bytes,
-                    });
-                }
+            if let Some(stem) = p.file_stem().and_then(|s| s.to_str())
+                && let Some(v) = stem.strip_prefix('v').and_then(|s| s.parse::<u32>().ok())
+            {
+                let size_bytes = std::fs::metadata(&p).map_or(0, |m| m.len());
+                out.push(DatasetVersionInfo {
+                    version: v,
+                    path: p.to_string_lossy().to_string(),
+                    size_bytes,
+                });
             }
         }
     }

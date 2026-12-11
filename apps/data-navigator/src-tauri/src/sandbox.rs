@@ -59,13 +59,13 @@ fn find_msb_binary(_data_dir: &Path) -> Option<PathBuf> {
     } else {
         "msb-x86_64-unknown-linux-gnu"
     };
-    if let Ok(cur_exe) = std::env::current_exe() {
-        if let Some(dir) = cur_exe.parent() {
-            for name in [exe, target_triple] {
-                let candidate = dir.join(name);
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
+    if let Ok(cur_exe) = std::env::current_exe()
+        && let Some(dir) = cur_exe.parent()
+    {
+        for name in [exe, target_triple] {
+            let candidate = dir.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
             }
         }
     }
