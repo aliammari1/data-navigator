@@ -1,0 +1,80 @@
+.github/workflows/tauri-desktop.yml
+  h_8b0cb32cd9c44b 88-91
+apps/data-navigator/knip.json
+  h_8b0cb32cd9c44b 12,20-21
+apps/data-navigator/package.json
+  h_8b0cb32cd9c44b 155
+apps/data-navigator/public/workers/chart.worker.js
+  h_8b0cb32cd9c44b 41,45,53-54,63,72,78,81,85,89-90,96,98,107,125-126,130,133,145,154,167,173,175,177,182,190-191,193,195,198-199,212,215,217,228-229,231,238-239,242,244,247-248,254-255,257,259,261,265,268,274,277-281,284-289,292,294,297,299,305-309,311,313,316,318-319,327,331-334,336-338,340,342,344,349,351-354,359-360,375,377,383,386,388,391,403-404,406,413,419,421,424,427,430,435,438,440-446,449,451,457-458,463-464,466,468,474,477-478,484,490-493,495,500-501,510,513,515,519-520,522,524-525,527-528,532
+apps/data-navigator/src/adapters/catalog/use-auto-organize.ts
+  h_8b0cb32cd9c44b 1
+apps/data-navigator/src/adapters/documents/documents-host.tsx
+  h_8b0cb32cd9c44b 63
+apps/data-navigator/src/adapters/duckdb/column-stats.ts
+  h_8b0cb32cd9c44b 20
+apps/data-navigator/src/adapters/duckdb/upload-to-duckdb.ts
+  h_8b0cb32cd9c44b 29
+apps/data-navigator/src/adapters/lan/lan-common.ts
+  h_8b0cb32cd9c44b 6,9
+apps/data-navigator/src/adapters/settings/analytics-snapshot-client.ts
+  h_8b0cb32cd9c44b 40
+apps/data-navigator/src/adapters/settings/notifications.ts
+  h_8b0cb32cd9c44b 6
+apps/data-navigator/src/adapters/settings/settings-client.ts
+  h_8b0cb32cd9c44b 23
+apps/data-navigator/src/adapters/settings/storage-stats.ts
+  h_8b0cb32cd9c44b 9,12
+apps/data-navigator/src/adapters/viz/chart-worker-adapter.ts
+  h_8b0cb32cd9c44b 19
+apps/data-navigator/src/adapters/viz/duckdb-chart-bridge.ts
+  h_8b0cb32cd9c44b 21
+apps/data-navigator/src/adapters/viz/save-bytes-adapter.ts
+  h_8b0cb32cd9c44b 15
+apps/data-navigator/src/app/globals.css
+  h_8b0cb32cd9c44b 13-15
+apps/data-navigator/src/components/moudir-chat/canvas-file-tree.tsx
+  h_8b0cb32cd9c44b 19
+apps/data-navigator/src/components/ui/button.tsx
+  h_8b0cb32cd9c44b 1
+apps/data-navigator/src/composition/desktop/components/dock-extras.tsx
+  h_8b0cb32cd9c44b 9-11
+apps/data-navigator/src/composition/desktop/core/commands.ts
+  h_8b0cb32cd9c44b 11
+apps/data-navigator/src/composition/desktop/core/moudir-bridge.ts
+  h_8b0cb32cd9c44b 12
+apps/data-navigator/src/composition/feature-composition.ts
+  h_8b0cb32cd9c44b 12,22,31,42,49,91,103,111,119
+apps/data-navigator/src/composition/host-features.ts
+  h_8b0cb32cd9c44b 3,39
+apps/data-navigator/src/composition/plugins.config.ts
+  h_8b0cb32cd9c44b 82,89,119-120
+apps/data-navigator/src/composition/shell/nav/nav-config.ts
+  h_8b0cb32cd9c44b 33
+apps/data-navigator/src/core/stores/activity-store.ts
+  h_8b0cb32cd9c44b 27
+apps/data-navigator/src/core/stores/desktop-store.ts
+  h_8b0cb32cd9c44b 7
+apps/data-navigator/src/server/telecom-spec-config.ts
+  h_8b0cb32cd9c44b 3
+apps/data-navigator/tests/core/types/types.test.ts
+  h_8b0cb32cd9c44b 3-26,80,98,111
+apps/data-navigator/tests/e2e/auth.spec.ts
+  h_8b0cb32cd9c44b 8
+apps/data-navigator/tests/features/data-formulator/chat-chart-artifact.test.tsx
+  h_8b0cb32cd9c44b 6,23
+apps/data-navigator/tests/platform/viz/use-uplot.test.ts
+  h_8b0cb32cd9c44b 19
+pnpm-lock.yaml
+  h_8b0cb32cd9c44b 10268,10363-10364,10366-10367,10373,10375-10376,12192,12194-12195,12835,12911-12912,13612-13613,13760,13878-13879,14791,14949-14950,15074-15075,15556-15557,15825-15826,15853-15854,16213-16214,16441-16442,16477
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8649054c3c11cdb3c244cb80a70fa0239c4cb83",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
