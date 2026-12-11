@@ -666,8 +666,6 @@ pub struct RegisterCsvPathInput {
     pub sample_size: Option<i64>,
     pub preview_limit: Option<usize>,
     pub encoding: Option<String>,
-    #[allow(dead_code)]
-    pub store_rejects: Option<bool>,
 }
 
 #[tauri::command]

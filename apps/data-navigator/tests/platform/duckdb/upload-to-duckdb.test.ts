@@ -198,16 +198,6 @@ describe("loadUploadPathToDuckDB – CSV path", () => {
     });
   });
 
-  it("passes storeRejects: true through to registerCSVPathDataset", async () => {
-    await loadUploadPathToDuckDB("/data/x.csv", {
-      fileExtension: "csv",
-      storeRejects: true,
-    });
-    expect(vi.mocked(registerCSVPathDataset).mock.calls[0][0]).toMatchObject({
-      storeRejects: true,
-    });
-  });
-
   it("includes rejects in the result when the dataset has them", async () => {
     // Arrange
     const rejects = { rejectedRowCount: 2, sample: [] };

@@ -49,11 +49,6 @@ export interface LoadUploadPathOptions {
    * (chardet/BOM sniff); this layer just plumbs it to `read_csv(encoding=...)`.
    */
   encoding?: CsvEncoding;
-
-  /**
-   * Capture coerced/skipped rows into a reject summary surfaced on the result.
-   */
-  storeRejects?: boolean;
 }
 
 export interface LoadUploadFileOptions {
@@ -91,7 +86,6 @@ export async function loadUploadPathToDuckDB(
       sampleSize: options.sampleSize,
       previewLimit,
       encoding: options.encoding,
-      storeRejects: options.storeRejects,
     });
 
     return toLoadedUploadTable(dataset, format, previewLimit);
