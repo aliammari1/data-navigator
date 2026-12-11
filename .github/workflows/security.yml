@@ -54,7 +54,7 @@ jobs:
         run: pnpm run audit:security:full
 
       - name: Install Rust advisory scanner
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@v2.90.19
         with:
           tool: cargo-deny
 

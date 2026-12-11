@@ -45,7 +45,7 @@ jobs:
       - name: Install the pinned toolchain (rust-toolchain.toml)
         working-directory: apps/data-navigator/src-tauri
         run: rustup toolchain install
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@v2.90.19
         with:
           tool: nextest,cargo-deny,cargo-shear,typos
       - uses: Swatinem/rust-cache@v2.9.3
