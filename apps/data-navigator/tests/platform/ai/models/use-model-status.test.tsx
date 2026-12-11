@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetSharedModelDownloadsForTests,
+  buildModelDownloadRequestId,
   ensureModelsReady,
   isPrimaryLlmReady,
   useModelStatus,
@@ -387,6 +388,36 @@ describe("useModelStatus", () => {
     expect(bridge.onProgress).toHaveBeenCalled();
     // Listener torn down in finally.
     expect(unsubscribe).toHaveBeenCalled();
+  });
+
+  it("buildModelDownloadRequestId satisfies the Rust validator for every manifest key", () => {
+    // Rust models_download accepts only [A-Za-z0-9_-], max 64 chars. Model
+    // keys contain dots (minicpm-v-4.6-..., qwen3.5-...), which used to make
+    // every dotted-key download fail with "Invalid download request_id.".
+    for (const record of MODEL_MANIFEST) {
+      const requestId = buildModelDownloadRequestId(record.key, 1_700_000_000_000, 7);
+      expect(requestId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+      expect(requestId.length).toBeLessThanOrEqual(64);
+    }
+  });
+
+  it("download() passes a validator-safe requestId to the bridge for dotted keys", async () => {
+    const bridge = installModelsBridge({
+      download: vi.fn(async () => ({ key: LLM_KEY, present: true, sizeBytes: 1 })),
+      listPresence: vi.fn(async () => [presenceRow(LLM_KEY, LLM_FILE, true, 1)]),
+    });
+
+    const { result } = renderHook(() => useModelStatus(["llm"]));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.download(LLM_KEY);
+    });
+
+    expect(bridge.download).toHaveBeenCalledWith({
+      key: LLM_KEY,
+      requestId: expect.stringMatching(/^[A-Za-z0-9_-]{1,64}$/),
+    });
   });
 
   it("download() records the error message when the bridge download rejects", async () => {

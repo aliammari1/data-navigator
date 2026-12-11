@@ -189,6 +189,24 @@ const presenceSubscribers = new Set<() => Promise<void>>();
 const activeDownloads = new Map<string, { requestId: string; unsubscribe: () => void }>();
 let nextRequestId = 0;
 
+/**
+ * Build the download request id sent to the Rust `models_download` command.
+ * The Rust side accepts only `[A-Za-z0-9_-]` and at most 64 chars, but model
+ * keys contain dots (e.g. `minicpm-v-4.6-q4_k_m`) — embedding the raw key
+ * made every dotted-key download fail with "Invalid download request_id.".
+ */
+export function buildModelDownloadRequestId(
+  key: string,
+  timestamp: number,
+  sequence: number,
+): string {
+  const suffix = `${timestamp}-${sequence}`;
+  const prefix = "model-dl-";
+  const keySegment = key.replace(/[^A-Za-z0-9_-]/g, "-");
+  const keyBudget = Math.max(0, 64 - prefix.length - suffix.length - 1);
+  return `${prefix}${keySegment.slice(0, keyBudget)}-${suffix}`;
+}
+
 export function __resetSharedModelDownloadsForTests(): void {
   sharedDownloads = {};
   downloadSubscribers.clear();
@@ -258,7 +276,7 @@ export function useModelStatus(lanes: ModelLane[] = ["llm", "embed"]): UseModelS
     }
     if (activeDownloads.has(key)) return;
 
-    const requestId = `model-dl-${key}-${Date.now()}-${++nextRequestId}`;
+    const requestId = buildModelDownloadRequestId(key, Date.now(), ++nextRequestId);
     setSharedDownload(key, {
       active: true,
       error: null,
