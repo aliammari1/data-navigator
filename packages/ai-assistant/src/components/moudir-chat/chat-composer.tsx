@@ -61,6 +61,7 @@ import {
   Lock,
   Mic,
   Paperclip,
+  Terminal,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -111,6 +112,11 @@ import {
   type ChatStatus as MoudirChatStatus,
   useMoudirChatStore,
 } from "../../client/moudir-chat-store";
+import type { PlaybookDescriptor } from "../../contracts/index.js";
+import {
+  OPERATIONS_PLAYBOOKS,
+  parsePlaybookSlashCommand,
+} from "../../services/operations-playbooks.js";
 import {
   OnlineModeGate,
   showModelRequiredDialog,
@@ -129,6 +135,12 @@ import {
   type MentionQuery,
 } from "./mention-popover";
 import { MoudirVoiceQueryModal } from "./moudir-voice-query-modal";
+import {
+  applyPlaybook,
+  detectPlaybookQuery,
+  PlaybookPopover,
+  type PlaybookQuery,
+} from "./playbook-popover";
 import { ScopeContextBar } from "./scope-context-bar";
 
 const MAX_MENTION_ITEMS = 50;
@@ -313,6 +325,9 @@ export function ChatComposer() {
   const [mention, setMention] = useState<MentionQuery | null>(null);
 
   const [activeMentionId, setActiveMentionId] = useState<string | null>(null);
+  const [playbookQuery, setPlaybookQuery] = useState<PlaybookQuery | null>(null);
+  const [activePlaybookId, setActivePlaybookId] = useState<string | null>(null);
+  const [dismissedPlaybookToken, setDismissedPlaybookToken] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const activeRecord = useMemo(
@@ -401,6 +416,92 @@ export function ChatComposer() {
       setActiveMentionId(filtered[next].id);
     },
     [filtered, activeMentionId],
+  );
+
+  // ─── Playbook slash commands ────────────────────────────────────
+
+  const parsedPlaybook = useMemo(() => parsePlaybookSlashCommand(value), [value]);
+  const activePlaybook = parsedPlaybook
+    ? OPERATIONS_PLAYBOOKS.find((playbook) => playbook.id === parsedPlaybook.playbook)
+    : undefined;
+
+  const filteredPlaybooks = useMemo(() => {
+    if (!playbookQuery) return [];
+    const query = playbookQuery.query.toLowerCase();
+    if (!query) return [...OPERATIONS_PLAYBOOKS];
+    return OPERATIONS_PLAYBOOKS.filter(
+      (playbook) =>
+        playbook.id.includes(query) ||
+        playbook.titleFr.toLowerCase().includes(query) ||
+        playbook.descriptionFr.toLowerCase().includes(query),
+    );
+  }, [playbookQuery]);
+
+  const playbookOpen = playbookQuery !== null;
+
+  useEffect(() => {
+    if (filteredPlaybooks.length === 0) {
+      setActivePlaybookId(null);
+      return;
+    }
+    setActivePlaybookId((current) =>
+      current && filteredPlaybooks.some((playbook) => playbook.id === current)
+        ? current
+        : filteredPlaybooks[0].id,
+    );
+  }, [filteredPlaybooks]);
+
+  const closePlaybook = useCallback(() => {
+    setDismissedPlaybookToken(playbookQuery?.query ?? "");
+    setPlaybookQuery(null);
+  }, [playbookQuery]);
+
+  const insertPlaybook = useCallback(
+    (item: PlaybookDescriptor) => {
+      const el = textareaRef.current;
+      if (!el || !playbookQuery) return;
+      const caret = el.selectionStart ?? value.length;
+      const next = applyPlaybook(value, playbookQuery.start, caret, item.slashCommand);
+      setValue(next.value);
+      setPlaybookQuery(null);
+      setDismissedPlaybookToken(null);
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(next.caret, next.caret);
+      });
+    },
+    [playbookQuery, value],
+  );
+
+  const movePlaybookHighlight = useCallback(
+    (delta: number) => {
+      if (filteredPlaybooks.length === 0) return;
+      const index = Math.max(
+        0,
+        filteredPlaybooks.findIndex((playbook) => playbook.id === activePlaybookId),
+      );
+      const next = (index + delta + filteredPlaybooks.length) % filteredPlaybooks.length;
+      setActivePlaybookId(filteredPlaybooks[next].id);
+    },
+    [filteredPlaybooks, activePlaybookId],
+  );
+
+  const clearPlaybook = useCallback(() => {
+    if (!parsedPlaybook) return;
+    setValue(parsedPlaybook.prompt);
+    setPlaybookQuery(null);
+    setDismissedPlaybookToken(null);
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }, [parsedPlaybook]);
+
+  const insertPlaybookCommand = useCallback(
+    (item: PlaybookDescriptor) => {
+      const rest = parsedPlaybook ? parsedPlaybook.prompt : value.trim();
+      setValue(rest ? `${item.slashCommand} ${rest}` : `${item.slashCommand} `);
+      setPresetsOpen(false);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    [parsedPlaybook, value],
   );
 
   // ─── Sending ───────────────────────────────────────────────────
@@ -503,10 +604,19 @@ export function ChatComposer() {
 
   // ─── Textarea events ────────────────────────────────────────────
 
-  const syncMention = useCallback((el: HTMLTextAreaElement) => {
-    const caret = el.selectionStart ?? el.value.length;
-    setMention(detectMention(el.value, caret));
-  }, []);
+  const syncMention = useCallback(
+    (el: HTMLTextAreaElement) => {
+      const caret = el.selectionStart ?? el.value.length;
+      setMention(detectMention(el.value, caret));
+      const detectedPlaybook = detectPlaybookQuery(el.value, caret);
+      setPlaybookQuery(
+        detectedPlaybook && detectedPlaybook.query !== dismissedPlaybookToken
+          ? detectedPlaybook
+          : null,
+      );
+    },
+    [dismissedPlaybookToken],
+  );
 
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -521,6 +631,32 @@ export function ChatComposer() {
       // Every branch below calls preventDefault(), which is exactly how we take
       // Enter/Tab/Arrows away from PromptInputTextarea's built-in submit: it
       // returns early when the event is already defaultPrevented.
+      if (playbookOpen) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          movePlaybookHighlight(1);
+          return;
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          movePlaybookHighlight(-1);
+          return;
+        }
+        if (event.key === "Enter" || event.key === "Tab") {
+          event.preventDefault();
+          const item =
+            filteredPlaybooks.find((candidate) => candidate.id === activePlaybookId) ??
+            filteredPlaybooks[0];
+          if (item) insertPlaybook(item);
+          return;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closePlaybook();
+          return;
+        }
+      }
+
       if (mentionOpen) {
         if (event.key === "ArrowDown") {
           event.preventDefault();
@@ -561,6 +697,12 @@ export function ChatComposer() {
       moveHighlight,
       insertMention,
       closeMention,
+      playbookOpen,
+      filteredPlaybooks,
+      activePlaybookId,
+      movePlaybookHighlight,
+      insertPlaybook,
+      closePlaybook,
       streaming,
       cancel,
     ],
@@ -684,364 +826,423 @@ export function ChatComposer() {
         </div>
       ) : null}
       <ChatClarificationDock />
-      <MentionPopover
-        activeId={activeMentionId}
-        items={filtered}
-        onActiveIdChange={setActiveMentionId}
+      <PlaybookPopover
+        activeId={activePlaybookId}
+        items={filteredPlaybooks}
+        onActiveIdChange={setActivePlaybookId}
         onOpenChange={(open) => {
-          if (!open) closeMention();
+          if (!open) closePlaybook();
         }}
-        onSelect={insertMention}
-        open={mentionOpen}
+        onSelect={insertPlaybook}
+        open={playbookOpen}
       >
-        <PromptInput
-          className="[&>*]:h-auto [&>*]:flex-col [&>*]:items-stretch [&>*]:rounded-3xl [&>*]:border-border/70 [&>*]:bg-card [&>*]:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.25)] [&>*]:transition-[box-shadow,border-color] [&>*]:duration-300 [&>*]:has-[textarea:focus-visible]:border-primary/40 [&>*]:has-[textarea:focus-visible]:ring-4 [&>*]:has-[textarea:focus-visible]:ring-primary/10"
-          onSubmit={handleSubmit}
-          globalDrop
-          multiple
-          accept={ATTACHMENT_ACCEPT}
-          maxFiles={ATTACHMENT_MAX_FILES}
-          maxFileSize={ATTACHMENT_MAX_FILE_SIZE}
-          onError={(err) => {
-            // TODO: route to the app's real toast/notification system.
-            console.error("[ChatComposer] Attachment error:", err.code, err.message);
+        <MentionPopover
+          activeId={activeMentionId}
+          items={filtered}
+          onActiveIdChange={setActiveMentionId}
+          onOpenChange={(open) => {
+            if (!open) closeMention();
           }}
+          onSelect={insertMention}
+          open={mentionOpen}
         >
-          <PromptInputHeader>
-            <p
-              className="flex min-w-0 items-center gap-1.5 px-5 pt-4 text-xs text-muted-foreground"
-              data-testid="moudir-composer-source"
-            >
-              <BookOpen aria-hidden className="size-3.5 shrink-0" />
-              {activeDataset ? (
-                <>
-                  <span className="shrink-0">Moudir s'appuie sur</span>
-                  <span className="truncate font-medium text-foreground" title={activeDataset.name}>
-                    {friendlyDatasetName(activeDataset)}
-                  </span>
-                </>
-              ) : (
-                <span>Aucune donnée ouverte : Moudir répondra de façon générale</span>
-              )}
-            </p>
-            <ChatComposerAttachments />
-            {attachedContextFiles.length > 0 && (
-              <div className="mx-2 mt-2 flex flex-wrap items-center gap-1.5">
-                {attachedContextFiles.map((f) => {
-                  const ext = f.name.split(".").pop()?.toUpperCase() || "DOC";
-                  return (
-                    <div
-                      key={f.id}
-                      className="flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs text-primary shadow-2xs"
+          <PromptInput
+            className="[&>*]:h-auto [&>*]:flex-col [&>*]:items-stretch [&>*]:rounded-3xl [&>*]:border-border/70 [&>*]:bg-card [&>*]:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.25)] [&>*]:transition-[box-shadow,border-color] [&>*]:duration-300 [&>*]:has-[textarea:focus-visible]:border-primary/40 [&>*]:has-[textarea:focus-visible]:ring-4 [&>*]:has-[textarea:focus-visible]:ring-primary/10"
+            onSubmit={handleSubmit}
+            globalDrop
+            multiple
+            accept={ATTACHMENT_ACCEPT}
+            maxFiles={ATTACHMENT_MAX_FILES}
+            maxFileSize={ATTACHMENT_MAX_FILE_SIZE}
+            onError={(err) => {
+              // TODO: route to the app's real toast/notification system.
+              console.error("[ChatComposer] Attachment error:", err.code, err.message);
+            }}
+          >
+            <PromptInputHeader>
+              <p
+                className="flex min-w-0 items-center gap-1.5 px-5 pt-4 text-xs text-muted-foreground"
+                data-testid="moudir-composer-source"
+              >
+                <BookOpen aria-hidden className="size-3.5 shrink-0" />
+                {activeDataset ? (
+                  <>
+                    <span className="shrink-0">Moudir s'appuie sur</span>
+                    <span
+                      className="truncate font-medium text-foreground"
+                      title={activeDataset.name}
                     >
-                      <FileText className="size-3.5 shrink-0 text-primary" />
-                      <span className="max-w-[180px] truncate font-medium text-xs text-foreground">
-                        {f.name}
-                      </span>
-                      <Badge
-                        variant="outline"
-                        className="h-4 border-primary/30 px-1 font-mono text-[9px] text-primary"
+                      {friendlyDatasetName(activeDataset)}
+                    </span>
+                  </>
+                ) : (
+                  <span>Aucune donnée ouverte : Moudir répondra de façon générale</span>
+                )}
+                {activePlaybook && parsedPlaybook ? (
+                  <span
+                    data-testid="moudir-active-playbook-chip"
+                    className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-ai/40 bg-ai/10 px-2 py-0.5 text-[11px] font-medium text-foreground"
+                  >
+                    <Terminal className="size-3 text-ai" />
+                    <span className="font-mono">{activePlaybook.slashCommand}</span>
+                    <span className="hidden md:inline">{activePlaybook.titleFr}</span>
+                    <button
+                      type="button"
+                      aria-label={`Retirer le playbook ${activePlaybook.titleFr}`}
+                      onClick={clearPlaybook}
+                      className="rounded-full p-0.5 text-muted-foreground transition hover:text-foreground"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ) : null}
+              </p>
+              <ChatComposerAttachments />
+              {attachedContextFiles.length > 0 && (
+                <div className="mx-2 mt-2 flex flex-wrap items-center gap-1.5">
+                  {attachedContextFiles.map((f) => {
+                    const ext = f.name.split(".").pop()?.toUpperCase() || "DOC";
+                    return (
+                      <div
+                        key={f.id}
+                        className="flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs text-primary shadow-2xs"
                       >
-                        {ext}
-                      </Badge>
+                        <FileText className="size-3.5 shrink-0 text-primary" />
+                        <span className="max-w-[180px] truncate font-medium text-xs text-foreground">
+                          {f.name}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="h-4 border-primary/30 px-1 font-mono text-[9px] text-primary"
+                        >
+                          {ext}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAttachedContextFiles((prev) =>
+                              prev.filter((item) => item.id !== f.id),
+                            )
+                          }
+                          className="rounded p-0.5 text-muted-foreground transition hover:bg-primary/20 hover:text-foreground"
+                          aria-label={`Détacher ${f.name}`}
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {attachedContextFiles.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setAttachedContextFiles([])}
+                      className="text-[10px] text-muted-foreground underline-offset-2 hover:underline"
+                    >
+                      Tout retirer
+                    </button>
+                  )}
+                </div>
+              )}
+            </PromptInputHeader>
+            <PromptInputBody>
+              <PromptInputTextarea
+                aria-label="Message pour Moudir"
+                onChange={handleChange}
+                onClick={(event) => syncMention(event.currentTarget)}
+                onKeyDown={handleKeyDown}
+                onKeyUp={(event) => syncMention(event.currentTarget)}
+                className="min-h-12 px-5 pt-2 pb-1 text-base leading-relaxed placeholder:text-muted-foreground/70"
+                placeholder={placeholder}
+                ref={textareaRef}
+                value={value}
+              />
+
+              <PromptInputFooter>
+                <PromptInputTools>
+                  <PromptInputActionMenu modal={false}>
+                    <PromptInputActionMenuTrigger
+                      aria-label="Joindre un fichier ou une capture"
+                      title="Joindre un fichier ou une capture d'écran"
+                    >
+                      <Paperclip className="size-4" />
+                    </PromptInputActionMenuTrigger>
+                    <PromptInputActionMenuContent className="min-w-[16rem]">
+                      <PromptInputActionAddAttachments label="Joindre un fichier de référence" />
+                      <PromptInputActionAddScreenshot label="Capturer l'écran" />
+                    </PromptInputActionMenuContent>
+                  </PromptInputActionMenu>
+
+                  <DropdownMenu modal={false} open={presetsOpen} onOpenChange={setPresetsOpen}>
+                    <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        onClick={() =>
-                          setAttachedContextFiles((prev) => prev.filter((item) => item.id !== f.id))
-                        }
-                        className="rounded p-0.5 text-muted-foreground transition hover:bg-primary/20 hover:text-foreground"
-                        aria-label={`Détacher ${f.name}`}
+                        aria-label="Suggestions d'analyses"
+                        data-testid="query-presets-menu-trigger"
+                        onClick={() => setPresetsOpen((v) => !v)}
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <X className="size-3" />
+                        <Lightbulb className="size-4" />
+                        <span>Idées</span>
                       </button>
-                    </div>
-                  );
-                })}
-                {attachedContextFiles.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setAttachedContextFiles([])}
-                    className="text-[10px] text-muted-foreground underline-offset-2 hover:underline"
-                  >
-                    Tout retirer
-                  </button>
-                )}
-              </div>
-            )}
-          </PromptInputHeader>
-          <PromptInputBody>
-            <PromptInputTextarea
-              aria-label="Message pour Moudir"
-              onChange={handleChange}
-              onClick={(event) => syncMention(event.currentTarget)}
-              onKeyDown={handleKeyDown}
-              onKeyUp={(event) => syncMention(event.currentTarget)}
-              className="min-h-12 px-5 pt-2 pb-1 text-base leading-relaxed placeholder:text-muted-foreground/70"
-              placeholder={placeholder}
-              ref={textareaRef}
-              value={value}
-            />
-
-            <PromptInputFooter>
-              <PromptInputTools>
-                <PromptInputActionMenu modal={false}>
-                  <PromptInputActionMenuTrigger
-                    aria-label="Joindre un fichier ou une capture"
-                    title="Joindre un fichier ou une capture d'écran"
-                  >
-                    <Paperclip className="size-4" />
-                  </PromptInputActionMenuTrigger>
-                  <PromptInputActionMenuContent className="min-w-[16rem]">
-                    <PromptInputActionAddAttachments label="Joindre un fichier de référence" />
-                    <PromptInputActionAddScreenshot label="Capturer l'écran" />
-                  </PromptInputActionMenuContent>
-                </PromptInputActionMenu>
-
-                <DropdownMenu modal={false} open={presetsOpen} onOpenChange={setPresetsOpen}>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Suggestions d'analyses"
-                      data-testid="query-presets-menu-trigger"
-                      onClick={() => setPresetsOpen((v) => !v)}
-                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      className="min-w-[18rem]"
+                      data-testid="query-presets-menu-content"
                     >
-                      <Lightbulb className="size-4" />
-                      <span>Idées</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="start"
-                    className="min-w-[18rem]"
-                    data-testid="query-presets-menu-content"
-                  >
-                    <DropdownMenuLabel className="flex items-center gap-1.5 text-xs">
-                      <Lightbulb className="size-3.5 text-primary" />
-                      <span>{isTelecom ? "Analyses Télécom rapides" : "Analyses rapides"}</span>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {presets.map((preset) => (
-                      <DropdownMenuItem
-                        key={preset.id}
-                        data-testid={`preset-item-${preset.id}`}
-                        className="flex flex-col items-start gap-0.5 py-1.5 cursor-pointer"
-                        onSelect={() => {
-                          setValue(preset.prompt);
-                          setPresetsOpen(false);
-                          requestAnimationFrame(() => {
-                            textareaRef.current?.focus();
-                          });
-                        }}
-                      >
-                        <span className="font-medium text-xs text-foreground">{preset.label}</span>
-                        <span className="text-[10px] text-muted-foreground line-clamp-1">
-                          {preset.prompt}
-                        </span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <PromptInputButton
-                  type="button"
-                  aria-label="Dicter votre question"
-                  data-testid="moudir-voice-input-btn"
-                  className="rounded-full px-3 text-sm font-normal text-muted-foreground hover:text-foreground"
-                  onClick={() => setVoiceModalOpen(true)}
-                >
-                  <Mic className="size-4" />
-                  <span className="hidden sm:inline">Dicter</span>
-                </PromptInputButton>
-
-                <ModelSelector open={modelPickerOpen} onOpenChange={setModelPickerOpen}>
-                  <ModelSelectorTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={`${assistantReady ? "Assistant prêt" : "Assistant à installer"}. Changer le modèle actif`}
-                      title={activeRecord?.label ?? "Aucun modèle installé"}
-                      className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "size-2 shrink-0 rounded-full",
-                          assistantReady ? "bg-emerald-500" : "bg-amber-500",
-                        )}
-                      />
-                      <span className="hidden whitespace-nowrap sm:inline">
-                        {assistantReady ? "Assistant prêt" : "Assistant à installer"}
-                      </span>
-                      <ChevronDown className="size-3.5 shrink-0 opacity-60" />
-                    </button>
-                  </ModelSelectorTrigger>
-                  <ModelSelectorContent align="start" side="top">
-                    {(isOnline || installedChatRecords.length > 0) && (
-                      <ModelSelectorInput placeholder="Rechercher un modèle GGUF…" />
-                    )}
-                    <ModelSelectorList>
-                      <ModelSelectorEmpty>Aucun modèle correspondant.</ModelSelectorEmpty>
-
-                      {installedChatRecords.length > 0 && (
-                        <ModelSelectorGroup heading="Modèles installés">
-                          {installedChatRecords.map((record) => {
-                            const ggufFile = `${record.key}.gguf`;
-                            const isSelected = activeModel === ggufFile;
-                            return (
-                              <ModelSelectorItem
-                                key={record.key}
-                                value={`${record.label} ${record.family} ${record.key}`}
-                                onSelect={() => {
-                                  setModel(ggufFile);
-                                  setModelPickerOpen(false);
-                                }}
-                                className="cursor-pointer"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <ModelSelectorName className="block">
-                                    {record.label}
-                                  </ModelSelectorName>
-                                  <span className="text-[10px] text-muted-foreground">
-                                    {record.sizeLabel}
-                                    {!record.capabilities.tools ? " · sans outils" : ""}
-                                  </span>
-                                  {record.capabilityNote && (
-                                    <span className="block text-[10px] text-amber-600 dark:text-amber-400">
-                                      {record.capabilityNote}
-                                    </span>
-                                  )}
-                                </div>
-                                {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                              </ModelSelectorItem>
-                            );
-                          })}
-                        </ModelSelectorGroup>
-                      )}
-
-                      {installedChatRecords.length > 0 && downloadableChatRecords.length > 0 && (
-                        <ModelSelectorSeparator />
-                      )}
-
-                      {downloadableChatRecords.length > 0 && (
-                        <OnlineModeGate
-                          compact
-                          className="m-2.5"
-                          title="Téléchargement indisponible en mode Hors-ligne"
-                          description="Passez en mode En ligne pour télécharger un modèle GGUF pour Moudir."
+                      <DropdownMenuLabel className="flex items-center gap-1.5 text-xs">
+                        <Lightbulb className="size-3.5 text-primary" />
+                        <span>{isTelecom ? "Analyses Télécom rapides" : "Analyses rapides"}</span>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      {presets.map((preset) => (
+                        <DropdownMenuItem
+                          key={preset.id}
+                          data-testid={`preset-item-${preset.id}`}
+                          className="flex flex-col items-start gap-0.5 py-1.5 cursor-pointer"
+                          onSelect={() => {
+                            setValue(preset.prompt);
+                            setPresetsOpen(false);
+                            requestAnimationFrame(() => {
+                              textareaRef.current?.focus();
+                            });
+                          }}
                         >
-                          <ModelSelectorGroup heading="Modèles disponibles">
-                            {downloadableChatRecords.map((record) => {
-                              const dl = downloads[record.key];
-                              const isDownloading = dl?.active ?? false;
-                              const pct = dl ? Math.max(0, Math.min(100, dl.percent)) : 0;
+                          <span className="font-medium text-xs text-foreground">
+                            {preset.label}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground line-clamp-1">
+                            {preset.prompt}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="flex items-center gap-1.5 text-xs">
+                        <Terminal className="size-3.5 text-primary" />
+                        <span>Playbooks opérationnels</span>
+                      </DropdownMenuLabel>
+                      {OPERATIONS_PLAYBOOKS.map((playbook) => (
+                        <DropdownMenuItem
+                          key={playbook.id}
+                          data-testid={`playbook-menu-item-${playbook.id}`}
+                          className="flex flex-col items-start gap-0.5 py-1.5 cursor-pointer"
+                          onSelect={() => insertPlaybookCommand(playbook)}
+                        >
+                          <span className="font-medium text-xs text-foreground">
+                            <span className="font-mono">{playbook.slashCommand}</span> ·{" "}
+                            {playbook.titleFr}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground line-clamp-1">
+                            {playbook.descriptionFr}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <PromptInputButton
+                    type="button"
+                    aria-label="Dicter votre question"
+                    data-testid="moudir-voice-input-btn"
+                    className="rounded-full px-3 text-sm font-normal text-muted-foreground hover:text-foreground"
+                    onClick={() => setVoiceModalOpen(true)}
+                  >
+                    <Mic className="size-4" />
+                    <span className="hidden sm:inline">Dicter</span>
+                  </PromptInputButton>
+
+                  <ModelSelector open={modelPickerOpen} onOpenChange={setModelPickerOpen}>
+                    <ModelSelectorTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`${assistantReady ? "Assistant prêt" : "Assistant à installer"}. Changer le modèle actif`}
+                        title={activeRecord?.label ?? "Aucun modèle installé"}
+                        className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-2 shrink-0 rounded-full",
+                            assistantReady ? "bg-emerald-500" : "bg-amber-500",
+                          )}
+                        />
+                        <span className="hidden whitespace-nowrap sm:inline">
+                          {assistantReady ? "Assistant prêt" : "Assistant à installer"}
+                        </span>
+                        <ChevronDown className="size-3.5 shrink-0 opacity-60" />
+                      </button>
+                    </ModelSelectorTrigger>
+                    <ModelSelectorContent align="start" side="top">
+                      {(isOnline || installedChatRecords.length > 0) && (
+                        <ModelSelectorInput placeholder="Rechercher un modèle GGUF…" />
+                      )}
+                      <ModelSelectorList>
+                        <ModelSelectorEmpty>Aucun modèle correspondant.</ModelSelectorEmpty>
+
+                        {installedChatRecords.length > 0 && (
+                          <ModelSelectorGroup heading="Modèles installés">
+                            {installedChatRecords.map((record) => {
+                              const ggufFile = `${record.key}.gguf`;
+                              const isSelected = activeModel === ggufFile;
                               return (
                                 <ModelSelectorItem
                                   key={record.key}
                                   value={`${record.label} ${record.family} ${record.key}`}
                                   onSelect={() => {
-                                    if (!isDownloading) void download(record.key);
+                                    setModel(ggufFile);
+                                    setModelPickerOpen(false);
                                   }}
-                                  className="items-start py-2"
+                                  className="cursor-pointer"
                                 >
-                                  <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="min-w-0 flex-1">
                                     <ModelSelectorName className="block">
                                       {record.label}
                                     </ModelSelectorName>
-                                    <span className="block text-[10px] text-muted-foreground tabular-nums">
-                                      ~{Math.round(record.downloadMb)} Mo · {record.sizeLabel}
+                                    <span className="text-[10px] text-muted-foreground">
+                                      {record.sizeLabel}
+                                      {!record.capabilities.tools ? " · sans outils" : ""}
                                     </span>
-                                    {isDownloading && (
-                                      <div className="pt-1 space-y-1">
-                                        <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
-                                          <span>Téléchargement…</span>
-                                          <span>{pct}%</span>
-                                        </div>
-                                        <Progress value={pct} className="h-1.5" />
-                                      </div>
-                                    )}
-                                    {!isDownloading && dl?.error && (
-                                      <p className="text-[10px] text-destructive">{dl.error}</p>
+                                    {record.capabilityNote && (
+                                      <span className="block text-[10px] text-amber-600 dark:text-amber-400">
+                                        {record.capabilityNote}
+                                      </span>
                                     )}
                                   </div>
-                                  <div className="flex-none pt-0.5">
-                                    {isDownloading ? (
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void cancelDownload(record.key);
-                                        }}
-                                      >
-                                        Annuler
-                                      </Button>
-                                    ) : (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        className="h-7 gap-1 px-2 text-xs"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void download(record.key);
-                                        }}
-                                      >
-                                        <Download className="size-3" />
-                                        Installer
-                                      </Button>
-                                    )}
-                                  </div>
+                                  {isSelected && (
+                                    <Check className="size-3.5 shrink-0 text-primary" />
+                                  )}
                                 </ModelSelectorItem>
                               );
                             })}
                           </ModelSelectorGroup>
-                        </OnlineModeGate>
-                      )}
-                    </ModelSelectorList>
+                        )}
 
-                    <div className="border-t border-border p-1.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-start gap-2 h-8 text-xs text-muted-foreground hover:text-foreground"
-                        onClick={() => {
-                          setModelPickerOpen(false);
-                          showDialog("Choisissez un modèle local pour Moudir.");
-                        }}
-                      >
-                        <Download className="size-3.5" />
-                        Gérer les modèles…
-                      </Button>
-                    </div>
-                  </ModelSelectorContent>
-                </ModelSelector>
-              </PromptInputTools>
+                        {installedChatRecords.length > 0 && downloadableChatRecords.length > 0 && (
+                          <ModelSelectorSeparator />
+                        )}
 
-              <PromptInputSubmit
-                aria-label={
-                  streaming
-                    ? "Arrêter la génération"
-                    : status === "loading-model"
-                      ? "Chargement du modèle… (Échap pour annuler)"
-                      : "Envoyer"
-                }
-                disabled={stoppable ? false : busy || !canSend}
-                className={cn(
-                  "size-9 rounded-full transition-transform duration-200",
-                  canSend && !busy && "motion-safe:hover:scale-105",
-                )}
-                onStop={cancel}
-                status={toChatStatus(status)}
-              >
-                {status === "idle" ? (
-                  <ArrowUp className="size-[18px]" strokeWidth={2.25} />
-                ) : undefined}
-              </PromptInputSubmit>
-            </PromptInputFooter>
-          </PromptInputBody>
-        </PromptInput>
-      </MentionPopover>
+                        {downloadableChatRecords.length > 0 && (
+                          <OnlineModeGate
+                            compact
+                            className="m-2.5"
+                            title="Téléchargement indisponible en mode Hors-ligne"
+                            description="Passez en mode En ligne pour télécharger un modèle GGUF pour Moudir."
+                          >
+                            <ModelSelectorGroup heading="Modèles disponibles">
+                              {downloadableChatRecords.map((record) => {
+                                const dl = downloads[record.key];
+                                const isDownloading = dl?.active ?? false;
+                                const pct = dl ? Math.max(0, Math.min(100, dl.percent)) : 0;
+                                return (
+                                  <ModelSelectorItem
+                                    key={record.key}
+                                    value={`${record.label} ${record.family} ${record.key}`}
+                                    onSelect={() => {
+                                      if (!isDownloading) void download(record.key);
+                                    }}
+                                    className="items-start py-2"
+                                  >
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <ModelSelectorName className="block">
+                                        {record.label}
+                                      </ModelSelectorName>
+                                      <span className="block text-[10px] text-muted-foreground tabular-nums">
+                                        ~{Math.round(record.downloadMb)} Mo · {record.sizeLabel}
+                                      </span>
+                                      {isDownloading && (
+                                        <div className="pt-1 space-y-1">
+                                          <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
+                                            <span>Téléchargement…</span>
+                                            <span>{pct}%</span>
+                                          </div>
+                                          <Progress value={pct} className="h-1.5" />
+                                        </div>
+                                      )}
+                                      {!isDownloading && dl?.error && (
+                                        <p className="text-[10px] text-destructive">{dl.error}</p>
+                                      )}
+                                    </div>
+                                    <div className="flex-none pt-0.5">
+                                      {isDownloading ? (
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            void cancelDownload(record.key);
+                                          }}
+                                        >
+                                          Annuler
+                                        </Button>
+                                      ) : (
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          className="h-7 gap-1 px-2 text-xs"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            void download(record.key);
+                                          }}
+                                        >
+                                          <Download className="size-3" />
+                                          Installer
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </ModelSelectorItem>
+                                );
+                              })}
+                            </ModelSelectorGroup>
+                          </OnlineModeGate>
+                        )}
+                      </ModelSelectorList>
+
+                      <div className="border-t border-border p-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-start gap-2 h-8 text-xs text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            setModelPickerOpen(false);
+                            showDialog("Choisissez un modèle local pour Moudir.");
+                          }}
+                        >
+                          <Download className="size-3.5" />
+                          Gérer les modèles…
+                        </Button>
+                      </div>
+                    </ModelSelectorContent>
+                  </ModelSelector>
+                </PromptInputTools>
+
+                <PromptInputSubmit
+                  aria-label={
+                    streaming
+                      ? "Arrêter la génération"
+                      : status === "loading-model"
+                        ? "Chargement du modèle… (Échap pour annuler)"
+                        : "Envoyer"
+                  }
+                  disabled={stoppable ? false : busy || !canSend}
+                  className={cn(
+                    "size-9 rounded-full transition-transform duration-200",
+                    canSend && !busy && "motion-safe:hover:scale-105",
+                  )}
+                  onStop={cancel}
+                  status={toChatStatus(status)}
+                >
+                  {status === "idle" ? (
+                    <ArrowUp className="size-[18px]" strokeWidth={2.25} />
+                  ) : undefined}
+                </PromptInputSubmit>
+              </PromptInputFooter>
+            </PromptInputBody>
+          </PromptInput>
+        </MentionPopover>
+      </PlaybookPopover>
 
       <div
         aria-live="polite"

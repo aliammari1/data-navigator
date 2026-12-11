@@ -3,6 +3,7 @@ import {
   type ChatPromptResult,
   type ChatToolEvent,
   type OpenChatSessionInput,
+  parsePlaybookSlashCommand,
   type SendChatPromptInput,
 } from "@dn/ai-assistant";
 import {
@@ -75,6 +76,7 @@ interface DesktopChatSessionBridge {
     datasetId?: string | null;
     reportContext?: string | null;
     requestId?: string;
+    playbook?: string;
   }): Promise<ChatPromptResult>;
   abort(requestId: string): Promise<boolean>;
   preload(input: { conversationId: string; text: string }): Promise<void>;
@@ -156,13 +158,19 @@ export async function sendChatPrompt(input: SendChatPromptInput): Promise<ChatPr
       await api.ready();
       if (input.signal?.aborted) throw abortError();
     }
+    // Leading playbook slash commands (/bilan, /ecarts, ...) route to the
+    // Rust playbook path: skill preload + tool restriction. The remainder
+    // becomes the user text; a bare command keeps its full text so the
+    // model never receives an empty user turn.
+    const parsedPlaybook = parsePlaybookSlashCommand(input.text);
     const result = await callIpc(() =>
       api.prompt({
         conversationId: input.conversationId,
-        text: input.text,
+        text: parsedPlaybook?.prompt ? parsedPlaybook.prompt : input.text,
         datasetId: input.datasetId,
         reportContext: input.reportContext,
         requestId,
+        ...(parsedPlaybook ? { playbook: parsedPlaybook.playbook } : {}),
       }),
     );
     return {

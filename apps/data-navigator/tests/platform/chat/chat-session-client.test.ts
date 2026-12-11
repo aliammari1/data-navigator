@@ -185,6 +185,39 @@ describe("chat-session-client", () => {
       });
     });
 
+    it("routes a leading playbook slash command to the bridge with its remainder text", async () => {
+      const bridge = installBridge();
+      bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
+
+      await sendChatPrompt({ conversationId: "c1", text: "/bilan résumé d'avril" });
+
+      expect(bridge.prompt).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "résumé d'avril", playbook: "bilan" }),
+      );
+    });
+
+    it("keeps the full text for a bare playbook command (no empty user turn)", async () => {
+      const bridge = installBridge();
+      bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
+
+      await sendChatPrompt({ conversationId: "c1", text: "/qualite" });
+
+      expect(bridge.prompt).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "/qualite", playbook: "qualite" }),
+      );
+    });
+
+    it("does not set a playbook for ordinary text", async () => {
+      const bridge = installBridge();
+      bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
+
+      await sendChatPrompt({ conversationId: "c1", text: "résume ces données" });
+
+      const promptInput = bridge.prompt.mock.calls[0][0] as Record<string, unknown>;
+      expect(promptInput.text).toBe("résume ces données");
+      expect(promptInput.playbook).toBeUndefined();
+    });
+
     it("does not subscribe onToken/onTool when the caller does not pass them", async () => {
       const bridge = installBridge();
       bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
