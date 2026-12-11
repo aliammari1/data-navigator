@@ -1,0 +1,38 @@
+.github/workflows/actions.lock
+  h_8b0cb32cd9c44b 36,38
+.pre-commit-config.yaml
+  h_8b0cb32cd9c44b 1-292
+AGENTS.md
+  h_8b0cb32cd9c44b 32-33
+_typos.toml
+  h_8b0cb32cd9c44b 25-26
+apps/data-navigator/src/adapters/desktop/bindings/CollabStatus.ts
+  h_8b0cb32cd9c44b 7-11
+apps/data-navigator/src/adapters/desktop/bindings/MetricRecipeInput.ts
+  h_8b0cb32cd9c44b 8
+apps/data-navigator/src/adapters/desktop/bindings/RawYamlInput.ts
+  h_8b0cb32cd9c44b 3
+apps/data-navigator/src/adapters/desktop/bindings/SpecRevisionInput.ts
+  h_8b0cb32cd9c44b 1-3
+apps/data-navigator/src/adapters/desktop/bindings/VerifiedResult.ts
+  h_8b0cb32cd9c44b 6
+mise.toml
+  h_8b0cb32cd9c44b 18-21
+package.json
+  h_8b0cb32cd9c44b 60-62,68
+pnpm-lock.yaml
+  h_8b0cb32cd9c44b 66,84-86,2786-2855,5555-5556,6499-6502,6941-6943,7610-7612,8811-8814,8854-8855,10486-10487,10489-10490,10492-10493,10495-10496,10498-10543,13035,13783,13904-13909,14386-14391,15286-15287,16616-16617,16631,16633,16635,16637
+pnpm-workspace.yaml
+  h_8b0cb32cd9c44b 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f50a7dc2ebb4dfab2078a7fdea2be88fe19be8f",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
