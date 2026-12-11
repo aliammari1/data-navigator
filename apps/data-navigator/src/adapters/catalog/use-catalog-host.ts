@@ -60,10 +60,6 @@ const setFolderColor: CatalogHostPorts["setFolderColor"] = (id, color) => {
   }));
 };
 
-const useMenuCommands: CatalogHostPorts["useMenuCommands"] = (handlers) => {
-  useAppCommands("folders", handlers);
-};
-
 /**
  * Binds the single app-owned datasets/folders stores and host runtime services
  * (router, toast, DuckDB preview, AI provider, desktop bus) to the portable
@@ -73,6 +69,12 @@ export function useCatalogHost(): CatalogHostPorts {
   const routerNavigate = useNavigate();
   const ai = useAI();
   const windowId = useWindowId();
+
+  // Scope menu commands to this window: without windowId every open
+  // Catalogue window handles commands targeted at just one of them.
+  const useMenuCommands: CatalogHostPorts["useMenuCommands"] = (handlers) => {
+    useAppCommands("folders", handlers, { windowId });
+  };
 
   const datasets = useDataStore((state) => state.datasets);
   const removeDataset = useDataStore((state) => state.removeDataset);
