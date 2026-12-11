@@ -1,0 +1,19 @@
+apps/data-navigator/tests/e2e-native/native-journeys.spec.mjs
+  s_2e76c86e94acbc::t_f4caca11220b60 42,45-53,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dd452554d0fc52bb64c02a2cb5be25a150980dee",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
