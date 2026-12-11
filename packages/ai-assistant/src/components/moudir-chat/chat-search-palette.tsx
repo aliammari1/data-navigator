@@ -63,7 +63,7 @@ export const JUMP_TO_MESSAGE_EVENT = "moudir-chat:jump-to-message";
  */
 export interface JumpToMessageDetail {
   conversationId: string;
-  messageId?: number | null;
+  messageId?: string | null;
 }
 
 /**
@@ -237,7 +237,7 @@ export function ChatSearchPalette({ open, onOpenChange, conversations }: ChatSea
   }, [hits, titleById]);
 
   const jump = useCallback(
-    (conversationId: string, messageId?: number) => {
+    (conversationId: string, messageId?: string) => {
       window.dispatchEvent(
         new CustomEvent<JumpToMessageDetail>(JUMP_TO_MESSAGE_EVENT, {
           detail: { conversationId, messageId },
