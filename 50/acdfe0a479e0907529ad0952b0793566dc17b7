@@ -1,0 +1,14 @@
+apps/data-navigator/tests/features/desktop/document-editor.test.tsx
+  h_8b0cb32cd9c44b 518
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "50acdfe0a479e0907529ad0952b0793566dc17b7",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
