@@ -1,0 +1,22 @@
+apps/data-navigator/src/adapters/desktop/ask-moudir.ts
+  s_2e76c86e94acbc::t_9afea35823f353 6-15
+apps/data-navigator/src/adapters/catalog/use-catalog-host.ts
+  s_2e76c86e94acbc::t_c28da030d51856 73-77
+  s_2e76c86e94acbc::t_a4023098f1d229 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cddc98422e809e360d8ed2bc46c787c7ca8cfada",
+  "prompts": {},
+  "sessions": {
+    "s_2e76c86e94acbc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9b78c83fffe5J8vH7JjohUInk",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
