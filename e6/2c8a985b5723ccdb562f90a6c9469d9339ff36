@@ -1,0 +1,18 @@
+.github/workflows/actions.lock
+  h_8b0cb32cd9c44b 33,42,98,111-113
+.github/workflows/security.yml
+  h_8b0cb32cd9c44b 57
+.github/workflows/tauri-desktop.yml
+  h_8b0cb32cd9c44b 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e62c8a985b5723ccdb562f90a6c9469d9339ff36",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
