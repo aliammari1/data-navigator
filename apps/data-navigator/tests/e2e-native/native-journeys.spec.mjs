@@ -39,11 +39,20 @@ async function waitStep(label, fn) {
 
 async function pageState() {
   try {
-    const [url, body] = await Promise.all([
+    const [url, body, html, resources] = await Promise.all([
       browser.getUrl().catch(() => "?"),
       browser.execute(() => (document.body?.innerText ?? "").slice(0, 500)).catch(() => "?"),
+      browser.execute(() => document.documentElement.outerHTML.slice(0, 800)).catch(() => "?"),
+      browser
+        .execute(() =>
+          performance
+            .getEntriesByType("resource")
+            .slice(0, 12)
+            .map((e) => `${e.name.split("/").pop()}:${e.responseStatus}`),
+        )
+        .catch(() => "?"),
     ]);
-    return `url=${url} body=${JSON.stringify(body)}`;
+    return `url=${url} body=${JSON.stringify(body)} html=${JSON.stringify(html)} resources=${JSON.stringify(resources)}`;
   } catch {
     return "(page state unavailable)";
   }
