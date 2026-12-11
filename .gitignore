@@ -244,3 +244,7 @@ apps/data-navigator/src-tauri/bindings/
 
 # Agent worker prompts left by orchestrated spec runs
 specs/**/.worker-*.md
+
+# Local spec-kit tooling scaffolding (templates/scripts are upstream
+# artifacts, not part of the product repo)
+.specify/
