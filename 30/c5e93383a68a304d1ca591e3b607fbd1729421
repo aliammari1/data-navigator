@@ -1,0 +1,18 @@
+.github/workflows/tauri-desktop.yml
+  h_8b0cb32cd9c44b 52-53,120-121
+.github/workflows/tauri-e2e.yml
+  h_8b0cb32cd9c44b 49-50
+apps/data-navigator/scripts/fetch-sidecars.mjs
+  h_8b0cb32cd9c44b 49-55,62,82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "30c5e93383a68a304d1ca591e3b607fbd1729421",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
