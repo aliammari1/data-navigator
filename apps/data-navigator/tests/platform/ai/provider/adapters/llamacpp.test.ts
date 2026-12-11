@@ -2,16 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 // ─── Mock external dependencies ───────────────────────────────────────────────
-// Mock isElectron so we control it per-test
-vi.mock("@/adapters/electron/electron-fs", () => ({
-  isElectron: vi.fn(),
+// Mock isDesktop so we control it per-test
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
+  isDesktop: vi.fn(),
 }));
-
-// electron/model-download-service.ts imports the real `electron` module at the
-// top level for app.getPath — stub it so we can import its (side-effect-free)
-// MODEL_DOWNLOADS export as the cross-check authority below (same pattern as
-// tests/platform/ai/models/model-manifest.test.ts).
-vi.mock("electron", () => ({ app: { getPath: () => "" } }));
 
 // Mock @dn/ai-engine helpers used by llamacppProvider while keeping manifest exports real
 vi.mock("@dn/ai-engine", async (importOriginal) => {
@@ -32,7 +26,7 @@ import {
 } from "@dn/ai-engine";
 // ─── Import AFTER mocking ─────────────────────────────────────────────────────
 import { llamacppProvider } from "@/adapters/ai/provider/adapters/llamacpp";
-import { isElectron } from "@/adapters/electron/electron-fs";
+import { isDesktop } from "@/adapters/desktop/desktop-fs";
 
 const MODEL_DOWNLOADS = MODEL_MANIFEST.filter((m) => m.ggufFile).map((m) => ({
   file: m.ggufFile as string,
@@ -50,7 +44,7 @@ function downloadEntry(id: string) {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Build a mock electronLlama API that records calls. */
+/** Build a mock desktopLlama API that records calls. */
 function makeApi() {
   return {
     isAvailable: vi.fn<() => Promise<boolean>>(),
@@ -63,10 +57,10 @@ function makeApi() {
   };
 }
 
-/** Install a mock electronLlama on the window and return both it and a cleanup. */
+/** Install a mock desktopLlama on the window and return both it and a cleanup. */
 function installLlama() {
   const api = makeApi();
-  Object.defineProperty(window, "electronLlama", {
+  Object.defineProperty(window, "desktopLlama", {
     value: api,
     writable: true,
     configurable: true,
@@ -74,11 +68,11 @@ function installLlama() {
   return api;
 }
 
-/** Remove electronLlama from the window. */
+/** Remove desktopLlama from the window. */
 function uninstallLlama() {
   // Remove the property so bridge() returns null
   try {
-    Object.defineProperty(window, "electronLlama", {
+    Object.defineProperty(window, "desktopLlama", {
       value: undefined,
       writable: true,
       configurable: true,
@@ -91,7 +85,7 @@ function uninstallLlama() {
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  vi.mocked(isElectron).mockReturnValue(true);
+  vi.mocked(isDesktop).mockReturnValue(true);
   vi.mocked(toSystemUser).mockReturnValue({ system: "", user: "test prompt" });
   vi.mocked(zodToInlineJsonSchema).mockReset();
   vi.mocked(generateStructuredByPrompt).mockReset();
@@ -134,11 +128,11 @@ describe("llamacppProvider static properties", () => {
 // ─── isAvailable ──────────────────────────────────────────────────────────────
 
 describe("llamacppProvider.isAvailable", () => {
-  it("returns true when electronLlama.isAvailable resolves true and isElectron() is true", async () => {
+  it("returns true when desktopLlama.isAvailable resolves true and isDesktop() is true", async () => {
     // Arrange
     const api = installLlama();
     api.isAvailable.mockResolvedValue(true);
-    vi.mocked(isElectron).mockReturnValue(true);
+    vi.mocked(isDesktop).mockReturnValue(true);
 
     // Act
     const result = await llamacppProvider.isAvailable();
@@ -148,11 +142,11 @@ describe("llamacppProvider.isAvailable", () => {
     expect(api.isAvailable).toHaveBeenCalledTimes(1);
   });
 
-  it("returns false when electronLlama.isAvailable resolves false", async () => {
+  it("returns false when desktopLlama.isAvailable resolves false", async () => {
     // Arrange
     const api = installLlama();
     api.isAvailable.mockResolvedValue(false);
-    vi.mocked(isElectron).mockReturnValue(true);
+    vi.mocked(isDesktop).mockReturnValue(true);
 
     // Act
     const result = await llamacppProvider.isAvailable();
@@ -161,10 +155,10 @@ describe("llamacppProvider.isAvailable", () => {
     expect(result).toBe(false);
   });
 
-  it("returns false when isElectron() returns false", async () => {
+  it("returns false when isDesktop() returns false", async () => {
     // Arrange
     installLlama();
-    vi.mocked(isElectron).mockReturnValue(false);
+    vi.mocked(isDesktop).mockReturnValue(false);
 
     // Act
     const result = await llamacppProvider.isAvailable();
@@ -173,10 +167,10 @@ describe("llamacppProvider.isAvailable", () => {
     expect(result).toBe(false);
   });
 
-  it("returns false when electronLlama bridge is not present (null)", async () => {
-    // Arrange: no electronLlama on window
+  it("returns false when desktopLlama bridge is not present (null)", async () => {
+    // Arrange: no desktopLlama on window
     uninstallLlama();
-    vi.mocked(isElectron).mockReturnValue(true);
+    vi.mocked(isDesktop).mockReturnValue(true);
 
     // Act
     const result = await llamacppProvider.isAvailable();
@@ -185,11 +179,11 @@ describe("llamacppProvider.isAvailable", () => {
     expect(result).toBe(false);
   });
 
-  it("returns false when electronLlama.isAvailable throws", async () => {
+  it("returns false when desktopLlama.isAvailable throws", async () => {
     // Arrange
     const api = installLlama();
     api.isAvailable.mockRejectedValue(new Error("IPC error"));
-    vi.mocked(isElectron).mockReturnValue(true);
+    vi.mocked(isDesktop).mockReturnValue(true);
 
     // Act
     const result = await llamacppProvider.isAvailable();
@@ -315,7 +309,7 @@ describe("llamacppProvider.ensureReady", () => {
   });
 
   it("returns immediately without calling api.ensureModel when bridge is absent", async () => {
-    // Arrange: no electronLlama
+    // Arrange: no desktopLlama
     uninstallLlama();
     const onProgress = vi.fn();
 

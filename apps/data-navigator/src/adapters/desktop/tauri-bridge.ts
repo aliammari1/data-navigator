@@ -35,12 +35,12 @@ export function installTauriDesktopBridge(): void {
 
   const rpc = getTauriRpcClient();
 
-  win.electronRuntime = {
+  win.desktopRuntime = {
     getMode: () => rpc.runtime.getMode(),
     setMode: (mode: "offline" | "online") => rpc.runtime.setMode({ mode }),
   };
 
-  win.electronAuth = {
+  win.desktopAuth = {
     hasOwner: () => rpc.auth.hasOwner(),
     getOwnerInfo: () => rpc.auth.getOwnerInfo(),
     dbStatus: () => rpc.auth.dbStatus(),
@@ -86,7 +86,7 @@ export function installTauriDesktopBridge(): void {
     },
   };
 
-  win.electronSettings = {
+  win.desktopSettings = {
     get: (namespace: string, key: string) => rpc.settings.get({ namespace, key }),
     set: (namespace: string, key: string, value: unknown) =>
       rpc.settings.set({ namespace, key, value }),
@@ -94,12 +94,12 @@ export function installTauriDesktopBridge(): void {
     export: (namespace?: string) => rpc.settings.export({ namespace: namespace ?? null }),
   };
 
-  win.electronAnalytics = {
+  win.desktopAnalytics = {
     recordAudit: (input: unknown) => invoke("analytics_record_audit", { input }),
     getAuditLogs: (limit?: number) => rpc.analytics.getAuditLogs({ limit: limit ?? null }),
   };
 
-  win.electronChatHistory = {
+  win.desktopChatHistory = {
     create: (input?: {
       id?: string;
       title?: string;
@@ -181,10 +181,10 @@ export function installTauriDesktopBridge(): void {
       };
     },
   };
-  win.electronAPI = fsBridge;
-  win.electronFS = fsBridge;
+  win.desktopAPI = fsBridge;
+  win.desktopFS = fsBridge;
 
-  win.electronDuckDB = {
+  win.desktopDuckDB = {
     init: () => invoke("duckdb_init"),
     getStatus: () => invoke("duckdb_get_status"),
     listDatasets: () => invoke("duckdb_list_datasets"),
@@ -261,7 +261,7 @@ export function installTauriDesktopBridge(): void {
     },
   };
 
-  win.electronModels = {
+  win.desktopModels = {
     listPresence: () => rpc.models.listPresence(),
     isPresent: async (key: string) => {
       const entry = MODEL_CATALOG[key];
@@ -342,7 +342,7 @@ export function installTauriDesktopBridge(): void {
     },
   };
 
-  win.electronLlama = {
+  win.desktopLlama = {
     listModels: () => invoke("llama_list_models"),
     isAvailable: () => invoke<boolean>("llama_is_available"),
     ensureModel: (input?: { file?: string }) =>
@@ -373,7 +373,7 @@ export function installTauriDesktopBridge(): void {
     },
   };
 
-  win.electronEmbed = {
+  win.desktopEmbed = {
     ensureModel: (input?: { file?: string }) =>
       invoke("embed_ensure_model", { input: input ?? null }),
     embedOne: (input: { text: string; requestId?: string }) => invoke("embed_one", { input }),
@@ -390,7 +390,7 @@ export function installTauriDesktopBridge(): void {
       () => chatListeners.delete(registration),
     );
   };
-  win.electronChatSession = {
+  win.desktopChatSession = {
     ready: async () => {
       await Promise.all(chatListeners);
     },
@@ -508,7 +508,7 @@ export function installTauriDesktopBridge(): void {
     }
   };
 
-  win.electronCollab = {
+  win.desktopCollab = {
     start: (input?: unknown) => invoke("collab_start", { input: input ?? null }),
     stop: () => rpc.collab.stop(),
     status: () => rpc.collab.status(),
@@ -581,7 +581,7 @@ export function installTauriDesktopBridge(): void {
     },
   };
 
-  win.electronAnalyticsSnapshots = {
+  win.desktopAnalyticsSnapshots = {
     save: (input: unknown) => invoke("analytics_snapshots_save", { input }),
     list: (tableName?: string, limit?: number, offset?: number) =>
       invoke("analytics_snapshots_list", {
@@ -596,7 +596,7 @@ export function installTauriDesktopBridge(): void {
     delete: (id: number) => invoke<void>("analytics_snapshots_delete", { id }),
   };
 
-  win.electronPyodide = {
+  win.desktopPyodide = {
     status: () => rpc.pyodide.status(),
     download: () => invoke("pyodide_download"),
     cancel: () => rpc.pyodide.cancel(),

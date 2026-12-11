@@ -1,6 +1,6 @@
 //! Host-approved guest invitations for the LAN hub.
 //!
-//! Ports the Electron-era Next.js flow without new policy: an HS256 invite token (1 h, single use)
+//! Ports the pre-Tauri Next.js flow without new policy: an HS256 invite token (1 h, single use)
 //! signed with the host secret, a pairing-code check, a pending request (5 min, merged per
 //! room/name/device, 100 max), host approval or denial with a granted role and permissions, a
 //! session token that lives until the next local midnight, and an `accept` step that hands the

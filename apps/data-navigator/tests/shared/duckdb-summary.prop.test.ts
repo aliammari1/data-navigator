@@ -2,9 +2,9 @@ import { fc, it, test } from "@fast-check/vitest";
 import { describe, expect, vi } from "vitest";
 import { nullRateFromSummary, numberOrUndefined } from "@/shared/duckdb-summary";
 
-// summarize.ts imports the Electron FS boundary; mock it so importing the pure
-// type mapper never reaches Electron/DuckDB.
-vi.mock("@/adapters/electron/electron-fs", () => ({
+// summarize.ts imports the Tauri FS boundary; mock it so importing the pure
+// type mapper never reaches Tauri DuckDB.
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
   summarizeDataset: vi.fn(),
 }));
 

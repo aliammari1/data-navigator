@@ -124,7 +124,7 @@ export async function verifyFileForDate(dateStr: string): Promise<MatchedDateFil
           };
         }
       } catch {
-        // Ignore electron fs check failure
+        // Ignore Tauri fs check failure
       }
     }
   }
@@ -185,7 +185,7 @@ export async function verifyFileForDate(dateStr: string): Promise<MatchedDateFil
 }
 
 /**
- * Loads CSV text for the matched file (from DuckDB, Electron FS, fetch, or dataUrl).
+ * Loads CSV text for the matched file (from DuckDB, Tauri FS, fetch, or dataUrl).
  */
 async function loadCsvText(matched: MatchedDateFile): Promise<string> {
   if (matched.content) return matched.content;
@@ -208,7 +208,7 @@ async function loadCsvText(matched: MatchedDateFile): Promise<string> {
     }
   }
 
-  // 2. Try Electron FS if path is trusted
+  // 2. Try Tauri FS if path is trusted
   if (matched.filePath) {
     try {
       const buffer = await telecomDateReportHost.get().readLocalFile(matched.filePath);

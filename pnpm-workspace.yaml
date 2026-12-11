@@ -11,6 +11,9 @@ catalog:
   "react": "19.2.7"
   "react-dom": "19.2.7"
   "tsdown": "0.23.8"
+  # Pinned to the 7.1.1 RC on purpose: dependency-cruiser cannot use the
+  # TypeScript 7.0 API (it needs >=7.1.0, see its FAQ) and silently cruises
+  # 0 modules on 7.0.2. Revisit when 7.1 ships stable (expected imminently).
   "typescript": "7.1.1-rc"
   "vitest": "4.1.12"
   "@types/react": "19.2.17"

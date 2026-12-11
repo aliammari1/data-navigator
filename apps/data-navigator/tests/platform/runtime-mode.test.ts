@@ -8,7 +8,7 @@ describe("runtime mode", () => {
 
   afterEach(() => {
     // @ts-expect-error clean up mock
-    delete window.electronRuntime;
+    delete window.desktopRuntime;
     sessionStorage.removeItem("dn_runtime_mode");
     localStorage.removeItem("dn_runtime_mode");
   });
@@ -19,7 +19,7 @@ describe("runtime mode", () => {
     expect(isCollaborationVisible("online")).toBe(true);
   });
 
-  it("loadRuntimeMode returns offline when window.electronRuntime is missing", async () => {
+  it("loadRuntimeMode returns offline when window.desktopRuntime is missing", async () => {
     const mode = await loadRuntimeMode();
     expect(mode).toBe("offline");
     expect(useRuntimeMode.getState().mode).toBe("offline");
@@ -28,8 +28,8 @@ describe("runtime mode", () => {
   it("loadRuntimeMode loads online when session storage has online", async () => {
     sessionStorage.setItem("dn_runtime_mode", "online");
     const setMode = vi.fn().mockResolvedValue("online");
-    // @ts-expect-error mock window.electronRuntime
-    window.electronRuntime = {
+    // @ts-expect-error mock window.desktopRuntime
+    window.desktopRuntime = {
       getMode: vi.fn().mockResolvedValue("offline"),
       setMode,
     };
@@ -41,11 +41,11 @@ describe("runtime mode", () => {
     sessionStorage.removeItem("dn_runtime_mode");
   });
 
-  it("loadRuntimeMode prefers stored offline and syncs electron main", async () => {
+  it("loadRuntimeMode prefers stored offline and syncs Tauri main", async () => {
     sessionStorage.setItem("dn_runtime_mode", "offline");
     const setMode = vi.fn().mockResolvedValue("offline");
-    // @ts-expect-error mock window.electronRuntime
-    window.electronRuntime = {
+    // @ts-expect-error mock window.desktopRuntime
+    window.desktopRuntime = {
       getMode: vi.fn().mockResolvedValue("online"),
       setMode,
     };
@@ -64,9 +64,9 @@ describe("runtime mode", () => {
     sessionStorage.removeItem("dn_runtime_mode");
   });
 
-  it("loadRuntimeMode falls back to offline when electronRuntime throws", async () => {
-    // @ts-expect-error mock window.electronRuntime
-    window.electronRuntime = {
+  it("loadRuntimeMode falls back to offline when desktopRuntime throws", async () => {
+    // @ts-expect-error mock window.desktopRuntime
+    window.desktopRuntime = {
       getMode: vi.fn().mockRejectedValue(new Error("bridge failure")),
     };
 
@@ -79,8 +79,8 @@ describe("runtime mode", () => {
     useRuntimeMode.getState().setMode("online");
     sessionStorage.setItem("dn_runtime_mode", "online");
 
-    // @ts-expect-error mock window.electronRuntime
-    window.electronRuntime = {
+    // @ts-expect-error mock window.desktopRuntime
+    window.desktopRuntime = {
       setMode: vi.fn().mockRejectedValue(new Error("IPC failed")),
     };
 
@@ -91,8 +91,8 @@ describe("runtime mode", () => {
   });
 
   it("setRuntimeMode commits state when bridge.setMode resolves", async () => {
-    // @ts-expect-error mock window.electronRuntime
-    window.electronRuntime = {
+    // @ts-expect-error mock window.desktopRuntime
+    window.desktopRuntime = {
       setMode: vi.fn().mockResolvedValue("online"),
     };
 
@@ -105,8 +105,8 @@ describe("runtime mode", () => {
 
   it("setLocalRuntimeMode updates the renderer without calling the native bridge", async () => {
     const setMode = vi.fn();
-    // @ts-expect-error mock window.electronRuntime
-    window.electronRuntime = { setMode };
+    // @ts-expect-error mock window.desktopRuntime
+    window.desktopRuntime = { setMode };
 
     const { setLocalRuntimeMode } = await import("@/adapters/runtime-mode");
     setLocalRuntimeMode("online");

@@ -32,7 +32,7 @@ const registry = new Map<string, IndexeddbPersistence>();
  * name: a second call with the same name returns the existing instance.
  *
  * Best-effort requests durable storage (`navigator.storage.persist()`), which
- * generally returns true under Electron's trusted app origin.
+ * generally returns true under Tauri's trusted app origin.
  */
 export function attachPersistence(docName: string, doc: Y.Doc): IndexeddbPersistence | null {
   if (!hasIndexedDB()) return null;

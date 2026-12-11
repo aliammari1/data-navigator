@@ -2,7 +2,7 @@
 import type { LanAddress } from "./LanAddress";
 
 /**
- * Contract of the renderer's `ElectronCollabStatus` (see `adapters/lan/lan-collab.ts`).
+ * Contract of the renderer's `DesktopCollabStatus` (see `adapters/lan/lan-collab.ts`).
  */
 export type CollabStatus = { running: boolean, port: number | null, pairingCode: string | null, guestCode: string | null, room: string | null, advertising: boolean, discovering: boolean, websocketUrls: Array<string>, 
 /**

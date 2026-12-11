@@ -133,7 +133,7 @@ export function summarizeRowsToColumnInfo(
 /**
  * Fetch and map full-table statistics for a registered dataset.
  *
- * Returns `null` when SUMMARIZE is unavailable (e.g. the Electron bridge is not
+ * Returns `null` when SUMMARIZE is unavailable (e.g. the Tauri bridge is not
  * present or the query fails) so the caller can fall back to preview metadata.
  */
 export async function fetchFullTableColumnInfo(

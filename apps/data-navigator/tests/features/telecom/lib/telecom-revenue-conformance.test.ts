@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/adapters/duckdb/duckdb", () => ({ runReadOnlyQuery: vi.fn() }));
 vi.mock("@/adapters/duckdb/duckdb-fs", () => ({ registerLocalDatasetFile: vi.fn() }));
-vi.mock("@/adapters/electron/electron-fs", () => ({
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
   localDataPath: vi.fn(),
   writeLocalFile: vi.fn(),
 }));

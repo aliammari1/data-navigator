@@ -1,6 +1,6 @@
 /**
- * Session-expiry arithmetic shared by both sides of the Electron trust
- * boundary (main-process `electron/auth-store.ts` and renderer
+ * Session-expiry arithmetic shared by both sides of the Tauri trust
+ * boundary (main-process `src-tauri/src/auth.rs` and renderer
  * `platform/auth/auth-ipc-client.ts`).
  *
  * In Data Navigator's security model, every session lives strictly until

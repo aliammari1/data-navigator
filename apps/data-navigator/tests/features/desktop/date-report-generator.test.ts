@@ -41,8 +41,8 @@ vi.mock("@/adapters/duckdb/duckdb", () => ({
   }),
 }));
 
-vi.mock("@/adapters/electron/electron-fs", () => ({
-  hasElectronFS: () => false,
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
+  hasDesktopFS: () => false,
   saveFileDialog: vi.fn(),
   writeLocalFile: vi.fn(),
   localFileExists: vi.fn(async (name: string) => name.includes("20260301")),

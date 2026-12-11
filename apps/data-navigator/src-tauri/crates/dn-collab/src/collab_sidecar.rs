@@ -1,6 +1,6 @@
 //! HTTP sidecar of the LAN hub: discovery payload, audit log and the code-gated file inbox.
 //!
-//! Behavior follows the Electron hub (`collab-hub-service.ts`, itself a port of `lan-server.mjs`):
+//! Behavior follows the Tauri hub (`collab-hub-service.ts`, itself a port of `lan-server.mjs`):
 //! `/lan/status` is public discovery data, `/lan/audit` and `GET /lan/files` need the pairing
 //! code, `POST /lan/files` needs the FULL pairing code (the guest code never writes to disk),
 //! uploads are size capped and stored under collision-proof, sanitised names.

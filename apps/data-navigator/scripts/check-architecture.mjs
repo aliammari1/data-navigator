@@ -195,7 +195,7 @@ function checkPackageImport(file, specifier, line) {
   if (portablePackages.has(pkgName)) {
     if (isForbiddenNative(specifier)) {
       errors.push(
-        `${location} portable package @dn/${pkgName} must not import native/electron runtime module ${specifier}`,
+        `${location} portable package @dn/${pkgName} must not import native or Tauri runtime module ${specifier}`,
       );
     }
     if (isNodeBuiltin(specifier)) {
@@ -271,6 +271,34 @@ if (existsSync(appsDir)) {
   for (const entry of appEntries) {
     if (entry.isDirectory() && entry.name !== "data-navigator") {
       analyzeFiles(walk(path.join(appsDir, entry.name)), checkAppImport);
+    }
+  }
+}
+
+// 4. The app must never touch the OS keyring / Secret Service. All secrets
+// live only in the login-password-encrypted local vault (dn-security
+// password_vault). OS-keyring custody breaks whenever the store is locked,
+// reset, or on another machine — and permanently orphans the encrypted data.
+{
+  const rustManifests = [
+    path.join(appRoot, "src-tauri", "Cargo.toml"),
+    path.join(appRoot, "src-tauri", "Cargo.lock"),
+  ];
+  const cratesDir = path.join(appRoot, "src-tauri", "crates");
+  if (existsSync(cratesDir)) {
+    for (const entry of readdirSync(cratesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        rustManifests.push(path.join(cratesDir, entry.name, "Cargo.toml"));
+      }
+    }
+  }
+  const forbiddenKeyringPattern = /keyring|secret[.-]service|secret_service|oo7\b|zbus-secret/i;
+  for (const manifest of rustManifests) {
+    if (!existsSync(manifest)) continue;
+    if (forbiddenKeyringPattern.test(readFileSync(manifest, "utf8"))) {
+      errors.push(
+        `${path.relative(repoRoot, manifest)}: OS keyring access is forbidden — secrets belong in the login-password vault (dn-security password_vault), never the OS keyring/Secret Service`,
+      );
     }
   }
 }

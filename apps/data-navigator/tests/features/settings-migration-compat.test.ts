@@ -8,7 +8,7 @@
  *  - Mixed-import identity between `@/platform/settings/*` shims and `@/adapters/settings/*`
  *    canonical modules (single write / identical function references).
  *  - Control components exposed by `@dn/settings/ui` are the `@dn/settings/ui` instances.
- *  - End-to-end backup & restore parity through `window.electronSettings` with zero duplicate writes.
+ *  - End-to-end backup & restore parity through `window.desktopSettings` with zero duplicate writes.
  */
 
 import {
@@ -87,21 +87,21 @@ describe("Slice 5C — Mixed-import identity (adapters, platform shims, and @dn/
 });
 
 describe("Slice 5C — Bridge parity & single-write backup/restore round-trip", () => {
-  const originalSettingsBridge = window.electronSettings;
-  const originalSnapshotsBridge = window.electronAnalyticsSnapshots;
+  const originalSettingsBridge = window.desktopSettings;
+  const originalSnapshotsBridge = window.desktopAnalyticsSnapshots;
 
   beforeEach(() => {
-    delete window.electronSettings;
-    delete window.electronAnalyticsSnapshots;
+    delete window.desktopSettings;
+    delete window.desktopAnalyticsSnapshots;
   });
 
   afterEach(() => {
-    window.electronSettings = originalSettingsBridge;
-    window.electronAnalyticsSnapshots = originalSnapshotsBridge;
+    window.desktopSettings = originalSettingsBridge;
+    window.desktopAnalyticsSnapshots = originalSnapshotsBridge;
     vi.restoreAllMocks();
   });
 
-  it("routes mixed platform + adapter calls through one window.electronSettings bridge with single write", async () => {
+  it("routes mixed platform + adapter calls through one window.desktopSettings bridge with single write", async () => {
     const store = new Map<string, unknown>();
     const setMock = vi.fn(async (ns: string, key: string, value: unknown) => {
       store.set(`${ns}:${key}`, value);
@@ -120,7 +120,7 @@ describe("Slice 5C — Bridge parity & single-write backup/restore round-trip", 
       return { [target]: out };
     });
 
-    window.electronSettings = {
+    window.desktopSettings = {
       get: getMock,
       set: setMock,
       delete: vi.fn(async () => undefined),

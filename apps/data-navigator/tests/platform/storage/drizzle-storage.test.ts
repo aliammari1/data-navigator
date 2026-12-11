@@ -12,7 +12,7 @@ type Bridge = {
   export: ReturnType<typeof vi.fn>;
 };
 
-/** Install the Electron settings IPC bridge the storage adapter talks to. */
+/** Install the Tauri settings IPC bridge the storage adapter talks to. */
 function installBridge(): Bridge {
   const bridge: Bridge = {
     get: vi.fn().mockResolvedValue({ value: null, updatedAt: null }),
@@ -20,12 +20,12 @@ function installBridge(): Bridge {
     delete: vi.fn().mockResolvedValue(undefined),
     export: vi.fn().mockResolvedValue({}),
   };
-  (window as unknown as { electronSettings?: Bridge }).electronSettings = bridge;
+  (window as unknown as { desktopSettings?: Bridge }).desktopSettings = bridge;
   return bridge;
 }
 
 function removeBridge(): void {
-  (window as unknown as { electronSettings?: Bridge }).electronSettings = undefined;
+  (window as unknown as { desktopSettings?: Bridge }).desktopSettings = undefined;
 }
 
 /** Wait for queued microtasks (fire-and-forget writes) to settle. */

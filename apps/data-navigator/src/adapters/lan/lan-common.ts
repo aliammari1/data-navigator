@@ -223,15 +223,15 @@ function getOrCreateHostSecretSync(): string {
   return cachedFallbackHostSecret;
 }
 
-let cachedElectronSecret: string | null = null;
-let electronSecretPromise: Promise<string> | null = null;
+let cachedDesktopSecret: string | null = null;
+let desktopSecretPromise: Promise<string> | null = null;
 
 /**
- * In Electron, fetch the canonical host secret from main once unlocked so
+ * In Tauri, fetch the canonical host secret from main once unlocked so
  * importing `lan-common` on `/login` never invokes the lock-gated IPC channel.
  */
-if (typeof window !== "undefined" && (window as any).electronCollab) {
-  const isLockedFn = (window as any).electronAuth?.isLocked;
+if (typeof window !== "undefined" && (window as any).desktopCollab) {
+  const isLockedFn = (window as any).desktopAuth?.isLocked;
   const unlocked: Promise<boolean> =
     typeof isLockedFn === "function"
       ? isLockedFn()
@@ -239,43 +239,43 @@ if (typeof window !== "undefined" && (window as any).electronCollab) {
           .catch(() => false)
       : Promise.resolve(true);
 
-  electronSecretPromise = unlocked
-    .then((ok) => (ok ? (window as any).electronCollab.getHostSecret() : null))
+  desktopSecretPromise = unlocked
+    .then((ok) => (ok ? (window as any).desktopCollab.getHostSecret() : null))
     .then((s: string | null) => {
       if (s) {
-        cachedElectronSecret = s;
+        cachedDesktopSecret = s;
         return s;
       }
-      electronSecretPromise = null;
+      desktopSecretPromise = null;
       return getOrCreateHostSecretSync();
     })
     .catch(() => {
-      electronSecretPromise = null;
+      desktopSecretPromise = null;
       return getOrCreateHostSecretSync();
     });
 }
 
 export function getHostSecret(): string {
-  if (cachedElectronSecret) return cachedElectronSecret;
+  if (cachedDesktopSecret) return cachedDesktopSecret;
   return getOrCreateHostSecretSync();
 }
 
 export async function getHostSecretAsync(): Promise<string> {
-  if (cachedElectronSecret) return cachedElectronSecret;
-  if (electronSecretPromise) return electronSecretPromise;
+  if (cachedDesktopSecret) return cachedDesktopSecret;
+  if (desktopSecretPromise) return desktopSecretPromise;
 
-  if (typeof window !== "undefined" && (window as any).electronCollab?.getHostSecret) {
-    const p = (window as any).electronCollab
+  if (typeof window !== "undefined" && (window as any).desktopCollab?.getHostSecret) {
+    const p = (window as any).desktopCollab
       .getHostSecret()
       .then((s: string) => {
-        if (s) cachedElectronSecret = s;
+        if (s) cachedDesktopSecret = s;
         return s;
       })
       .catch(() => {
-        electronSecretPromise = null;
+        desktopSecretPromise = null;
         return getOrCreateHostSecretSync();
       });
-    electronSecretPromise = p;
+    desktopSecretPromise = p;
     return p;
   }
 

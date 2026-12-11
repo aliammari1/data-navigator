@@ -14,7 +14,7 @@ import type { SignUpInput } from "./bindings/SignUpInput";
 
 /**
  * Global desktop bridge declarations populated at runtime by `installTauriDesktopBridge()`.
- * Keeps all renderer components and hooks strictly typed without importing Electron.
+ * Keeps all renderer components and hooks strictly typed without importing Tauri.
  */
 
 export interface DesktopAuthBridge {
@@ -77,29 +77,29 @@ export interface DesktopEmbedBridge {
 declare global {
   interface Window {
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronFS: any;
+    desktopFS: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronDuckDB: any;
-    electronLlama: DesktopLlamaBridge;
-    electronEmbed: DesktopEmbedBridge;
-    electronModels: DesktopModelsBridge;
+    desktopDuckDB: any;
+    desktopLlama: DesktopLlamaBridge;
+    desktopEmbed: DesktopEmbedBridge;
+    desktopModels: DesktopModelsBridge;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronCollab: any;
+    desktopCollab: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronSettings: any;
+    desktopSettings: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronAnalyticsSnapshots: any;
+    desktopAnalyticsSnapshots: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronChatHistory: any;
+    desktopChatHistory: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronChatSession: any;
+    desktopChatSession: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronClipboard: any;
+    desktopClipboard: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronPyodide: any;
-    electronAuth: DesktopAuthBridge;
+    desktopPyodide: any;
+    desktopAuth: DesktopAuthBridge;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
-    electronAnalytics: any;
+    desktopAnalytics: any;
     // biome-ignore lint/suspicious/noExplicitAny: typed per-client wrapper modules
     tauriTelecomSpec?: any;
   }

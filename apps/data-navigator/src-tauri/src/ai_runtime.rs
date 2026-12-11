@@ -612,7 +612,7 @@ pub async fn llama_unload(state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
-// ─── Local Embeddings (`window.electronEmbed`) ───────────────────────────────
+// ─── Local Embeddings (`window.desktopEmbed`) ───────────────────────────────
 
 fn l2_normalize(mut vec: Vec<f32>) -> Vec<f32> {
     let norm = vec.iter().map(|x| x * x).sum::<f32>().sqrt();
@@ -723,7 +723,7 @@ pub async fn embed_one(
     })
 }
 
-// ─── Moudir Chat Session (`window.electronChatSession` via `rig-core`) ───────
+// ─── Moudir Chat Session (`window.desktopChatSession` via `rig-core`) ───────
 
 #[derive(Debug, Deserialize, TS)]
 #[ts(export, optional_fields)]

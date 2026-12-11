@@ -250,7 +250,7 @@ async function getOrCreateDetachedConsumer() {
 
   assertNoMonorepoLeaks(consumerDir);
 
-  // Ensure no Electron or Data Navigator exists in consumer
+  // Ensure no electron or Data Navigator exists in consumer
   const nmDir = path.join(consumerDir, "node_modules");
   assert.ok(!fs.existsSync(path.join(nmDir, "electron")), "Consumer must not contain electron");
   assert.ok(
@@ -736,7 +736,7 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
       const bannedPackages = [
         "@dn/data-navigator",
         "@dn/desktop",
-        "@dn/electron-bridge",
+        "@dn/desktop-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
         "@dn/data-catalog",
@@ -755,7 +755,7 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
       for (const banned of [
         "@dn/data-navigator",
         "@dn/desktop",
-        "@dn/electron-bridge",
+        "@dn/desktop-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
       ]) {

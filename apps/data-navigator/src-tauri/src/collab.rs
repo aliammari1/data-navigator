@@ -22,7 +22,7 @@ use ts_rs::TS;
 
 const MDNS_SERVICE_TYPE: &str = "_data-navigator._tcp.local.";
 
-/// Contract of the renderer's `ElectronCollabStatus` (see `adapters/lan/lan-collab.ts`).
+/// Contract of the renderer's `DesktopCollabStatus` (see `adapters/lan/lan-collab.ts`).
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "camelCase")]
@@ -468,7 +468,7 @@ fn status_of(handle: &CollabHandle) -> CollabStatus {
     }
 }
 
-/// Cryptographically random 6-digit code, as the Electron hub generated (100000-999999).
+/// Cryptographically random 6-digit code, as the Tauri hub generated (100000-999999).
 fn generate_access_code() -> String {
     rand::thread_rng().gen_range(100_000..1_000_000).to_string()
 }
@@ -479,7 +479,7 @@ fn non_empty(value: Option<String>) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
-/// How many consecutive ports are tried when the requested one is busy (same as the Electron hub).
+/// How many consecutive ports are tried when the requested one is busy (same as the Tauri hub).
 const PORT_SCAN_LIMIT: u16 = 24;
 
 async fn bind_with_port_scan(requested: u16) -> Result<tokio::net::TcpListener, String> {
@@ -644,7 +644,7 @@ pub async fn collab_start(
     state.ensure_unlocked()?;
     state.ensure_online()?;
 
-    // Idempotent like the Electron hub: a running hub keeps its codes and room.
+    // Idempotent like the Tauri hub: a running hub keeps its codes and room.
     {
         let guard = state
             .collab

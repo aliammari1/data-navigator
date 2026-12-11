@@ -3,7 +3,7 @@
  *
  * Pure, side-effect-free SQL string builders (no DuckDB import) usable from
  * either the renderer (constructing SQL passed to `runReadOnlyQuery` /
- * `runReadOnlyQueryArrow`) or the Electron main process.
+ * `runReadOnlyQueryArrow`) or the Tauri main process.
  *
  * Goal (architecture §2, brief §1.3–§1.4): collapse the per-column query fan-out
  * and `OFFSET` deep-paging that dominate load time into single-scan pushdown

@@ -1,4 +1,4 @@
-/** Copy text through Electron's native clipboard, or the browser clipboard on the web. */
+/** Copy text through Tauri's native clipboard, or the browser clipboard on the web. */
 function copyWithSelection(text: string): boolean {
   if (typeof document === "undefined" || typeof document.execCommand !== "function") return false;
   const field = document.createElement("textarea");
@@ -24,9 +24,9 @@ export async function copyTextToClipboard(text: string): Promise<void> {
     typeof window !== "undefined"
       ? (
           window as Window & {
-            electronClipboard?: { writeText?: (value: string) => Promise<void> };
+            desktopClipboard?: { writeText?: (value: string) => Promise<void> };
           }
-        ).electronClipboard
+        ).desktopClipboard
       : undefined;
   if (nativeClipboard?.writeText) {
     await nativeClipboard.writeText(text);

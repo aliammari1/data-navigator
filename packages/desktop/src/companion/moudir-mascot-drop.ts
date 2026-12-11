@@ -52,7 +52,7 @@ export function isSupportedMascotFile(
 }
 
 /**
- * Safely extracts the native filesystem path attached to a `File` in Electron, if present.
+ * Safely extracts the native filesystem path attached to a `File` in Tauri, if present.
  */
 export function getNativeFilePath(file: File): string | null {
   if ("path" in file && typeof (file as File & { path?: unknown }).path === "string") {

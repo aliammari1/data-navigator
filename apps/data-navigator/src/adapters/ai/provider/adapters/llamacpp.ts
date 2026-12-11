@@ -9,15 +9,15 @@ import {
   zodToInlineJsonSchema,
 } from "@dn/ai-engine";
 import type { ZodType } from "zod";
-import { isElectron } from "@/adapters/electron/electron-fs";
+import { isDesktop } from "@/adapters/desktop/desktop-fs";
 
 /**
  * node-llama-cpp host adapter — the sole generative + structured lane.
  *
- * Calls `window.electronLlama.*` over the host IPC bridge.
+ * Calls `window.desktopLlama.*` over the host IPC bridge.
  */
 
-type ElectronLlama = Window["electronLlama"];
+type DesktopLlama = Window["desktopLlama"];
 
 const MODELS: AIModelInfo[] = [
   {
@@ -71,9 +71,9 @@ const MODELS: AIModelInfo[] = [
   },
 ];
 
-function bridge(): ElectronLlama | null {
+function bridge(): DesktopLlama | null {
   if (typeof window === "undefined") return null;
-  return window.electronLlama ?? null;
+  return window.desktopLlama ?? null;
 }
 
 export const llamacppProvider: AIProvider = {
@@ -88,7 +88,7 @@ export const llamacppProvider: AIProvider = {
 
   async isAvailable() {
     const api = bridge();
-    if (!api || !isElectron()) return false;
+    if (!api || !isDesktop()) return false;
     try {
       return await api.isAvailable();
     } catch {

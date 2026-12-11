@@ -11,7 +11,7 @@ import {
 } from "@dn/ai-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { isElectron } from "@/adapters/electron/electron-fs";
+import { isDesktop } from "@/adapters/desktop/desktop-fs";
 import { setRuntimeMode } from "@/adapters/runtime-mode";
 
 // ─── Presence probing ──────────────────────────────────────────────────────────
@@ -36,25 +36,25 @@ export interface ModelStatusRecord {
 
 function bridgeLlama() {
   if (typeof window === "undefined") return null;
-  return window.electronLlama ?? null;
+  return window.desktopLlama ?? null;
 }
 
 function bridgeModels() {
   if (typeof window === "undefined") return null;
-  return window.electronModels ?? null;
+  return window.desktopModels ?? null;
 }
 
 async function isAppLocked(): Promise<boolean> {
-  if (typeof window === "undefined" || !window.electronAuth?.isLocked) return false;
+  if (typeof window === "undefined" || !window.desktopAuth?.isLocked) return false;
   try {
-    return await window.electronAuth.isLocked();
+    return await window.desktopAuth.isLocked();
   } catch {
     return false;
   }
 }
 
 function hasLockBridge(): boolean {
-  return typeof window !== "undefined" && typeof window.electronAuth?.isLocked === "function";
+  return typeof window !== "undefined" && typeof window.desktopAuth?.isLocked === "function";
 }
 
 /** Probe the GGUF lane via the host desktop bridges. */
@@ -115,7 +115,7 @@ async function probeEntry(entry: ModelManifestEntry): Promise<ModelStatusRecord>
     state,
     source,
     sizeBytes,
-    downloadable: isElectron() && !!bridgeModels(),
+    downloadable: isDesktop() && !!bridgeModels(),
   };
 }
 
@@ -145,7 +145,7 @@ export async function ensureModelsReady(
  * Lighter guard used by the llamacpp lane: is the primary GGUF present?
  */
 export async function isPrimaryLlmReady(): Promise<boolean> {
-  if (!isElectron()) return false;
+  if (!isDesktop()) return false;
   const entry = primaryForLane("llm");
   const { state } = await probeGguf(entry);
   return state === "present";

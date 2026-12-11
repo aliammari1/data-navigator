@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assertSafeFilterFragment, stripStringLiterals } from "../src/index.js";
 
-describe("electron-bridge filter-guard", () => {
+describe("desktop-bridge filter-guard", () => {
   it("strips string literals cleanly", () => {
     const raw = "status = 'UPDATE_PENDING' AND name = 'O''Reilly'";
     expect(stripStringLiterals(raw)).toBe("status = '' AND name = ''");

@@ -2,13 +2,13 @@
  * Renderer-safe host adapter for the analytics snapshot history bridge — the
  * SQLite (`settings.rs` / `analytics_snapshot_history`) backend for the telecom
  * "Persister" button and Analytics History list. Talks to
- * `window.electronAnalyticsSnapshots` (installed by `tauri-bridge.ts` mapping to
+ * `window.desktopAnalyticsSnapshots` (installed by `tauri-bridge.ts` mapping to
  * `analytics_snapshots_save`, `analytics_snapshots_list`, `analytics_snapshots_get`,
  * `analytics_snapshots_delete`).
  *
  * Same null-safe shape as settings-client.ts: every function no-ops / returns
- * a safe empty default when the bridge is unavailable (SSR, `next build`,
- * unit tests, or a plain browser tab outside the desktop shell) so callers never
+ * a safe empty default when the bridge is unavailable (unit tests, or a plain
+ * browser tab outside the desktop shell) so callers never
  * guard themselves.
  */
 
@@ -36,8 +36,8 @@ export interface SaveAnalyticsSnapshotInput {
   savedAt?: number;
 }
 
-/** The shape exposed on `window.electronAnalyticsSnapshots` by the desktop bridge. */
-interface ElectronAnalyticsSnapshotsBridge {
+/** The shape exposed on `window.desktopAnalyticsSnapshots` by the desktop bridge. */
+interface DesktopAnalyticsSnapshotsBridge {
   save(input: SaveAnalyticsSnapshotInput): Promise<AnalyticsSnapshotHistoryMeta>;
   list(
     tableName?: string,
@@ -48,9 +48,9 @@ interface ElectronAnalyticsSnapshotsBridge {
   delete(id: number): Promise<void>;
 }
 
-function bridge(): ElectronAnalyticsSnapshotsBridge | null {
+function bridge(): DesktopAnalyticsSnapshotsBridge | null {
   if (typeof window === "undefined") return null;
-  return window.electronAnalyticsSnapshots ?? null;
+  return window.desktopAnalyticsSnapshots ?? null;
 }
 
 /** True when the analytics-snapshots IPC bridge is reachable (renderer running in desktop shell). */

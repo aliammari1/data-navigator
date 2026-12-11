@@ -1,6 +1,6 @@
 //! LAN collaboration hub speaking the Hocuspocus 4.x wire protocol that the renderer's
 //! `HocuspocusProvider` uses, with the access-code, role and read-only semantics of the pre-Tauri
-//! Electron hub (`collab-pairing.ts`, `collab-auth-rate-limit.ts`, `onAuthenticate`):
+//! Tauri hub (`collab-pairing.ts`, `collab-auth-rate-limit.ts`, `onAuthenticate`):
 //!
 //! - every document key must be authenticated with a token `{code, peerId, peerName, role}` (or a
 //!   bare code string) before anything else is processed or sent; frames that arrive earlier are
@@ -61,7 +61,7 @@ const MAX_PENDING_KEYS: usize = 100;
 const MAX_QUEUED_MESSAGES: usize = 1000;
 const MAX_QUEUED_BYTES: usize = 5 * 1024 * 1024;
 const MAX_ROOMS: usize = 64;
-/// DoS hardening kept from the Electron hub (`websocketOptions.maxPayload`).
+/// DoS hardening kept from the Tauri hub (`websocketOptions.maxPayload`).
 pub const MAX_FRAME_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

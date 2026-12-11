@@ -5,11 +5,12 @@
  * Both hubs are started on loopback in throwaway temp directories with synthetic codes and driven
  * through the same scenarios; every outcome must match between hubs AND satisfy the expectation
  * below (missing/invalid credentials rejected, read-only enforced, role stamping, authorized sync,
- * reconnect, restart persistence). The Tauri-only scenarios (unauthenticated raw socket, 40-failure
+ * reconnect, restart persistence). The Rust-only scenarios (unauthenticated raw socket, 40-failure
  * lockout) have no oracle counterpart and are checked against fixed expectations.
  *
  * Run: pnpm --filter @dn/data-navigator run test:native:collab-hub
- * Needs: cargo toolchain and the DuckDB library the Tauri crate links (DUCKDB_DOWNLOAD_LIB=1).
+ * Needs: cargo toolchain (DuckDB is statically bundled via the default
+ * bundled-duckdb feature, so no libduckdb.so lookup is required).
  */
 
 import { execFileSync, spawn } from "node:child_process";
@@ -34,7 +35,7 @@ function buildTauriHubHarness() {
   const output = execFileSync("cargo", ["test", "--lib", "--no-run", "--message-format=json"], {
     cwd: tauriDir,
     encoding: "utf8",
-    env: { DUCKDB_DOWNLOAD_LIB: "1", ...process.env },
+    env: { ...process.env },
     maxBuffer: 1 << 28,
   });
   const artifact = output

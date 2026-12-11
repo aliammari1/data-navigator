@@ -13,7 +13,7 @@ export interface DesktopFile {
   kind: "pdf" | "report" | "csv" | "json" | "xlsx" | "pptx" | "docx";
   size: number;
   createdAt: number;
-  /** File path in Electron filesystem or local disk */
+  /** File path in Tauri filesystem or local disk */
   path?: string;
   /** Catalog export ID linking to FoldersStore.catalogExports */
   exportId?: string;

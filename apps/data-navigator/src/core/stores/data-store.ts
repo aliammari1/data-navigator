@@ -131,7 +131,7 @@ interface DataStore {
    * Legacy compatibility.
    *
    * Previously this tracked tables loaded into DuckDB WASM during the browser
-   * session. In the new model DuckDB restores views in the Electron main
+   * session. In the new model DuckDB restores views in the Tauri main
    * process from app_datasets + Parquet cache.
    *
    * Keep this field only so older components do not break while migrating.

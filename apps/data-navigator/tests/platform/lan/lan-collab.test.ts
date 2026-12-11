@@ -64,7 +64,7 @@ describe("makeJoinHttpUrl", () => {
 describe("native host binding for guest approval", () => {
   const installBridge = (running: boolean, extra: Record<string, unknown> = {}) => {
     Object.assign(window, {
-      electronCollab: {
+      desktopCollab: {
         status: async () => ({
           running,
           port: running ? 4321 : null,
@@ -76,7 +76,7 @@ describe("native host binding for guest approval", () => {
   };
 
   afterEach(() => {
-    Reflect.deleteProperty(window, "electronCollab");
+    Reflect.deleteProperty(window, "desktopCollab");
     vi.unstubAllGlobals();
   });
 

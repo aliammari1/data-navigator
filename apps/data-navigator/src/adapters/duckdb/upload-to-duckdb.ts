@@ -125,7 +125,7 @@ export async function loadUploadFileToDuckDB(
 
   throw new Error(
     [
-      `File-based upload for ".${ext}" is disabled in the Electron DuckDB pipeline.`,
+      `File-based upload for ".${ext}" is disabled in the Tauri DuckDB pipeline.`,
       "Use a path-based import instead:",
       "const [filePath] = await openLocalFileDialog(...);",
       "await loadUploadPathToDuckDB(filePath, { fileExtension: ext, ...options });",

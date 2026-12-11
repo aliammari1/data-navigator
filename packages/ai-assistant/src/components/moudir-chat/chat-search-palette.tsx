@@ -6,7 +6,7 @@
 //   listens for. Data — two lanes: (1) instant local fuzzy match over the
 //   conversation titles already in the store (fuse.js, no IPC, runs on the raw
 //   keystroke), (2) debounced FTS5 + semantic message search over chat.db via
-//   searchMessagesRemote (electron/chat-search.ts). Selecting anything dispatches
+//   searchMessagesRemote (src-tauri/src/search_rag.rs). Selecting anything dispatches
 //   JUMP_TO_MESSAGE_EVENT; the screen awaits openConversation, verifies it was
 //   allowed, then stages pendingScrollToMessageId for <MoudirMessageList>. Props
 //   take a STRUCTURAL conversation shape ({id,title,messageCount?}) so the screen

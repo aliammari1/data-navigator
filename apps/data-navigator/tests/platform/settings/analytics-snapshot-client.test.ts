@@ -16,8 +16,7 @@ type Bridge = {
 
 function installBridge(): Bridge {
   const bridge: Bridge = { save: vi.fn(), list: vi.fn(), get: vi.fn(), delete: vi.fn() };
-  (window as unknown as { electronAnalyticsSnapshots?: Bridge }).electronAnalyticsSnapshots =
-    bridge;
+  (window as unknown as { desktopAnalyticsSnapshots?: Bridge }).desktopAnalyticsSnapshots = bridge;
   return bridge;
 }
 
@@ -26,7 +25,7 @@ describe("analytics-snapshot-client", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     if (typeof window !== "undefined") {
-      (window as unknown as { electronAnalyticsSnapshots?: Bridge }).electronAnalyticsSnapshots =
+      (window as unknown as { desktopAnalyticsSnapshots?: Bridge }).desktopAnalyticsSnapshots =
         undefined;
     }
   });

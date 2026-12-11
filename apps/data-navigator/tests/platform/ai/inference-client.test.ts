@@ -1,8 +1,8 @@
 /**
  * Tests for src/platform/ai/inference-client.ts
  *
- * The module is a thin renderer-side client over `window.electronEmbed` (the
- * Electron main-process node-llama-cpp embedding lane). We fake that bridge on
+ * The module is a thin renderer-side client over `window.desktopEmbed` (the
+ * Tauri main-process node-llama-cpp embedding lane). We fake that bridge on
  * `window` so no real IPC / node-llama-cpp code runs — every branch, early
  * return, and error path in the module is exercised.
  */
@@ -32,16 +32,16 @@ function installEmbedBridge(overrides: AnyRecord = {}): AnyRecord {
     abort: vi.fn(async () => true),
     ...overrides,
   };
-  win.electronEmbed = bridge;
+  win.desktopEmbed = bridge;
   return bridge;
 }
 
 beforeEach(() => {
-  win.electronEmbed = undefined;
+  win.desktopEmbed = undefined;
 });
 
 afterEach(() => {
-  win.electronEmbed = undefined;
+  win.desktopEmbed = undefined;
 });
 
 // ─── embedTexts ──────────────────────────────────────────────────────────────
@@ -56,7 +56,7 @@ describe("embedTexts", () => {
     expect(bridge.embedBatch).not.toHaveBeenCalled();
   });
 
-  it("calls electronEmbed.embedBatch with the texts and a generated requestId", async () => {
+  it("calls desktopEmbed.embedBatch with the texts and a generated requestId", async () => {
     const bridge = installEmbedBridge({
       embedBatch: vi.fn(async () => ({
         vectors: [
@@ -80,9 +80,9 @@ describe("embedTexts", () => {
     expect(Array.from(result[1])).toEqual([4, 5, 6]);
   });
 
-  it("throws a descriptive error when window.electronEmbed is unavailable", async () => {
+  it("throws a descriptive error when window.desktopEmbed is unavailable", async () => {
     await expect(embedTexts(["hello"])).rejects.toThrow(
-      "Embeddings require the desktop app (window.electronEmbed is unavailable in this context).",
+      "Embeddings require the desktop app (window.desktopEmbed is unavailable in this context).",
     );
   });
 });
@@ -90,7 +90,7 @@ describe("embedTexts", () => {
 // ─── embedText ───────────────────────────────────────────────────────────────
 
 describe("embedText", () => {
-  it("calls electronEmbed.embedOne with the text and a generated requestId", async () => {
+  it("calls desktopEmbed.embedOne with the text and a generated requestId", async () => {
     const bridge = installEmbedBridge();
 
     const result = await embedText("hello");
@@ -114,9 +114,9 @@ describe("embedText", () => {
     expect(new Set(ids).size).toBe(2);
   });
 
-  it("throws a descriptive error when window.electronEmbed is unavailable", async () => {
+  it("throws a descriptive error when window.desktopEmbed is unavailable", async () => {
     await expect(embedText("hello")).rejects.toThrow(
-      "Embeddings require the desktop app (window.electronEmbed is unavailable in this context).",
+      "Embeddings require the desktop app (window.desktopEmbed is unavailable in this context).",
     );
   });
 });
@@ -124,7 +124,7 @@ describe("embedText", () => {
 // ─── preloadEmbedder ─────────────────────────────────────────────────────────
 
 describe("preloadEmbedder", () => {
-  it("calls electronEmbed.ensureModel with no file when model is omitted", async () => {
+  it("calls desktopEmbed.ensureModel with no file when model is omitted", async () => {
     const bridge = installEmbedBridge();
 
     await preloadEmbedder();
@@ -140,9 +140,9 @@ describe("preloadEmbedder", () => {
     expect(bridge.ensureModel).toHaveBeenCalledWith({ file: "custom-embed.gguf" });
   });
 
-  it("throws a descriptive error when window.electronEmbed is unavailable", async () => {
+  it("throws a descriptive error when window.desktopEmbed is unavailable", async () => {
     await expect(preloadEmbedder()).rejects.toThrow(
-      "Embeddings require the desktop app (window.electronEmbed is unavailable in this context).",
+      "Embeddings require the desktop app (window.desktopEmbed is unavailable in this context).",
     );
   });
 });

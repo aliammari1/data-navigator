@@ -1,8 +1,8 @@
 import { createTelecomEnrichedView } from "@dn/telecom/domain/queries";
 import { DEFAULT_TELECOM_SPEC } from "@dn/telecom/domain/telecom-spec-default";
 import type { ColumnMapping } from "@dn/telecom/domain/types";
+import { localDataPath, writeLocalFile } from "@/adapters/desktop/desktop-fs";
 import { registerLocalDatasetFile } from "@/adapters/duckdb/duckdb-fs";
-import { localDataPath, writeLocalFile } from "@/adapters/electron/electron-fs";
 import "./query-host";
 
 function textToArrayBuffer(text: string): ArrayBuffer {

@@ -51,7 +51,12 @@ name = "data_navigator_lib"
 crate-type = ["rlib"]
 
 [features]
-default = []
+# DuckDB is statically bundled by default: the release binary must never depend
+# on a runtime libduckdb.so (that is what killed the native WebDriver E2E run —
+# tauri-driver launched the raw binary and the loader could not find the .so).
+# Pass --no-default-features to fall back to a downloaded prebuilt library
+# (DUCKDB_DOWNLOAD_LIB=1) for faster local iteration.
+default = ["bundled-duckdb"]
 bundled-duckdb = ["duckdb/bundled"]
 pilot = ["dep:tauri-plugin-pilot"]
 
@@ -83,7 +88,7 @@ ts-rs = { version = "12", features = ["serde-json-impl", "chrono-impl", "uuid-im
 serde_yaml_ng = "0.10"
 tokio = { version = "1", features = ["full"] }
 
-# Databases: SQLite (bundled) + DuckDB (prebuilt via DUCKDB_DOWNLOAD_LIB=1, or --features bundled-duckdb)
+# Databases: SQLite (bundled) + DuckDB (statically bundled, see bundled-duckdb above)
 # SQLCipher (vendored OpenSSL, deterministic on every platform) replaces plain bundled SQLite: unkeyed
 # connections behave exactly like SQLite, so non-auth databases are unaffected until they are keyed.
 rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }

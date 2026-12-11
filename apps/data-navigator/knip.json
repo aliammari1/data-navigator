@@ -18,7 +18,7 @@
     "!src/**/*.d.ts"
   ],
   "ignore": ["src/adapters/desktop/bindings/**"],
-  "ignoreBinaries": ["changeset", "mkcert", "which", "tauri-driver"],
+  "ignoreBinaries": ["changeset", "mkcert", "which"],
   "rules": {
     "files": "error",
     "exports": "warn",
@@ -30,9 +30,6 @@
     "binaries": "warn",
     "unresolved": "error",
     "enumMembers": "warn"
-  },
-  "playwright": {
-    "config": ["playwright.config.ts"]
   },
   "vitest": {
     "config": ["vitest.config.ts"],

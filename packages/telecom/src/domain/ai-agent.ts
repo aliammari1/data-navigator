@@ -4,7 +4,7 @@
  * Edge / offline AI agent for telecom analytics.
  *
  * Inference routes through the unified offline provider registry
- * (the host AI provider) — llamacpp grammar-constrained JSON in Electron,
+ * (the host AI provider) — llamacpp grammar-constrained JSON in Tauri,
  * transformers.js WASM in the browser. Zero network calls at inference.
  *
  * Two layers:

@@ -14,7 +14,7 @@
  * This helper centralises that dance and gives every call-site a uniform
  * `{ db, sqlite, path }` handle.
  *
- * Scope: pure, no `electron` import. Safe to call from main, renderer-side
+ * Scope: pure, no native runtime import. Safe to call from main, renderer-side
  * Node contexts, and unit tests.
  */
 
@@ -156,7 +156,7 @@ export function createSqliteConnection(
   // DN_SQLITE_DRIVER=node-sqlite): better-sqlite3 Databases garbage-collected
   // at worker teardown race the Node environment shutdown and crash CI
   // workers with `RemoveEnvironmentCleanupHook(env=null)`. Driver fidelity is
-  // covered by the auth-db smoke test + Electron e2e instead. Production and
+  // covered by the auth-db smoke test and native Rust tests instead. Production and
   // all other runtimes leave the flag unset and take the require path below.
   if (process.env.DN_SQLITE_DRIVER === "node-sqlite") {
     return new NodeSqliteAdapter(databasePath) as unknown as Database.Database;

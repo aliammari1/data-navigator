@@ -3,7 +3,7 @@
  * alert the user outside the app window (telecom) and by
  * Settings > Notifications, which is the single place users enable it.
  *
- * Pure Web Notification API wrapper (works in both the Electron renderer and a
+ * Pure Web Notification API wrapper (works in both the Tauri renderer and a
  * plain browser build, no network).
  */
 

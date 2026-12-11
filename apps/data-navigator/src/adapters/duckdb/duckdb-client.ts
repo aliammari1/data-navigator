@@ -1,7 +1,7 @@
 /**
- * DuckDB Electron IPC Client.
+ * DuckDB Tauri IPC Client.
  *
- * Dataset-only renderer client for the Electron main-process DuckDB service.
+ * Dataset-only renderer client for the Tauri main-process DuckDB service.
  *
  * Mental model:
  * - Renderer does not run raw SQL.
@@ -33,15 +33,15 @@ import type {
 // ─── Bridge type ──────────────────────────────────────────────────────────────
 
 /**
- * The preload-exposed `electronDuckDB` API. Must match the main-process
- * handlers dispatched in `electron/duckdb-service.ts` — the IPC helper returns
+ * The preload-exposed `desktopDuckDB` API. Must match the main-process
+ * handlers dispatched in `src-tauri/src/duckdb_engine.rs` — the IPC helper returns
  * exactly whatever the bridge method returns.
  *
  * Important:
  * - `clearQueryMetrics` returns Promise<void>.
  * - It does NOT return `{ success: boolean }`.
  */
-export interface ElectronDuckDBBridge {
+export interface DesktopDuckDBBridge {
   init(): Promise<{ success: boolean }>;
 
   registerCSVPathDataset(input: RegisterCSVPathDatasetInput): Promise<RegisteredDatasetWithPreview>;
@@ -116,27 +116,27 @@ function markFailed(): void {
   initPromise = null;
 }
 
-export function hasElectronDuckDB(): boolean {
-  return typeof window !== "undefined" && Boolean(window.electronDuckDB);
+export function hasDesktopDuckDB(): boolean {
+  return typeof window !== "undefined" && Boolean(window.desktopDuckDB);
 }
 
-export function duckdbBridge(): ElectronDuckDBBridge {
+export function duckdbBridge(): DesktopDuckDBBridge {
   if (typeof window === "undefined") {
     throw new Error("window is not available.");
   }
 
-  const bridge = window.electronDuckDB;
+  const bridge = window.desktopDuckDB;
 
   if (!bridge) {
-    throw new Error("electronDuckDB not available — ensure the app is running inside Electron.");
+    throw new Error("desktopDuckDB not available — ensure the app is running inside Tauri.");
   }
 
   return bridge;
 }
 
-function getBridge(): ElectronDuckDBBridge {
-  if (!hasElectronDuckDB()) {
-    throw new Error("DuckDB bridge is unavailable. Are you running in Electron?");
+function getBridge(): DesktopDuckDBBridge {
+  if (!hasDesktopDuckDB()) {
+    throw new Error("DuckDB bridge is unavailable. Are you running in Tauri?");
   }
 
   return duckdbBridge();
@@ -151,7 +151,7 @@ function getBridge(): ElectronDuckDBBridge {
  * - bridge.clearQueryMetrics() -> Promise<void>
  */
 async function ipc<T>(
-  operation: (bridge: ElectronDuckDBBridge) => Promise<T>,
+  operation: (bridge: DesktopDuckDBBridge) => Promise<T>,
   timeoutMs = 30_000,
   timeoutMessage = "DuckDB operation timed out",
 ): Promise<T> {
@@ -225,7 +225,7 @@ export interface DuckDBClient {
 
 export const duckdbClient: DuckDBClient = {
   get available() {
-    return hasElectronDuckDB() && !failed;
+    return hasDesktopDuckDB() && !failed;
   },
 
   get ready() {

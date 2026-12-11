@@ -14,8 +14,8 @@
 
 /**
  * Filename suffix used when exporting DuckDB tables to Parquet on the local
- * filesystem via Electron IPC. The actual directory is resolved at runtime by
- * electron/main.ts (Electron userData path).
+ * filesystem via Tauri IPC. The actual directory is resolved at runtime by
+ * src-tauri/src/main.rs (Tauri app data dir).
  */
 export const DUCKDB_PARQUET_SUFFIX = ".parquet";
 

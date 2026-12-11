@@ -24,7 +24,7 @@ export interface ImportScreenHost extends Omit<ImportPipelineContext, "canUpload
   journeyEase: [number, number, number, number];
   getDatasetState: () => { datasets: Dataset[]; activeDatasetId: string | null };
   isTelecomDataset: (dataset: Dataset) => boolean;
-  isElectron: () => boolean;
+  isDesktop: () => boolean;
   openFileDialog: (options: {
     title: string;
     properties: ("openFile" | "openDirectory" | "multiSelections")[];

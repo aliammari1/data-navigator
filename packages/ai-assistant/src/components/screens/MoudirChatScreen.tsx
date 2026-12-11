@@ -31,7 +31,7 @@
  * saved conversations; the thread streams the answer with first-class tool chips
  * and inline artifacts; the composer is the only way in; anything worth keeping
  * open expands into the canvas beside the thread. The heavy lifting — streaming,
- * the tool loop, persistence — lives in useMoudirChatStore and the two Electron
+ * the tool loop, persistence — lives in useMoudirChatStore and the two Tauri
  * chat clients; this screen only assembles the parts and wires the menu-command
  * bus, the shortcut map, and the cross-app "moudir:ask" handoff.
  */

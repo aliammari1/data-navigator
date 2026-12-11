@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isElectron } from "@/adapters/electron/electron-fs";
+import { isDesktop } from "@/adapters/desktop/desktop-fs";
 
 export interface EngineInfo {
   /** Short label suitable for the sidebar subtitle. */
@@ -12,15 +12,15 @@ const WASM_INFO: EngineInfo = { label: "DuckDB WASM", engine: "wasm" };
 const NATIVE_INFO: EngineInfo = { label: "DuckDB native", engine: "native" };
 
 function resolveEngineInfo(): EngineInfo {
-  return isElectron() ? NATIVE_INFO : WASM_INFO;
+  return isDesktop() ? NATIVE_INFO : WASM_INFO;
 }
 
 /**
  * Reports the DuckDB engine actually resolved at runtime so the shell never
- * mislabels the native `@duckdb/node-api` main-process engine (Electron) as the
+ * mislabels the native `@duckdb/node-api` main-process engine (Tauri) as the
  * browser WASM path.
  *
- * Detection depends on the Electron preload bridges (`window.electronDuckDB`),
+ * Detection depends on the Tauri preload bridges (`window.desktopDuckDB`),
  * which are only present after hydration, so we resolve to the WASM default on
  * the server / first paint and refine on mount to avoid a hydration mismatch.
  */

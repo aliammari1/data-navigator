@@ -306,7 +306,7 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
       const bannedPackages = [
         "@dn/data-navigator",
         "@dn/desktop",
-        "@dn/electron-bridge",
+        "@dn/desktop-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
         "electron",

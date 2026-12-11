@@ -258,9 +258,8 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
     // renderer copy. The chosen mode is applied natively after sign-in.
     setLocalRuntimeMode("offline");
     setLaunchMode("offline");
-    const bridge = (
-      window as Window & { electronRuntime?: { getMode: () => Promise<RuntimeMode> } }
-    ).electronRuntime;
+    const bridge = (window as Window & { desktopRuntime?: { getMode: () => Promise<RuntimeMode> } })
+      .desktopRuntime;
     setHasRuntime(Boolean(bridge));
   }, []);
 
@@ -362,7 +361,7 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
       // The session is open; apply the workspace mode the user picked. Best-effort: a mode
       // failure must not block entry, it can be changed later in Settings → Connection.
       await applyLaunchMode().catch(() => undefined);
-      // Electron native auth commits the session cookie in Chromium before resolving.
+      // Tauri native auth commits the session cookie in Chromium before resolving.
       // Navigate to destination.
       window.location.assign(redirectTo);
     } catch (err) {

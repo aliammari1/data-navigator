@@ -24,7 +24,7 @@ export function humanizeModel(model: string): string {
     .trim();
 }
 
-/** Platform-correct modifier glyph — this is a cross-platform Electron app. */
+/** Platform-correct modifier glyph — this is a cross-platform Tauri app. */
 const IS_MAC =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);

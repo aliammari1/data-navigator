@@ -7,13 +7,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useDashboardAccess } from "@/adapters/auth/dashboard-access";
+import { saveFileDialog } from "@/adapters/desktop/desktop-fs";
 import { listRegisteredDatasets } from "@/adapters/duckdb/duckdb";
 import {
   deleteLocalDataset,
   exportDatasetSnapshotFile,
   listLocalDatasets,
 } from "@/adapters/duckdb/duckdb-fs";
-import { saveFileDialog } from "@/adapters/electron/electron-fs";
 import { HrefLink, useHostPathname, useHostRouter } from "@/adapters/routing/host-navigation";
 import { useActiveDataset, useDatasets, useSetActiveDataset } from "@/core/queries/datasets";
 import { queryKeys } from "@/core/queries/keys";

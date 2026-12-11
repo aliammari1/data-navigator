@@ -11,13 +11,13 @@
  *  - setDownload: `prev[key] ?? EMPTY_DOWNLOAD` with an existing key (merge).
  *  - cancel() with the models bridge absent but an active entry present.
  *  - cancel() with an active entry but no models bridge at all.
- *  - isPrimaryLlmReady with only the llama bridge (no electronModels) present.
+ *  - isPrimaryLlmReady with only the llama bridge (no desktopModels) present.
  *
  * Note: this file previously also covered `probeTransformersAsset` (a
  * fetch/Cache-Storage/OPFS probe for a browser-cached transformers.js asset).
  * That function was deleted along with the "transformers-asset" presence kind
  * once every MODEL_MANIFEST entry (including embeddings) moved to
- * "electron-gguf" — see use-model-status.ts's doc comment. Those describe
+ * "Tauri-gguf" — see use-model-status.ts's doc comment. Those describe
  * blocks are gone with it; every model now probes through `probeGguf`.
  */
 
@@ -41,14 +41,14 @@ const LLM_KEY = primaryForLane("llm").key;
 const LLM_FILE = primaryForLane("llm").ggufFile ?? "";
 const EMBED_KEY = primaryForLane("embed").key;
 
-function makeElectron(): void {
-  win.electronFS = {};
-  win.electronDuckDB = {};
+function makeDesktop(): void {
+  win.desktopFS = {};
+  win.desktopDuckDB = {};
 }
 
-function clearElectronShell(): void {
-  win.electronFS = undefined;
-  win.electronDuckDB = undefined;
+function clearDesktopShell(): void {
+  win.desktopFS = undefined;
+  win.desktopDuckDB = undefined;
 }
 
 function installModelsBridge(overrides: AnyRecord = {}): AnyRecord {
@@ -59,7 +59,7 @@ function installModelsBridge(overrides: AnyRecord = {}): AnyRecord {
     onProgress: vi.fn(() => () => undefined),
     ...overrides,
   };
-  win.electronModels = bridge;
+  win.desktopModels = bridge;
   return bridge;
 }
 
@@ -68,25 +68,25 @@ function installLlamaBridge(overrides: AnyRecord = {}): AnyRecord {
     listModels: vi.fn(async () => []),
     ...overrides,
   };
-  win.electronLlama = bridge;
+  win.desktopLlama = bridge;
   return bridge;
 }
 
 // ─── Setup / Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  clearElectronShell();
-  win.electronModels = undefined;
-  win.electronLlama = undefined;
+  clearDesktopShell();
+  win.desktopModels = undefined;
+  win.desktopLlama = undefined;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  win.electronModels = undefined;
-  win.electronLlama = undefined;
-  win.electronFS = undefined;
-  win.electronDuckDB = undefined;
+  win.desktopModels = undefined;
+  win.desktopLlama = undefined;
+  win.desktopFS = undefined;
+  win.desktopDuckDB = undefined;
 });
 
 // ─── Branch: llama bridge match with present:false ────────────────────────────
@@ -237,7 +237,7 @@ describe("useModelStatus — setDownload merges into existing key", () => {
 // case where the models bridge itself is absent.
 
 describe("useModelStatus cancel() — no-op when models bridge absent", () => {
-  it("does nothing when electronModels is not installed", async () => {
+  it("does nothing when desktopModels is not installed", async () => {
     const { result } = renderHook(() => useModelStatus(["embed"]));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -254,22 +254,22 @@ describe("useModelStatus cancel() — no-op when models bridge absent", () => {
 // ─── Branch: isPrimaryLlmReady with llama bridge present (unknown state) ──────
 
 describe("isPrimaryLlmReady — extra branches", () => {
-  it("returns false when in Electron with models bridge absent but llama bridge present and no match", async () => {
-    makeElectron();
+  it("returns false when in Tauri with models bridge absent but llama bridge present and no match", async () => {
+    makeDesktop();
     installLlamaBridge({
       listModels: vi.fn(async () => [{ id: "other.gguf", present: true }]),
     });
-    // No electronModels → probeGguf falls to llama bridge → no match → unknown.
+    // No desktopModels → probeGguf falls to llama bridge → no match → unknown.
     const ready = await isPrimaryLlmReady();
     expect(ready).toBe(false);
   });
 
-  it("returns true when in Electron with llama bridge finding the primary present", async () => {
-    makeElectron();
+  it("returns true when in Tauri with llama bridge finding the primary present", async () => {
+    makeDesktop();
     installLlamaBridge({
       listModels: vi.fn(async () => [{ id: LLM_FILE, present: true }]),
     });
-    // No electronModels bridge so we fall through to the llama bridge directly.
+    // No desktopModels bridge so we fall through to the llama bridge directly.
     const ready = await isPrimaryLlmReady();
     expect(ready).toBe(true);
   });
@@ -278,7 +278,7 @@ describe("isPrimaryLlmReady — extra branches", () => {
 // ─── Branch: probeGguf when both bridges are absent ───────────────────────────
 
 describe("probeGguf — both bridges absent", () => {
-  it("returns unknown/none when no Electron bridges are available at all", async () => {
+  it("returns unknown/none when no Tauri bridges are available at all", async () => {
     const result = await ensureModelsReady(["llm"]);
 
     for (const r of result.records.filter((r) => r.lane === "llm")) {

@@ -3,7 +3,7 @@ import { create } from "zustand";
 /**
  * Workspace connection mode (user choice at login / Settings → Connection).
  *
- * Offline: no WAN/LAN collaboration egress, no update checks, and Electron blocks
+ * Offline: no WAN/LAN collaboration egress, no update checks, and Tauri blocks
  * renderer requests outside loopback. Online: LAN collab and manual update checks.
  *
  * Mode is kept in sessionStorage only — each new app session starts offline until
@@ -77,9 +77,9 @@ export async function setRuntimeMode(mode: RuntimeMode): Promise<RuntimeMode> {
   if (typeof window !== "undefined") {
     const bridge = (
       window as Window & {
-        electronRuntime?: { setMode: (mode: RuntimeMode) => Promise<RuntimeMode> };
+        desktopRuntime?: { setMode: (mode: RuntimeMode) => Promise<RuntimeMode> };
       }
-    ).electronRuntime;
+    ).desktopRuntime;
     if (bridge) {
       try {
         const synced = await bridge.setMode(mode);
@@ -120,12 +120,12 @@ export async function loadRuntimeMode(): Promise<RuntimeMode> {
 
   const bridge = (
     window as Window & {
-      electronRuntime?: {
+      desktopRuntime?: {
         getMode: () => Promise<RuntimeMode>;
         setMode: (m: RuntimeMode) => Promise<RuntimeMode>;
       };
     }
-  ).electronRuntime;
+  ).desktopRuntime;
 
   if (bridge) {
     try {

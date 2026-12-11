@@ -22,7 +22,6 @@ run = "pnpm run check:hooks"
 [tasks."check:rust"]
 description = "Rust format, clippy, unused deps, cargo-deny advisories, and nextest (also regenerates IPC bindings)"
 dir = "apps/data-navigator/src-tauri"
-env = { DUCKDB_DOWNLOAD_LIB = "1" }
 run = [
   "cargo fmt --all --check",
   "cargo clippy --workspace --all-targets -- -D warnings",

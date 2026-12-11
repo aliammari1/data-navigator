@@ -19,9 +19,9 @@ export {
 
 /**
  * Renderer-safe client for the Moudir chat-session bridge — the live
- * per-conversation LlamaChatSession runtime in the Electron main process.
- * Talks to `window.electronChatSession` (electron/preload.ts, backed by
- * electron/chat-session-service.ts).
+ * per-conversation LlamaChatSession runtime in the Tauri main process.
+ * Talks to `window.desktopChatSession` (Tauri IPC bridge.ts, backed by
+ * src-tauri/src/chat.rs).
  *
  * Contract (deliberately asymmetric, unlike chat-history-adapter.ts):
  * - `sendChatPrompt` THROWS a clear error when the bridge is absent — the UI
@@ -67,7 +67,7 @@ async function callIpc<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-interface ElectronChatSessionBridge {
+interface DesktopChatSessionBridge {
   open(input: OpenChatSessionInput): Promise<{ model: string; reused: boolean }>;
   prompt(input: {
     conversationId: string;
@@ -88,12 +88,12 @@ interface ElectronChatSessionBridge {
   ready?(): Promise<void>;
 }
 
-function bridge(): ElectronChatSessionBridge | null {
+function bridge(): DesktopChatSessionBridge | null {
   if (typeof window === "undefined") return null;
-  return window.electronChatSession ?? null;
+  return window.desktopChatSession ?? null;
 }
 
-/** True when the live chat runtime is reachable (renderer inside Electron). */
+/** True when the live chat runtime is reachable (renderer inside Tauri). */
 export function canUseChatSession(): boolean {
   return bridge() !== null;
 }
@@ -123,14 +123,14 @@ export async function openChatSession(
 /**
  * One chat turn with live token + tool streaming and abort support. Generates
  * the requestId, wires the subscriptions, and tears everything down when the
- * prompt settles. Throws when the Electron bridge is absent — Moudir chat only
+ * prompt settles. Throws when the Tauri bridge is absent — Moudir chat only
  * exists in the desktop app.
  */
 export async function sendChatPrompt(input: SendChatPromptInput): Promise<ChatPromptResult> {
   const api = bridge();
   if (!api) {
     throw new Error(
-      "Le chat Moudir nécessite l'application de bureau — le pont Electron (electronChatSession) est absent.",
+      "Le chat Moudir nécessite l'application de bureau — le pont Tauri (desktopChatSession) est absent.",
     );
   }
   if (input.signal?.aborted) throw abortError();

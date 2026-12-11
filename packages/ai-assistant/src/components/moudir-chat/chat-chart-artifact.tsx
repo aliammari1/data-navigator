@@ -4,7 +4,7 @@
  * ChatChartArtifact — an inline chart Moudir asked for via `make_chart`.
  *
  * A `ChartPart` carries only the *intent* of a chart ({chartType, x, y,
- * aggregate, title}); it has NO data, because the Electron main process never
+ * aggregate, title}); it has NO data, because the Tauri main process never
  * runs ECharts. So this component resolves the data itself against the active
  * dataset, reusing the exact Formulator pipeline the manual canvas uses:
  *

@@ -1,4 +1,4 @@
-# facts: PR-time validation gate for data-navigator (private, offline-first Electron app).
+# facts: PR-time validation gate for data-navigator (private, offline-first Tauri app).
 # Fails the PR when versionable packages changed without a changeset
 # (`changeset status` exits 1 in that case). Read-only; no release/tag side effects.
 # All action refs are SHA-locked in .github/workflows/actions.lock via gh actions-lock.

@@ -62,8 +62,6 @@ jobs:
         run: node apps/data-navigator/scripts/fetch-sidecars.mjs
       - name: Format, lint & unused dependencies
         working-directory: apps/data-navigator/src-tauri
-        env:
-          DUCKDB_DOWNLOAD_LIB: "1"
         run: |
           cargo fmt --all --check
           cargo clippy --workspace --all-targets -- -D warnings
@@ -71,8 +69,6 @@ jobs:
           cargo shear
       - name: cargo-deny & cargo nextest (workspace)
         working-directory: apps/data-navigator/src-tauri
-        env:
-          DUCKDB_DOWNLOAD_LIB: "1"
         run: |
           cargo deny check advisories
           cargo nextest run --workspace --lib --profile ci
@@ -136,7 +132,6 @@ jobs:
         run: pnpm --filter @dn/data-navigator run sidecars:fetch
       - uses: tauri-apps/tauri-action@v0.6.2
         env:
-          DUCKDB_DOWNLOAD_LIB: "1"
           APPIMAGE_EXTRACT_AND_RUN: "1"
           NO_STRIP: "true"
         with:

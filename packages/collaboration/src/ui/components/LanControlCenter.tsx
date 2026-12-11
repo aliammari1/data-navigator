@@ -175,10 +175,10 @@ export function LanControlCenter({
   const [scanResults, setScanResults] = useState<LanScanResult[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [availableIps, setAvailableIps] = useState<Array<{ name: string; address: string }>>([]);
-  // View-only guest code of the in-app hub (Electron) — shown next to the full
+  // View-only guest code of the in-app hub (Tauri) — shown next to the full
   // access code so hosts can hand guests a code that can never grant writes.
   const [guestCode, setGuestCode] = useState("");
-  // Whether the embedded Electron-main hub is currently running/advertising.
+  // Whether the embedded Rust hub is currently running/advertising.
   // Independent of `connected` (the renderer's own websocket client) — the
   // hub keeps broadcasting over mDNS even after this device disconnects its
   // own client, so "Stop hosting" must track the hub's lifecycle, not ours.
@@ -214,7 +214,7 @@ export function LanControlCenter({
 
   // Sync hub-running state on mount: this panel can unmount/remount (e.g. a
   // popover toggled closed/open) while the in-app hub keeps running in the
-  // Electron main process, so local state alone would go stale.
+  // Tauri main process, so local state alone would go stale.
   useEffect(() => {
     if (!hasCollabHubBridge()) return;
     let cancelled = false;
@@ -352,7 +352,7 @@ export function LanControlCenter({
   const serverCommand = buildLANCommand(settings);
   const canStartInAppHub = hasCollabHubBridge();
 
-  // One-click host path (Electron): boot the embedded Hocuspocus hub in the
+  // One-click host path (Tauri): boot the embedded Hocuspocus hub in the
   // main process — no separate terminal — then connect to it as host.
   const startHubAndConnect = () =>
     run(async () => {

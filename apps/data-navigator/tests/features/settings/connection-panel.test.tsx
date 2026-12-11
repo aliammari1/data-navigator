@@ -10,18 +10,18 @@ vi.mock("@/adapters/lan/lan-collab", () => ({ disconnectLAN }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const runtimeWindow = window as Window & {
-  electronRuntime?: { setMode: (mode: "offline" | "online") => Promise<"offline" | "online"> };
+  desktopRuntime?: { setMode: (mode: "offline" | "online") => Promise<"offline" | "online"> };
 };
 
 beforeEach(() => {
   useRuntimeMode.getState().setMode("offline");
-  runtimeWindow.electronRuntime = { setMode: vi.fn(async (mode) => mode) };
+  runtimeWindow.desktopRuntime = { setMode: vi.fn(async (mode) => mode) };
   disconnectLAN.mockClear();
 });
 
 afterEach(() => {
   cleanup();
-  delete runtimeWindow.electronRuntime;
+  delete runtimeWindow.desktopRuntime;
 });
 
 describe("ConnectionPanel", () => {
@@ -33,7 +33,7 @@ describe("ConnectionPanel", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /Invités sur le LAN/i }));
     await waitFor(() => expect(useRuntimeMode.getState().mode).toBe("online"));
-    expect(runtimeWindow.electronRuntime?.setMode).toHaveBeenCalledWith("online");
+    expect(runtimeWindow.desktopRuntime?.setMode).toHaveBeenCalledWith("online");
     expect(disconnectLAN).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /Seul \(défaut\)/i }));

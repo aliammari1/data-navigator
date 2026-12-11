@@ -52,7 +52,7 @@ export function HardwareModelFitCard() {
 
   useEffect(() => {
     let alive = true;
-    const bridge = (window as Window & { electronModels?: ModelsFitBridge }).electronModels;
+    const bridge = (window as Window & { desktopModels?: ModelsFitBridge }).desktopModels;
     if (!bridge?.getHardwareProfile || !bridge?.recommendFit) {
       setLoading(false);
       return;

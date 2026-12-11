@@ -252,7 +252,7 @@ async function main() {
     const depthResults = [];
 
     for (const d of depths) {
-      // Keyset SQL matching electron/duckdb-service.ts buildKeysetPage
+      // Keyset SQL matching src-tauri/src/duckdb_engine.rs buildKeysetPage
       const keysetSql = `
         SELECT * EXCLUDE (file_row_number)
         FROM (

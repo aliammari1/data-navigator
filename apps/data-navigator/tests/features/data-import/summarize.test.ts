@@ -8,7 +8,7 @@ import {
 
 /**
  * Locks in the shared DuckDB-type mapper and the SUMMARIZE-row -> ColumnInfo
- * shaping. The DuckDB/Electron boundary (`summarizeDataset`) is mocked; no real
+ * shaping. The DuckDB/desktop boundary (`summarizeDataset`) is mocked; no real
  * query runs.
  */
 
@@ -229,7 +229,7 @@ describe("fetchFullTableColumnInfo", () => {
   });
 
   it("returns null when summarizeDataset returns a non-array", async () => {
-    // Defensive: the Electron bridge may be absent and return undefined.
+    // Defensive: the Tauri bridge may be absent and return undefined.
     summarizeDatasetMock.mockResolvedValue(undefined as never);
 
     expect(await fetchFullTableColumnInfo("ds_1", 10, new Map())).toBeNull();

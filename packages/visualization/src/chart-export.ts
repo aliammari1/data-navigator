@@ -73,7 +73,7 @@ type ClipboardBridge = { writeImage(dataUrl: string): Promise<void> };
 
 function clipboardBridge(): ClipboardBridge | null {
   if (typeof window === "undefined") return null;
-  return (window as unknown as { electronClipboard?: ClipboardBridge }).electronClipboard ?? null;
+  return (window as unknown as { desktopClipboard?: ClipboardBridge }).desktopClipboard ?? null;
 }
 
 function dataUrlToBlob(dataUrl: string): Blob {

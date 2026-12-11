@@ -19,7 +19,7 @@ import {
   type RegisteredDataset,
   type RegisteredDatasetWithPreview,
 } from "@dn/data-engine";
-import { isElectron, saveFileDialog } from "@/adapters/electron/electron-fs";
+import { isDesktop, saveFileDialog } from "@/adapters/desktop/desktop-fs";
 import {
   deleteRegisteredDataset,
   exportRegisteredDataset,
@@ -42,14 +42,14 @@ export interface ExportDatasetSnapshotOptions {
   defaultPath?: string;
 }
 
-function ensureElectron(featureName: string): void {
-  if (!isElectron()) {
-    throw new Error(`${featureName} requires Electron.`);
+function ensureDesktop(featureName: string): void {
+  if (!isDesktop()) {
+    throw new Error(`${featureName} requires Tauri.`);
   }
 }
 
 export async function listLocalDatasets(): Promise<RegisteredDataset[]> {
-  ensureElectron("listLocalDatasets");
+  ensureDesktop("listLocalDatasets");
   return listRegisteredDatasets();
 }
 
@@ -58,7 +58,7 @@ export async function listLocalDatasets(): Promise<RegisteredDataset[]> {
 export async function registerLocalDatasetFile(
   options: RegisterLocalDatasetOptions,
 ): Promise<RegisteredDatasetWithPreview> {
-  ensureElectron("registerLocalDatasetFile");
+  ensureDesktop("registerLocalDatasetFile");
 
   const ext = getUploadFileExtension(options.filePath);
   const displayName = options.displayName?.trim() || defaultUploadDisplayName(options.filePath);
@@ -92,7 +92,7 @@ export async function registerLocalDatasetFile(
 export async function exportDatasetSnapshotFile(
   options: ExportDatasetSnapshotOptions,
 ): Promise<void> {
-  ensureElectron("exportDatasetSnapshotFile");
+  ensureDesktop("exportDatasetSnapshotFile");
 
   const datasets = await listRegisteredDatasets();
   const dataset = datasets.find((item) => item.id === options.datasetId);
@@ -118,7 +118,7 @@ export async function exportDatasetSnapshotFile(
 }
 
 export async function deleteLocalDataset(datasetId: string): Promise<void> {
-  ensureElectron("deleteLocalDataset");
+  ensureDesktop("deleteLocalDataset");
 
   await deleteRegisteredDataset({
     datasetId,

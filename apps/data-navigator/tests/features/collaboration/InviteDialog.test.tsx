@@ -8,12 +8,12 @@ vi.mock("qrcode", () => ({
 
 describe("InviteDialog copy controls", () => {
   afterEach(() => {
-    delete (window as Window & { electronClipboard?: unknown }).electronClipboard;
+    delete (window as Window & { desktopClipboard?: unknown }).desktopClipboard;
   });
 
-  it("copies the join URL through Electron", async () => {
+  it("copies the join URL through Tauri", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    (window as Window & { electronClipboard?: unknown }).electronClipboard = { writeText };
+    (window as Window & { desktopClipboard?: unknown }).desktopClipboard = { writeText };
     render(
       <InviteDialog
         open

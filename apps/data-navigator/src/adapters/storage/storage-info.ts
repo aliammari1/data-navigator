@@ -1,9 +1,9 @@
 /**
  * Storage quota + persistence surface (architecture §2/§4).
  *
- * Electron's renderer IS a real browser context, so `navigator.storage` works
+ * Tauri's renderer IS a real browser context, so `navigator.storage` works
  * and — critically — IndexedDB CAN be evicted under storage pressure unless we
- * pin it with `persist()`. The previous Electron stub returned static
+ * pin it with `persist()`. The previous desktop stub returned static
  * "always persistent / no quota" values; that masked the one durable-data trap
  * the brief calls out. This module now:
  *   - requests persistence ONCE at boot (`ensurePersistentStorage`),
@@ -111,7 +111,7 @@ let persistRequested = false;
 /**
  * Idempotent boot-time persistence request. Mount this in the dashboard layout
  * effect (the brief's wire-in target). Safe to import anywhere; the actual
- * request only fires once per session and only in a browser/Electron context.
+ * request only fires once per session and only in a browser/desktop context.
  */
 export async function ensurePersistentStorage(): Promise<{
   persisted: boolean;

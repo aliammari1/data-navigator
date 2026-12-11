@@ -10,7 +10,7 @@
  * Architecture mapping (architecture.md §2/§4) → table:
  *   analyticsSnapshots — LEGACY, read/clear-only [v1]. The telecom "Persister"
  *     button + Analytics History list moved to the durable SQLite
- *     `analytics_snapshot_history` table (electron/settings-storage.ts) — see
+ *     `analytics_snapshot_history` table (src-tauri/src/settings.rs) — see
  *     packages/telecom/src/domain/analytics-sqlite-snapshot.ts. This table stays
  *     declared, with no write helpers, only so
  *     analytics-snapshot-legacy-migration.ts can lift any pre-existing rows
@@ -360,7 +360,7 @@ const SESSION_KEY = "current";
 
 /**
  * Stable unique id. `crypto.randomUUID()` requires a secure context (true in a
- * packaged Electron renderer); a non-secure dev origin can lack it, so fall back
+ * packaged Tauri renderer); a non-secure dev origin can lack it, so fall back
  * to a monotonic ULID-ish id that is still sortable and collision-resistant.
  */
 function newId(): string {

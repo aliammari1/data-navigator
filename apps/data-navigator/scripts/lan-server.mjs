@@ -91,7 +91,7 @@ function safeFileName(name) {
  * Constant-time code comparison. Plain `===` is a timing oracle; this compares
  * fixed-length buffers via crypto.timingSafeEqual and fails closed on length
  * mismatch without leaking length through an early return.
- * (Mirror of `electron/collab-pairing.ts` — keep the two in sync.)
+ * (Mirror of `src-tauri/src/collab.rs` — keep the two in sync.)
  */
 function safeCodeEqual(a, b) {
   const ab = Buffer.from(String(a ?? ""), "utf8");
@@ -110,7 +110,7 @@ function normalizeRequestedRole(requested) {
 
 /**
  * Dual-code role derivation (mirror of `deriveRoleFromCodes` in
- * `electron/collab-pairing.ts`): the presented code decides the trust tier,
+ * `src-tauri/src/collab.rs`): the presented code decides the trust tier,
  * the requested role is honored only within that tier.
  */
 function deriveRoleFromCodes(presented, requestedRole) {

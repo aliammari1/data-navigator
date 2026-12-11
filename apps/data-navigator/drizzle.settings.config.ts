@@ -13,7 +13,7 @@
  *   >  different databases on the same project"
  *
  * Note: `analytics.db` is a separate runtime file but shares these tables
- * (the namespace→file split lives in `electron/settings-store.ts`), so a
+ * (the namespace→file split lives in `src-tauri/src/settings.rs`), so a
  * single Drizzle config and one migration journal cover both.
  */
 

@@ -4,11 +4,14 @@ function baseUrl() {
   return process.env.TAURI_DRIVER_URL ?? "http://127.0.0.1:4444";
 }
 
-async function call(method, path, body) {
+async function call(method, path, body, timeoutMs = 30_000) {
   const response = await fetch(`${baseUrl()}${path}`, {
     method,
     headers: { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
+    // Without an explicit timeout a wedged driver (e.g. the app died at launch
+    // under tauri-driver) makes fetch hang until Node's 300s headers timeout.
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const json = await response.json();
   if (!response.ok) {
@@ -22,9 +25,15 @@ async function call(method, path, body) {
 const ELEMENT = "element-6066-11e4-a8b7-8a7c1c5f4d4e";
 
 export async function openSession(application) {
-  const created = await call("POST", "/session", {
-    capabilities: { alwaysMatch: { "tauri:options": { application } } },
-  });
+  // Session creation launches the app; give it longer than routine calls.
+  const created = await call(
+    "POST",
+    "/session",
+    {
+      capabilities: { alwaysMatch: { "tauri:options": { application } } },
+    },
+    120_000,
+  );
   const id = created.sessionId;
   const s = (path) => `/session/${id}${path}`;
   const api = {

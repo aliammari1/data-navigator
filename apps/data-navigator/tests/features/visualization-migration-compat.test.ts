@@ -6,8 +6,8 @@ vi.mock("comlink", () => ({
   transfer: vi.fn((value: unknown) => value),
 }));
 
-vi.mock("@/adapters/electron/electron-fs", () => ({
-  hasElectronFS: vi.fn(() => false),
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
+  hasDesktopFS: vi.fn(() => false),
   saveFileDialog: vi.fn(),
   writeLocalFile: vi.fn(),
 }));

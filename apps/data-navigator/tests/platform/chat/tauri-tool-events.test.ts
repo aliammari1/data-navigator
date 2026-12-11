@@ -12,7 +12,7 @@ describe("Tauri chat tool events", () => {
     delete (window as Window & { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
     delete (window as Window & { __DN_TAURI_BRIDGE_INSTALLED__?: boolean })
       .__DN_TAURI_BRIDGE_INSTALLED__;
-    window.electronChatSession = undefined;
+    window.desktopChatSession = undefined;
     vi.clearAllMocks();
   });
 
@@ -30,7 +30,7 @@ describe("Tauri chat tool events", () => {
     (window as Window & { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__ = {};
     installTauriDesktopBridge();
     const callback = vi.fn();
-    const bridge = window.electronChatSession;
+    const bridge = window.desktopChatSession;
     if (!bridge) throw new Error("Chat bridge was not installed");
     const stop = bridge.onTool("one", callback);
     const event: ChatToolEvent = {

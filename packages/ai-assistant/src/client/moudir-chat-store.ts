@@ -1,7 +1,7 @@
 "use client";
 
 // FACTS (GateGuard): the single renderer state surface for Moudir's chat.
-//   Orchestrates the two Electron clients:
+//   Orchestrates the two Tauri clients:
 //     - chat-history-client (A1, SQLite chat.db): durable conversations +
 //       messages, list/pin/search/rename/delete.
 //     - chat-session-client (A2, live LlamaChatSession): streaming turns, the

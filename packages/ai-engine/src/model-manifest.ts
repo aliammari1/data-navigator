@@ -15,7 +15,7 @@ export type ModelLane = "llm" | "embed";
 /** How a model's presence is probed at runtime. */
 export type ModelPresenceKind =
   /** GGUF in userData; probed via host desktop bridge. */
-  "electron-gguf";
+  "Tauri-gguf";
 
 /** Verified capability flags. Mirrors host model-download catalog. */
 export interface ModelCapabilities {
@@ -42,12 +42,12 @@ export interface ModelManifestEntry {
   /** Why a capability is off (shown in the picker). */
   capabilityNote?: string;
   /**
-   * For `electron-gguf`: the GGUF filename as it appears in
+   * For `Tauri-gguf`: the GGUF filename as it appears in
    * `<userData>/models/llm/<file>` and host `listModels()` ids.
    */
   ggufFile?: string;
   /**
-   * For `electron-gguf`: direct Hugging Face download URL, used by the in-app
+   * For `Tauri-gguf`: direct Hugging Face download URL, used by the in-app
    * model-download IPC to stream to userData while online.
    */
   downloadUrl?: string;
@@ -76,7 +76,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "minicpm-v-4.6-q4_k_m",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "MiniCPM-V 4.6 (1B, Multimodal)",
     family: "MiniCPM-V",
     sizeLabel: "1B",
@@ -88,7 +88,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "smolvlm2-2.2b-instruct-q4_k_m",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "SmolVLM2 2.2B Instruct (Multimodal)",
     family: "SmolVLM2",
     sizeLabel: "2.2B",
@@ -100,7 +100,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "lfm2-5-2.6b-q4_k_m",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "LFM2.5-2.6B Instruct (Q4_K_M, Liquid AI 2026)",
     family: "LFM",
     sizeLabel: "2.6B",
@@ -113,7 +113,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "granite-4.0-1b-q4_k_m",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "Granite 4.0 1B Instruct (GGUF q4, Apache 2.0)",
     family: "Granite 4.0",
     sizeLabel: "1B",
@@ -125,7 +125,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "qwen3.5-4b-instruct-ud-q4_k_xl",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "Qwen3.5-4B Instruct (Unsloth UD-Q4_K_XL, SQL & Tool Calling)",
     family: "Qwen3.5",
     sizeLabel: "4B",
@@ -137,7 +137,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "qwen3-1.7b-q4_k_m",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "Qwen3-1.7B Instruct (Unsloth UD-Q4_K_XL, Apache 2.0)",
     family: "Qwen3",
     sizeLabel: "1.7B",
@@ -149,7 +149,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "granite-4.1-3b-instruct-q4_k_m",
     lane: "llm",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "Granite 4.1 3B Instruct (GGUF q4, Apache 2.0)",
     family: "Granite 4.1",
     sizeLabel: "3B",
@@ -163,7 +163,7 @@ export const MODEL_MANIFEST: ModelManifestEntry[] = [
   {
     key: "all-minilm-l6-v2-embed-q8_0",
     lane: "embed",
-    presence: "electron-gguf",
+    presence: "Tauri-gguf",
     label: "all-MiniLM-L6-v2 Embeddings (GGUF Q8_0)",
     family: "MiniLM",
     sizeLabel: "22.7M params",

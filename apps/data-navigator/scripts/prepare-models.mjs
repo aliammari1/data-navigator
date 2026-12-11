@@ -7,19 +7,19 @@
  * with the expected byte length (and, when `--verify-hash`, the expected sha256)
  * is skipped.
  *
- * Both lanes are GGUF weights for the Electron node-llama-cpp runtime — the
+ * Both lanes are GGUF weights for the Tauri node-llama-cpp runtime — the
  * embeddings lane no longer runs transformers.js/ONNX in a browser worker:
  *
  *   (a) Instruct GGUF for the chat/completion lane
- *       (electron/llama-service.ts → <userData>/models/llm/<file>).
+ *       (src-tauri/src/ai_runtime.rs → <userData>/models/llm/<file>).
  *   (b) Embedding GGUF for the embeddings lane
- *       (electron/embedding-service.ts → <userData>/models/embed/<file>).
+ *       (src-tauri/src/ai_runtime.rs → <userData>/models/embed/<file>).
  *
- * Because this script runs at build/setup time — not inside Electron — it
+ * Because this script runs at build/setup time — not inside Tauri — it
  * cannot resolve the per-OS userData path. It therefore stages both lanes
  * under repo-local cache dirs (`<repo>/.model-cache/llm/`,
  * `<repo>/.model-cache/embed/`) that the in-app downloader
- * (electron/model-download-service.ts) and packaging step can copy from, or
+ * (src-tauri/src/models.rs) and packaging step can copy from, or
  * you point `--llm-dest` / `--embed-dest` at the real userData/models/<lane>
  * directory.
  *
@@ -38,7 +38,7 @@
  *
  * The manifest is intentionally embedded here (single source of truth shared in
  * spirit with packages/ai-engine model manifest and
- * electron/model-download-service.ts) so the script has no import dependency on
+ * src-tauri/src/models.rs) so the script has no import dependency on
  * the TS app code.
  */
 
@@ -81,9 +81,9 @@ const HF = "https://huggingface.co";
  * @type {ModelEntry[]}
  */
 export const MODEL_MANIFEST = [
-  // Mirrors electron/model-download-service.ts's MODEL_DOWNLOADS — the
+  // Mirrors src-tauri/src/models.rs's MODEL_DOWNLOADS — the
   // canonical in-app catalog — keep both in lockstep.
-  // ── (a) Instruct GGUF — Electron node-llama-cpp lane ───────────────────────
+  // ── (a) Instruct GGUF — Tauri node-llama-cpp lane ───────────────────────
   // Default: MiniCPM-V 4.6 (1B Multimodal, ~529 MB). OpenBMB 2026.
   {
     key: "minicpm-v-4.6-q4_k_m",
@@ -155,8 +155,8 @@ export const MODEL_MANIFEST = [
     sha256: "662b0626cd58f443baea23559b469df6576a81d349649c59413b36a9fb32eb29",
   },
 
-  // ── (b) all-MiniLM-L6-v2 embedding GGUF — Electron node-llama-cpp lane ──────
-  // Mirrors electron/model-download-service.ts's MODEL_DOWNLOADS embed entry —
+  // ── (b) all-MiniLM-L6-v2 embedding GGUF — Tauri node-llama-cpp lane ──────
+  // Mirrors src-tauri/src/models.rs's MODEL_DOWNLOADS embed entry —
   // keep both in lockstep. sha256/bytes were computed from a real downloaded
   // file (see model-download-service.ts's comment); re-verify via
   // `pnpm run models:hash` before pinning a release.
@@ -372,7 +372,7 @@ async function main() {
     console.log(
       `\nNote: chat GGUF weights were staged under ${path.relative(ROOT, LLM_STAGING_DIR)}.\n` +
         `      At runtime they must live in <userData>/models/llm/. The in-app Setup\n` +
-        `      downloader (electron/model-download-service.ts) fetches directly to userData,\n` +
+        `      downloader (src-tauri/src/models.rs) fetches directly to userData,\n` +
         `      or pass --llm-dest=<userData>/models/llm to write there now.`,
     );
   }
@@ -380,7 +380,7 @@ async function main() {
     console.log(
       `\nNote: embedding GGUF weights were staged under ${path.relative(ROOT, EMBED_STAGING_DIR)}.\n` +
         `      At runtime they must live in <userData>/models/embed/. The in-app Setup\n` +
-        `      downloader (electron/model-download-service.ts) fetches directly to userData,\n` +
+        `      downloader (src-tauri/src/models.rs) fetches directly to userData,\n` +
         `      or pass --embed-dest=<userData>/models/embed to write there now.`,
     );
   }

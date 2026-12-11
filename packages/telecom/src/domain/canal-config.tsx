@@ -146,7 +146,7 @@ export function enrichCanalSummaries(raw: RawCanalRow[]): CanalSummary[] {
 }
 
 /** `CanalSummary` minus the `icon` component reference — the only field that
- * can't cross the Electron IPC boundary (structured clone rejects functions). */
+ * can't cross the Tauri IPC boundary (structured clone rejects functions). */
 export type PersistableCanalSummary = Omit<CanalSummary, "icon">;
 
 /**

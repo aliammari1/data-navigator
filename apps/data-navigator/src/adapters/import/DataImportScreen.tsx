@@ -8,10 +8,10 @@ import { logout } from "@/adapters/auth/auth-ipc-client";
 import { useDashboardAccess } from "@/adapters/auth/dashboard-access";
 import {
   getDroppedFilePaths,
-  isElectron,
+  isDesktop,
   listLocalFilesRecursive,
   openFileDialog,
-} from "@/adapters/electron/electron-fs";
+} from "@/adapters/desktop/desktop-fs";
 import {
   announceFileDrop,
   isConnected,
@@ -32,7 +32,7 @@ import { useShellStore } from "@/core/stores/shell-store";
 import { importIngest } from "./ingest";
 
 function subscribeNativeFileDrop(callback: (paths: string[]) => void) {
-  return window.electronFS?.onFileDrop?.(callback);
+  return window.desktopFS?.onFileDrop?.(callback);
 }
 
 function useImportHost(): ImportScreenHost {
@@ -65,7 +65,7 @@ function useImportHost(): ImportScreenHost {
     journeyEase: [...JOURNEY_EASE],
     getDatasetState: useDataStore.getState,
     isTelecomDataset,
-    isElectron,
+    isDesktop,
     openFileDialog,
     listLocalFilesRecursive,
     getDroppedFilePaths,

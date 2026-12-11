@@ -17,8 +17,8 @@ import {
 import { type ComponentType, useMemo } from "react";
 import { useAI } from "@/adapters/ai/provider/use-ai";
 import { askMoudirInDesktop } from "@/adapters/desktop/ask-moudir";
+import { hasDesktopFS, readLocalFile, writeLocalFile } from "@/adapters/desktop/desktop-fs";
 import { runReadOnlyQuery } from "@/adapters/duckdb/duckdb";
-import { hasElectronFS, readLocalFile, writeLocalFile } from "@/adapters/electron/electron-fs";
 import { useDataStore } from "@/core/stores/data-store";
 import { useDesktopFiles, useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
@@ -82,7 +82,7 @@ const documentsHost: DocumentsHost = {
   useStoredFile,
   useFileActions,
   addFile: (file: NewDocumentFile) => useDesktopStore.getState().addDesktopFile(file),
-  hasLocalFileAccess: hasElectronFS,
+  hasLocalFileAccess: hasDesktopFS,
   runReadOnlyQuery,
   openApp: (appId, options) => {
     useDesktopStore.getState().openApp(appId, options);

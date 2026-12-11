@@ -10,7 +10,7 @@
  * in-process DuckDB (`@duckdb/node-api`) over deterministically-generated
  * synthetic `DailyTransactions` rows.
  *
- * It does NOT import `runReadOnlyQuery` (that is the Electron-IPC renderer
+ * It does NOT import `runReadOnlyQuery` (that is the Tauri IPC renderer
  * channel). It imports only the pure SQL string builders and feeds the exact
  * generated SQL into a real DuckDB connection, so the numbers reflect the cost
  * of the engine running the app's real query shapes.

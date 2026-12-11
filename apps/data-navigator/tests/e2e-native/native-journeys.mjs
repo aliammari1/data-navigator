@@ -62,6 +62,12 @@ const invoke = (session, command, args = {}) =>
 let failure;
 let session;
 try {
+  if (driver.exitCode !== null) {
+    throw new Error(
+      `driver exited early (code ${driver.exitCode}) before a session could be created; ` +
+        `check the app binary launches standalone (e.g. ldd "${application}")`,
+    );
+  }
   session = await openSession(application);
 
   // Journey 1: first-run workspace creation, sign-in, encrypted auth.db at rest, local-vault custody.

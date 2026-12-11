@@ -16,7 +16,7 @@ type Bridge = {
 
 function installBridge(): Bridge {
   const bridge: Bridge = { get: vi.fn(), set: vi.fn(), delete: vi.fn(), export: vi.fn() };
-  (window as unknown as { electronSettings?: Bridge }).electronSettings = bridge;
+  (window as unknown as { desktopSettings?: Bridge }).desktopSettings = bridge;
   return bridge;
 }
 
@@ -27,7 +27,7 @@ describe("settings-client", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     if (typeof window !== "undefined") {
-      (window as unknown as { electronSettings?: Bridge }).electronSettings = undefined;
+      (window as unknown as { desktopSettings?: Bridge }).desktopSettings = undefined;
     }
   });
 
@@ -95,7 +95,7 @@ describe("settings-client", () => {
     expect(bridge.export).toHaveBeenCalledWith(undefined);
   });
 
-  // --- bridge unavailable (SSR / next build / non-Electron) ---
+  // --- bridge unavailable (SSR / web build / non-desktop) ---
 
   it("canUseSettingsApi returns false when the bridge is absent", () => {
     expect(canUseSettingsApi()).toBe(false);

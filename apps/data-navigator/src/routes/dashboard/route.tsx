@@ -49,8 +49,8 @@ async function loadSessionUser(): Promise<SessionUser> {
   installTauriDesktopBridge();
   const expired = redirect({ to: "/login", search: { reason: "expired" }, replace: true });
   try {
-    if (isTauriRuntime() || typeof window.electronAuth !== "undefined") {
-      const res = await window.electronAuth.getSession();
+    if (isTauriRuntime() || typeof window.desktopAuth !== "undefined") {
+      const res = await window.desktopAuth.getSession();
       if (!res?.user || res.isLocked) {
         throw expired;
       }

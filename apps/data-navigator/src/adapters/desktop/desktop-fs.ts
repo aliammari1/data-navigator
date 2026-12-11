@@ -1,20 +1,20 @@
 /**
- * Typed wrapper for Electron IPC filesystem + DuckDB dataset operations.
+ * Typed wrapper for Tauri IPC filesystem + DuckDB dataset operations.
  *
- * Injected by electron/preload.ts as:
- * - window.electronFS
- * - window.electronDuckDB
+ * Injected by Tauri IPC bridge.ts as:
+ * - window.desktopFS
+ * - window.desktopDuckDB
  *
  * Dataset-only DuckDB model:
  * - No raw SQL from renderer.
  * - No table restore from renderer.
  * - No CSV/JSON buffer upload path.
- * - Renderer registers local file paths selected through Electron dialogs.
+ * - Renderer registers local file paths selected through Tauri dialogs.
  */
 
 // ─── Filesystem Bridge Types ──────────────────────────────────────────────────
 
-export interface ElectronOpenDialogOptions {
+export interface DesktopOpenDialogOptions {
   title?: string;
   filters?: Array<{
     name: string;
@@ -33,7 +33,7 @@ export interface ElectronOpenDialogOptions {
   >;
 }
 
-export interface ElectronSaveDialogOptions {
+export interface DesktopSaveDialogOptions {
   title?: string;
   defaultPath?: string;
   filters?: Array<{
@@ -42,7 +42,7 @@ export interface ElectronSaveDialogOptions {
   }>;
 }
 
-export interface ElectronFSBridge {
+export interface DesktopFSBridge {
   getDataDir(): Promise<string>;
 
   readFile(filePath: string): Promise<ArrayBuffer>;
@@ -57,17 +57,17 @@ export interface ElectronFSBridge {
 
   fileExists(filePath: string): Promise<boolean>;
 
-  openDialog(options: ElectronOpenDialogOptions): Promise<{
+  openDialog(options: DesktopOpenDialogOptions): Promise<{
     canceled: boolean;
     filePaths: string[];
   }>;
 
-  saveDialog(options: ElectronSaveDialogOptions): Promise<{
+  saveDialog(options: DesktopSaveDialogOptions): Promise<{
     canceled: boolean;
     filePath?: string;
   }>;
 
-  /** Resolve a dropped File to its on-disk path (Electron webUtils). */
+  /** Resolve a dropped File to its on-disk path (Tauri webUtils). */
   getPathForFile(file: File): string;
 }
 
@@ -118,15 +118,15 @@ export interface DuckDBStatus {
 
 // ─── Internal Bridge Accessors ────────────────────────────────────────────────
 
-function fsBridge(): ElectronFSBridge {
+function fsBridge(): DesktopFSBridge {
   if (typeof window === "undefined") {
     throw new Error("window is not available.");
   }
 
-  const bridge = window.electronFS;
+  const bridge = window.desktopFS;
 
   if (!bridge) {
-    throw new Error("electronFS not available — ensure the app is running inside Electron.");
+    throw new Error("desktopFS not available — ensure the app is running inside Tauri.");
   }
 
   return bridge;
@@ -134,14 +134,14 @@ function fsBridge(): ElectronFSBridge {
 
 // ─── Runtime Detection ────────────────────────────────────────────────────────
 
-export function isElectron(): boolean {
+export function isDesktop(): boolean {
   return (
-    typeof window !== "undefined" && Boolean(window.electronFS) && Boolean(window.electronDuckDB)
+    typeof window !== "undefined" && Boolean(window.desktopFS) && Boolean(window.desktopDuckDB)
   );
 }
 
-export function hasElectronFS(): boolean {
-  return typeof window !== "undefined" && Boolean(window.electronFS);
+export function hasDesktopFS(): boolean {
+  return typeof window !== "undefined" && Boolean(window.desktopFS);
 }
 
 // ─── Filesystem API ───────────────────────────────────────────────────────────
@@ -174,19 +174,19 @@ export function localFileExists(filePath: string): Promise<boolean> {
   return fsBridge().fileExists(filePath);
 }
 
-export async function openFileDialog(options: ElectronOpenDialogOptions): Promise<string[]> {
+export async function openFileDialog(options: DesktopOpenDialogOptions): Promise<string[]> {
   const result = await fsBridge().openDialog(options);
   return result.canceled ? [] : result.filePaths;
 }
 
 /**
- * Resolve dropped `File` objects to trusted on-disk paths via Electron
- * `webUtils.getPathForFile` (File.path was removed in Electron 41). Returns the
+ * Resolve dropped `File` objects to trusted on-disk paths via Tauri
+ * `webUtils.getPathForFile` (File.path was removed in Tauri 41). Returns the
  * paths that resolved; entries that can't be resolved (e.g. web build) are
  * skipped. Enables drag-and-drop import.
  */
 export function getDroppedFilePaths(files: File[]): string[] {
-  if (!hasElectronFS()) return [];
+  if (!hasDesktopFS()) return [];
   const bridge = fsBridge();
   const paths: string[] = [];
   for (const file of files) {
@@ -200,7 +200,7 @@ export function getDroppedFilePaths(files: File[]): string[] {
   return paths;
 }
 
-export async function saveFileDialog(options: ElectronSaveDialogOptions): Promise<string | null> {
+export async function saveFileDialog(options: DesktopSaveDialogOptions): Promise<string | null> {
   const result = await fsBridge().saveDialog(options);
   return result.canceled || !result.filePath ? null : result.filePath;
 }

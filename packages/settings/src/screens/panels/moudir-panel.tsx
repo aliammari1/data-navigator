@@ -6,8 +6,8 @@
  * The systemPrompt overrides the built-in context for new chat sessions.
  * The code sandbox setting controls executable examples in chat.
  *
- * Persistence: settings-store (Electron, SQLite settings.db) via the
- * `electronSettings` IPC bridge. Reads on mount, debounced writes on every
+ * Persistence: settings-store (Tauri, SQLite settings.db) via the
+ * `desktopSettings` IPC bridge. Reads on mount, debounced writes on every
  * edit (250ms). The `systemPrompt` field is intentionally large enough for
  * a real persona description but capped at 4 KiB to keep the IPC payload
  * sane.

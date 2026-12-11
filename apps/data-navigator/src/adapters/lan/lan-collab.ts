@@ -2,7 +2,7 @@
  * LAN collaboration over Hocuspocus.
  *
  * The relay is intentionally small: one PC hosts `scripts/lan-server.mjs` or
- * the in-app Electron-main hub — both `@hocuspocus/server` — and peers join by
+ * the in-app Rust hub — both `@hocuspocus/server` — and peers join by
  * IP address + access code. The client is `@hocuspocus/provider`: the code
  * rides the wire-protocol Auth frame (never the URL, so it can't leak into
  * HTTP logs), the SERVER derives the role from which code was presented (full
@@ -13,7 +13,7 @@
  *
  * Yjs carries shared report state, `y-protocols/awareness` carries live
  * presence (auto-pruned ~30s after a peer stalls — no hand-rolled heartbeat),
- * and discovery prefers Electron mDNS over IPC (the cross-origin isolated
+ * and discovery prefers Tauri mDNS over IPC (the cross-origin isolated
  * renderer cannot reliably do cross-origin HTTP fetches under
  * COEP:require-corp — see architecture §8).
  *
@@ -141,11 +141,11 @@ const PALETTE = [
   "#06b6d4",
 ];
 
-// ─── Electron collab-hub bridge (mDNS discovery + in-app hub) ─────────────────
-// The Electron-main agent exposes `window.electronCollab` (see electron/preload).
+// ─── Tauri collab-hub bridge (mDNS discovery + in-app hub) ─────────────────
+// The Rust agent exposes `window.desktopCollab` (see Tauri IPC bridge).
 // Preferred over cross-origin HTTP fetch from the COEP:require-corp renderer.
 
-export interface ElectronCollabStatus {
+export interface DesktopCollabStatus {
   running: boolean;
   port: number | null;
   pairingCode: string | null;
@@ -171,7 +171,7 @@ export type CollabTlsSetupStatus = {
   insecureTransportAllowed: boolean;
 };
 
-interface ElectronDiscoveredHub {
+interface DesktopDiscoveredHub {
   name: string;
   host: string;
   port: number;
@@ -181,7 +181,7 @@ interface ElectronDiscoveredHub {
   pairingRequired: boolean;
 }
 
-interface ElectronCollabBridge {
+interface DesktopCollabBridge {
   start(input?: {
     port?: number;
     pairingCode?: string;
@@ -189,11 +189,11 @@ interface ElectronCollabBridge {
     room?: string;
     advertise?: boolean;
     discover?: boolean;
-  }): Promise<ElectronCollabStatus>;
+  }): Promise<DesktopCollabStatus>;
   stop(): Promise<{ stopped: boolean }>;
-  status(): Promise<ElectronCollabStatus>;
-  discover(): Promise<ElectronDiscoveredHub[]>;
-  getDiscovered(): Promise<ElectronDiscoveredHub[]>;
+  status(): Promise<DesktopCollabStatus>;
+  discover(): Promise<DesktopDiscoveredHub[]>;
+  getDiscovered(): Promise<DesktopDiscoveredHub[]>;
   fetchLanStatus?(baseHttpUrl: string): Promise<LANDiscovery>;
   guestPending?(): Promise<unknown[]>;
   guestResolve?(input: unknown): Promise<unknown>;
@@ -202,19 +202,17 @@ interface ElectronCollabBridge {
   getTlsStatus?(): Promise<CollabTlsSetupStatus>;
   provisionTls?(): Promise<CollabTlsSetupStatus>;
   exportGuestTrust?(): Promise<{ ok: true; path: string } | { ok: false; canceled?: boolean }>;
-  onDiscovered(
-    cb: (event: { type: "up" | "down"; hub: ElectronDiscoveredHub }) => void,
-  ): () => void;
+  onDiscovered(cb: (event: { type: "up" | "down"; hub: DesktopDiscoveredHub }) => void): () => void;
 }
 
-function electronCollab(): ElectronCollabBridge | null {
+function desktopCollab(): DesktopCollabBridge | null {
   if (typeof window === "undefined") return null;
-  return (window as unknown as { electronCollab?: ElectronCollabBridge }).electronCollab ?? null;
+  return (window as unknown as { desktopCollab?: DesktopCollabBridge }).desktopCollab ?? null;
 }
 
-/** True when running inside Electron with the collab-hub IPC bridge available. */
+/** True when running inside Tauri with the collab-hub IPC bridge available. */
 export function hasCollabHubBridge(): boolean {
-  return electronCollab() !== null;
+  return desktopCollab() !== null;
 }
 
 function uid(): string {
@@ -239,7 +237,7 @@ async function fetchLanDiscoveryPayload(
   options?: { timeoutMs?: number; signal?: AbortSignal },
 ): Promise<LANDiscovery> {
   const normalized = httpFromWs(httpBase).replace(/\/$/, "");
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (bridge?.fetchLanStatus) {
     return (await bridge.fetchLanStatus(normalized)) as LANDiscovery;
   }
@@ -271,7 +269,7 @@ async function ownHub(): Promise<{
   loopbackUrl: string | null;
 } | null> {
   try {
-    const st = await electronCollab()?.status();
+    const st = await desktopCollab()?.status();
     if (!st?.running || !st.port) return null;
     return {
       port: st.port,
@@ -291,7 +289,7 @@ export async function fetchPendingGuests(): Promise<{
   status: number;
   guests: PendingGuestRequest[];
 }> {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge?.guestPending) return { status: 503, guests: [] };
   try {
     return { status: 200, guests: (await bridge.guestPending()) as PendingGuestRequest[] };
@@ -301,7 +299,7 @@ export async function fetchPendingGuests(): Promise<{
 }
 
 export async function resolvePendingGuest(decision: GuestDecision): Promise<{ status: number }> {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge?.guestResolve) return { status: 503 };
   try {
     await bridge.guestResolve(decision);
@@ -315,9 +313,9 @@ export async function resolvePendingGuest(decision: GuestDecision): Promise<{ st
 export async function makeJoinHttpUrl(settings: LANSettings): Promise<string> {
   const base = new URL(httpFromWs(settings.url || "ws://127.0.0.1:1234"));
   if (base.hostname === "0.0.0.0" || base.hostname === "::" || base.hostname === "[::]") {
-    if (typeof window !== "undefined" && (window as any).electronCollab?.status) {
+    if (typeof window !== "undefined" && (window as any).desktopCollab?.status) {
       try {
-        const st = await (window as any).electronCollab.status();
+        const st = await (window as any).desktopCollab.status();
         if (st?.ips?.[0]?.address) {
           base.hostname = st.ips[0].address;
         }
@@ -976,9 +974,9 @@ export interface FileShareMeta {
 
 /**
  * Announce a file share to peers over the shared CRDT doc (metadata only,
- * no bytes — peers fetch out-of-band, same contract as the Electron branch
+ * no bytes — peers fetch out-of-band, same contract as the Tauri branch
  * of `uploadLANFile`). Use this when the caller holds path-based imports
- * rather than a `File` object (e.g. the Electron upload pipeline).
+ * rather than a `File` object (e.g. the Tauri upload pipeline).
  */
 export function announceFileDrop(meta: FileShareMeta, mode: "metadata" | "request" = "metadata") {
   const settings = activeSettings ?? readLANSettings();
@@ -1025,7 +1023,7 @@ export function subscribeLANRoom(fn: () => void): () => void {
 }
 
 /**
- * A discovered LAN hub candidate (from Electron mDNS). This is the COEP-safe
+ * A discovered LAN hub candidate (from Tauri mDNS). This is the COEP-safe
  * discovery path: the renderer never makes a cross-origin HTTP fetch, the main
  * process does mDNS and hands back `wss://` candidates over IPC.
  */
@@ -1040,14 +1038,14 @@ export interface LANHubCandidate {
 }
 
 /**
- * Discover LAN hubs via Electron mDNS (preferred). Returns `wss://` candidates
+ * Discover LAN hubs via Tauri mDNS (preferred). Returns `wss://` candidates
  * with no cross-origin HTTP fetch. Empty array when the bridge is unavailable
- * (non-Electron / web build) — callers should fall back to `scanLANSubnet` or a
+ * (non-desktop web build) — callers should fall back to `scanLANSubnet` or a
  * manual "enter IP" field.
  */
 export async function discoverHubs(): Promise<LANHubCandidate[]> {
   if (useRuntimeMode.getState().mode !== "online") return [];
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge) return [];
   try {
     const hubs = await bridge.discover();
@@ -1065,13 +1063,13 @@ export async function discoverHubs(): Promise<LANHubCandidate[]> {
 }
 
 /**
- * Subscribe to live mDNS hub up/down events from Electron. Returns an
+ * Subscribe to live mDNS hub up/down events from Tauri. Returns an
  * unsubscribe function; no-op (returns a no-op) when the bridge is unavailable.
  */
 export function subscribeHubDiscovery(
   fn: (event: { type: "up" | "down"; hub: LANHubCandidate }) => void,
 ): () => void {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge) return () => {};
   return bridge.onDiscovered((event) =>
     fn({
@@ -1089,8 +1087,8 @@ export function subscribeHubDiscovery(
 }
 
 /**
- * Start (or reuse) the in-app Electron-main collab hub and return a ready-to-use
- * `ws://localhost:<port>` URL + pairing code. Null when no Electron bridge.
+ * Start (or reuse) the in-app Rust collab hub and return a ready-to-use
+ * `ws://localhost:<port>` URL + pairing code. Null when no Tauri bridge.
  * Lets a host spin up a LAN room without a separate `lan-server` terminal.
  */
 export async function startInAppHub(input?: {
@@ -1106,7 +1104,7 @@ export async function startInAppHub(input?: {
   websocketUrls: string[];
   ips?: Array<{ name: string; address: string }>;
 } | null> {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge) return null;
   const st = await bridge.start({
     port: input?.port,
@@ -1128,14 +1126,14 @@ export async function startInAppHub(input?: {
   };
 }
 
-/** Stop the in-app Electron-main collab hub (no-op without the bridge). */
+/** Stop the in-app Rust collab hub (no-op without the bridge). */
 export async function stopInAppHub(): Promise<void> {
-  await electronCollab()?.stop();
+  await desktopCollab()?.stop();
 }
 
 /** Current in-app hub status (null without the bridge). */
-export async function getInAppHubStatus(): Promise<ElectronCollabStatus | null> {
-  const bridge = electronCollab();
+export async function getInAppHubStatus(): Promise<DesktopCollabStatus | null> {
+  const bridge = desktopCollab();
   if (!bridge) return null;
   try {
     return await bridge.status();
@@ -1145,7 +1143,7 @@ export async function getInAppHubStatus(): Promise<ElectronCollabStatus | null> 
 }
 
 export async function getCollabTlsStatus(): Promise<CollabTlsSetupStatus | null> {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge?.getTlsStatus) return null;
   try {
     return await bridge.getTlsStatus();
@@ -1155,9 +1153,9 @@ export async function getCollabTlsStatus(): Promise<CollabTlsSetupStatus | null>
 }
 
 export async function provisionCollabTls(): Promise<CollabTlsSetupStatus> {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge?.provisionTls) {
-    throw new Error("LAN TLS setup is only available in the Electron app.");
+    throw new Error("LAN TLS setup is only available in the Tauri app.");
   }
   return bridge.provisionTls();
 }
@@ -1165,9 +1163,9 @@ export async function provisionCollabTls(): Promise<CollabTlsSetupStatus> {
 export async function exportCollabGuestTrust(): Promise<
   { ok: true; path: string } | { ok: false; canceled?: boolean }
 > {
-  const bridge = electronCollab();
+  const bridge = desktopCollab();
   if (!bridge?.exportGuestTrust) {
-    throw new Error("LAN trust export is only available on the Electron host.");
+    throw new Error("LAN trust export is only available on the Tauri host.");
   }
   return bridge.exportGuestTrust();
 }
@@ -1193,9 +1191,9 @@ export async function scanLANSubnet({
   limit?: number;
 }): Promise<LANScanResult[]> {
   assertWorkspaceOnlineForLanNetwork("LAN subnet scan");
-  // Prefer Electron mDNS discovery: if any hub is already known, return it and
+  // Prefer Tauri mDNS discovery: if any hub is already known, return it and
   // skip the cross-origin 254-host brute force (which is CORP-blocked in the
-  // isolated renderer anyway). The subnet scan stays as the non-Electron / no-
+  // isolated renderer anyway). The subnet scan stays as the non-desktop / no-
   // multicast fallback.
   const hubs = await discoverHubs();
   if (hubs.length > 0) {
@@ -1264,7 +1262,7 @@ export async function uploadLANFile(file: File): Promise<LANSharedFile> {
   if (!settings.url) throw new Error("LAN URL is required before upload.");
 
   // COEP gotcha: a cross-origin multipart POST from the isolated renderer is
-  // CORP-blocked in the packaged app. Inside Electron, prefer a pure-CRDT file
+  // CORP-blocked in the packaged app. Inside Tauri, prefer a pure-CRDT file
   // announcement (metadata only) over the HTTP sidecar — peers fetch/transfer
   // out-of-band. The HTTP path remains for the browser/web build + zero-config
   // `lan-server.mjs` relay (which sends `CORP: cross-origin`).

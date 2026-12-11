@@ -3,15 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("copyTextToClipboard", () => {
   afterEach(() => {
-    delete (window as Window & { electronClipboard?: unknown }).electronClipboard;
+    delete (window as Window & { desktopClipboard?: unknown }).desktopClipboard;
     delete (document as Document & { execCommand?: unknown }).execCommand;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("uses Electron's native clipboard when available", async () => {
+  it("uses Tauri's native clipboard when available", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    (window as Window & { electronClipboard?: unknown }).electronClipboard = { writeText };
+    (window as Window & { desktopClipboard?: unknown }).desktopClipboard = { writeText };
     const browserWrite = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText: browserWrite } });
 
@@ -21,7 +21,7 @@ describe("copyTextToClipboard", () => {
     expect(browserWrite).not.toHaveBeenCalled();
   });
 
-  it("uses browser clipboard when Electron is absent", async () => {
+  it("uses browser clipboard when Tauri is absent", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
 

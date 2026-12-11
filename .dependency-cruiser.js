@@ -19,7 +19,7 @@ module.exports = {
       comment:
         "Non-UI portable packages must not import UI packages or browser UI libraries (react, react-dom, radix-ui).",
       from: {
-        path: "^packages/(?:core|data-engine|storage|plugin-sdk|ai-engine|electron-bridge)/src/",
+        path: "^packages/(?:core|data-engine|storage|plugin-sdk|ai-engine|desktop-bridge)/src/",
       },
       to: {
         path: "(?:^packages/ui/|@dn/ui(?:/|$)|(?:^|/)node_modules/(?:[.]pnpm/)?(?:react|react-dom|radix-ui)(?:[@/]|$)|^(?:react|react-dom|radix-ui)(?:/|$))",
@@ -50,7 +50,7 @@ module.exports = {
       name: "portable-packages-no-native-dependencies",
       severity: "error",
       comment:
-        "Portable and browser capability packages must not import native, Electron, or Tauri runtime modules (electron, @tauri-apps/*, @duckdb/node-api, better-sqlite3, node-llama-cpp, sqlite-vec, etc.).",
+        "Portable and browser capability packages must not import native runtime modules (electron, @tauri-apps/*, @duckdb/node-api, better-sqlite3, node-llama-cpp, sqlite-vec, etc.).",
       from: {
         path: "^packages/[^/]+/",
       },
@@ -254,7 +254,7 @@ module.exports = {
       name: "renderer-no-main-only-natives",
       severity: "error",
       comment:
-        "Renderer code under src/ must not import main-process-only native packages (these have no browser build and would crash the renderer / leak the privileged boundary). They belong in electron/, scripts, or a main-only adapter that the renderer reaches via IPC. EXCEPTIONS: electron/, scripts/, *.config.*, and src/platform/auth/auth-database.ts (a Node-only better-auth adapter loaded lazily in the main/server context, never bundled into the browser).",
+        "Renderer code under src/ must not import main-process-only native packages (these have no browser build and would crash the renderer / leak the privileged boundary). They belong in src-tauri/, scripts, or a main-only adapter that the renderer reaches via IPC. EXCEPTIONS: src-tauri/, scripts/, *.config.*, and src/adapters/auth/auth-database.ts (a Node-only adapter loaded lazily in the main/server context, never bundled into the browser).",
       from: {
         path: `^${APP}src/`,
         pathNot: [
@@ -266,7 +266,7 @@ module.exports = {
           `^${APP}src/adapters/auth/auth-database[.]ts$`,
           // db-bootstrap's native access (better-sqlite3 require, node:sqlite
           // builtin) is function-scoped and guarded; its only importers are the
-          // main-only auth-database adapter, electron/*, and tests — it is never
+          // main-only auth-database adapter, src-tauri/*, and tests — it is never
           // re-exported through src/adapters/storage/index, so no renderer bundle
           // includes it.
           `^${APP}src/adapters/storage/db-bootstrap[.]ts$`,
@@ -280,7 +280,7 @@ module.exports = {
       name: "renderer-no-node-builtins",
       severity: "error",
       comment:
-        "Renderer code under src/ must not import Node core builtins (node:* / fs, path, crypto, child_process, …). These only exist in the privileged main process; importing them in renderer code either crashes in the browser or signals a main↔renderer boundary leak. Use the preload-exposed IPC bridge instead. EXCEPTIONS: electron/, scripts/, *.config.*, and src/platform/auth/auth-database.ts (Node-only better-auth adapter loaded lazily in the main/server context).",
+        "Renderer code under src/ must not import Node core builtins (node:* / fs, path, crypto, child_process, …). These only exist in the privileged main process; importing them in renderer code either crashes in the browser or signals a main↔renderer boundary leak. Use the preload-exposed IPC bridge instead. EXCEPTIONS: src-tauri/, scripts/, *.config.*, and src/adapters/auth/auth-database.ts (Node-only adapter loaded lazily in the main/server context).",
       from: {
         path: `^${APP}src/`,
         pathNot: [
@@ -305,7 +305,7 @@ module.exports = {
       name: "renderer-no-electron",
       severity: "error",
       comment:
-        "Renderer code under src/ must not import the `electron` module. It only exists in the privileged main process; reaching for it from renderer code crashes in the browser and is a main↔renderer boundary leak. Use the preload-exposed IPC bridge instead. EXCEPTIONS: electron/, scripts/, *.config.*, and src/platform/auth/auth-database.ts.",
+        "Renderer code under src/ must not import the `electron` module. It only exists in the privileged main process; reaching for it from renderer code crashes in the browser and is a main↔renderer boundary leak. Use the preload-exposed IPC bridge instead. EXCEPTIONS: electron/, scripts/, *.config.*, and src/adapters/auth/auth-database.ts.",
       from: {
         path: `^${APP}src/`,
         pathNot: [

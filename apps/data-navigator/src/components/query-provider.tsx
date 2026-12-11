@@ -55,7 +55,7 @@ function getQueryClient() {
 
 /**
  * Override focus manager so React Query doesn't refetch when the window
- * regains focus in Electron or when the tab is backgrounded.
+ * regains focus in Tauri or when the tab is backgrounded.
  * This is important for an offline-first desktop app.
  */
 focusManager.setEventListener((handleFocus) => {
@@ -73,14 +73,16 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(getQueryClient);
   const persistedRef = useRef(false);
 
-  // Disable refetch on window focus for Electron environments
+  // Disable refetch on window focus for Tauri environments
   useEffect(() => {
-    const isElectron =
+    const isDesktop =
       typeof window !== "undefined" &&
-      // @ts-expect-error electron exposes this on window
-      (window.electron !== undefined || window.process?.type === "renderer");
+      // Tauri v2 injects __TAURI_INTERNALS__; window.Tauri only exists when
+      // withGlobalTauri is enabled (it is off in tauri.conf.json).
+      // @ts-expect-error process is not declared on Window in the web build
+      ("__TAURI_INTERNALS__" in window || window.process?.type === "renderer");
 
-    if (isElectron) {
+    if (isDesktop) {
       focusManager.setFocused(false);
     }
   }, []);

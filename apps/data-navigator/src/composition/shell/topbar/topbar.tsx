@@ -20,7 +20,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
  * `pathname` (not rebuilt every render), the static mock `NOTIFS` array is gone
  * (the bell now reads the durable activity-store), `showBreadcrumbs` uses a
  * narrow selector, and the avatar is initials-only — no `<AvatarImage src>` that
- * would trigger a network fetch of a remote URL in a no-internet Electron build.
+ * would trigger a network fetch of a remote URL in a no-internet Tauri build.
  * Keyboard shortcuts (Cmd+K) are owned centrally by `useShellShortcuts`.
  */
 export function Topbar({ onCmdPalette, user }: { onCmdPalette: () => void; user?: DashboardUser }) {

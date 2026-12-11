@@ -28,7 +28,7 @@ import { toast } from "sonner";
 import { useModelStatus } from "@/adapters/ai/models";
 import { useModelRequiredDialogStore } from "@/adapters/ai/models/model-required-dialog-store";
 import { useAIRuntimeStore } from "@/adapters/ai/provider";
-import { isElectron } from "@/adapters/electron/electron-fs";
+import { isDesktop } from "@/adapters/desktop/desktop-fs";
 import { OnlineModeGate } from "@/components/shared/online-mode-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ function formatMb(mb: number): string {
 
 export function ModelDownloadPanel() {
   const { records, loading, downloads, download, cancel, ready } = useModelStatus();
-  const electron = isElectron();
+  const Tauri = isDesktop();
   const activeModel = useAIRuntimeStore((s) => s.model);
   const setModel = useAIRuntimeStore((s) => s.setModel);
   const hideDialog = useModelRequiredDialogStore((s) => s.hide);
@@ -387,7 +387,7 @@ export function ModelDownloadPanel() {
                             )
                           ) : (
                             <span className="text-xs text-muted-foreground">
-                              {electron ? "Pré-packagé" : "Mode bureau requis"}
+                              {Tauri ? "Pré-packagé" : "Mode bureau requis"}
                             </span>
                           )}
                         </div>

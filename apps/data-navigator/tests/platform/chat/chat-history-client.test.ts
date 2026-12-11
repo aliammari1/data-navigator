@@ -16,9 +16,9 @@ import {
  * Unit tests for the Moudir chat-history renderer bridge client.
  *
  * Mirrors the null-safe contract test style of analytics-snapshot-client.test.ts:
- * every function forwards to `window.electronChatHistory` when present and
+ * every function forwards to `window.desktopChatHistory` when present and
  * falls back to a safe empty default (never throws) when the bridge is absent
- * (SSR, `next build`, plain browser tab, unit tests without Electron).
+ * (SSR, `next build`, plain browser tab, unit tests without Tauri).
  */
 
 type Bridge = {
@@ -45,14 +45,14 @@ function installBridge(): Bridge {
     messages: vi.fn(),
     searchMessages: vi.fn(),
   };
-  (window as unknown as { electronChatHistory?: Bridge }).electronChatHistory = bridge;
+  (window as unknown as { desktopChatHistory?: Bridge }).desktopChatHistory = bridge;
   return bridge;
 }
 
 describe("chat-history-client", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    (window as unknown as { electronChatHistory?: Bridge }).electronChatHistory = undefined;
+    (window as unknown as { desktopChatHistory?: Bridge }).desktopChatHistory = undefined;
   });
 
   it("reports conversations can persist when the bridge is present", () => {

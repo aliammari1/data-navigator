@@ -43,18 +43,18 @@ interface ImportHistoryState {
 /**
  * Load previously imported datasets from the DuckDB catalog.
  *
- * Returns an empty, non-erroring result outside Electron (no catalog bridge).
+ * Returns an empty, non-erroring result outside Tauri (no catalog bridge).
  */
 export function useImportHistory(
   ingest: ImportIngestPort,
-  isElectron: () => boolean,
+  isDesktop: () => boolean,
 ): ImportHistoryState {
   const [history, setHistory] = useState<ImportHistoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!isElectron()) {
+    if (!isDesktop()) {
       setHistory([]);
       return;
     }
@@ -73,7 +73,7 @@ export function useImportHistory(
     } finally {
       setLoading(false);
     }
-  }, [ingest, isElectron]);
+  }, [ingest, isDesktop]);
 
   useEffect(() => {
     void refresh();

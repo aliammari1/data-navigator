@@ -150,7 +150,7 @@ const IFRAME_SRCDOC = String.raw`<!doctype html>
 
 function bridge(): PyodideBridge | null {
   if (typeof window === "undefined") return null;
-  return window.electronPyodide ?? null;
+  return window.desktopPyodide ?? null;
 }
 
 export async function getPyodideStatus(): Promise<PyodideStatus | null> {

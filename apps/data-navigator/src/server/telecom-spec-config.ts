@@ -12,7 +12,7 @@ export interface LoadedTelecomSpec {
 export interface TelecomSpecLoaderOptions {
   /** Directory to search for `telecom-spec.config.{yaml,yml,json,ts}` (defaults to app root). */
   cwd?: string;
-  /** Optional explicit config file path (e.g. a user override in Electron `userData`). */
+  /** Optional explicit config file path (e.g. a user override in Tauri `userData`). */
   configFile?: string;
 }
 

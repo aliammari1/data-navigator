@@ -36,7 +36,7 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
             webkit2gtk-driver xvfb dbus-x11 libdbus-1-dev clang lld
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2.9.3
@@ -49,9 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm --filter @dn/data-navigator run sidecars:fetch
+      # DuckDB is statically bundled via the default bundled-duckdb Cargo
+      # feature, so the binary must not depend on a runtime libduckdb.so.
       - name: Build the native shell
-        env:
-          DUCKDB_DOWNLOAD_LIB: "1"
         run: pnpm --filter @dn/data-navigator run desktop:build --no-bundle
       - name: Run native journeys (isolated synthetic profile)
         env:
@@ -59,11 +59,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lib="$(find apps/data-navigator/src-tauri/target/release/build -name libduckdb.so -print -quit)"
-          if [ -z "$lib" ]; then
-            echo "::error::libduckdb.so missing from the release build"
+          # Fail fast (seconds, not a 5-minute WebDriver timeout) if the binary
+          # cannot resolve its shared libraries when the driver launches it.
+          ldd_output="$(ldd "$DN_NATIVE_APP")"
+          if grep -q "not found" <<< "$ldd_output"; then
+            echo "$ldd_output" >&2
+            echo "::error::native binary has unresolved shared libraries"
             exit 1
           fi
-          LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
-          export LD_LIBRARY_PATH
           xvfb-run -a dbus-run-session -- pnpm --filter @dn/data-navigator run test:e2e:native

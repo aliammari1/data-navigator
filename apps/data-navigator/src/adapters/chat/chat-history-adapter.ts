@@ -1,12 +1,12 @@
 /**
  * Renderer-safe client for the Moudir chat-history bridge — the SQLite
  * (main-process, chat.db) backend for the assistant's persistent
- * conversations. Talks to `window.electronChatHistory` (electron/preload.ts,
- * backed by electron/chat-store.ts).
+ * conversations. Talks to `window.desktopChatHistory` (Tauri IPC bridge.ts,
+ * backed by src-tauri/src/chat.rs).
  *
  * Same null-safe contract as analytics-snapshot-client.ts: every function
- * no-ops / returns a safe empty default when the bridge is unavailable (SSR,
- * `next build`, unit tests, plain browser tab) so callers never guard.
+ * no-ops / returns a safe empty default when the bridge is unavailable (unit
+ * tests, plain browser tab) so callers never guard.
  */
 
 import type { ChatMessageRow, ChatRole, ChatSearchHit, ConversationMeta } from "@dn/ai-assistant";
@@ -19,7 +19,7 @@ interface ChatEmbeddingBackfillResult {
   failed: number;
 }
 
-interface ElectronChatHistoryBridge {
+interface DesktopChatHistoryBridge {
   create(input: {
     id: string;
     title: string;
@@ -46,12 +46,12 @@ interface ElectronChatHistoryBridge {
   backfillEmbeddings(): Promise<ChatEmbeddingBackfillResult>;
 }
 
-function bridge(): ElectronChatHistoryBridge | null {
+function bridge(): DesktopChatHistoryBridge | null {
   if (typeof window === "undefined") return null;
-  return window.electronChatHistory ?? null;
+  return window.desktopChatHistory ?? null;
 }
 
-/** True when conversations can persist (renderer running inside Electron). */
+/** True when conversations can persist (renderer running inside Tauri). */
 export function canPersistConversations(): boolean {
   return bridge() !== null;
 }

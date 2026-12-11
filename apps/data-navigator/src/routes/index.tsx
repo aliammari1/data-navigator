@@ -71,9 +71,9 @@ function HomePage() {
     let active = true;
     const auth = (
       window as Window & {
-        electronAuth?: { hasOwner: () => Promise<boolean>; isLocked: () => Promise<boolean> };
+        desktopAuth?: { hasOwner: () => Promise<boolean>; isLocked: () => Promise<boolean> };
       }
-    ).electronAuth;
+    ).desktopAuth;
 
     if (!auth) {
       void navigate({ to: "/login", replace: true });

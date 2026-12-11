@@ -20,7 +20,7 @@ import {
  * - lifecycle helpers (dispose/preload) are null-safe no-ops.
  * - read helpers (history/title/followUps) return safe empty defaults.
  * These tests lock down both the "no bridge" fallbacks and the streaming/
- * abort wiring `sendChatPrompt` builds on top of `window.electronChatSession`.
+ * abort wiring `sendChatPrompt` builds on top of `window.desktopChatSession`.
  */
 
 type Bridge = {
@@ -49,14 +49,14 @@ function installBridge(): Bridge {
     onToken: vi.fn(() => vi.fn()),
     onTool: vi.fn(() => vi.fn()),
   };
-  (window as unknown as { electronChatSession?: Bridge }).electronChatSession = bridge;
+  (window as unknown as { desktopChatSession?: Bridge }).desktopChatSession = bridge;
   return bridge;
 }
 
 describe("chat-session-client", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    (window as unknown as { electronChatSession?: Bridge }).electronChatSession = undefined;
+    (window as unknown as { desktopChatSession?: Bridge }).desktopChatSession = undefined;
   });
 
   describe("canUseChatSession", () => {
@@ -137,7 +137,7 @@ describe("chat-session-client", () => {
   describe("sendChatPrompt", () => {
     it("throws a clear error when the bridge is absent", async () => {
       await expect(sendChatPrompt({ conversationId: "c1", text: "salut" })).rejects.toThrow(
-        /chat Moudir|electronChatSession/i,
+        /chat Moudir|desktopChatSession/i,
       );
     });
 

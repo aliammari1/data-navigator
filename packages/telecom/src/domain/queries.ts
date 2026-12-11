@@ -1123,7 +1123,7 @@ export async function fetchDeepHierarchyMetrics(
       : "FALSE";
 
   // Compute status + leaf predicates once in a CTE. Inlining `${sn}` and each
-  // channel condition into every FILTER clause blew past the Electron IPC SQL cap
+  // channel condition into every FILTER clause blew past the Tauri IPC SQL cap
   // (~200k chars) on the telecom overview deep-hierarchy query.
   const scopedLeafCols = entries
     .map(([, channels], i) => `(${leafCondition(channels)}) AS _leaf_${i}`)
@@ -1727,7 +1727,7 @@ export async function ensureTelecomEnrichedView(
   _sm: StatusMapping[] = DEFAULT_STATUS_MAPPINGS,
 ): Promise<boolean> {
   // The renderer DuckDB channel is read-only BY DESIGN (it rejects every
-  // CREATE/DROP/... — see electron/duckdb-service.ts:assertReadOnlySql and the
+  // CREATE/DROP/... — see src-tauri/src/duckdb_engine.rs:assertReadOnlySql and the
   // data-transform CTE compiler). `createTelecomEnrichedView` issues a
   // `CREATE OR REPLACE TABLE`, so it could NEVER succeed: it failed on every
   // single call, never cached, and re-fired the rejected write on every KPI /

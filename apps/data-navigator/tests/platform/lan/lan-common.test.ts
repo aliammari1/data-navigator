@@ -221,17 +221,17 @@ describe("short env secrets", () => {
     }
   });
 
-  it("adopts the Electron host secret when the bridge exists at import", async () => {
+  it("adopts the Tauri host secret when the bridge exists at import", async () => {
     vi.resetModules();
-    (window as unknown as Record<string, unknown>).electronCollab = {
-      getHostSecret: async () => "electron-secret-value",
+    (window as unknown as Record<string, unknown>).desktopCollab = {
+      getHostSecret: async () => "desktop-secret-value",
     };
     try {
       const mod = await import("@/adapters/lan/lan-common");
       await new Promise((r) => setTimeout(r, 0));
-      expect(mod.getHostSecret()).toBe("electron-secret-value");
+      expect(mod.getHostSecret()).toBe("desktop-secret-value");
     } finally {
-      delete (window as unknown as Record<string, unknown>).electronCollab;
+      delete (window as unknown as Record<string, unknown>).desktopCollab;
       vi.resetModules();
     }
   });

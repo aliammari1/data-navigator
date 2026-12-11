@@ -23,7 +23,7 @@ export interface SQLiteAnalyticsSnapshot {
   fileName: string;
   kpi: Types.KPISummary;
   // Never `Types.CanalSummary[]` here — `.icon` is a live React component
-  // reference and this crosses the Electron IPC boundary (structured clone
+  // reference and this crosses the Tauri IPC boundary (structured clone
   // rejects functions). Callers re-derive icons via reattachCanalIcons().
   canals: PersistableCanalSummary[];
   hourly: Types.HourlyRow[];
@@ -56,7 +56,7 @@ export async function loadAnalyticsSnapshotFromSQLite(
 }
 
 // ─── Analytics snapshot history — the "Persister" button + History list ──────
-// Backed by the analytics_snapshot_history SQLite table (electron/settings-storage.ts),
+// Backed by the analytics_snapshot_history SQLite table (src-tauri/src/settings.rs),
 // not the KV cache above: this is genuine append-only multi-snapshot history.
 
 interface AnalyticsSnapshotPayload {
@@ -99,7 +99,7 @@ export async function saveAnalyticsSnapshot(snapshot: PersistedAnalyticsSnapshot
   });
 
   if (!meta) {
-    throw new Error("Analytics snapshot history is unavailable (Electron IPC bridge not present)");
+    throw new Error("Analytics snapshot history is unavailable (Tauri IPC bridge not present)");
   }
   return meta.id;
 }
@@ -132,7 +132,7 @@ export async function restoreLegacyDexieSnapshot(
   });
 
   if (!meta) {
-    throw new Error("Analytics snapshot history is unavailable (Electron IPC bridge not present)");
+    throw new Error("Analytics snapshot history is unavailable (Tauri IPC bridge not present)");
   }
   return meta.id;
 }

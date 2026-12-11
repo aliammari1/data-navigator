@@ -164,7 +164,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
     journeyActive,
     animationsEnabled,
     journeyEase: JOURNEY_EASE,
-    isElectron,
+    isDesktop,
     readSharedFileDrop,
     isConnected,
     subscribeLAN,
@@ -184,7 +184,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
   const reset = useImportSession((state) => state.reset);
 
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
-  const [electronAvailable, setElectronAvailable] = useState(false);
+  const [desktopAvailable, setDesktopAvailable] = useState(false);
   const [dropNotice, setDropNotice] = useState<string | null>(null);
   const [lanConnected, setLanConnected] = useState(false);
   const [sharedDrop, setSharedDrop] = useState<ImportSharedFileDrop | null>(null);
@@ -200,13 +200,13 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
     history,
     loading: historyLoading,
     refresh: refreshHistory,
-  } = useImportHistory(host.ingest, isElectron);
+  } = useImportHistory(host.ingest, isDesktop);
 
   // Clear the in-memory session list when the screen mounts so a reload starts
   // fresh; persisted history is shown separately from the catalog.
   useEffect(() => {
     reset();
-    setElectronAvailable(isElectron());
+    setDesktopAvailable(isDesktop());
   }, [reset]);
 
   // LAN session awareness: announce our imports while connected and surface
@@ -344,7 +344,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
   );
 
   const importFromFiles = useCallback(async () => {
-    if (!access.permissions.canUpload || !isElectron()) return;
+    if (!access.permissions.canUpload || !isDesktop()) return;
 
     const selected = await openFileDialog({
       title: "Sélectionner les fichiers du jeu de données",
@@ -378,7 +378,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
   }, [access.permissions.canUpload, runImport]);
 
   const importFromFolder = useCallback(async () => {
-    if (!access.permissions.canUpload || !isElectron()) return;
+    if (!access.permissions.canUpload || !isDesktop()) return;
 
     const selected = await openFileDialog({
       title: "Sélectionner le dossier du jeu de données",
@@ -402,12 +402,12 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
   }, [access.permissions.canUpload, runImport]);
 
   // Real drag-and-drop: resolve dropped files to trusted on-disk paths via
-  // Electron webUtils, then run the same pipeline as the native picker (§3).
+  // Tauri webUtils, then run the same pipeline as the native picker (§3).
   const onDrop = useCallback(
     (accepted: File[]) => {
       if (!access.permissions.canUpload || accepted.length === 0) return;
 
-      if (!isElectron()) {
+      if (!isDesktop()) {
         setDropNotice(
           "Le glisser-déposer nécessite l'application de bureau pour donner à DuckDB un accès fiable au fichier. Utilisez le sélecteur natif.",
         );
@@ -519,7 +519,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
           {completedFiles.length} prêt
         </Badge>
       )}
-      {electronAvailable && (
+      {desktopAvailable && (
         <>
           <Button
             type="button"
@@ -708,7 +708,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
             getInputProps={getInputProps}
             isDragActive={isDragActive}
             canUpload={access.permissions.canUpload}
-            electronAvailable={electronAvailable}
+            desktopAvailable={desktopAvailable}
             dropNotice={dropNotice}
             lanConnected={collaborationEnabled && lanConnected}
             sharedDrop={collaborationEnabled ? sharedDrop : null}
@@ -806,7 +806,7 @@ function UploadDropzone({
   getInputProps,
   isDragActive,
   canUpload,
-  electronAvailable,
+  desktopAvailable,
   dropNotice,
   lanConnected,
   sharedDrop,
@@ -818,7 +818,7 @@ function UploadDropzone({
   getInputProps: DropzoneInputGetter;
   isDragActive: boolean;
   canUpload: boolean;
-  electronAvailable: boolean;
+  desktopAvailable: boolean;
   dropNotice: string | null;
   lanConnected: boolean;
   sharedDrop: ImportSharedFileDrop | null;
@@ -892,7 +892,7 @@ function UploadDropzone({
               ? "Import non autorisé"
               : isDragActive
                 ? "Déposez ici"
-                : electronAvailable
+                : desktopAvailable
                   ? "Glissez un fichier ou cliquez pour choisir"
                   : "Choisissez un fichier à importer"}
           </h2>
@@ -900,7 +900,7 @@ function UploadDropzone({
           <p className="max-w-sm text-sm text-muted-foreground">
             {!canUpload
               ? "Passez en rôle Editor ou Owner depuis l'en-tête du dashboard."
-              : electronAvailable
+              : desktopAvailable
                 ? "CSV, TSV, TXT et Parquet — lecture directe, aucun transfert en ligne."
                 : "Glisser-déposer disponible sur l'appli bureau. Le sélecteur fonctionne ici."}
           </p>
@@ -915,11 +915,11 @@ function UploadDropzone({
                 event.stopPropagation();
                 onBrowse();
               }}
-              disabled={!electronAvailable}
+              disabled={!desktopAvailable}
               className="h-11 rounded-2xl px-8 text-sm font-bold shadow-[0_0_18px_var(--glow-primary)] transition-shadow hover:shadow-[0_0_28px_var(--glow-primary)]"
             >
               <MousePointerClick className="mr-2 h-4 w-4" />
-              {electronAvailable ? "Choisir un fichier" : "Application bureau requise"}
+              {desktopAvailable ? "Choisir un fichier" : "Application bureau requise"}
             </Button>
 
             <div className="flex flex-wrap justify-center gap-1.5">

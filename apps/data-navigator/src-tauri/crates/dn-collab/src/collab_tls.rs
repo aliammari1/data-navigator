@@ -1,6 +1,6 @@
 //! Required TLS for the LAN hub (HTTPS and WSS on one port).
 //!
-//! Same trust model as the Electron-era hub: certificate material lives in a `collab-tls`
+//! Same trust model as the pre-Tauri hub: certificate material lives in a `collab-tls`
 //! directory (`cert.pem`, `key.pem`, `rootCA.pem`, the mkcert layout), operator or mkcert material
 //! is used as is, and `rootCA.pem` is what browser guests install to trust the host. When no
 //! material exists the app generates a private per-install CA and a short-lived leaf for the host's

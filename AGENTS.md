@@ -6,8 +6,8 @@ Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo
 
 ### Root folders
 
-- `apps/data-navigator/`: The product — Vite renderer (`src/`), Tauri shell and Rust integrations (`src-tauri/`), tests (`tests/`), Playwright/e2e surface, and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` and takes precedence for code under that directory.
-- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `electron-bridge`, `plugin-sdk`. Portable packages must never import native, Electron, or Tauri runtimes (`electron`, `@tauri-apps/*`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by `.dependency-cruiser.js`.
+- `apps/data-navigator/`: The product — Vite renderer (`src/`), Tauri shell and Rust integrations (`src-tauri/`), tests (`tests/`), and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` and takes precedence for code under that directory.
+- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `desktop-bridge`, `plugin-sdk`. Portable packages must never import native or runtime-specific modules (`@tauri-apps/*`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by `.dependency-cruiser.js`.
 - `tooling/`: Workspace generators, release tooling, monorepo test suites.
 
 ### Core architecture
@@ -42,7 +42,6 @@ Choose validation by scope and risk. Large builds and workspace-wide checks are 
 - Architecture/dep gates when layering may be affected: `pnpm run check:architecture`, `pnpm run check:deps`, `pnpm run check:workspaces`.
 - Reuse successful validation while its inputs are unchanged, including when moving into review, commit, or PR creation. Do not re-run broad checks as a completion ritual.
 - Dependencies install with pnpm only (`packageManager` pins the version) — never npm/yarn. Run `pnpm install` only when dependency inputs change or validation reports missing dependencies. Never share or symlink `node_modules` between worktrees.
-- e2e: `pnpm run test:e2e` (Playwright) and the native Tauri WebDriver suite for shell behavior; keep these for user-visible flows, not unit concerns.
 
 ## Coding Guidelines
 
@@ -129,13 +128,3 @@ This repository is public: pull requests, issues, comments, reviews, commit mess
 - Do not stub a global object or use `any` casts to install fakes in tests. Instead, make the dependency injectable: add an optional parameter on the production class that defaults to the real implementation, and have the test pass a fake that implements the real interface
 - Keep diffs small, reviewable, and reversible. Prefer deletion, existing utilities, and existing patterns before new abstractions; add dependencies only when explicitly requested
 - Verify with lint, typecheck, and tests after changes; final reports include changed files, simplifications, and remaining risks
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->

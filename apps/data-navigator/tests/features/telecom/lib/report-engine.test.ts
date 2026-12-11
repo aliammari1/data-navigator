@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The module has three IO boundaries:
 //   1. `runReadOnlyQuery`  — DuckDB WASM renderer channel
 //   2. `registerLocalDatasetFile` — OPFS/DuckDB file registration
-//   3. `localDataPath` / `writeLocalFile` — electron-fs helpers
+//   3. `localDataPath` / `writeLocalFile` — desktop FS helpers
 //   4. `createTelecomEnrichedView` — view DDL writer (queries module)
 //
 // Only these are mocked. Every pure constant / SQL-builder in report-engine.ts
@@ -39,7 +39,7 @@ vi.mock("@/adapters/duckdb/duckdb-fs", () => ({
 const localDataPath = vi.fn<(rel: string) => Promise<string>>();
 const writeLocalFile = vi.fn<(path: string, buf: ArrayBuffer) => Promise<void>>();
 
-vi.mock("@/adapters/electron/electron-fs", () => ({
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
   localDataPath: (rel: string) => localDataPath(rel),
   writeLocalFile: (path: string, buf: ArrayBuffer) => writeLocalFile(path, buf),
 }));

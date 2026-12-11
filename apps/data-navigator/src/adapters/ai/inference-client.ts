@@ -1,19 +1,19 @@
 /**
- * Renderer-side client for the Electron MAIN-process node-llama-cpp embedding
- * lane (`electron/embedding-service.ts`), reached through the `window.electronEmbed`
- * bridge exposed by `electron/preload.ts`.
+ * Renderer-side client for the Tauri MAIN-process node-llama-cpp embedding
+ * lane (`src-tauri/src/ai_runtime.rs`), reached through the `window.desktopEmbed`
+ * bridge exposed by `Tauri IPC bridge.ts`.
  */
 
-function embedBridge(): Window["electronEmbed"] | null {
+function embedBridge(): Window["desktopEmbed"] | null {
   if (typeof window === "undefined") return null;
-  return window.electronEmbed ?? null;
+  return window.desktopEmbed ?? null;
 }
 
-function requireEmbedBridge(): NonNullable<Window["electronEmbed"]> {
+function requireEmbedBridge(): NonNullable<Window["desktopEmbed"]> {
   const bridge = embedBridge();
   if (!bridge) {
     throw new Error(
-      "Embeddings require the desktop app (window.electronEmbed is unavailable in this context).",
+      "Embeddings require the desktop app (window.desktopEmbed is unavailable in this context).",
     );
   }
   return bridge;

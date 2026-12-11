@@ -36,7 +36,7 @@ const savedListeners = new Set<SavedDocumentListener>();
 
 /**
  * Register the host's native `ChartBytesSaver` adapter. Called once by the host
- * adapter so `@dn/visualization` never imports Electron or Tauri FS bindings.
+ * adapter so `@dn/visualization` never imports Tauri or Tauri FS bindings.
  */
 export function registerChartBytesSaver(saver: ChartBytesSaver | null): void {
   registeredBytesSaver = saver;

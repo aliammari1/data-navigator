@@ -95,7 +95,7 @@ beforeEach(() => {
   useDesktopStore.setState({ desktopFiles: [] });
   readFile.mockResolvedValue(encoder.encode(JSON.stringify(source)).buffer);
   Object.assign(window, {
-    electronFS: { readFile, writeFile, openLocalFile },
+    desktopFS: { readFile, writeFile, openLocalFile },
   });
   useFoldersStore.setState({
     catalogExports: [

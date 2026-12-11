@@ -32,8 +32,8 @@ import {
   signUp,
 } from "@/adapters/auth/auth-ipc-client";
 
-function stubElectronAuth(overrides: Record<string, unknown> = {}) {
-  (window as unknown as Record<string, unknown>).electronAuth = {
+function stubDesktopAuth(overrides: Record<string, unknown> = {}) {
+  (window as unknown as Record<string, unknown>).desktopAuth = {
     hasOwner: vi.fn().mockResolvedValue(true),
     getOwnerInfo: vi.fn().mockResolvedValue({ exists: true }),
     onSessionExpired: vi.fn().mockReturnValue(() => {}),
@@ -49,7 +49,7 @@ function stubElectronAuth(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  delete (window as unknown as Record<string, unknown>).electronAuth;
+  delete (window as unknown as Record<string, unknown>).desktopAuth;
   authClientMocks.signInEmail.mockResolvedValue({
     error: null,
     data: {
@@ -72,9 +72,9 @@ beforeEach(() => {
   );
 });
 
-describe("auth-ipc-client electron paths", () => {
+describe("auth-ipc-client Tauri paths", () => {
   it("delegates owner checks, login, and logout to the bridge", async () => {
-    stubElectronAuth();
+    stubDesktopAuth();
     await expect(hasOwner()).resolves.toBe(true);
     await expect(getOwnerInfo()).resolves.toEqual({ exists: true });
     await expect(login({ email: "e@x.y", password: "p" })).resolves.toMatchObject({
@@ -86,13 +86,13 @@ describe("auth-ipc-client electron paths", () => {
     await logout();
     await lockApp();
     await changePassword({ currentPassword: "a", newPassword: "b" });
-    const bridge = (window as unknown as { electronAuth: { logout: ReturnType<typeof vi.fn> } })
-      .electronAuth;
+    const bridge = (window as unknown as { desktopAuth: { logout: ReturnType<typeof vi.fn> } })
+      .desktopAuth;
     expect(bridge.logout).toHaveBeenCalled();
   });
 
   it("registers bridge listeners and no-ops without a bridge", () => {
-    stubElectronAuth();
+    stubDesktopAuth();
     const off = onSessionExpired(() => {});
     const offLock = onLockChanged(() => {});
     const offSoon = onSessionExpiringSoon(() => {});
@@ -100,20 +100,20 @@ describe("auth-ipc-client electron paths", () => {
     expect(typeof offLock).toBe("function");
     expect(typeof offSoon).toBe("function");
 
-    delete (window as unknown as Record<string, unknown>).electronAuth;
+    delete (window as unknown as Record<string, unknown>).desktopAuth;
     expect(onSessionExpired(() => {})()).toBeUndefined();
   });
 
   it("reaches the expiring-soon bridge listener when provided", () => {
     const bridgeExpiringSoon = vi.fn().mockReturnValue(() => {});
-    stubElectronAuth({ onSessionExpiringSoon: bridgeExpiringSoon });
+    stubDesktopAuth({ onSessionExpiringSoon: bridgeExpiringSoon });
     const off = onSessionExpiringSoon(() => {});
     expect(bridgeExpiringSoon).toHaveBeenCalledOnce();
     expect(typeof off).toBe("function");
   });
 
-  it("returns unavailable when the electron owner-info bridge rejects", async () => {
-    stubElectronAuth({ getOwnerInfo: vi.fn().mockRejectedValue(new Error("db locked")) });
+  it("returns unavailable when the Tauri owner-info bridge rejects", async () => {
+    stubDesktopAuth({ getOwnerInfo: vi.fn().mockRejectedValue(new Error("db locked")) });
     await expect(getOwnerInfo()).resolves.toEqual({
       exists: false,
       unavailable: true,
@@ -123,7 +123,7 @@ describe("auth-ipc-client electron paths", () => {
 
   it("reports, retries, and recovers the auth database through the bridge", async () => {
     await expect(getAuthDbStatus()).resolves.toBeNull();
-    stubElectronAuth({
+    stubDesktopAuth({
       dbStatus: vi.fn().mockResolvedValue("locked: key missing"),
       vaultRetry: vi.fn().mockResolvedValue("ready"),
       recoverKey: vi.fn().mockResolvedValue(undefined),
@@ -134,7 +134,7 @@ describe("auth-ipc-client electron paths", () => {
   });
 
   it("falls back to a no-op listener when the bridge hides onLockChanged", () => {
-    stubElectronAuth({ onLockChanged: undefined });
+    stubDesktopAuth({ onLockChanged: undefined });
     expect(typeof onLockChanged(() => {})).toBe("function");
   });
 });

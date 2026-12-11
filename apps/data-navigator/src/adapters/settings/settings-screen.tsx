@@ -55,7 +55,7 @@ import { useBranding } from "@/core/branding/use-branding";
 import { useCollabHubStore } from "@/core/stores/collab-hub-store";
 import { useSettingsStore } from "@/core/stores/settings-store";
 
-type ElectronRuntimeBridge = ReturnType<SettingsHost["updates"]["bridge"]>;
+type DesktopRuntimeBridge = ReturnType<SettingsHost["updates"]["bridge"]>;
 
 /** Exported for tests that mount individual panels against the real stores. */
 export const settingsHost: SettingsHost = {
@@ -125,7 +125,7 @@ export const settingsHost: SettingsHost = {
     bridge: () =>
       typeof window === "undefined"
         ? undefined
-        : (window as Window & { electronRuntime?: ElectronRuntimeBridge }).electronRuntime,
+        : (window as Window & { desktopRuntime?: DesktopRuntimeBridge }).desktopRuntime,
   },
   useBranding,
   shortcuts: { list: APP_SHORTCUTS, formatKey },

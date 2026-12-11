@@ -231,7 +231,7 @@ pub fn auth_recover_key(key: String, state: State<'_, AppState>) -> Result<(), S
     res
 }
 
-/// Hash password using scrypt (N=16384, r=16, p=1, NFKC) — 100% compatible with Better Auth & Electron auth-store.
+/// Hash password using scrypt (N=16384, r=16, p=1, NFKC) — 100% compatible with Better Auth & Tauri auth-store.
 pub fn hash_password(plaintext: &str) -> Result<String, String> {
     let salt = random_hex(16);
     let normalized: String = plaintext.nfkc().collect();
@@ -1208,7 +1208,7 @@ mod tests {
 
     #[test]
     fn an_auth_database_this_build_cannot_read_fails_closed_and_is_left_untouched() {
-        // Stands in for a SQLCipher/Electron-encrypted auth.db: no plaintext SQLite header.
+        // Stands in for a SQLCipher-encrypted auth.db: no plaintext SQLite header.
         let fixture = Fixture::new();
         let dir = fixture.state().databases_dir.clone();
         std::fs::create_dir_all(&dir).unwrap();

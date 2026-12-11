@@ -19,8 +19,8 @@ function webTimestamps(record?: { createdAt?: Date | string; updatedAt?: Date | 
   };
 }
 
-function isElectron(): boolean {
-  return typeof window !== "undefined" && typeof window.electronAuth !== "undefined";
+function isDesktop(): boolean {
+  return typeof window !== "undefined" && typeof window.desktopAuth !== "undefined";
 }
 
 export type OwnerInfo = Pick<DesktopOwnerInfo, "exists"> &
@@ -35,8 +35,8 @@ export type OwnerInfo = Pick<DesktopOwnerInfo, "exists"> &
  * Check whether an owner account is registered.
  */
 export async function hasOwner(): Promise<boolean> {
-  if (isElectron()) {
-    return window.electronAuth.hasOwner();
+  if (isDesktop()) {
+    return window.desktopAuth.hasOwner();
   }
   // Web fallback: check via API or session
   try {
@@ -55,9 +55,9 @@ export async function hasOwner(): Promise<boolean> {
  * Get the registered Admin / Owner profile info.
  */
 export async function getOwnerInfo(): Promise<OwnerInfo> {
-  if (isElectron()) {
+  if (isDesktop()) {
     try {
-      return await window.electronAuth.getOwnerInfo();
+      return await window.desktopAuth.getOwnerInfo();
     } catch (err) {
       return {
         exists: false,
@@ -81,9 +81,9 @@ export async function getOwnerInfo(): Promise<OwnerInfo> {
  * Returns null when the desktop bridge is not available.
  */
 export async function getAuthDbStatus(): Promise<string | null> {
-  if (!isElectron() || !window.electronAuth.dbStatus) return null;
+  if (!isDesktop() || !window.desktopAuth.dbStatus) return null;
   try {
-    return await window.electronAuth.dbStatus();
+    return await window.desktopAuth.dbStatus();
   } catch {
     return null;
   }
@@ -94,9 +94,9 @@ export async function getAuthDbStatus(): Promise<string | null> {
  * Returns the resulting auth store status, or null without a desktop bridge.
  */
 export async function retryLocalVault(): Promise<string | null> {
-  if (!isElectron() || !window.electronAuth.vaultRetry) return null;
+  if (!isDesktop() || !window.desktopAuth.vaultRetry) return null;
   try {
-    return await window.electronAuth.vaultRetry();
+    return await window.desktopAuth.vaultRetry();
   } catch {
     return null;
   }
@@ -106,18 +106,18 @@ export async function retryLocalVault(): Promise<string | null> {
  * Stores an exported auth database key after verifying it opens the database.
  */
 export async function recoverAuthKey(key: string): Promise<void> {
-  if (!isElectron() || !window.electronAuth.recoverKey) {
+  if (!isDesktop() || !window.desktopAuth.recoverKey) {
     throw new Error("Recovering the account database is only available in the desktop app.");
   }
-  await window.electronAuth.recoverKey(key);
+  await window.desktopAuth.recoverKey(key);
 }
 
 /**
  * Register listener for midnight session expiration.
  */
 export function onSessionExpired(callback: () => void): () => void {
-  if (isElectron() && window.electronAuth?.onSessionExpired) {
-    return window.electronAuth.onSessionExpired(callback);
+  if (isDesktop() && window.desktopAuth?.onSessionExpired) {
+    return window.desktopAuth.onSessionExpired(callback);
   }
   return () => {};
 }
@@ -126,8 +126,8 @@ export function onSessionExpired(callback: () => void): () => void {
  * Register listener for lock status changes.
  */
 export function onLockChanged(callback: (isLocked: boolean) => void): () => void {
-  if (isElectron() && window.electronAuth?.onLockChanged) {
-    return window.electronAuth.onLockChanged(callback);
+  if (isDesktop() && window.desktopAuth?.onLockChanged) {
+    return window.desktopAuth.onLockChanged(callback);
   }
   return () => {};
 }
@@ -138,8 +138,8 @@ export function onLockChanged(callback: (isLocked: boolean) => void): () => void
 export function onSessionExpiringSoon(
   callback: (info: { minutesRemaining: number }) => void,
 ): () => void {
-  if (isElectron() && (window.electronAuth as any)?.onSessionExpiringSoon) {
-    return (window.electronAuth as any).onSessionExpiringSoon(callback);
+  if (isDesktop() && (window.desktopAuth as any)?.onSessionExpiringSoon) {
+    return (window.desktopAuth as any).onSessionExpiringSoon(callback);
   }
   return () => {};
 }
@@ -148,8 +148,8 @@ export function onSessionExpiringSoon(
  * Explicitly lock the application (on web, signs out so the session cookie cannot bypass lock).
  */
 export async function lockApp(): Promise<void> {
-  if (isElectron()) {
-    await window.electronAuth.lock();
+  if (isDesktop()) {
+    await window.desktopAuth.lock();
     return;
   }
   try {
@@ -161,12 +161,12 @@ export async function lockApp(): Promise<void> {
 
 /**
  * Log in with email and password.
- * The Electron main process manages the session handle and HttpOnly cookie directly.
+ * The Tauri main process manages the session handle and HttpOnly cookie directly.
  * Raw bearer tokens are never exposed to or stored in the renderer.
  */
 export async function login(input: LoginInput): Promise<AuthResult> {
-  if (isElectron()) {
-    return window.electronAuth.login(input);
+  if (isDesktop()) {
+    return window.desktopAuth.login(input);
   }
 
   // Web fallback
@@ -203,8 +203,8 @@ export async function login(input: LoginInput): Promise<AuthResult> {
  * Register the owner account (setup mode).
  */
 export async function signUp(input: SignUpInput): Promise<AuthResult> {
-  if (isElectron()) {
-    return window.electronAuth.signUp(input);
+  if (isDesktop()) {
+    return window.desktopAuth.signUp(input);
   }
 
   // Web fallback
@@ -248,8 +248,8 @@ export async function logout(): Promise<void> {
   } catch {
     // Best-effort: session teardown must still run if LAN/mode cleanup fails.
   }
-  if (isElectron()) {
-    await window.electronAuth.logout();
+  if (isDesktop()) {
+    await window.desktopAuth.logout();
   } else {
     try {
       await authClient.signOut();
@@ -266,8 +266,8 @@ export async function changePassword(input: {
   currentPassword: string;
   newPassword: string;
 }): Promise<void> {
-  if (isElectron()) {
-    await window.electronAuth.changePassword({
+  if (isDesktop()) {
+    await window.desktopAuth.changePassword({
       currentPassword: input.currentPassword,
       newPassword: input.newPassword,
     });

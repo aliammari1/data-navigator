@@ -44,12 +44,12 @@ function installSettingsBridge(initialRows: Record<string, string> = {}): {
     export: vi.fn(async () => Object.fromEntries(sqliteRows.entries())),
   };
 
-  (window as unknown as { electronSettings?: SettingsBridge }).electronSettings = bridge;
+  (window as unknown as { desktopSettings?: SettingsBridge }).desktopSettings = bridge;
   return { bridge, sqliteRows };
 }
 
 function removeSettingsBridge(): void {
-  (window as unknown as { electronSettings?: SettingsBridge }).electronSettings = undefined;
+  (window as unknown as { desktopSettings?: SettingsBridge }).desktopSettings = undefined;
 }
 
 function flushMicrotasks(): Promise<void> {

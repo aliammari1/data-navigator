@@ -122,7 +122,7 @@ export const DESKTOP_APPS: DesktopApp[] = [
     singleInstance: true,
     inLauncher: true,
     pinned: true,
-    // Native Component (not iframe) so it shares the Electron IPC bridge,
+    // Native Component (not iframe) so it shares the Tauri IPC bridge,
     // Zustand stores, and React Query cache with the rest of the app.
     Component: d(() =>
       import("@dn/telecom/ui/screens/TelecomDesktopScreen").then((m) => ({
