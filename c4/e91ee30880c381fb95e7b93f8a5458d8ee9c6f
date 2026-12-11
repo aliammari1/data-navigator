@@ -1,0 +1,322 @@
+.dependency-cruiser.js
+  h_8b0cb32cd9c44b 22,53,257,269,283,308
+.github/workflows/changesets.yml
+  h_8b0cb32cd9c44b 1
+.github/workflows/ci.yml
+  h_8b0cb32cd9c44b 5,8,13,32,273,276,295,427,430-431,574
+.github/workflows/tauri-e2e.yml
+  h_8b0cb32cd9c44b 39,52-53,62-67
+.gitignore
+  h_8b0cb32cd9c44b 224
+AGENTS.md
+  h_8b0cb32cd9c44b 9-10
+README.md
+  h_8b0cb32cd9c44b 5,10-11,36,57,59-65,71,73-74,77-78,106,109,112,122-127,129,133-136,138,144,193
+apps/data-navigator/drizzle.settings.config.ts
+  h_8b0cb32cd9c44b 16
+apps/data-navigator/evals/README.md
+  h_8b0cb32cd9c44b 29-33,47-49
+apps/data-navigator/evals/_model.ts
+  h_8b0cb32cd9c44b 4-5,29-36,40-42,50-56,59,66-67,70,72-76,78-87,146,153-155
+apps/data-navigator/knip.json
+  h_8b0cb32cd9c44b 21
+apps/data-navigator/package.json
+  h_8b0cb32cd9c44b 10-11,86
+apps/data-navigator/scripts/bench-pagination.mjs
+  h_8b0cb32cd9c44b 255
+apps/data-navigator/scripts/check-architecture.mjs
+  h_8b0cb32cd9c44b 198,278-305
+apps/data-navigator/scripts/collab-hub-conformance.mjs
+  h_8b0cb32cd9c44b 8,12-13,38
+apps/data-navigator/scripts/compute-model-hashes.mjs
+  h_8b0cb32cd9c44b 5-8,15-17,28,46-49,51-52,59,63-78,176
+apps/data-navigator/scripts/lan-server.mjs
+  h_8b0cb32cd9c44b 94,113
+apps/data-navigator/scripts/prepare-models.mjs
+  h_8b0cb32cd9c44b 10,14,16,18,22,41,84,86,158-159,375,383
+apps/data-navigator/scripts/setup-collab-mkcert.mjs
+  h_8b0cb32cd9c44b 61
+apps/data-navigator/scripts/shot.mjs
+  h_8b0cb32cd9c44b 8-11,19,33,36,39,46,51-52,57
+apps/data-navigator/src-tauri/Cargo.toml
+  h_8b0cb32cd9c44b 54-59,91
+apps/data-navigator/src-tauri/build.rs
+  h_8b0cb32cd9c44b 1-2,5-23
+apps/data-navigator/src-tauri/crates/dn-collab/src/collab_guest.rs
+  h_8b0cb32cd9c44b 3
+apps/data-navigator/src-tauri/crates/dn-collab/src/collab_hub.rs
+  h_8b0cb32cd9c44b 3,64
+apps/data-navigator/src-tauri/crates/dn-collab/src/collab_sidecar.rs
+  h_8b0cb32cd9c44b 3
+apps/data-navigator/src-tauri/crates/dn-collab/src/collab_tls.rs
+  h_8b0cb32cd9c44b 3
+apps/data-navigator/src-tauri/src/ai_runtime.rs
+  h_8b0cb32cd9c44b 615,726
+apps/data-navigator/src-tauri/src/auth.rs
+  h_8b0cb32cd9c44b 234,1211
+apps/data-navigator/src-tauri/src/collab.rs
+  h_8b0cb32cd9c44b 25,471,482,647
+apps/data-navigator/src/adapters/ai/inference-client.ts
+  h_8b0cb32cd9c44b 2-4,7,9,12,16
+apps/data-navigator/src/adapters/ai/models/use-model-status.ts
+  h_8b0cb32cd9c44b 14,39,44,48,50,57,118,148
+apps/data-navigator/src/adapters/ai/provider/adapters/llamacpp.ts
+  h_8b0cb32cd9c44b 12,17,20,74,76,91
+apps/data-navigator/src/adapters/auth/auth-ipc-client.ts
+  h_8b0cb32cd9c44b 22-23,38-39,58,60,84,86,97,99,109,112,119-120,129-130,141-142,151-152,164,168-169,206-207,251-252,269-270
+apps/data-navigator/src/adapters/auth/session-expiry.ts
+  h_8b0cb32cd9c44b 2-3
+apps/data-navigator/src/adapters/catalog/use-catalog-host.ts
+  h_8b0cb32cd9c44b 9
+apps/data-navigator/src/adapters/chat/chat-history-adapter.ts
+  h_8b0cb32cd9c44b 4-5,8-9,22,49,51,54
+apps/data-navigator/src/adapters/chat/chat-session-adapter.ts
+  h_8b0cb32cd9c44b 22-24,70,91,93,96,126,133
+apps/data-navigator/src/adapters/desktop/bindings/CollabStatus.ts
+  h_8b0cb32cd9c44b 5
+apps/data-navigator/src/adapters/desktop/desktop-bridge.d.ts
+  h_8b0cb32cd9c44b 17,80,82-85,87,89,91,93,95,97,99-100,102
+apps/data-navigator/src/adapters/desktop/desktop-fs.ts
+  h_8b0cb32cd9c44b 2,4-6,12,17,36,45,60,65,70,121,126,129,137,139,143-144,177,183-184,189,203
+apps/data-navigator/src/adapters/desktop/tauri-bridge.ts
+  h_8b0cb32cd9c44b 38,43,89,97,102,184-185,187,264,345,376,393,511,584,599
+apps/data-navigator/src/adapters/documents/documents-host.tsx
+  h_8b0cb32cd9c44b 20,85
+apps/data-navigator/src/adapters/duckdb/duckdb-client.ts
+  h_8b0cb32cd9c44b 2,4,36-37,44,119-120,123,128,131,137-139,154,228
+apps/data-navigator/src/adapters/duckdb/duckdb-fs.ts
+  h_8b0cb32cd9c44b 22,45-47,52,61,95,121
+apps/data-navigator/src/adapters/duckdb/upload-to-duckdb.ts
+  h_8b0cb32cd9c44b 128
+apps/data-navigator/src/adapters/import/DataImportScreen.tsx
+  h_8b0cb32cd9c44b 11,14,35,68
+apps/data-navigator/src/adapters/import/use-import-history.ts
+  h_8b0cb32cd9c44b 2,6
+apps/data-navigator/src/adapters/lan/lan-collab.ts
+  h_8b0cb32cd9c44b 5,16,144-145,148,174,184,192,194-196,205,208,210,213,215,240,272,292,302,316,318,977,979,1026,1041,1043,1048,1066,1072,1090-1091,1107,1129,1131,1135-1136,1146,1156,1158,1166,1168,1194,1196,1265
+apps/data-navigator/src/adapters/lan/lan-common.ts
+  h_8b0cb32cd9c44b 226-227,230,233-234,242-243,246,249,253,259,264-265,267-268,271,275,278
+apps/data-navigator/src/adapters/notifications/permission.ts
+  h_8b0cb32cd9c44b 6
+apps/data-navigator/src/adapters/pyodide/pyodide-client.ts
+  h_8b0cb32cd9c44b 153
+apps/data-navigator/src/adapters/runtime-mode.ts
+  h_8b0cb32cd9c44b 6,80,82,123,128
+apps/data-navigator/src/adapters/settings/analytics-snapshot-client.ts
+  h_8b0cb32cd9c44b 5,10-11,39-40,51,53
+apps/data-navigator/src/adapters/settings/settings-client.ts
+  h_8b0cb32cd9c44b 6,12,22-23,30,32
+apps/data-navigator/src/adapters/settings/settings-screen.tsx
+  h_8b0cb32cd9c44b 58,128
+apps/data-navigator/src/adapters/storage/app-db.ts
+  h_8b0cb32cd9c44b 13,363
+apps/data-navigator/src/adapters/storage/db-bootstrap.ts
+  h_8b0cb32cd9c44b 17,159
+apps/data-navigator/src/adapters/storage/drizzle-storage.ts
+  h_8b0cb32cd9c44b 7
+apps/data-navigator/src/adapters/storage/storage-info.ts
+  h_8b0cb32cd9c44b 4,6,114
+apps/data-navigator/src/adapters/telecom/date-report-host.ts
+  h_8b0cb32cd9c44b 2
+apps/data-navigator/src/adapters/telecom/report-import.ts
+  h_8b0cb32cd9c44b 4
+apps/data-navigator/src/adapters/telecom/runtime-host.tsx
+  h_8b0cb32cd9c44b 10
+apps/data-navigator/src/adapters/viz/save-bytes-adapter.ts
+  h_8b0cb32cd9c44b 10,16
+apps/data-navigator/src/components/auth/os-login.tsx
+  h_8b0cb32cd9c44b 261-262,364
+apps/data-navigator/src/components/query-provider.tsx
+  h_8b0cb32cd9c44b 58,76,78,80-83,85
+apps/data-navigator/src/components/shared/model-download-panel.tsx
+  h_8b0cb32cd9c44b 31,60,390
+apps/data-navigator/src/components/sw-register.tsx
+  h_8b0cb32cd9c44b 4,6-7,11,13,24
+apps/data-navigator/src/composition/desktop/core/app-registry.tsx
+  h_8b0cb32cd9c44b 125
+apps/data-navigator/src/composition/shell/shell/use-engine-info.ts
+  h_8b0cb32cd9c44b 2,15,20,23
+apps/data-navigator/src/composition/shell/topbar/topbar.tsx
+  h_8b0cb32cd9c44b 23
+apps/data-navigator/src/core/stores/data-store.ts
+  h_8b0cb32cd9c44b 134
+apps/data-navigator/src/db/schema-chat.ts
+  h_8b0cb32cd9c44b 5
+apps/data-navigator/src/db/schema-settings.ts
+  h_8b0cb32cd9c44b 5
+apps/data-navigator/src/routes/dashboard/route.tsx
+  h_8b0cb32cd9c44b 52-53
+apps/data-navigator/src/routes/index.tsx
+  h_8b0cb32cd9c44b 74,76
+apps/data-navigator/src/server/telecom-spec-config.ts
+  h_8b0cb32cd9c44b 15
+apps/data-navigator/stryker.config.mjs
+  h_8b0cb32cd9c44b 19-20,49-50
+apps/data-navigator/tests/core/queries/duckdb.test.ts
+  h_8b0cb32cd9c44b 5
+apps/data-navigator/tests/e2e-native/native-journeys.mjs
+  h_8b0cb32cd9c44b 65-70
+apps/data-navigator/tests/e2e-native/webdriver.mjs
+  h_8b0cb32cd9c44b 7,12-14,28-36
+apps/data-navigator/tests/features/collaboration/InviteDialog.test.tsx
+  h_8b0cb32cd9c44b 11,14,16
+apps/data-navigator/tests/features/data-import/lib/use-import-history.test.ts
+  h_8b0cb32cd9c44b 5,7,16,19-20,31,61-62,64,77,79,96,99,138,171,197,211,237,261,276,290,303,322,337
+apps/data-navigator/tests/features/data-import/summarize.test.ts
+  h_8b0cb32cd9c44b 11,232
+apps/data-navigator/tests/features/desktop/date-report-generator.test.ts
+  h_8b0cb32cd9c44b 44-45
+apps/data-navigator/tests/features/desktop/document-editor.test.tsx
+  h_8b0cb32cd9c44b 98
+apps/data-navigator/tests/features/desktop/pdf-viewer-disk-fallback.repro.test.tsx
+  h_8b0cb32cd9c44b 7-8,11,16
+apps/data-navigator/tests/features/settings-migration-compat.test.ts
+  h_8b0cb32cd9c44b 11,90-91,94-95,99-100,104,123
+apps/data-navigator/tests/features/settings/connection-panel.test.tsx
+  h_8b0cb32cd9c44b 13,18,24,36
+apps/data-navigator/tests/features/telecom/lib/canal-groups.test.ts
+  h_8b0cb32cd9c44b 16
+apps/data-navigator/tests/features/telecom/lib/canal-hierarchy.test.ts
+  h_8b0cb32cd9c44b 17
+apps/data-navigator/tests/features/telecom/lib/report-engine.test.ts
+  h_8b0cb32cd9c44b 7,42
+apps/data-navigator/tests/features/telecom/lib/telecom-revenue-conformance.test.ts
+  h_8b0cb32cd9c44b 5
+apps/data-navigator/tests/features/visualization-migration-compat.test.ts
+  h_8b0cb32cd9c44b 9-10
+apps/data-navigator/tests/performance/features/data-import/model/summarize.bench.ts
+  h_8b0cb32cd9c44b 4-5,8,10
+apps/data-navigator/tests/performance/platform/duckdb/ingest-profile.duckdb-native.bench.ts
+  h_8b0cb32cd9c44b 13,18,51
+apps/data-navigator/tests/performance/telecom-report.duckdb-native.bench.ts
+  h_8b0cb32cd9c44b 13
+apps/data-navigator/tests/platform/ai/inference-client.test.ts
+  h_8b0cb32cd9c44b 4-5,35,40,44,59,83,85,93,117,119,127,143,145
+apps/data-navigator/tests/platform/ai/models/model-manifest.test.ts
+  h_8b0cb32cd9c44b 43,102,115,125
+apps/data-navigator/tests/platform/ai/models/use-model-status.test.ts
+  h_8b0cb32cd9c44b 14,20,44-46,49-51,62,71,78-80,86-89,240,257-258,262,267-268,272,281
+apps/data-navigator/tests/platform/ai/models/use-model-status.test.tsx
+  h_8b0cb32cd9c44b 13-15,18,33-36,39-41,44,53,62,73-76,82-85,208-209,217-218,226-227,239,248-249,257-258,266-268,340
+apps/data-navigator/tests/platform/ai/provider/adapters/llamacpp.test.ts
+  h_8b0cb32cd9c44b 5-7,29,47,60,63,71,75,88,131,135,145,149,158,161,170-171,173,182,186,312
+apps/data-navigator/tests/platform/auth/auth-ipc-client.test.ts
+  h_8b0cb32cd9c44b 35-36,52,75,77,89-90,95,103,109,115-116,126,137
+apps/data-navigator/tests/platform/chat/chat-history-client.test.ts
+  h_8b0cb32cd9c44b 19,21,48,55
+apps/data-navigator/tests/platform/chat/chat-session-client.test.ts
+  h_8b0cb32cd9c44b 23,52,59,140
+apps/data-navigator/tests/platform/chat/tauri-tool-events.test.ts
+  h_8b0cb32cd9c44b 15,33
+apps/data-navigator/tests/platform/collab/copy-text.test.ts
+  h_8b0cb32cd9c44b 6,12,14,24
+apps/data-navigator/tests/platform/desktop/desktop-fs.test.ts
+  h_8b0cb32cd9c44b 2,4-5,11-12,17,21,55,87,89-90,101,103-104,107-110,113-116,119,121-122,124-125,129-132,135-138,149-150,157-158,166-167,175-176,183-184,191-192,199-200,207-208,215-216,218,222-224,227-229,232-234,245-246,255-256,263-264,282-283,291-292,301-302,308-309,325-326,332-333,341-343,352-353,369-370,381-382,394-395,403-404,416
+apps/data-navigator/tests/platform/duckdb/duckdb-client.test.ts
+  h_8b0cb32cd9c44b 25,37,49,60,155-158,161-163,168-169,171,175-176
+apps/data-navigator/tests/platform/lan/lan-collab.test.ts
+  h_8b0cb32cd9c44b 67,79
+apps/data-navigator/tests/platform/lan/lan-common.test.ts
+  h_8b0cb32cd9c44b 224,226-227,232,234
+apps/data-navigator/tests/platform/runtime-mode.test.ts
+  h_8b0cb32cd9c44b 11,22,31-32,44,47-48,67-69,82-83,94-95,108-109
+apps/data-navigator/tests/platform/settings/analytics-snapshot-client.test.ts
+  h_8b0cb32cd9c44b 19,28
+apps/data-navigator/tests/platform/settings/settings-client.test.ts
+  h_8b0cb32cd9c44b 19,30,98
+apps/data-navigator/tests/platform/storage-hydration-invariants.test.ts
+  h_8b0cb32cd9c44b 47,52
+apps/data-navigator/tests/platform/storage/drizzle-storage.test.ts
+  h_8b0cb32cd9c44b 15,23,28
+apps/data-navigator/tests/platform/viz/chart-export.test.ts
+  h_8b0cb32cd9c44b 6,246-247,251,261,265,276,301,322
+apps/data-navigator/tests/platform/viz/save-bytes.test.ts
+  h_8b0cb32cd9c44b 4,6,12,14-15,20,43,45,47,52-53,60-61,67-68,76,81-82,88,96-97,103,111-112,118,126-127,133,142,144,248-249
+apps/data-navigator/tests/shared/duckdb-summary.prop.test.ts
+  h_8b0cb32cd9c44b 5-7
+apps/data-navigator/vitest.config.ts
+  h_8b0cb32cd9c44b 48-49,82,106,109
+apps/data-navigator/vitest.mutation.config.ts
+  h_8b0cb32cd9c44b 36
+packages/ai-assistant/src/client/moudir-chat-store.ts
+  h_8b0cb32cd9c44b 4
+packages/ai-assistant/src/components/moudir-chat/chat-chart-artifact.tsx
+  h_8b0cb32cd9c44b 7
+packages/ai-assistant/src/components/moudir-chat/chat-search-palette.tsx
+  h_8b0cb32cd9c44b 9
+packages/ai-assistant/src/components/moudir-chat/utils.tsx
+  h_8b0cb32cd9c44b 27
+packages/ai-assistant/src/components/screens/MoudirChatScreen.tsx
+  h_8b0cb32cd9c44b 34
+packages/ai-engine/src/model-manifest.ts
+  h_8b0cb32cd9c44b 18,45,50,79,91,103,116,128,140,152,166
+packages/collaboration/src/crdt/copy-text.ts
+  h_8b0cb32cd9c44b 1,27,29
+packages/collaboration/src/crdt/persistence.ts
+  h_8b0cb32cd9c44b 35
+packages/collaboration/src/ui/components/LanControlCenter.tsx
+  h_8b0cb32cd9c44b 178,181,217,355
+packages/core/README.md
+  h_8b0cb32cd9c44b 3
+packages/core/src/desktop-file.ts
+  h_8b0cb32cd9c44b 16
+packages/data-engine/src/pushdown.ts
+  h_8b0cb32cd9c44b 6
+packages/data-import/src/pipeline/summarize.ts
+  h_8b0cb32cd9c44b 136
+packages/data-import/src/pipeline/use-import-history.ts
+  h_8b0cb32cd9c44b 46,50,57,76
+packages/data-import/src/screens/DataImportScreen.tsx
+  h_8b0cb32cd9c44b 167,187,203,209,347,381,405,410,522,711,809,821,895,903,918,922
+packages/data-import/src/screens/ports.ts
+  h_8b0cb32cd9c44b 27
+packages/desktop-bridge/package.json
+  h_8b0cb32cd9c44b 2
+packages/desktop-bridge/tests/filter-guard.test.ts
+  h_8b0cb32cd9c44b 4
+packages/desktop/src/companion/moudir-mascot-drop.ts
+  h_8b0cb32cd9c44b 55
+packages/settings/README.md
+  h_8b0cb32cd9c44b 6
+packages/settings/src/screens/panels/hardware-model-fit-card.tsx
+  h_8b0cb32cd9c44b 55
+packages/settings/src/screens/panels/moudir-panel.tsx
+  h_8b0cb32cd9c44b 9-10
+packages/storage/src/storage-constants.ts
+  h_8b0cb32cd9c44b 17-18
+packages/telecom/src/domain/ai-agent.ts
+  h_8b0cb32cd9c44b 7
+packages/telecom/src/domain/analytics-snapshot-legacy-migration.ts
+  h_8b0cb32cd9c44b 6
+packages/telecom/src/domain/analytics-sqlite-snapshot.ts
+  h_8b0cb32cd9c44b 26,59,102,135
+packages/telecom/src/domain/canal-config.tsx
+  h_8b0cb32cd9c44b 149
+packages/telecom/src/domain/date-report-generator.ts
+  h_8b0cb32cd9c44b 127,188,211
+packages/telecom/src/domain/queries.ts
+  h_8b0cb32cd9c44b 1126,1730
+packages/visualization/src/chart-export.ts
+  h_8b0cb32cd9c44b 76
+packages/visualization/src/ui/save-bytes.ts
+  h_8b0cb32cd9c44b 39
+pnpm-lock.yaml
+  h_8b0cb32cd9c44b 196-197,876-890,5353-5354,5546-5548,5993,6305-6308,6921,7422-7424,7558-7560,12697,12699-12700,12702,12704-12706,12708,12904-12905,13585-13586,14937-14938,15090-15091
+pnpm-workspace.yaml
+  h_8b0cb32cd9c44b 14-16
+tooling/tests/external-portability.test.mjs
+  h_8b0cb32cd9c44b 253,739,758
+tooling/tests/source-copy-build.test.mjs
+  h_8b0cb32cd9c44b 309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c4e91ee30880c381fb95e7b93f8a5458d8ee9c6f",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
