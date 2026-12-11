@@ -4,3 +4,13 @@
 id = "GHSA-3g3m-2fjr-6pw4"
 reason = "Transitive dev dependency in storybook / electron-playwright-helpers; not used in production runtime"
 
+# extract-zip 2.0.1 is the latest release (no patched version exists). It is
+# only reached via @puppeteer/browsers downloaders in the WebdriverIO dev
+# stack, never by the embedded provider or the shipped app.
+[[IgnoredVulns]]
+id = "GHSA-7pqw-9j4j-h8q3"
+reason = "extract-zip has no patched release; dev-only transitive via @puppeteer/browsers, unused by embedded WebDriver provider"
+
+[[IgnoredVulns]]
+id = "GHSA-jmr9-qjv8-65gv"
+reason = "extract-zip has no patched release; dev-only transitive via @puppeteer/browsers, unused by embedded WebDriver provider"

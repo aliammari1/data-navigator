@@ -67,7 +67,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 dn-security = { path = "crates/dn-security" }
 dn-collab = { path = "crates/dn-collab" }
-tauri = { version = "2", features = [] }
+tauri = { version = "2.13.0", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-opener = "2"
@@ -78,9 +78,11 @@ orpc = "1.1"
 tauri-plugin-orpc = "1.1"
 # Debug/test-only runtime UI automation plugin (never compiled into release builds)
 tauri-plugin-pilot = { version = "0.8.2", optional = true }
-# Embedded WebDriver server for native E2E journeys (feature-gated; started
-# only when TAURI_WEBDRIVER_PORT is set by the harness — see lib.rs).
-tauri-plugin-wdio-webdriver = { version = "1", optional = true }
+# Embedded WebDriver server for native E2E journeys (feature-gated; the
+# plugin starts its server only when TAURI_WEBDRIVER_PORT is set — see
+# lib.rs). v2 is required for tauri 2.13 (gtk 0.19 / webkit2gtk 3 stack);
+# v1 caps gtk at 0.18 and forces the whole tauri family down to 2.12.
+tauri-plugin-wdio-webdriver = { version = "2.0.0-next.1", optional = true }
 
 # Local AI orchestration (Stack A: llama-server sidecar + rig-core)
 rig-core = { version = "0.47", default-features = false, features = ["reqwest", "rustls"] }
