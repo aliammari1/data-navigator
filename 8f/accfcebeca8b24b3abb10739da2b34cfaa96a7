@@ -1,0 +1,16 @@
+apps/data-navigator/src/adapters/ai/models/use-model-status.ts
+  h_8b0cb32cd9c44b 192-209,279
+apps/data-navigator/tests/platform/ai/models/use-model-status.test.tsx
+  h_8b0cb32cd9c44b 6,393-422
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8faccfcebeca8b24b3abb10739da2b34cfaa96a7",
+  "prompts": {},
+  "humans": {
+    "h_8b0cb32cd9c44b": {
+      "author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
