@@ -51,6 +51,19 @@ export async function openSession(application) {
     click: (el) => call("POST", s(`/element/${el}/click`), {}),
     type: (el, text) => call("POST", s(`/element/${el}/value`), { text }),
     text: (el) => call("GET", s(`/element/${el}/text`)),
+    async diagnose() {
+      // Best-effort snapshot of where the page actually is, for CI logs.
+      try {
+        const [url, state, body] = await Promise.all([
+          api.url().catch(() => "?"),
+          api.script("return document.readyState").catch(() => "?"),
+          api.script("return (document.body?.innerText ?? '').slice(0, 500)").catch(() => "?"),
+        ]);
+        return `url=${url} readyState=${state} body=${JSON.stringify(body)}`;
+      } catch {
+        return "(diagnose failed)";
+      }
+    },
     async waitFor(selector, timeoutMs = 60_000) {
       const deadline = Date.now() + timeoutMs;
       for (;;) {
@@ -58,7 +71,9 @@ export async function openSession(application) {
           return await api.find(selector);
         } catch (error) {
           if (Date.now() > deadline)
-            throw new Error(`timeout waiting for ${selector}: ${error.message}`);
+            throw new Error(
+              `timeout waiting for ${selector}: ${error.message} | ${await api.diagnose()}`,
+            );
           await new Promise((r) => setTimeout(r, 500));
         }
       }

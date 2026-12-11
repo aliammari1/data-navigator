@@ -69,9 +69,12 @@ try {
     );
   }
   session = await openSession(application);
+  console.log("[native-e2e] page after session:", await session.diagnose());
 
   // Journey 1: first-run workspace creation, sign-in, encrypted auth.db at rest, local-vault custody.
-  await session.waitFor("[data-testid=auth-submit-btn]");
+  // Cold boot under Xvfb/WebKitGTK on a small runner can take minutes to reach
+  // the auth form (bundle parse + first-run vault/auth DB init); budget for it.
+  await session.waitFor("[data-testid=auth-submit-btn]", 180_000);
   const placeholder = (text) => session.find(`input[placeholder="${text}"]`);
   await session.type(await placeholder("Name (optional)"), owner.name);
   await session.type(await placeholder("admin@example.com"), owner.email);
@@ -102,6 +105,7 @@ try {
 } catch (error) {
   failure = error;
   console.error("[native-e2e] FAIL", error);
+  if (session) console.error("[native-e2e] page at failure:", await session.diagnose());
 } finally {
   try {
     await session?.close();
