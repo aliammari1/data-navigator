@@ -63,7 +63,7 @@ describe("StorageSettingsPanel", () => {
       />,
     );
 
-    expect(screen.getByText(/Used: 10(\.0)? MB/i)).toBeDefined();
+    expect(screen.getByText("Used: 10,0 MB")).toBeDefined();
     const clearBtn = screen.getByTestId("clear-cache-btn");
     fireEvent.click(clearBtn);
     expect(handleClear).toHaveBeenCalled();
