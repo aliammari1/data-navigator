@@ -111,7 +111,7 @@
     "@tanstack/react-virtual": "3.14.22",
     "cmdk": "1.1.1",
     "diff-match-patch": "1.0.5",
-    "docx": "9.8.1",
+    "docx": "9.16.2",
     "echarts-for-react": "3.0.6",
     "exceljs": "4.4.0",
     "fuse.js": "7.4.2",
