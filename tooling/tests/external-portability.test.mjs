@@ -320,7 +320,7 @@ if (service.getWorkspaceId() !== null) {
 }
 
 // 4. Verify core helper
-if (formatBytes(1024 * 50) !== "50.0 KB") {
+if (formatBytes(1024 * 50) !== "50,0 KB") {
   throw new Error("Unexpected formatBytes result: " + formatBytes(1024 * 50));
 }
 
@@ -642,14 +642,14 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
       const coreEsm = await import("file://" + coreMjsPath);
       assert.equal(typeof coreEsm.formatBytes, "function");
       assert.equal(coreEsm.formatBytes(0), "0 B");
-      assert.equal(coreEsm.formatBytes(1024), "1.0 KB");
-      assert.equal(coreEsm.formatBytes(1024 * 1024), "1.0 MB");
+      assert.equal(coreEsm.formatBytes(1024), "1,0 KB");
+      assert.equal(coreEsm.formatBytes(1024 * 1024), "1,0 MB");
       assert.equal(coreEsm.formatBytes(-5), "—");
 
       // CJS require
       const coreCjs = require(coreCjsPath);
       assert.equal(typeof coreCjs.formatBytes, "function");
-      assert.equal(coreCjs.formatBytes(2048), "2.0 KB");
+      assert.equal(coreCjs.formatBytes(2048), "2,0 KB");
     });
 
     it("imports and executes @dn/collaboration build outputs in a simulated external consumer", async () => {
