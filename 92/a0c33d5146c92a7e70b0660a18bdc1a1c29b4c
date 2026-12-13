@@ -1,0 +1,127 @@
+apps/data-navigator/src/components/auth/os-login.tsx
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 560,863,871
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 907-910
+apps/data-navigator/tests/features/dashboard-shell/sidebar-navigation.test.tsx
+  s_af9eced2aa9b0b::t_51fe4efa2917a6 1-49
+packages/telecom/tests/ui/canal-share-chart.test.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 88
+apps/data-navigator/src/adapters/import/DataImportScreen.tsx
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 7,31,40-43,53-70,80,90
+packages/data-catalog/src/ui/components/DetailsPanel.tsx
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 96
+apps/data-navigator/src-tauri/src/duckdb_engine.rs
+  s_af9eced2aa9b0b::t_9ab8dbb595ef08 45-46,481,485-488,494,501,682,772,819,872,1552
+apps/data-navigator/tests/features/telecom/region-treemap.test.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 39,45,51
+apps/data-navigator/tests/features/folders/lib/format.test.ts
+  s_af9eced2aa9b0b::t_88f696b049c7bf 1-8,13-25,37,62,64,69,74,79,84,87-88,90,93,95,100,105,110,115
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 30-31,41-42,47-48,53-54
+packages/data-engine/src/contracts.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 43
+packages/data-import/src/pipeline/import-pipeline.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 303,337
+packages/analytics/tests/format.test.ts
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 24-27
+packages/data-catalog/src/ui/screens/DataExplorerScreen.tsx
+  s_af9eced2aa9b0b::t_88f696b049c7bf 24,143-144,160,165-166,354,366-367,409,419,456,480,483
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 468
+packages/data-catalog/src/ui/components/ExplorerView.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 158,263,406,415,418,423,432,441,495,498-501,524
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 171,276,286-287,416,454
+packages/telecom/src/ui/components/telecom-sla-banner.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 114,155
+packages/desktop/src/nav/nav-button.tsx
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 95
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 103-108
+packages/desktop/src/nav/nav-group.tsx
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 6,30-35,46
+apps/data-navigator/src-tauri/src/operations_metrics.rs
+  s_af9eced2aa9b0b::t_9ab8dbb595ef08 1210,1466
+packages/telecom/src/ui/components/telecom-report-runtime.tsx
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 13,49,345-347,354-358,575,590,661-671,832
+packages/data-import/src/screens/ports.ts
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 2,17,25
+packages/data-catalog/src/model/format.ts
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 1
+  s_af9eced2aa9b0b::t_88f696b049c7bf 3-17,22-26
+  s_af9eced2aa9b0b::t_875dd5f35d7b79 2
+packages/data-catalog/src/ui/screens/FoldersScreen.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 878,948,1189,1233
+  s_af9eced2aa9b0b::t_37f69d72f5fe81 891-892
+apps/data-navigator/src/adapters/desktop/desktop-fs.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 89
+packages/telecom/src/ui/components/canal-detector-panel.tsx
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 230,236
+packages/analytics/src/format.ts
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 44-45,54-55,57-58,63-64
+apps/data-navigator/src/core/stores/data-store.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 209
+apps/data-navigator/tests/features/data-import/model/helpers.test.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 32-33,37-38,42
+.pre-commit-config.yaml
+  s_af9eced2aa9b0b::t_16f7cbdc8f08e7 59-60
+apps/data-navigator/tests/features/data-import/helpers.test.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 18-20,22-23
+packages/data-catalog/src/model/nodes.ts
+  s_af9eced2aa9b0b::t_88f696b049c7bf 41
+apps/data-navigator/tests/features/telecom/lib/ai-agent.test.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 116,129,162,181,620,686
+packages/data-engine/tests/upload.test.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 80,118
+apps/data-navigator/tests/features/folders/hooks/use-folder-nodes.test.ts
+  s_af9eced2aa9b0b::t_88f696b049c7bf 177
+packages/core/src/format.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 5-8,10,21-22
+  s_af9eced2aa9b0b::t_37f69d72f5fe81 9
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 16-19
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 11
+packages/data-catalog/src/ui/components/DatasetPreview.tsx
+  s_af9eced2aa9b0b::t_88f696b049c7bf 5,14,28,32-34,63,97,138-140,196
+apps/data-navigator/tests/features/settings/lib/format.test.ts
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 77,79,82-83,87-88,107-108,111-112,129-130,133,135,148-149,152-153,173-174,191-193
+  s_af9eced2aa9b0b::t_88f696b049c7bf 67-68
+apps/data-navigator/tests/features/telecom/telecom-playback-scrubber.test.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 89
+packages/core/tests/core.test.ts
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 7
+apps/data-navigator/tests/features/data-import/import-pipeline.test.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 287,310
+apps/data-navigator/tests/features/telecom/format.test.ts
+  s_af9eced2aa9b0b::t_46fa66a6c60ec4 46-48,50,53-54,57,68,71
+packages/data-import/src/screens/DataImportScreen.tsx
+  s_af9eced2aa9b0b::t_88f696b049c7bf 329-331
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 157,180,280,317,324,328,781
+packages/data-engine/src/upload.ts
+  s_af9eced2aa9b0b::t_1625d7d93b708f 43,243
+apps/data-navigator/tests/features/telecom/telecom-sla-banner.test.tsx
+  s_af9eced2aa9b0b::t_1625d7d93b708f 107,111,134,160
+packages/data-import/src/pipeline/helpers.tsx
+  s_af9eced2aa9b0b::t_37f69d72f5fe81 5
+  s_af9eced2aa9b0b::t_1625d7d93b708f 8
+patches/uplot@1.6.32.patch
+  s_af9eced2aa9b0b::t_4a834b19bcca2c 1-26
+pnpm-lock.yaml
+  s_af9eced2aa9b0b::t_9a800eecd8cf91 71-73,260,1293,16242
+pnpm-workspace.yaml
+  s_af9eced2aa9b0b::t_930916750a4c1e 62-64
+apps/data-navigator/src/adapters/desktop/bindings/RegisteredDataset.ts
+  s_af9eced2aa9b0b::t_45dbd94b4fdc18 4
+apps/data-navigator/src/adapters/desktop/bindings/RegisteredDatasetWithPreview.ts
+  s_af9eced2aa9b0b::t_c3e57d25430942 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92a0c33d5146c92a7e70b0660a18bdc1a1c29b4c",
+  "prompts": {},
+  "sessions": {
+    "s_af9eced2aa9b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26de7-246f-7df3-86c1-17bf783b5e17",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
