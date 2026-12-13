@@ -108,7 +108,7 @@
     "@streamdown/code": "1.1.1",
     "@streamdown/math": "1.0.2",
     "@streamdown/mermaid": "1.0.2",
-    "@tanstack/react-virtual": "3.14.22",
+    "@tanstack/react-virtual": "3.14.32",
     "cmdk": "1.1.1",
     "diff-match-patch": "1.0.5",
     "docx": "9.8.1",

@@ -108,7 +108,7 @@
     "@dn/data-engine": "workspace:*",
     "lucide-react": "1.23.0",
     "motion": "12.42.2",
-    "@tanstack/react-virtual": "3.14.22",
+    "@tanstack/react-virtual": "3.14.32",
     "react-dropzone": "15.0.0"
   },
   "peerDependencies": {
