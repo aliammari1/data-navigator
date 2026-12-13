@@ -215,7 +215,7 @@ jobs:
 
       - name: Upload Vitest shard report
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: vitest-blob-${{ matrix.shard }}
           path: apps/data-navigator/.vitest-reports
@@ -262,7 +262,7 @@ jobs:
       - name: Upload Test Coverage Artifacts
         if: always()
         continue-on-error: true # preserve the test result if artifact storage is full
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-report
           path: apps/data-navigator/coverage
@@ -352,7 +352,7 @@ jobs:
       - name: Upload Performance Benchmark Logs
         if: always()
         continue-on-error: true # benchmark result remains required
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: duckdb-benchmark-report
           path: reports/benchmarks
@@ -406,7 +406,7 @@ jobs:
       - name: Upload Eval Gate Artifacts
         if: always()
         continue-on-error: true # eval result remains required
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: offline-llm-eval-report
           path: reports/evals
@@ -454,7 +454,7 @@ jobs:
 
       - name: Upload SBOM Artifacts
         continue-on-error: true # SBOM generation above remains required
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: sbom-artifacts
           path: reports/sbom
@@ -535,7 +535,7 @@ jobs:
       - name: Upload mutation report
         if: always()
         continue-on-error: true # mutation test result remains required
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: mutation-report
           path: |
