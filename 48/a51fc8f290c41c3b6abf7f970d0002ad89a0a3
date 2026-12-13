@@ -1,0 +1,19 @@
+tooling/tests/external-portability.test.mjs
+  s_af9eced2aa9b0b::t_2e77e143fc27be 323,645-646,652
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "48a51fc8f290c41c3b6abf7f970d0002ad89a0a3",
+  "prompts": {},
+  "sessions": {
+    "s_af9eced2aa9b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26de7-246f-7df3-86c1-17bf783b5e17",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
