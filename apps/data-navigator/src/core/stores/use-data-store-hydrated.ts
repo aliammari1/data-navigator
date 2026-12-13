@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { useDataStore } from "@/core/stores/data-store";
 

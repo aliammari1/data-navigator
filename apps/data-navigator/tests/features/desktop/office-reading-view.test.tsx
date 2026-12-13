@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import OfficeReadingView from "@/features/desktop/screens/OfficeReadingView";
+import { OfficeReadingView } from "@/adapters/documents";
 
 beforeEach(() => window.localStorage.clear());
 

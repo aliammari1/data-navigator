@@ -1,9 +1,8 @@
+import { WindowProvider } from "@dn/desktop/ui";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { WindowProvider } from "@/features/desktop/core/menu/window-context";
-import PowerPointEditingWorkspace from "@/features/desktop/screens/PowerPointEditingWorkspace";
-import WordEditingWorkspace from "@/features/desktop/screens/WordEditingWorkspace";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { PowerPointEditingWorkspace, WordEditingWorkspace } from "@/adapters/documents";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("compact Office editing controls", () => {
   it("keeps Word title and table insertion beside the document and sends them to the current last page", () => {

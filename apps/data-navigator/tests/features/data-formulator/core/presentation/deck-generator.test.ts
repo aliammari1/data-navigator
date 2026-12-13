@@ -1,9 +1,6 @@
+import type { ChatMessage } from "@dn/ai-assistant/client";
+import { type DeckExportOptions, generateExecutivePresentation } from "@dn/ai-assistant/export";
 import { describe, expect, it, vi } from "vitest";
-import {
-  type DeckExportOptions,
-  generateExecutivePresentation,
-} from "@/features/data-formulator/core/presentation/deck-generator";
-import type { ChatMessage } from "@/features/data-formulator/store/moudir-chat-store";
 
 function assistantMessage(content: string, parts: ChatMessage["parts"] = []): ChatMessage {
   return {

@@ -1,14 +1,15 @@
 /**
  * Model-presence detection + lazy engine loading for live evals.
  *
- * The GGUF weights are NOT bundled and NOT always present (see project memory:
- * they live under `<userData>/models/llm`, downloaded once while online). So
+ * The GGUF weights are NOT bundled and NOT always present (they live under
+ * `<app data dir>/models/llm`, downloaded once while online). So
  * "live" evals — the ones that actually run the local LLM — must SKIP cleanly
  * whenever the model is absent or live mode is not explicitly requested.
  *
  * Two gates must BOTH be true for live evals to run:
  *   1. `DN_EVAL_LIVE` is set (opt-in; the deterministic CI run never sets it).
  *   2. A `*.gguf` file actually exists under the resolved model directory.
+ *   3. The optional `node-llama-cpp` engine is installed and resolvable.
  *
  * IMPORTANT: importing THIS module must never load native modules. Detection
  * uses only `node:fs`/`node:os`/`node:path`. The real llama engine is pulled in
@@ -16,6 +17,7 @@
  */
 
 import { existsSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 
@@ -25,12 +27,19 @@ type ItApi = typeof import("vitest").it;
 type DescribeApi = typeof import("vitest").describe;
 
 /**
+ * Tauri's `app_data_dir()` resolves to the platform data directory joined with
+ * the bundle identifier from `tauri.conf.json`. The Rust side honours
+ * `APP_USER_DATA` as an override (see `src-tauri/src/lib.rs`), so that wins here
+ * too. Legacy pre-Tauri paths are kept last so existing weights are found.
+ */
+const BUNDLE_IDENTIFIER = "com.datanavigator.desktop";
+
+/**
  * Candidate directories that may hold the GGUF weights, in priority order:
  *   1. `DN_MODEL_DIR` (explicit override — wins if set).
- *   2. The Electron-default userData dir on this OS, suffixed with the app name.
- *      In dev the Electron app name is "Electron", so on Windows the weights
- *      land in `%APPDATA%/Electron/models/llm` (per project memory). The
- *      packaged app uses "Data Navigator", so we probe that too.
+ *   2. `APP_USER_DATA/models/llm` (Tauri data-dir override used by the app).
+ *   3. `<data dir>/com.datanavigator.desktop/models/llm` (Tauri default).
+ *   4. Legacy pre-Tauri app data dirs, for existing installations.
  */
 function candidateModelDirs(): string[] {
   const dirs: string[] = [];
@@ -38,39 +47,44 @@ function candidateModelDirs(): string[] {
   const override = process.env.DN_MODEL_DIR?.trim();
   if (override) dirs.push(override);
 
-  for (const base of userDataBases()) {
-    // Both the dev ("Electron") and packaged ("Data Navigator") app names.
+  const customData = process.env.APP_USER_DATA?.trim();
+  if (customData) dirs.push(path.join(customData, "models", "llm"));
+
+  for (const base of dataDirBases()) {
+    dirs.push(path.join(base, BUNDLE_IDENTIFIER, "models", "llm"));
+  }
+  for (const base of configDirBases()) {
     dirs.push(
-      path.join(base, "Electron", "models", "llm"),
       path.join(base, "Data Navigator", "models", "llm"),
+      path.join(base, "Electron", "models", "llm"),
     );
   }
 
   return dirs;
 }
 
-/**
- * Per-OS base directory that Electron's `app.getPath("userData")` is derived
- * from (it appends the app name). We mirror that resolution here without
- * importing `electron` (which is unavailable in a plain node/vitest process).
- */
-function userDataBases(): string[] {
+/** Platform data directory (Tauri `data_dir()`), before the bundle identifier. */
+function dataDirBases(): string[] {
   const home = os.homedir();
-  const bases: string[] = [];
-
   if (process.platform === "win32") {
-    // Electron uses %APPDATA% (Roaming) for userData on Windows.
-    const appData = process.env.APPDATA ?? path.join(home, "AppData", "Roaming");
-    bases.push(appData);
-  } else if (process.platform === "darwin") {
-    bases.push(path.join(home, "Library", "Application Support"));
-  } else {
-    // Linux / other: XDG config home.
-    const xdg = process.env.XDG_CONFIG_HOME ?? path.join(home, ".config");
-    bases.push(xdg);
+    return [process.env.APPDATA ?? path.join(home, "AppData", "Roaming")];
   }
+  if (process.platform === "darwin") {
+    return [path.join(home, "Library", "Application Support")];
+  }
+  return [process.env.XDG_DATA_HOME ?? path.join(home, ".local", "share")];
+}
 
-  return bases;
+/** Legacy Electron-era userData base, used only for backwards discovery. */
+function configDirBases(): string[] {
+  const home = os.homedir();
+  if (process.platform === "win32") {
+    return [process.env.APPDATA ?? path.join(home, "AppData", "Roaming")];
+  }
+  if (process.platform === "darwin") {
+    return [path.join(home, "Library", "Application Support")];
+  }
+  return [process.env.XDG_CONFIG_HOME ?? path.join(home, ".config")];
 }
 
 /** True when `dir` exists and contains at least one `*.gguf` file. */
@@ -96,12 +110,19 @@ export function resolveModelDir(): string | null {
 }
 
 /**
- * True only when live evals should run: `DN_EVAL_LIVE` is set AND a GGUF model
- * is present under one of the candidate directories. Never throws.
+ * True only when live evals should run: `DN_EVAL_LIVE` is set, a GGUF model is
+ * present under one of the candidate directories, and the optional
+ * `node-llama-cpp` engine can be resolved. Never throws.
  */
 export function hasLocalModel(): boolean {
   if (!process.env.DN_EVAL_LIVE) return false;
-  return resolveModelDir() !== null;
+  if (resolveModelDir() === null) return false;
+  try {
+    createRequire(import.meta.url).resolve("node-llama-cpp");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -122,17 +143,16 @@ export const liveDescribe: DescribeApi["skip"] | DescribeApi = hasLocalModel()
 
 /**
  * The default GGUF the app ships with (mirrors `DEFAULT_LLM_MODEL` in
- * `electron/llama-service.ts`). Used when a live eval does not name a file.
+ * the Tauri runtime defaults). Used when a live eval does not name a file.
  */
 export const DEFAULT_EVAL_MODEL = "qwen2.5-1.5b-instruct-q4_k_m.gguf";
 
 /**
  * A minimal local llama engine that live evals drive directly.
  *
- * NOTE: this deliberately does NOT route through `electron/llama-service.ts`.
- * That service resolves its model directory from Electron's `app.getPath(...)`,
- * which is `undefined` outside the Electron main process, so it cannot run in a
- * plain vitest/node process. Instead we load the resolved GGUF straight through
+ * NOTE: this deliberately does NOT route through the Tauri `llama-server`
+ * sidecar. That sidecar is managed by the Rust runtime and is unavailable from
+ * a plain vitest/node process. Instead we load the resolved GGUF straight through
  * `node-llama-cpp`, mirroring the service's CPU-by-default settings. This keeps
  * live evals runnable from a normal node process while staying faithful to how
  * the app loads the same weights.
@@ -280,8 +300,16 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
     }
     if (model && loadedPath === target) return { model: target };
 
-    // Dynamic import — native module loads here and ONLY here.
-    const { getLlama } = (await import("node-llama-cpp")) as {
+    // Dynamic import — optional eval-only native module.
+    const llamaPkg = "node-llama-cpp";
+    try {
+      createRequire(import.meta.url).resolve(llamaPkg);
+    } catch {
+      throw new Error(
+        "node-llama-cpp is not installed. Install it as a dev dependency to run live evals.",
+      );
+    }
+    const { getLlama } = (await import(/* webpackIgnore: true */ llamaPkg)) as {
       getLlama: (o?: { gpu?: false }) => Promise<{
         loadModel: (o: { modelPath: string }) => Promise<NonNullable<typeof model>>;
       }>;
@@ -307,7 +335,10 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
     generate: async (input) => {
       await ensureModel();
       // Imported lazily so the type-only import does not load native code early.
-      const { LlamaChatSession } = (await import("node-llama-cpp")) as unknown as {
+      const llamaPkg = "node-llama-cpp";
+      const { LlamaChatSession } = (await import(
+        /* webpackIgnore: true */ llamaPkg
+      )) as unknown as {
         LlamaChatSession: new (o: {
           contextSequence: unknown;
           systemPrompt?: string;
@@ -345,7 +376,10 @@ export async function loadLocalEngine(): Promise<LocalEngine> {
       // `performance.now()` is a monotonic clock — immune to wall-clock skew and
       // never derived from `Date.now()`, so timing stays deterministic-by-method.
       const { performance } = await import("node:perf_hooks");
-      const { LlamaChatSession } = (await import("node-llama-cpp")) as unknown as {
+      const llamaPkg = "node-llama-cpp";
+      const { LlamaChatSession } = (await import(
+        /* webpackIgnore: true */ llamaPkg
+      )) as unknown as {
         LlamaChatSession: new (o: {
           contextSequence: unknown;
           systemPrompt?: string;

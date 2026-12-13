@@ -1,21 +1,22 @@
+import { MODEL_MANIFEST, primaryForLane } from "@dn/ai-engine";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MODEL_MANIFEST, primaryForLane } from "@/platform/ai/models/model-manifest";
 import {
   __resetSharedModelDownloadsForTests,
+  buildModelDownloadRequestId,
   ensureModelsReady,
   isPrimaryLlmReady,
   useModelStatus,
-} from "@/platform/ai/models/use-model-status";
+} from "@/adapters/ai/models/use-model-status";
 
 // ─── Bridge fakes ───────────────────────────────────────────────────────────────
 //
-// `use-model-status` reads `window.electronModels` / `window.electronLlama`
-// (presence + download) and `window.electronFS` + `window.electronDuckDB`
-// (isElectron) live on every call, so the cheapest, most faithful boundary to
+// `use-model-status` reads `window.desktopModels` / `window.desktopLlama`
+// (presence + download) and `window.desktopFS` + `window.desktopDuckDB`
+// (isDesktop) live on every call, so the cheapest, most faithful boundary to
 // fake is the global `window`. No module is mocked — only true IO/host
 // boundaries are stubbed. Both the chat GGUF and the embedding GGUF are
-// `electron-gguf` entries now, so both are probed the same way (no more
+// `Tauri-gguf` entries now, so both are probed the same way (no more
 // fetch/Cache Storage/OPFS simulation for a separate transformers.js lane).
 
 type AnyRecord = Record<string, unknown>;
@@ -30,18 +31,18 @@ const EMBED_PRIMARY = primaryForLane("embed");
 const EMBED_KEY = EMBED_PRIMARY.key;
 const EMBED_FILE = EMBED_PRIMARY.ggufFile ?? "";
 
-/** Mark the renderer as "running inside Electron" (isElectron() reads both). */
-function makeElectron(): void {
-  win.electronFS = {};
-  win.electronDuckDB = {};
+/** Mark the renderer as "running inside Tauri" (isDesktop() reads both). */
+function makeDesktop(): void {
+  win.desktopFS = {};
+  win.desktopDuckDB = {};
 }
 
-function clearElectronShell(): void {
-  win.electronFS = undefined;
-  win.electronDuckDB = undefined;
+function clearDesktopShell(): void {
+  win.desktopFS = undefined;
+  win.desktopDuckDB = undefined;
 }
 
-/** Install a fake `window.electronModels` with the methods the SUT touches. */
+/** Install a fake `window.desktopModels` with the methods the SUT touches. */
 function installModelsBridge(overrides: AnyRecord = {}): AnyRecord {
   const bridge: AnyRecord = {
     listPresence: vi.fn(async () => []),
@@ -50,7 +51,7 @@ function installModelsBridge(overrides: AnyRecord = {}): AnyRecord {
     onProgress: vi.fn(() => () => undefined),
     ...overrides,
   };
-  win.electronModels = bridge;
+  win.desktopModels = bridge;
   return bridge;
 }
 
@@ -59,7 +60,7 @@ function installLlamaBridge(overrides: AnyRecord = {}): AnyRecord {
     listModels: vi.fn(async () => []),
     ...overrides,
   };
-  win.electronLlama = bridge;
+  win.desktopLlama = bridge;
   return bridge;
 }
 
@@ -70,19 +71,19 @@ function presenceRow(key: string, file: string, present: boolean, sizeBytes = 0)
 
 beforeEach(() => {
   __resetSharedModelDownloadsForTests();
-  // Default: not Electron, no bridges installed → every model probes "unknown".
-  clearElectronShell();
-  win.electronModels = undefined;
-  win.electronLlama = undefined;
+  // Default: not Tauri, no bridges installed → every model probes "unknown".
+  clearDesktopShell();
+  win.desktopModels = undefined;
+  win.desktopLlama = undefined;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  win.electronModels = undefined;
-  win.electronLlama = undefined;
-  win.electronFS = undefined;
-  win.electronDuckDB = undefined;
+  win.desktopModels = undefined;
+  win.desktopLlama = undefined;
+  win.desktopFS = undefined;
+  win.desktopDuckDB = undefined;
 });
 
 // ─── ensureModelsReady ──────────────────────────────────────────────────────────
@@ -205,8 +206,8 @@ describe("ensureModelsReady", () => {
     expect(result.records.find((r) => r.key === LLM_KEY)?.sizeBytes).toBe(1_234_567);
   });
 
-  it("marks the GGUF record downloadable only inside Electron with the models bridge", async () => {
-    makeElectron();
+  it("marks the GGUF record downloadable only inside Tauri with the models bridge", async () => {
+    makeDesktop();
     installModelsBridge();
 
     const result = await ensureModelsReady(["llm"]);
@@ -214,8 +215,8 @@ describe("ensureModelsReady", () => {
     expect(result.records.find((r) => r.key === LLM_KEY)?.downloadable).toBe(true);
   });
 
-  it("marks the GGUF record NOT downloadable in a browser (no Electron shell)", async () => {
-    // models bridge present but not Electron → downloadable false.
+  it("marks the GGUF record NOT downloadable in a browser (no Tauri shell)", async () => {
+    // models bridge present but not Tauri → downloadable false.
     installModelsBridge();
 
     const result = await ensureModelsReady(["llm"]);
@@ -223,8 +224,8 @@ describe("ensureModelsReady", () => {
     expect(result.records.find((r) => r.key === LLM_KEY)?.downloadable).toBe(false);
   });
 
-  it("marks the embed record downloadable exactly like the llm record (same electron-gguf rule)", async () => {
-    makeElectron();
+  it("marks the embed record downloadable exactly like the llm record (same Tauri-gguf rule)", async () => {
+    makeDesktop();
     installModelsBridge();
 
     const result = await ensureModelsReady(["embed"]);
@@ -236,7 +237,7 @@ describe("ensureModelsReady", () => {
 // ─── isPrimaryLlmReady ──────────────────────────────────────────────────────────
 
 describe("isPrimaryLlmReady", () => {
-  it("returns false immediately when not running in Electron", async () => {
+  it("returns false immediately when not running in Tauri", async () => {
     // Even if a models bridge claims presence, the browser short-circuits.
     installModelsBridge({
       listPresence: vi.fn(async () => [presenceRow(LLM_KEY, LLM_FILE, true, 1)]),
@@ -245,8 +246,8 @@ describe("isPrimaryLlmReady", () => {
     await expect(isPrimaryLlmReady()).resolves.toBe(false);
   });
 
-  it("returns true when in Electron and the primary GGUF is present", async () => {
-    makeElectron();
+  it("returns true when in Tauri and the primary GGUF is present", async () => {
+    makeDesktop();
     installModelsBridge({
       listPresence: vi.fn(async () => [presenceRow(LLM_KEY, LLM_FILE, true, 1)]),
     });
@@ -254,8 +255,8 @@ describe("isPrimaryLlmReady", () => {
     await expect(isPrimaryLlmReady()).resolves.toBe(true);
   });
 
-  it("returns false when in Electron but the primary GGUF is missing", async () => {
-    makeElectron();
+  it("returns false when in Tauri but the primary GGUF is missing", async () => {
+    makeDesktop();
     installModelsBridge({
       listPresence: vi.fn(async () => [presenceRow(LLM_KEY, LLM_FILE, false, 0)]),
     });
@@ -263,9 +264,9 @@ describe("isPrimaryLlmReady", () => {
     await expect(isPrimaryLlmReady()).resolves.toBe(false);
   });
 
-  it("returns false when in Electron but presence is unknown (no bridges resolve it)", async () => {
-    makeElectron();
-    // electronFS+DuckDB set, but no electronModels/electronLlama → state "unknown".
+  it("returns false when in Tauri but presence is unknown (no bridges resolve it)", async () => {
+    makeDesktop();
+    // desktopFS+DuckDB set, but no desktopModels/desktopLlama → state "unknown".
 
     await expect(isPrimaryLlmReady()).resolves.toBe(false);
   });
@@ -283,7 +284,7 @@ describe("useModelStatus", () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.records.length).toBe(7);
+    expect(result.current.records.length).toBe(8);
     // Nothing present → not ready.
     expect(result.current.ready).toBe(false);
   });
@@ -337,7 +338,7 @@ describe("useModelStatus", () => {
   });
 
   it("download() sets an error and no-ops when the models bridge is absent", async () => {
-    // No electronModels installed.
+    // No desktopModels installed.
     const { result } = renderHook(() => useModelStatus(["embed"]));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -387,6 +388,36 @@ describe("useModelStatus", () => {
     expect(bridge.onProgress).toHaveBeenCalled();
     // Listener torn down in finally.
     expect(unsubscribe).toHaveBeenCalled();
+  });
+
+  it("buildModelDownloadRequestId satisfies the Rust validator for every manifest key", () => {
+    // Rust models_download accepts only [A-Za-z0-9_-], max 64 chars. Model
+    // keys contain dots (minicpm-v-4.6-..., qwen3.5-...), which used to make
+    // every dotted-key download fail with "Invalid download request_id.".
+    for (const record of MODEL_MANIFEST) {
+      const requestId = buildModelDownloadRequestId(record.key, 1_700_000_000_000, 7);
+      expect(requestId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+      expect(requestId.length).toBeLessThanOrEqual(64);
+    }
+  });
+
+  it("download() passes a validator-safe requestId to the bridge for dotted keys", async () => {
+    const bridge = installModelsBridge({
+      download: vi.fn(async () => ({ key: LLM_KEY, present: true, sizeBytes: 1 })),
+      listPresence: vi.fn(async () => [presenceRow(LLM_KEY, LLM_FILE, true, 1)]),
+    });
+
+    const { result } = renderHook(() => useModelStatus(["llm"]));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.download(LLM_KEY);
+    });
+
+    expect(bridge.download).toHaveBeenCalledWith({
+      key: LLM_KEY,
+      requestId: expect.stringMatching(/^[A-Za-z0-9_-]{1,64}$/),
+    });
   });
 
   it("download() records the error message when the bridge download rejects", async () => {

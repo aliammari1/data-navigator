@@ -5,8 +5,6 @@
  * Every branch, enum value, and helper function is exercised here.
  */
 
-import { describe, expect, it } from "vitest";
-
 import {
   AccentColorSchema,
   type AccentColorValue,
@@ -22,7 +20,8 @@ import {
   SettingsExportEnvelopeSchema,
   ThemeSchema,
   type ThemeValue,
-} from "@/features/settings/lib/settings-schema";
+} from "@dn/settings";
+import { describe, expect, it } from "vitest";
 
 // =============================================================================
 // AccentColorSchema

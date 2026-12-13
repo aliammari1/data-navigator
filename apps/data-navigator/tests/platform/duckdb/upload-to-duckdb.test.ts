@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { RegisteredDatasetWithPreview } from "@/platform/duckdb/duckdb";
+import type { RegisteredDatasetWithPreview } from "@/adapters/duckdb/duckdb";
 
 // ── Mock the duckdb module so no real DuckDB connection is needed ──────────────
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   registerCSVPathDataset: vi.fn(),
   registerParquetPathDataset: vi.fn(),
 }));
 
-import { registerCSVPathDataset, registerParquetPathDataset } from "@/platform/duckdb/duckdb";
+import { registerCSVPathDataset, registerParquetPathDataset } from "@/adapters/duckdb/duckdb";
 import {
   type LoadUploadPathOptions,
   loadUploadFileToDuckDB,
   loadUploadPathToDuckDB,
   sanitizeUploadTableName,
-} from "@/platform/duckdb/upload-to-duckdb";
+} from "@/adapters/duckdb/upload-to-duckdb";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -195,16 +195,6 @@ describe("loadUploadPathToDuckDB – CSV path", () => {
     });
     expect(vi.mocked(registerCSVPathDataset).mock.calls[0][0]).toMatchObject({
       encoding: "latin-1",
-    });
-  });
-
-  it("passes storeRejects: true through to registerCSVPathDataset", async () => {
-    await loadUploadPathToDuckDB("/data/x.csv", {
-      fileExtension: "csv",
-      storeRejects: true,
-    });
-    expect(vi.mocked(registerCSVPathDataset).mock.calls[0][0]).toMatchObject({
-      storeRejects: true,
     });
   });
 

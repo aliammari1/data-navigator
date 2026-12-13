@@ -5,6 +5,7 @@ import { importPluginDescriptor } from "@dn/data-import/plugin";
 import { documentsPluginDescriptor } from "@dn/documents/plugin";
 import type { FeaturePluginDescriptor } from "@dn/plugin-sdk";
 import { settingsPluginDescriptor } from "@dn/settings/plugin";
+import type { HostServicePorts } from "./feature-composition";
 
 /**
  * Host registration metadata for a feature plugin.
@@ -78,14 +79,14 @@ export const ACTIVE_PLUGIN_DESCRIPTORS: readonly FeaturePluginDescriptor[] = HOS
 /**
  * Fast lookup map from plugin ID to host registration.
  */
-export const HOST_PLUGIN_BY_ID = new Map<string, HostPluginRegistration>(
+const HOST_PLUGIN_BY_ID = new Map<string, HostPluginRegistration>(
   HOST_PLUGINS.map((entry) => [entry.descriptor.id, entry]),
 );
 
 /**
  * Fast lookup map from desktop app ID to host registration.
  */
-export const HOST_PLUGIN_BY_APP_ID = new Map<string, HostPluginRegistration>(
+const HOST_PLUGIN_BY_APP_ID = new Map<string, HostPluginRegistration>(
   HOST_PLUGINS.map((entry) => [entry.desktopAppId ?? entry.descriptor.id, entry]),
 );
 
@@ -106,12 +107,14 @@ export function getPluginForAppId(appId: string): HostPluginRegistration | undef
   return reg;
 }
 
-// Re-export plugin descriptors for consumer convenience
-export {
-  analyticsPluginDescriptor,
-  catalogPluginDescriptor,
-  collaborationPluginDescriptor,
-  documentsPluginDescriptor,
-  importPluginDescriptor,
-  settingsPluginDescriptor,
-};
+/**
+ * Creates a typed host service port map for composition-time dependency injection.
+ * Callers supply concrete host adapters (DuckDB query, storage, file save, workers,
+ * native chat/settings command invokers) without introducing a global service locator.
+ */
+export function createHostServicePorts(ports: Partial<HostServicePorts> = {}): HostServicePorts {
+  return { ...ports };
+}
+
+/** Re-exported for the desktop app registry's plugin-aware app descriptors. */
+export { collaborationPluginDescriptor };

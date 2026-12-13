@@ -1,0 +1,182 @@
+"use client";
+
+import { ExternalLink, type LucideIcon, MessageCircle, Table2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+
+/**
+ * Dock extras — three self-contained pieces the dock integration layer mounts:
+ *
+ *  - `useDockMagnify(ref)` — macOS "fisheye" magnification. Track the cursor over
+ *    the dock container and return a per-index scale getter so each dock item can
+ *    grow as the pointer approaches it and shrink as it moves away.
+ *  - `<DockJumpList />` — a Windows-style right-click jump list anchored to a dock
+ *    icon: the app's recent datasets (from `useDataStore`) plus a couple of quick
+ *    actions (open the app, ask Moudir about it).
+ *  - `<DockProgressRing />` — a circular progress ring + badge drawn around a dock
+ *    icon, fed by the ephemeral `dockProgress` slice (`useDockProgress`).
+ *
+ * Everything is offline, French-first and uses the live glass palette tokens.
+ */
+
+// ─── 1) Magnify hook ────────────────────────────────────────────────────────────
+
+/** Distance (px) past which a dock item is back to its resting size. */
+const MAGNIFY_RANGE = 130;
+/** Peak scale applied to the item directly under the cursor. */
+const MAGNIFY_MAX = 1.55;
+
+export interface DockMagnify {
+  /** Per-item scale (1 at rest, up to `MAGNIFY_MAX` under the cursor). */
+  scaleFor: (index: number) => number;
+  /** Wire onto the dock container: tracks the cursor X. */
+  onMouseMove: (e: React.MouseEvent) => void;
+  /** Wire onto the dock container: resets all items to rest. */
+  onMouseLeave: () => void;
+  /** True while the pointer is over the dock (drives spring stiffness, etc.). */
+  active: boolean;
+}
+
+/**
+ * macOS fisheye magnify. Pass a ref to the dock's item row; the hook measures the
+ * centre X of each child on every move and returns a scale getter keyed by the
+ * child index. Scale falls off smoothly (cosine) with cursor distance.
+ *
+ * Usage:
+ *   const rowRef = useRef<HTMLDivElement>(null);
+ *   const { scaleFor, onMouseMove, onMouseLeave } = useDockMagnify(rowRef);
+ *   <div ref={rowRef} onMouseMove={onMouseMove} onMouseLeave={onMouseLeave}>
+ *     {items.map((it, i) => <motion.div animate={{ scale: scaleFor(i) }} … />)}
+ *   </div>
+ */
+export function useDockMagnify(ref: RefObject<HTMLElement | null>): DockMagnify {
+  const [cursorX, setCursorX] = useState<number | null>(null);
+  // Cached child centre X positions, recomputed lazily on each move.
+  const centersRef = useRef<number[]>([]);
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) {
+      centersRef.current = [];
+      return;
+    }
+    const centers: number[] = [];
+    for (const child of Array.from(el.children) as HTMLElement[]) {
+      const r = child.getBoundingClientRect();
+      centers.push(r.left + r.width / 2);
+    }
+    centersRef.current = centers;
+  }, [ref]);
+
+  const onMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      measure();
+      setCursorX(e.clientX);
+    },
+    [measure],
+  );
+
+  const onMouseLeave = useCallback(() => setCursorX(null), []);
+
+  const scaleFor = useCallback(
+    (index: number) => {
+      if (cursorX === null) return 1;
+      const center = centersRef.current[index];
+      if (center === undefined) return 1;
+      const dist = Math.abs(cursorX - center);
+      if (dist >= MAGNIFY_RANGE) return 1;
+      // Cosine falloff: 1 at the edge of the range, MAGNIFY_MAX at the centre.
+      const t = 1 - dist / MAGNIFY_RANGE;
+      const eased = (1 - Math.cos(t * Math.PI)) / 2;
+      return 1 + (MAGNIFY_MAX - 1) * eased;
+    },
+    [cursorX],
+  );
+
+  return { scaleFor, onMouseMove, onMouseLeave, active: cursorX !== null };
+}
+
+// ─── 3) Progress ring ───────────────────────────────────────────────────────────
+
+/**
+ * A circular progress ring drawn around a dock icon, driven by the ephemeral
+ * `dockProgress` slice. `value` is 0..1 for determinate progress, `-1` for an
+ * indeterminate spinner, or `null`/`undefined` to render nothing.
+ *
+ * Mount it absolutely-positioned inside a dock icon wrapper:
+ *   <span className="relative">
+ *     …icon…
+ *     <DockProgressRing value={useDockProgress()[app.id]} />
+ *   </span>
+ */
+export function DockProgressRing({
+  value,
+  size = 52,
+  stroke = 3,
+}: {
+  value: number | null | undefined;
+  /** Outer diameter in px (default wraps a 44px dock tile). */
+  size?: number;
+  /** Ring thickness in px. */
+  stroke?: number;
+}) {
+  if (value === null || value === undefined) return null;
+
+  const indeterminate = value < 0;
+  const clamped = indeterminate ? 0 : Math.max(0, Math.min(1, value));
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const dash = indeterminate ? circumference * 0.25 : circumference * clamped;
+  const pct = Math.round(clamped * 100);
+
+  return (
+    <span className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="absolute"
+        style={{ transform: "rotate(-90deg)" }}
+      >
+        <title>Progression</title>
+        {/* Track */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--border)"
+          strokeWidth={stroke}
+        />
+        {/* Progress arc */}
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${circumference}`}
+          initial={false}
+          animate={
+            indeterminate ? { rotate: 360 } : { strokeDasharray: `${dash} ${circumference}` }
+          }
+          transition={
+            indeterminate
+              ? { repeat: Number.POSITIVE_INFINITY, duration: 1, ease: "linear" }
+              : { type: "spring", stiffness: 200, damping: 28 }
+          }
+          style={indeterminate ? { transformOrigin: "center" } : undefined}
+        />
+      </svg>
+
+      {/* Determinate percentage badge in the corner. */}
+      {!indeterminate && (
+        <span className="absolute -right-1 -top-1 grid h-4.5 min-w-[20px] place-items-center rounded-full bg-primary px-1 font-mono text-xs font-bold leading-none tabular-nums text-primary-foreground shadow">
+          {pct}
+        </span>
+      )}
+    </span>
+  );
+}

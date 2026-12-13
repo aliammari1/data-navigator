@@ -1,5 +1,5 @@
+import { parseExcel } from "@dn/data-import/parsers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { parseExcel } from "@/platform/parsers/file-parsers/excel-parser";
 
 // ---------------------------------------------------------------------------
 // ExcelJS mock

@@ -22,14 +22,12 @@ out/
 **/.next/
 # LAN collaboration files with legacy ws protocol fallbacks / references
 apps/data-navigator/electron/collab-hub-service.ts
-apps/data-navigator/src/platform/lan/lan-collab.ts
-apps/data-navigator/src/features/dashboard-shell/components/lan-access-gate.tsx
-apps/data-navigator/src/features/dashboard-shell/components/lan-collab-panel.tsx
-apps/data-navigator/src/features/dashboard-shell/components/lan-control-center.tsx
+apps/data-navigator/src/adapters/lan/lan-collab.ts
+packages/collaboration/src/ui/components/LanAccessGate.tsx
+packages/collaboration/src/ui/components/LanControlCenter.tsx
 apps/data-navigator/src/app/api/guest/accept/route.ts
 electron/collab-hub-service.ts
-src/platform/lan/lan-collab.ts
-src/features/dashboard-shell/components/lan-access-gate.tsx
-src/features/dashboard-shell/components/lan-collab-panel.tsx
-src/features/dashboard-shell/components/lan-control-center.tsx
+src/adapters/lan/lan-collab.ts
+packages/collaboration/src/ui/components/LanAccessGate.tsx
+packages/collaboration/src/ui/components/LanControlCenter.tsx
 src/app/api/guest/accept/route.ts

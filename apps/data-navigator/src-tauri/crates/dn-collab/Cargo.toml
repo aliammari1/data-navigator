@@ -1,0 +1,32 @@
+[package]
+name = "dn-collab"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "TLS-only LAN collaboration hub, Hocuspocus v4 frame protocol, guest moderation, and sidecar for Data Navigator"
+
+[lints]
+workspace = true
+
+[dependencies]
+dn-security = { path = "../dn-security" }
+axum = { version = "0.8", features = ["ws"] }
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["pem", "aws_lc_rs"] }
+yrs = "0.28"
+tokio = { version = "1", features = ["full"] }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hmac = "0.12"
+sha2 = "0.10"
+subtle = "2"
+hex = "0.4"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+time = "0.3"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+insta = "1"
+dn-security = { path = "../dn-security", features = ["test-support"] }

@@ -1,11 +1,9 @@
-"use client";
-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   listRegisteredDatasets,
   type RegisteredDataset,
   runReadOnlyQuery,
-} from "@/platform/duckdb/duckdb";
+} from "@/adapters/duckdb/duckdb";
 import { queryKeys } from "./keys";
 
 function quoteIdentifier(value: string): string {

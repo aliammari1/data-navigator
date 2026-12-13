@@ -1,7 +1,7 @@
+import type { RegionRow } from "@dn/telecom/domain/types";
+import { RegionTreemap } from "@dn/telecom/ui/components/region-treemap";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { RegionTreemap } from "@/features/telecom/components/region-treemap";
-import type { RegionRow } from "@/features/telecom/types";
 
 describe("Telecom Regional Failure Geo-Map / Treemap Visualization", () => {
   const mockRegions: RegionRow[] = [
@@ -36,19 +36,19 @@ describe("Telecom Regional Failure Geo-Map / Treemap Visualization", () => {
     expect(tunisTile).toBeInTheDocument();
     expect(tunisTile).toHaveTextContent("Tunis");
     expect(tunisTile).toHaveTextContent("Optimal");
-    expect(tunisTile).toHaveTextContent("98%");
+    expect(tunisTile).toHaveTextContent("98 %");
 
     // Sfax (5% failure -> Vigilance)
     const sfaxTile = screen.getByTestId("region-tile-Sfax");
     expect(sfaxTile).toHaveTextContent("Sfax");
     expect(sfaxTile).toHaveTextContent("Vigilance");
-    expect(sfaxTile).toHaveTextContent("95%");
+    expect(sfaxTile).toHaveTextContent("95 %");
 
     // Sousse (10% failure -> Alerte Échec)
     const sousseTile = screen.getByTestId("region-tile-Sousse");
     expect(sousseTile).toHaveTextContent("Sousse");
     expect(sousseTile).toHaveTextContent("Alerte Échec");
-    expect(sousseTile).toHaveTextContent("90%");
+    expect(sousseTile).toHaveTextContent("90 %");
     expect(sousseTile).toHaveTextContent("400"); // 400 failures
   });
 

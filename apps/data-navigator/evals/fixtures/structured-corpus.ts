@@ -6,7 +6,7 @@
  * recover a schema-valid value from it.
  *
  * The cases deliberately span the failure modes the prompt+repair lane exists
- * to absorb (see src/platform/ai/provider/structured.ts):
+ * to absorb (see packages/ai-engine/src/structured.ts):
  *   - clean JSON (object root)
  *   - ```json … ``` fenced blocks (and bare ``` fences)
  *   - leading / trailing prose around a JSON value
@@ -17,7 +17,7 @@
  * it measures the recovery rate of the real parser over a fixed corpus.
  *
  * Every case validates against the LIVE analysis-plan schema
- * (`analysisPlanSchema`, src/features/data-formulator/core/swarm/agents/
+ * (`analysisPlanSchema`, packages/ai-assistant/src/core/swarm/agents/
  * analyze.ts) — the same `schema.parse(...)` path production uses.
  */
 
@@ -40,7 +40,7 @@ export const analysisPlanSchema = z.object({
       z.object({
         usesSqlId: z.string(),
         // Mirrors the canonical ChartType union in
-        // src/features/data-formulator/core/types.ts — models legitimately emit
+        // packages/ai-assistant/src/core/types.ts — models legitimately emit
         // kinds like "multi-line", so the eval schema must accept them.
         type: z.enum([
           "bar",

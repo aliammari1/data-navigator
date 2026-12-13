@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, expect, vi } from "vitest";
+
+// Office editors parse a workbook (exceljs) and mount a large grid in jsdom: ~1-2s of work before
+// the first region/role exists, which exceeded the 1000ms default `findBy*` window whenever
+// parallel workers contended for CPU. Wait longer; the assertions themselves are unchanged.
+configure({ asyncUtilTimeout: 5000 });
 
 if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) {
   process.env.BETTER_AUTH_SECRET = "x".repeat(64);

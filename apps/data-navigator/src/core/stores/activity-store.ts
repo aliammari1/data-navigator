@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import { STORAGE_KEYS } from "@/platform/storage";
-import { createDrizzleStorage } from "@/platform/storage/drizzle-storage";
+import { STORAGE_KEYS } from "@/adapters/storage";
+import { createDrizzleStorage } from "@/adapters/storage/drizzle-storage";
 import { createId } from "@/shared/id";
 
 export type ActivityType =
@@ -24,7 +24,7 @@ const KNOWN_ACTIVITY_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
 
 const MAX_ACTIVITY_EVENTS = 500;
 
-export interface ActivityEvent {
+interface ActivityEvent {
   id: string;
   type: ActivityType;
   message: string;

@@ -1,8 +1,8 @@
+import { useSelection } from "@dn/desktop/context-bus";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Inspector } from "@/adapters/desktop/desktop-surfaces";
 import { useDataStore } from "@/core/stores/data-store";
-import { Inspector } from "@/features/desktop/components/inspector";
-import { useSelection } from "@/features/desktop/core/context-bus";
 
 vi.mock("@/core/queries/duckdb", () => ({
   useTablePreview: vi.fn().mockReturnValue({
@@ -15,15 +15,15 @@ vi.mock("@/core/queries/duckdb", () => ({
   }),
 }));
 
-vi.mock("@/features/desktop/core/context-bus", () => ({
+vi.mock("@dn/desktop/context-bus", () => ({
   useSelection: vi.fn(),
 }));
 
-vi.mock("@/features/desktop/core/moudir-bridge", () => ({
+vi.mock("@/composition/desktop/core/moudir-bridge", () => ({
   askMoudir: vi.fn(),
 }));
 
-vi.mock("@/platform/ai/provider/use-ai", () => ({
+vi.mock("@/adapters/ai/provider/use-ai", () => ({
   useAI: () => ({
     generate: vi.fn().mockResolvedValue({ text: "Analyse générée" }),
   }),

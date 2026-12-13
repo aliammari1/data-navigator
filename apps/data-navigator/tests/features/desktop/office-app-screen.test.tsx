@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import OfficeAppScreen from "@/adapters/documents/office-app-screen";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import OfficeAppScreen from "@/features/desktop/screens/OfficeAppScreen";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 
-vi.mock("@/features/desktop/screens/DocumentEditorScreen", () => ({
+vi.mock("@dn/telecom/ui/screens/DocumentEditorScreen", () => ({
   default: ({ fileId, exportId }: { fileId?: string; exportId?: string }) => (
     <div>Document {fileId ?? exportId}</div>
   ),

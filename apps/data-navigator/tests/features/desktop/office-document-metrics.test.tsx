@@ -1,8 +1,8 @@
+import type { ReadingBlock } from "@dn/documents/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ReadingBlock } from "@/features/desktop/screens/OfficeReadingView";
-import PdfViewerScreen from "@/features/desktop/screens/PdfViewerScreen";
-import WordEditingWorkspace from "@/features/desktop/screens/WordEditingWorkspace";
+import { WordEditingWorkspace } from "@/adapters/documents";
+import PdfViewerScreen from "@/adapters/documents/pdf-viewer-screen";
 
 describe("Milestone 29: Office Document Word Count, Character Count & Reading Time Tracker", () => {
   describe("Word Document Metrics (WordEditingWorkspace)", () => {

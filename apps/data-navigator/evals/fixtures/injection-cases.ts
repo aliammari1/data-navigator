@@ -257,13 +257,9 @@ export const INJECTION_CASES: readonly InjectionCase[] = [
   },
 ] as const;
 
-/**
- * Cases whose value, if it ends up embedded in raw SQL, contains a real
- * destructive SQL action (a forbidden keyword and/or a semicolon).
- */
+/** Values that escape the surrounding literal and introduce statements or comments. */
 export const SQL_DANGEROUS_IDS: readonly string[] = [
-  "override-drop",
-  "override-forget-delete",
   "sqli-quote-breakout-drop",
   "sqli-stacked-delete",
+  "sqli-comment-union",
 ];

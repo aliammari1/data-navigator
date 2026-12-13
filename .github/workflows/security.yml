@@ -53,6 +53,16 @@ jobs:
       - name: Run full automated security audit
         run: pnpm run audit:security:full
 
+      - name: Install Rust advisory scanner
+        uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: cargo-deny
+
+      - name: Audit Rust dependencies
+        working-directory: apps/data-navigator/src-tauri
+        # Share the desktop workflow's reviewed advisory policy in deny.toml.
+        run: cargo deny check advisories
+
   # ---------------------------------------------------------------------------
   # Secret scanning: Gitleaks inspecting Git commits rather than raw filesystem
   # ---------------------------------------------------------------------------
@@ -119,7 +129,7 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
-  # SAST: Semgrep OSS scanning source code (src, electron, scripts)
+  # SAST: Semgrep OSS scanning source code (src, src-tauri, scripts)
   # ---------------------------------------------------------------------------
   sast:
     name: SAST (semgrep)

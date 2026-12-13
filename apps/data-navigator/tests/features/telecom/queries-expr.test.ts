@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // queries.ts imports the DuckDB boundary at module load. We never exercise IO
 // here — only the pure SQL-expression builders — so the boundary is mocked to
 // keep the unit test hermetic (no real DuckDB / WASM worker).
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: vi.fn(async () => []),
 }));
 
@@ -13,8 +13,8 @@ import {
   transactionDateExpr,
   transactionDayExpr,
   transactionHourExpr,
-} from "@/features/telecom/lib/queries";
-import type { CanalKey } from "@/features/telecom/types";
+} from "@dn/telecom/domain/queries";
+import type { CanalKey } from "@dn/telecom/domain/types";
 
 describe("CANAL_KEY_TO_LABEL", () => {
   it("maps every canal key to a human label", () => {

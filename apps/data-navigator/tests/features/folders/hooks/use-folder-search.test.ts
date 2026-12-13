@@ -11,10 +11,10 @@
  *   5. Fuse index rebuilt when nodes change (useMemo dep)
  */
 
+import type { FSNode } from "@dn/data-catalog";
+import { useFolderSearch } from "@dn/data-catalog/ui";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useFolderSearch } from "@/features/folders/hooks/use-folder-search";
-import type { FSNode } from "@/features/folders/types";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

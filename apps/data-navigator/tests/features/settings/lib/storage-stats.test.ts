@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---------- mocks (must be declared before any import of the target) ----------
 
-vi.mock("@/platform/storage", () => ({
+vi.mock("@/adapters/storage", () => ({
   getStorageInfo: vi.fn(),
   isOpfsAvailable: vi.fn(),
   dirSize: vi.fn(),
@@ -30,9 +30,9 @@ import {
   clearCacheNamespace,
   readStorageStats,
   type StorageStats,
-} from "@/features/settings/lib/storage-stats";
+} from "@/adapters/settings/storage-stats";
 
-import { deleteDir, dirSize, getStorageInfo, isOpfsAvailable, OPFS_NS } from "@/platform/storage";
+import { deleteDir, dirSize, getStorageInfo, isOpfsAvailable, OPFS_NS } from "@/adapters/storage";
 
 const mockGetStorageInfo = getStorageInfo as ReturnType<typeof vi.fn>;
 const mockIsOpfsAvailable = isOpfsAvailable as ReturnType<typeof vi.fn>;

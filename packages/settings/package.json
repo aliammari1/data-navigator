@@ -27,6 +27,26 @@
         "types": "./dist/plugin/index.d.cts",
         "default": "./dist/plugin/index.cjs"
       }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui.d.ts",
+        "default": "./dist/ui.js"
+      },
+      "require": {
+        "types": "./dist/ui.d.cts",
+        "default": "./dist/ui.cjs"
+      }
+    },
+    "./panels": {
+      "import": {
+        "types": "./dist/panels.d.ts",
+        "default": "./dist/panels.js"
+      },
+      "require": {
+        "types": "./dist/panels.d.cts",
+        "default": "./dist/panels.cjs"
+      }
     }
   },
   "files": [
@@ -36,17 +56,22 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
   },
   "dependencies": {
     "@dn/core": "workspace:*",
     "@dn/plugin-sdk": "workspace:*",
     "@dn/ui": "workspace:*",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "lucide-react": "1.23.0",
+    "@tanstack/react-form": "1.33.0",
+    "motion": "12.42.2",
+    "sonner": "2.0.7"
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@testing-library/react": "catalog:",
@@ -58,6 +83,7 @@
     "react-dom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zustand": "5.0.14"
   }
 }

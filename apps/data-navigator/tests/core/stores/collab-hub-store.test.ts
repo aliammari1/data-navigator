@@ -77,7 +77,7 @@ describe("collab hub prefs", () => {
   });
 
   it("joins room and pairing code into the session code", async () => {
-    const { readLANSettings, saveLANSettings } = await import("@/platform/lan/lan-collab");
+    const { readLANSettings, saveLANSettings } = await import("@/adapters/lan/lan-collab");
     const current = readLANSettings();
     saveLANSettings({ ...current, room: "room-9", pairingCode: "4242" });
     try {

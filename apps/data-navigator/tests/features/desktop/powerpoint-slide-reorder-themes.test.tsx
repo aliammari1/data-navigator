@@ -1,7 +1,7 @@
+import type { ReadingBlock } from "@dn/documents/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ReadingBlock } from "@/features/desktop/screens/OfficeReadingView";
-import PowerPointEditingWorkspace from "@/features/desktop/screens/PowerPointEditingWorkspace";
+import { PowerPointEditingWorkspace } from "@/adapters/documents";
 
 describe("Milestone 28: PowerPoint Slide Duplicate, Reorder & Executive Themes", () => {
   const blocks: ReadingBlock[] = [

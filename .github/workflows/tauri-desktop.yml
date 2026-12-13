@@ -1,0 +1,209 @@
+name: Tauri Desktop
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/data-navigator/**"
+      - "packages/**"
+      - "tooling/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/tauri-desktop.yml"
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+      release-tag:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tauri-desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-check:
+    name: Rust check & unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tauri Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libdbus-1-dev patchelf clang lld
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        working-directory: apps/data-navigator/src-tauri
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: nextest,cargo-deny,cargo-shear,typos
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: apps/data-navigator/src-tauri -> target
+      - name: Spell check (typos)
+        run: typos
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 24
+      - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node apps/data-navigator/scripts/fetch-sidecars.mjs
+      - name: Format, lint & unused dependencies
+        working-directory: apps/data-navigator/src-tauri
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --no-default-features -- -D warnings
+          cargo shear
+      - name: cargo-deny & cargo nextest (workspace)
+        working-directory: apps/data-navigator/src-tauri
+        run: |
+          cargo deny check advisories
+          cargo nextest run --workspace --lib --profile ci
+      - name: IPC TypeScript bindings are up to date
+        run: |
+          git add --intent-to-add apps/data-navigator/src/adapters/desktop/bindings
+          git diff --exit-code -- apps/data-navigator/src/adapters/desktop/bindings
+
+  build-desktop:
+    name: Build Tauri (${{ matrix.platform }})
+    needs: [rust-check]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-24.04
+            bundles: "deb,appimage"
+          - platform: macos-latest
+            bundles: none
+          - platform: windows-2025
+            bundles: "msi,nsis"
+    runs-on: ${{ matrix.platform }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "10.15"
+      CMAKE_OSX_DEPLOYMENT_TARGET: "10.15"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Tauri Linux system libraries
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libdbus-1-dev patchelf clang lld
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        working-directory: apps/data-navigator/src-tauri
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: apps/data-navigator/src-tauri -> target
+          # One warm cache per platform, shared with the other workflows. sccache is
+          # intentionally absent: on this dependency graph it has a 0% Rust hit rate
+          # and floods the 10 GB repo cache with per-object entries.
+          add-job-id-key: false
+          shared-key: tauri-${{ matrix.platform }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - name: Install workspace dependencies
+        # prepare already runs `prek install && pnpm run build:packages`; do not build twice.
+        run: pnpm install --frozen-lockfile
+      - name: Fetch Tauri sidecar binaries (llama-server + msb)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm --filter @dn/data-navigator run sidecars:fetch
+      - uses: tauri-apps/tauri-action@v0.6.2
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        with:
+          projectPath: apps/data-navigator
+          # Bundles are uploaded by the write-scoped job below, never by build code.
+          tagName: ""
+          args: ${{ inputs.release && matrix.platform != 'macos-latest' && format('--bundles {0}', matrix.bundles) || '--no-bundle' }}
+      - name: Record independently computed bundle digests
+        if: inputs.release && matrix.platform != 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="sha256-manifest-${{ runner.os }}.txt"
+          : > "$manifest"
+          while IFS= read -r -d '' file; do
+            name="$(basename "$file")"
+            digest="$(sha256sum "$file" | cut -d' ' -f1)"
+            printf '%s %s\n' "$name" "$digest" >> "$manifest"
+          done < <(find apps/data-navigator/src-tauri/target/release/bundle -type f \
+            \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*.exe' \) -print0)
+          test -s "$manifest" || { echo '::error::No release bundles were built'; exit 1; }
+          cat "$manifest"
+      - uses: actions/upload-artifact@v7.0.1
+        if: inputs.release && matrix.platform != 'macos-latest'
+        with:
+          name: tauri-bundles-${{ runner.os }}
+          path: |
+            sha256-manifest-*.txt
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.deb
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.AppImage
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.msi
+            apps/data-navigator/src-tauri/target/release/bundle/**/*.exe
+          if-no-files-found: error
+
+  upload-release:
+    name: Upload verified release bundles
+    needs: [build-desktop]
+    if: inputs.release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: tauri-bundles-*
+          path: bundles
+          merge-multiple: true
+      - name: Verify independently computed digests before upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: |
+          set -euo pipefail
+          mapfile -t expected < <(cat bundles/sha256-manifest-*.txt)
+          mapfile -t files < <(find bundles -type f \
+            \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*.exe' \))
+          if [ "${#expected[@]}" -ne 4 ] || [ "${#files[@]}" -ne 4 ]; then
+            echo '::error::Expected exactly four release bundles with build digests'
+            exit 1
+          fi
+          for entry in "${expected[@]}"; do
+            name="${entry%% *}"
+            digest="${entry##* }"
+            if [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+              echo "::error::Invalid build digest for $name"
+              exit 1
+            fi
+            path="$(find bundles -type f -name "$name" -print -quit)"
+            if [ -z "$path" ] || [ "$(sha256sum "$path" | cut -d' ' -f1)" != "$digest" ]; then
+              echo "::error::Release bundle $name does not match its build digest"
+              exit 1
+            fi
+          done
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber

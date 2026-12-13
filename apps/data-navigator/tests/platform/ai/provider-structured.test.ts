@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { z } from "zod";
 import {
   buildJsonInstruction,
   extractJsonBlock,
   parseStructured,
   repairJson,
   schemaToGrammarJson,
-} from "@/platform/ai/provider/structured";
+} from "@dn/ai-engine";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 describe("extractJsonBlock", () => {
   it("returns a plain object verbatim", () => {

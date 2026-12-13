@@ -8,13 +8,7 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": [
-    "next-env.d.ts",
-    "src/**/*",
-    "electron/**/*",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
-  ],
+  "include": ["src/**/*"],
   "exclude": [
     "node_modules",
     "out",

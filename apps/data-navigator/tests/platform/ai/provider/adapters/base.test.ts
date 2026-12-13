@@ -1,30 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
-
-// ─── Mock dependencies used by the real module ───────────────────────────────
-// We mock `structured` so we can control `buildJsonInstruction` and
-// `parseStructured` without running the real parsing logic.
-
-vi.mock("@/platform/ai/provider/structured", () => ({
-  buildJsonInstruction: vi.fn(() => "RESPOND WITH JSON ONLY."),
-  parseStructured: vi.fn(),
-}));
-
-// ─── Import the REAL module under test AFTER mocking ─────────────────────────
 import {
+  buildJsonInstruction,
   generateStructuredByPrompt,
   toMessages,
   toSystemUser,
-} from "@/platform/ai/provider/adapters/base";
-
-import { buildJsonInstruction, parseStructured } from "@/platform/ai/provider/structured";
-
-// ─── Reset mocks between tests ────────────────────────────────────────────────
-
-beforeEach(() => {
-  vi.mocked(buildJsonInstruction).mockReturnValue("RESPOND WITH JSON ONLY.");
-  vi.mocked(parseStructured).mockReset();
-});
+} from "@dn/ai-engine";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // generateStructuredByPrompt
@@ -32,9 +13,9 @@ beforeEach(() => {
 
 describe("generateStructuredByPrompt", () => {
   const schema = z.object({ name: z.string() });
+  const expectedInstruction = buildJsonInstruction();
 
   it("appends json instruction to an existing system prompt and calls provider.generate", async () => {
-    // Arrange
     const generated = {
       text: '{"name":"Alice"}',
       model: "m",
@@ -42,7 +23,6 @@ describe("generateStructuredByPrompt", () => {
       finishReason: "stop" as const,
     };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockReturnValue({ name: "Alice" });
 
     const req = {
       model: "my-model",
@@ -50,119 +30,88 @@ describe("generateStructuredByPrompt", () => {
       prompt: "What is your name?",
     };
 
-    // Act
     const result = await generateStructuredByPrompt(mockProvider, req, schema);
 
-    // Assert
     expect(mockProvider.generate).toHaveBeenCalledOnce();
     const callArg = mockProvider.generate.mock.calls[0][0];
-    // System should contain the original system + json instruction joined by double newline
     expect(callArg.system).toContain("You are a helpful assistant.");
-    expect(callArg.system).toContain("RESPOND WITH JSON ONLY.");
+    expect(callArg.system).toContain(expectedInstruction);
     expect(callArg.system).toContain("\n\n");
     expect(result).toEqual({ name: "Alice" });
   });
 
   it("uses json instruction alone when no system prompt is provided", async () => {
-    // Arrange
     const generated = { text: '{"name":"Bob"}', model: "m", provider: "llamacpp" as const };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockReturnValue({ name: "Bob" });
 
     const req = { model: "my-model", prompt: "Name?" };
 
-    // Act
     const result = await generateStructuredByPrompt(mockProvider, req, schema);
 
-    // Assert
     const callArg = mockProvider.generate.mock.calls[0][0];
-    // When there is no original system, the system should just be the JSON instruction
-    expect(callArg.system).toBe("RESPOND WITH JSON ONLY.");
+    expect(callArg.system).toBe(expectedInstruction);
     expect(result).toEqual({ name: "Bob" });
   });
 
   it("defaults temperature to 0 when temperature is undefined in req", async () => {
-    // Arrange
-    const generated = { text: "{}", model: "m", provider: "llamacpp" as const };
+    const generated = { text: '{"name":"x"}', model: "m", provider: "llamacpp" as const };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockReturnValue({ name: "x" });
 
     const req = { model: "my-model", prompt: "hi" };
 
-    // Act
     await generateStructuredByPrompt(mockProvider, req, schema);
 
-    // Assert
     const callArg = mockProvider.generate.mock.calls[0][0];
     expect(callArg.temperature).toBe(0);
   });
 
   it("preserves the caller-supplied temperature when provided", async () => {
-    // Arrange
-    const generated = { text: "{}", model: "m", provider: "llamacpp" as const };
+    const generated = { text: '{"name":"x"}', model: "m", provider: "llamacpp" as const };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockReturnValue({ name: "x" });
 
     const req = { model: "my-model", prompt: "hi", temperature: 0.7 };
 
-    // Act
     await generateStructuredByPrompt(mockProvider, req, schema);
 
-    // Assert
     const callArg = mockProvider.generate.mock.calls[0][0];
     expect(callArg.temperature).toBe(0.7);
   });
 
-  it("passes the generated text to parseStructured with the label 'structured-output'", async () => {
-    // Arrange
+  it("parses and validates the generated text against the schema", async () => {
     const generated = { text: '{"name":"Carol"}', model: "m", provider: "llamacpp" as const };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockReturnValue({ name: "Carol" });
 
     const req = { model: "my-model", prompt: "p" };
 
-    // Act
-    await generateStructuredByPrompt(mockProvider, req, schema);
+    const result = await generateStructuredByPrompt(mockProvider, req, schema);
 
-    // Assert
-    expect(parseStructured).toHaveBeenCalledWith('{"name":"Carol"}', schema, {
-      label: "structured-output",
-    });
+    expect(result).toEqual({ name: "Carol" });
   });
 
   it("propagates errors thrown by provider.generate", async () => {
-    // Arrange
     const mockProvider = { generate: vi.fn().mockRejectedValue(new Error("network error")) };
 
     const req = { model: "my-model", prompt: "p" };
 
-    // Act / Assert
     await expect(generateStructuredByPrompt(mockProvider, req, schema)).rejects.toThrow(
       "network error",
     );
   });
 
   it("propagates errors thrown by parseStructured", async () => {
-    // Arrange
     const generated = { text: "garbage", model: "m", provider: "llamacpp" as const };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockImplementation(() => {
-      throw new Error("parse failed");
-    });
 
     const req = { model: "my-model", prompt: "p" };
 
-    // Act / Assert
     await expect(generateStructuredByPrompt(mockProvider, req, schema)).rejects.toThrow(
-      "parse failed",
+      "Failed to parse structured-output as schema-valid JSON.",
     );
   });
 
   it("spreads all original request fields into the generate call", async () => {
-    // Arrange
-    const generated = { text: "{}", model: "m", provider: "llamacpp" as const };
+    const generated = { text: '{"name":"x"}', model: "m", provider: "llamacpp" as const };
     const mockProvider = { generate: vi.fn().mockResolvedValue(generated) };
-    vi.mocked(parseStructured).mockReturnValue({ name: "x" });
 
     const req = {
       model: "my-model",
@@ -171,10 +120,8 @@ describe("generateStructuredByPrompt", () => {
       topP: 0.9,
     };
 
-    // Act
     await generateStructuredByPrompt(mockProvider, req, schema);
 
-    // Assert: the original fields are spread through
     const callArg = mockProvider.generate.mock.calls[0][0];
     expect(callArg.model).toBe("my-model");
     expect(callArg.prompt).toBe("ask");

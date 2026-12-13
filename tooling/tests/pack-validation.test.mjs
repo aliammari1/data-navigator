@@ -22,6 +22,7 @@ const TARGET_PACKAGES = [
   { name: "@dn/data-import", dirName: "data-import" },
   { name: "@dn/analytics", dirName: "analytics" },
   { name: "@dn/documents", dirName: "documents" },
+  { name: "@dn/telecom", dirName: "telecom" },
 ];
 
 describe("Pnpm Tarball Packing and Validation", () => {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the persistence boundary so store writes never touch fetch / SQLite.
 // `canUseSettingsApi() === false` makes createDrizzleStorage's durable writes inert.
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   canUseSettingsApi: () => false,
   getAppSettingRemote: vi.fn(async () => ({ value: null, updatedAt: null })),
   putAppSettingRemote: vi.fn(async () => null),

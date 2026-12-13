@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { DESKTOP_APPS, getApp } from "../../src/composition/desktop/core/app-registry";
+import {
+  isFeatureAvailable,
+  useFeatureCompositionStore,
+} from "../../src/composition/host-features";
 import {
   ACTIVE_PLUGIN_DESCRIPTORS,
   getPluginForAppId,
   HOST_PLUGINS,
   isPluginConfigured,
 } from "../../src/composition/plugins.config";
-import {
-  isFeatureAvailable,
-  useFeatureCompositionStore,
-} from "../../src/features/dashboard-shell/shell/feature-composition";
-import { DESKTOP_APPS, getApp } from "../../src/features/desktop/core/app-registry";
 
 describe("Option 1: Config-Driven Dynamic Plugin Registry", () => {
   it("centralizes all active feature plugins in HOST_PLUGINS", () => {

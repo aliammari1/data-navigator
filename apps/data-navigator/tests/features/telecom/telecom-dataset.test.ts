@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   buildDatasetTags,
   extractReportDateFromName,
@@ -9,7 +8,8 @@ import {
   isTelecomDataset,
   normalizeColumnName,
   TELECOM_REQUIRED_COLUMNS,
-} from "@/features/telecom/lib/telecom-dataset";
+} from "@dn/telecom/domain/telecom-dataset";
+import { describe, expect, it } from "vitest";
 
 // A column set that satisfies every required telecom column.
 const fullColumns = () => TELECOM_REQUIRED_COLUMNS.map((name) => ({ name }));

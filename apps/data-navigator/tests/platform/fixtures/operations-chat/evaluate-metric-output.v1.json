@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "resultId": "01950000-0000-7000-8000-000000000001",
+  "fields": [
+    {
+      "id": "business-channel",
+      "labelFr": "Canal métier",
+      "unit": null,
+      "role": "dimension"
+    },
+    {
+      "id": "successful-amount",
+      "labelFr": "Montant réussi",
+      "unit": "currency",
+      "role": "measure",
+      "currencyCode": "TND"
+    }
+  ],
+  "rows": [
+    {
+      "business-channel": "USSD",
+      "successful-amount": 1200.5
+    },
+    {
+      "business-channel": "App Mobile",
+      "successful-amount": 450.25
+    }
+  ],
+  "rowCountTotal": 2,
+  "truncated": false,
+  "completeness": {
+    "complete": true,
+    "incompleteDays": [],
+    "unequalComparisonCoverage": false,
+    "mixedCurrency": false,
+    "nullCategoryCount": 0,
+    "zeroDenominatorCount": 0
+  },
+  "definition": {
+    "labelFr": "Montant réussi",
+    "population": "Transactions sur canaux métier",
+    "exclusions": ["Transactions annulées", "Transactions en échec"]
+  }
+}

@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
-
 import {
   buildSparklineOptions,
   buildTimeSeriesOptions,
   msToSeconds,
   toAlignedData,
-} from "@/platform/viz/uplot-config";
+} from "@dn/visualization";
+import { describe, expect, it } from "vitest";
 
 // ---------------------------------------------------------------------------
 // msToSeconds

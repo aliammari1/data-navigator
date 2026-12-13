@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-
-import { buildMenu } from "@/features/desktop/core/menu/apps/diagnostics";
-import { useRuntimeMode } from "@/platform/runtime-mode";
+import { useRuntimeMode } from "@/adapters/runtime-mode";
+import { buildMenu } from "@/composition/desktop/core/menu/apps/diagnostics";
 import { findGroup, getAction, makeMenuContext } from "./test-helpers";
 
 /**

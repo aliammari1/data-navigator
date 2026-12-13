@@ -1,7 +1,6 @@
+import type { ChartSpec } from "@dn/visualization";
+import { buildOption, PALETTE } from "@dn/visualization";
 import { describe, expect, it } from "vitest";
-import { buildOption } from "@/features/data-formulator/core/chart-options";
-import { PALETTE } from "@/features/data-formulator/core/constants";
-import type { ChartSpec } from "@/features/data-formulator/core/types";
 
 // ─── Builders ───────────────────────────────────────────────────────────────────
 
@@ -113,6 +112,15 @@ describe("buildOption — pie / donut", () => {
     expect(o.tooltip.trigger).toBe("item");
     const txt = o.tooltip.formatter({ name: "North", value: 1500, percent: 33.333 });
     expect(txt).toBe("North<br/>1.5K (33.3%)");
+  });
+
+  it("escapes dataset labels in HTML tooltips", () => {
+    for (const type of ["pie", "treemap", "funnel"] as const) {
+      const o = opt(buildOption(spec({ type }), [row("A", 1)]));
+      expect(
+        o.tooltip.formatter({ name: '<img src=x onerror="alert(1)">', value: 1, percent: 100 }),
+      ).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    }
   });
 
   it("tolerates an undefined percent in the tooltip formatter", () => {

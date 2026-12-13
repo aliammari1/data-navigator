@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "scope": {
+    "v": 1,
+    "datasetId": "ds_synth_ops_01",
+    "datasetGeneration": "gen_synth_0001",
+    "period": {
+      "start": "2026-12-03",
+      "end": "2026-12-04",
+      "timezone": "Africa/Tunis"
+    },
+    "comparison": {
+      "rule": "previous-day",
+      "start": "2026-12-02",
+      "end": "2026-12-03"
+    },
+    "population": "business-channel-transactions",
+    "filters": [],
+    "specFingerprint": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+    "metricVariants": {
+      "successful-amount": "channel-voucher-aware"
+    }
+  },
+  "metrics": [
+    {
+      "handle": "m_synth_7f01a2b3",
+      "metricId": "successful-amount",
+      "variant": "channel-voucher-aware",
+      "labelFr": "Montant réussi",
+      "unit": "currency",
+      "currencyCode": "TND",
+      "dimensions": [
+        {
+          "id": "business-channel",
+          "labelFr": "Canal métier",
+          "kind": "business-channel"
+        },
+        {
+          "id": "day",
+          "labelFr": "Jour",
+          "kind": "time"
+        }
+      ]
+    },
+    {
+      "handle": "m_synth_9c44d1e0",
+      "metricId": "success-rate",
+      "variant": "kpi-normalized",
+      "labelFr": "Taux de succès",
+      "unit": "ratio",
+      "dimensions": [
+        {
+          "id": "business-channel",
+          "labelFr": "Canal métier",
+          "kind": "business-channel"
+        }
+      ]
+    }
+  ]
+}

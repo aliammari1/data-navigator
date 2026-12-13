@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ModelRequiredDialog } from "@/platform/ai/models/ModelRequiredDialog";
-import { useModelRequiredDialogStore } from "@/platform/ai/models/model-required-dialog-store";
+import { ModelRequiredDialog } from "@/adapters/ai/models/ModelRequiredDialog";
+import { useModelRequiredDialogStore } from "@/adapters/ai/models/model-required-dialog-store";
 
 const { useModelStatusMock } = vi.hoisted(() => ({
   useModelStatusMock: vi.fn(),
 }));
 
-vi.mock("@/platform/ai/models/use-model-status", () => ({
+vi.mock("@/adapters/ai/models/use-model-status", () => ({
   useModelStatus: useModelStatusMock,
 }));
 

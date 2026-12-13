@@ -11,10 +11,11 @@
  * values at render time.
  *
  * External deps mocked:
- *  - @/platform/lan/lan-collab  (getLANStatus, getLANPeers, readLANAudit,
+ *  - @/adapters/lan/lan-collab  (getLANStatus, getLANPeers, readLANAudit,
  *                                 subscribeLAN, subscribeLANAudit)
  */
 
+import "@/adapters/collab";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,7 +46,7 @@ const {
 
 // ─── Module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANStatus: getLANStatusMock,
   getLANPeers: getLANPeersMock,
   readLANAudit: readLANAuditMock,
@@ -55,8 +56,8 @@ vi.mock("@/platform/lan/lan-collab", () => ({
 
 // ─── Import target AFTER mocks ─────────────────────────────────────────────────
 
-import { useLAN, useLANAudit } from "@/features/collaboration/lib/use-lan";
-import type { LANAuditEntry, LANPeer } from "@/platform/lan/lan-collab";
+import { useLAN, useLANAudit } from "@dn/collaboration/ui";
+import type { LANAuditEntry, LANPeer } from "@/adapters/lan/lan-collab";
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 

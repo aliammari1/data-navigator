@@ -1,13 +1,12 @@
-import { contributionCounts, hourlyActivity } from "@dn/collaboration/model";
-import { beforeEach, describe, expect, it } from "vitest";
-import * as Y from "yjs";
+import "@/adapters/collab";
 import type {
   RoomChange,
   RoomChatMessage,
   RoomComment,
   RoomDoc,
   RoomReply,
-} from "@/features/collaboration/lib/room";
+} from "@dn/collaboration/client";
+import { contributionCounts, hourlyActivity } from "@dn/collaboration/model";
 import {
   addComment,
   addReply,
@@ -17,7 +16,9 @@ import {
   sendChat,
   togglePin,
   toggleReaction,
-} from "@/features/collaboration/lib/room-actions";
+} from "@dn/collaboration/ui";
+import { beforeEach, describe, expect, it } from "vitest";
+import * as Y from "yjs";
 
 /**
  * room-actions operates on the platform `CollabRoomDoc`, but the only surface

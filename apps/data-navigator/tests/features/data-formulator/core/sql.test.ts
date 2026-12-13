@@ -1,6 +1,6 @@
+import type { ChartSpec, Encoding, FilterDef } from "@dn/visualization";
+import { buildSQL } from "@dn/visualization";
 import { describe, expect, it } from "vitest";
-import { buildSQL } from "@/features/data-formulator/core/sql";
-import type { ChartSpec, Encoding, FilterDef } from "@/features/data-formulator/core/types";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -38,6 +38,16 @@ function makeSpec(overrides: Partial<ChartSpec> = {}): ChartSpec {
 // ── quote() (tested indirectly via buildSQL) ──────────────────────────────────
 
 describe("quote — derived map lookup", () => {
+  it("escapes quotes in table and field names across the query", () => {
+    const spec = makeSpec({
+      encodings: [makeEncoding({ field: 'channel"name' })],
+      filters: [makeFilter({ field: 'channel"name', value: "web" })],
+    });
+    expect(buildSQL(spec, 'sales"2026')).toBe(
+      `SELECT "channel""name" as x_val FROM "sales""2026" WHERE CAST("channel""name" AS VARCHAR) = 'web' LIMIT 100`,
+    );
+  });
+
   it("uses the derived SQL expression when the field has a sql property", () => {
     const spec = makeSpec({
       encodings: [makeEncoding({ channel: "x", field: "derived_field" })],
@@ -120,6 +130,14 @@ describe("buildWhereClause — filter operations", () => {
     });
     const sql = buildSQL(spec, "tx");
     expect(sql).toContain('TRY_CAST("amount" AS DOUBLE) BETWEEN 10 AND 100');
+  });
+
+  it("rejects SQL expressions in BETWEEN bounds", () => {
+    const spec = makeSpec({
+      encodings: [makeEncoding({ field: "amount" })],
+      filters: [makeFilter({ op: "BETWEEN", value: "1, 2 OR 1=1" })],
+    });
+    expect(() => buildSQL(spec, "tx")).toThrow("BETWEEN requires two finite numeric bounds.");
   });
 
   it("generates LIKE clause for op LIKE", () => {

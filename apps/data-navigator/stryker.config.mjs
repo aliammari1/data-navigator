@@ -13,12 +13,12 @@
  *
  * Modules under test:
  *   - src/shared/duckdb-summary.ts                               (SUMMARIZE coercion)
- *   - src/features/data-import/model/summarize.ts                (column-info mapping)
- *   - src/features/telecom/lib/sql.ts                            (SQL-escaping + canal/status SQL builders)
- *   - src/platform/ai/provider/structured.ts                     (JSON repair/parse for AI output)
- *   - electron/filter-guard.ts                                   (IPC filter sanitization)
- *   - electron/collab-pairing.ts                                 (CSPRNG pairing-code generation)
- *   - src/features/desktop/core/menu/menu-composer.ts            (menu composition rules)
+ *   - ../../packages/data-import/src/pipeline/summarize.ts        (column-info mapping)
+ *   - ../../packages/telecom/src/domain/sql.ts                            (SQL-escaping + canal/status SQL builders)
+ *   - ../../packages/ai-engine/src/structured.ts                     (JSON repair/parse for AI output)
+ *   - packages/desktop-bridge/src/filter-guard.ts                                   (IPC filter sanitization)
+ *   - src-tauri/src/collab.rs                                 (CSPRNG pairing-code generation)
+ *   - src/composition/desktop/core/menu/menu-composer.ts            (menu composition rules)
  *
  * Run: `pnpm run test:mutation`  (alias for `stryker run`).
  */
@@ -43,12 +43,12 @@ export default {
   // restrict to their exported logic so the score reflects the public contract.
   mutate: [
     "src/shared/duckdb-summary.ts",
-    "src/features/data-import/model/summarize.ts",
-    "src/features/telecom/lib/sql.ts",
-    "src/platform/ai/provider/structured.ts",
-    "electron/filter-guard.ts",
-    "electron/collab-pairing.ts",
-    "src/features/desktop/core/menu/menu-composer.ts",
+    "../../packages/data-import/src/pipeline/summarize.ts",
+    "../../packages/telecom/src/domain/sql.ts",
+    "../../packages/ai-engine/src/structured.ts",
+    "packages/desktop-bridge/src/filter-guard.ts",
+    "src-tauri/src/collab.rs",
+    "src/composition/desktop/core/menu/menu-composer.ts",
   ],
   // Be conservative on a medium-end PC: leave cores free for the OS / dev work.
   concurrency: 4,

@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { DatasetPreview } from "@/adapters/catalog/dataset-preview";
 import type { Dataset } from "@/core/stores/data-store";
-import { DatasetPreview } from "@/features/folders/components/DatasetPreview";
 
 const { runReadOnlyQueryMock } = vi.hoisted(() => ({ runReadOnlyQueryMock: vi.fn() }));
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: runReadOnlyQueryMock,
 }));
 

@@ -1,6 +1,6 @@
+import { windowGroup } from "@dn/desktop/universal-menu";
 import { beforeEach, describe, expect, it } from "vitest";
-import { windowGroup } from "@/features/desktop/core/menu/universal";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Desktop Window Layout Presets (Split Screen & Quad Grid)", () => {
   const canvas = { w: 1200, h: 800 };

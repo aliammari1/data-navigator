@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
+import { duckdbClient } from "@/adapters/duckdb/duckdb-client";
 import {
   fetchFullTableColumnInfo,
   mapDuckTypeToColumnInfoType,
   summarizeRowsToColumnInfo,
-} from "@/features/data-import/model/summarize";
-import { duckdbClient } from "@/platform/duckdb/duckdb-client";
+} from "@/adapters/import/summarize";
 
 /**
  * Locks in the shared DuckDB-type mapper and the SUMMARIZE-row -> ColumnInfo
- * shaping. The DuckDB/Electron boundary (`summarizeDataset`) is mocked; no real
+ * shaping. The DuckDB/desktop boundary (`summarizeDataset`) is mocked; no real
  * query runs.
  */
 
-vi.mock("@/platform/duckdb/duckdb-client", () => ({
+vi.mock("@/adapters/duckdb/duckdb-client", () => ({
   duckdbClient: {
     summarizeDataset: vi.fn(),
   },
@@ -229,7 +229,7 @@ describe("fetchFullTableColumnInfo", () => {
   });
 
   it("returns null when summarizeDataset returns a non-array", async () => {
-    // Defensive: the Electron bridge may be absent and return undefined.
+    // Defensive: the Tauri bridge may be absent and return undefined.
     summarizeDatasetMock.mockResolvedValue(undefined as never);
 
     expect(await fetchFullTableColumnInfo("ds_1", 10, new Map())).toBeNull();

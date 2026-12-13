@@ -24,7 +24,7 @@ const lan = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANSessionRole: () => lan.state.sessionRole,
   subscribeLAN: (fn: () => void) => {
     lan.state.watchers.add(fn);
@@ -32,7 +32,6 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
-import { useSettingsStore } from "@/core/stores/settings-store";
 import {
   capRoleBySession,
   type DashboardRole,
@@ -40,7 +39,8 @@ import {
   getRoleLabel,
   permissionsForRole,
   useDashboardAccess,
-} from "@/platform/auth/dashboard-access";
+} from "@/adapters/auth/dashboard-access";
+import { useSettingsStore } from "@/core/stores/settings-store";
 
 // ---------------------------------------------------------------------------
 describe("getRoleLabel", () => {

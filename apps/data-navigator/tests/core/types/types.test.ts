@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
 
+interface FileItem {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  folderId: string | null;
+  uploadDate: Date;
+  status: string;
+}
+
+interface Folder {
+  id: string;
+  name: string;
+  parentId: string | null;
+  createdAt: Date;
+}
+
+interface ParsedData {
+  id: string;
+  fileId: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+}
+
 describe("Core Types", () => {
   it("should validate DataColumn structure", () => {
     const column: import("@/core/types/data").DataColumn = {
@@ -53,7 +77,7 @@ describe("Core Types", () => {
   });
 
   it("should validate FileItem structure", () => {
-    const file: import("@/core/types/file").FileItem = {
+    const file: FileItem = {
       id: "file-1",
       name: "data.csv",
       size: 1024,
@@ -71,7 +95,7 @@ describe("Core Types", () => {
   });
 
   it("should validate Folder structure", () => {
-    const folder: import("@/core/types/file").Folder = {
+    const folder: Folder = {
       id: "folder-1",
       name: "Documents",
       parentId: null,
@@ -84,7 +108,7 @@ describe("Core Types", () => {
   });
 
   it("should validate ParsedData structure", () => {
-    const parsed: import("@/core/types/file").ParsedData = {
+    const parsed: ParsedData = {
       id: "parsed-1",
       fileId: "file-1",
       columns: ["name", "age"],

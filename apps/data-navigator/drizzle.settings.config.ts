@@ -13,8 +13,8 @@
  *   >  different databases on the same project"
  *
  * Note: `analytics.db` is a separate runtime file but shares these tables
- * (the namespace→file split lives in `electron/settings-store.ts`), so a
- * single Drizzle config and one migration journal cover both.
+ * (both are opened under `<userData>/databases` by the settings storage
+ * layer), so a single Drizzle config and one migration journal cover both.
  */
 
 import { defineConfig } from "drizzle-kit";

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DesktopContextMenu } from "@/features/desktop/components/desktop-context-menu";
-import { Dock } from "@/features/desktop/components/dock";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { Dock } from "@/adapters/desktop";
+import { DesktopContextMenu } from "@/adapters/desktop/desktop-surfaces";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Desktop Multi-Window Auto-Tile & Cascade Layout Actions", () => {
   beforeEach(() => {

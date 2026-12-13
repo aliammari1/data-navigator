@@ -1,7 +1,7 @@
 {
   "name": "@dn/visualization",
   "version": "0.1.0",
-  "description": "Portable statistical inference primitives and deterministic PRNG for reproducible visualizations",
+  "description": "Portable charting, statistical inference primitives, ECharts/uPlot option builders, and visualization UI",
   "private": true,
   "type": "module",
   "main": "./dist/index.cjs",
@@ -17,6 +17,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui/index.d.ts",
+        "default": "./dist/ui/index.js"
+      },
+      "require": {
+        "types": "./dist/ui/index.d.cts",
+        "default": "./dist/ui/index.cjs"
+      }
     }
   },
   "files": [
@@ -26,12 +36,38 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
+  },
+  "dependencies": {
+    "@dn/analytics": "workspace:*",
+    "@dn/ui": "workspace:*",
+    "comlink": "4.4.2",
+    "echarts-for-react": "3.0.6",
+    "lucide-react": "1.23.0",
+    "papaparse": "5.7.1",
+    "simple-statistics": "7.9.2",
+    "sonner": "2.0.7",
+    "uplot": "1.6.32"
+  },
+  "peerDependencies": {
+    "echarts": "^6.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/papaparse": "5.5.2",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "echarts": "6.1.0",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zustand": "5.0.14"
   }
 }

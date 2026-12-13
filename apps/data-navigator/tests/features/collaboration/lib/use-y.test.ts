@@ -1,7 +1,7 @@
+import { shallowArrayEqual, useYArray } from "@dn/collaboration/client";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-import { shallowArrayEqual, useYArray } from "@/features/collaboration/lib/use-y";
 
 // ─── shallowArrayEqual ────────────────────────────────────────────────────────
 

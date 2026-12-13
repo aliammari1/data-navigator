@@ -3,7 +3,7 @@
  *
  * Strategy:
  *  - Mock "web-vitals" to capture callbacks passed to onCLS/onLCP/onINP/onFCP/onTTFB.
- *  - Mock "@/platform/storage" to capture/control addPerfMetric and prunePerfMetrics.
+ *  - Mock "@/adapters/storage" to capture/control addPerfMetric and prunePerfMetrics.
  *  - Reset the module's `started` guard between tests via vi.resetModules().
  *  - Exercise all branches: window undefined, started guard, entries array/non-array,
  *    addPerfMetric rejection, prunePerfMetrics rejection, window.location.pathname truthy/falsy.
@@ -32,12 +32,12 @@ vi.mock("web-vitals", () => ({
 const mockAddPerfMetric = vi.fn();
 const mockPrunePerfMetrics = vi.fn();
 
-vi.mock("@/platform/storage", () => ({
+vi.mock("@/adapters/storage", () => ({
   addPerfMetric: mockAddPerfMetric,
   prunePerfMetrics: mockPrunePerfMetrics,
 }));
 
-vi.mock("@/platform/telemetry", () => ({
+vi.mock("@/adapters/telemetry", () => ({
   TELEMETRY_ENABLED: true,
 }));
 
@@ -101,7 +101,7 @@ describe("initWebVitals", () => {
   // -------------------------------------------------------------------------
 
   it("registers all five web-vitals callbacks on first call", async () => {
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
 
     expect(mockOnCLS).toHaveBeenCalledOnce();
@@ -112,7 +112,7 @@ describe("initWebVitals", () => {
   });
 
   it("calls prunePerfMetrics once on first call", async () => {
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
     await flush();
 
@@ -124,7 +124,7 @@ describe("initWebVitals", () => {
   // -------------------------------------------------------------------------
 
   it("is idempotent: a second call is a no-op (started guard)", async () => {
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
     initWebVitals(); // second call must be a no-op
 
@@ -143,7 +143,7 @@ describe("initWebVitals", () => {
     globalThis.window = undefined;
 
     try {
-      const { initWebVitals } = await import("@/platform/perf/web-vitals");
+      const { initWebVitals } = await import("@/adapters/perf/web-vitals");
       initWebVitals();
 
       expect(mockOnCLS).not.toHaveBeenCalled();
@@ -158,7 +158,7 @@ describe("initWebVitals", () => {
   // -------------------------------------------------------------------------
 
   it("persist: records entryCount from an array of entries", async () => {
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
 
     // Grab the callback passed to onCLS.
@@ -178,7 +178,7 @@ describe("initWebVitals", () => {
   });
 
   it("persist: records entryCount 0 when entries is not an array", async () => {
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
 
     const persistFn = mockOnLCP.mock.calls[0][0];
@@ -202,7 +202,7 @@ describe("initWebVitals", () => {
 
   it("persist: passes the current route from window.location.pathname", async () => {
     // jsdom sets window.location.pathname = "/" by default.
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
 
     const persistFn = mockOnFCP.mock.calls[0][0];
@@ -220,7 +220,7 @@ describe("initWebVitals", () => {
   it("persist: swallows addPerfMetric rejection without throwing", async () => {
     mockAddPerfMetric.mockRejectedValue(new Error("storage full"));
 
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
 
     const persistFn = mockOnINP.mock.calls[0][0];
@@ -241,7 +241,7 @@ describe("initWebVitals", () => {
   it("swallows prunePerfMetrics rejection without throwing", async () => {
     mockPrunePerfMetrics.mockRejectedValue(new Error("pruning failed"));
 
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
 
     await expect(
       (async () => {
@@ -256,7 +256,7 @@ describe("initWebVitals", () => {
   // -------------------------------------------------------------------------
 
   it("persist: passes metric id and navigationType in detail", async () => {
-    const { initWebVitals } = await import("@/platform/perf/web-vitals");
+    const { initWebVitals } = await import("@/adapters/perf/web-vitals");
     initWebVitals();
 
     const persistFn = mockOnTTFB.mock.calls[0][0];
@@ -288,7 +288,7 @@ describe("initWebVitals", () => {
     });
 
     try {
-      const { initWebVitals } = await import("@/platform/perf/web-vitals");
+      const { initWebVitals } = await import("@/adapters/perf/web-vitals");
       initWebVitals();
 
       const persistFn = mockOnCLS.mock.calls[0][0];
@@ -320,7 +320,7 @@ describe("initWebVitals", () => {
     });
 
     try {
-      const { initWebVitals } = await import("@/platform/perf/web-vitals");
+      const { initWebVitals } = await import("@/adapters/perf/web-vitals");
       initWebVitals();
 
       const persistFn = mockOnCLS.mock.calls[0][0];

@@ -34,12 +34,12 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => mocks.pathname,
-  useRouter: () => ({ push: mocks.push }),
+vi.mock("@/adapters/routing/host-navigation", () => ({
+  useHostPathname: () => mocks.pathname,
+  useHostRouter: () => ({ push: mocks.push }),
 }));
 
-vi.mock("@/platform/lan/lan-collab", () => ({
+vi.mock("@/adapters/lan/lan-collab", () => ({
   getLANStatus: () => mocks.lanStatus,
   getLANPeers: () => mocks.peers,
   readLANSettings: () => mocks.settings,
@@ -52,10 +52,17 @@ vi.mock("@/platform/lan/lan-collab", () => ({
   },
 }));
 
+import { useCursorChatStore } from "@dn/collaboration/client";
+import { TopbarPresence, useFollowStore } from "@dn/collaboration/ui";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useFollowStore } from "@/features/collaboration/hooks/use-follow-mode";
-import { useCursorChatStore } from "@/features/collaboration/stores/cursor-chat-store";
-import { TopbarPresence } from "@/features/dashboard-shell/topbar/topbar-presence";
+import "@/adapters/collab";
+import type { ComponentProps } from "react";
+
+const Link = ({ href, children, ...rest }: ComponentProps<"a">) => (
+  <a href={href} {...rest}>
+    {children}
+  </a>
+);
 
 describe("TopbarPresence", () => {
   beforeEach(() => {
@@ -86,7 +93,7 @@ describe("TopbarPresence", () => {
   it("renders guest avatar and host broadcast button when host", () => {
     render(
       <TooltipProvider>
-        <TopbarPresence />
+        <TopbarPresence Link={Link} />
       </TooltipProvider>,
     );
     expect(screen.getByText("Bring all here")).toBeInTheDocument();
@@ -96,7 +103,7 @@ describe("TopbarPresence", () => {
   it("broadcasts current page on clicking 'Bring all here'", () => {
     render(
       <TooltipProvider>
-        <TopbarPresence />
+        <TopbarPresence Link={Link} />
       </TooltipProvider>,
     );
     const button = screen.getByText("Bring all here");
@@ -107,7 +114,7 @@ describe("TopbarPresence", () => {
   it("starts following when clicking peer avatar", () => {
     render(
       <TooltipProvider>
-        <TopbarPresence />
+        <TopbarPresence Link={Link} />
       </TooltipProvider>,
     );
     const avatarButton = screen.getByText("GU").closest("button");
@@ -121,7 +128,7 @@ describe("TopbarPresence", () => {
   it("renders Chat trigger and opens cursor chat on click", () => {
     render(
       <TooltipProvider>
-        <TopbarPresence />
+        <TopbarPresence Link={Link} />
       </TooltipProvider>,
     );
     const chatBtn = screen.getByRole("button", { name: /chat curseur/i });

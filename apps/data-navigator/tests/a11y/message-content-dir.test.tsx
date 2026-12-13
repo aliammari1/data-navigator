@@ -1,7 +1,8 @@
 /** RTL directionality: Arabic prose paragraphs render right-to-left via dir="auto". */
+
+import { MessageContent } from "@dn/ai-assistant/components";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { MessageContent } from "@/features/data-formulator/components/moudir-chat/message-content";
 
 describe("message-content directionality", () => {
   it("wraps prose paragraphs with dir=auto (Arabic RTL, French/English unchanged)", () => {

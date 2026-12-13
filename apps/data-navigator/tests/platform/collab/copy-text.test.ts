@@ -1,18 +1,17 @@
+import { copyTextToClipboard } from "@dn/collaboration/crdt";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyTextToClipboard } from "@/platform/collab/copy-text";
-import { ClipboardTextSchema } from "../../../electron/ipc-validation";
 
 describe("copyTextToClipboard", () => {
   afterEach(() => {
-    delete (window as Window & { electronClipboard?: unknown }).electronClipboard;
+    delete (window as Window & { desktopClipboard?: unknown }).desktopClipboard;
     delete (document as Document & { execCommand?: unknown }).execCommand;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("uses Electron's native clipboard when available", async () => {
+  it("uses Tauri's native clipboard when available", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    (window as Window & { electronClipboard?: unknown }).electronClipboard = { writeText };
+    (window as Window & { desktopClipboard?: unknown }).desktopClipboard = { writeText };
     const browserWrite = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText: browserWrite } });
 
@@ -22,7 +21,7 @@ describe("copyTextToClipboard", () => {
     expect(browserWrite).not.toHaveBeenCalled();
   });
 
-  it("uses browser clipboard when Electron is absent", async () => {
+  it("uses browser clipboard when Tauri is absent", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
 
@@ -65,13 +64,5 @@ describe("copyTextToClipboard", () => {
     await expect(copyTextToClipboard("")).rejects.toThrow("no text");
     vi.stubGlobal("navigator", {});
     await expect(copyTextToClipboard("invite")).rejects.toThrow("unavailable");
-  });
-});
-
-describe("clipboard text IPC payload", () => {
-  it("accepts links and rejects empty or oversized clipboard writes", () => {
-    expect(ClipboardTextSchema.safeParse({ text: "http://lan/guest/join" }).success).toBe(true);
-    expect(ClipboardTextSchema.safeParse({ text: "" }).success).toBe(false);
-    expect(ClipboardTextSchema.safeParse({ text: "x".repeat(20_001) }).success).toBe(false);
   });
 });

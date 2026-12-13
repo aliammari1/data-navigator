@@ -1,17 +1,20 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { useDataStore } from "@/core/stores/data-store";
-import { ChatComposer } from "@/features/data-formulator/components/moudir-chat/chat-composer";
+import { useMoudirChatStore } from "@dn/ai-assistant/client";
 import {
+  ChatComposer,
   GENERAL_VOICE_PRESETS,
   MoudirVoiceQueryModal,
   TELECOM_VOICE_PRESETS,
-} from "@/features/data-formulator/components/moudir-chat/moudir-voice-query-modal";
-import { useMoudirChatStore } from "@/features/data-formulator/store/moudir-chat-store";
-import { useAIRuntimeStore } from "@/platform/ai/provider";
+} from "@dn/ai-assistant/components";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useAIRuntimeStore } from "@/adapters/ai/provider";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useDataStore } from "@/core/stores/data-store";
 
-vi.mock("@/platform/ai/models", () => ({
+installMoudirChatHost();
+
+vi.mock("@/adapters/ai/models", () => ({
   useModelStatus: () => ({
     records: [
       {

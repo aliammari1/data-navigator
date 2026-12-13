@@ -1,5 +1,5 @@
+import { flagOutliers, linearTrendline } from "@dn/visualization";
 import { describe, expect, it } from "vitest";
-import { flagOutliers, linearTrendline } from "@/features/data-formulator/core/chart-statistics";
 
 // ─── flagOutliers ─────────────────────────────────────────────────────────────
 

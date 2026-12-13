@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // mock only for tests that exercise the LLM branch.
 const generateText = vi.fn<(prompt: string, opts?: unknown) => Promise<string>>(async () => "");
 
-import type { ChannelStat, StatusSummary } from "@/platform/ai/report-ai";
-import { askReportQuestion, generateReportSummary } from "@/platform/ai/report-ai";
+import type { ChannelStat, StatusSummary } from "@/adapters/ai/report-ai";
+import { askReportQuestion, generateReportSummary } from "@/adapters/ai/report-ai";
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -765,7 +765,7 @@ describe("askReportQuestion — LLM path", () => {
 describe("exported types", () => {
   it("ReportSummary conforms to the expected shape", () => {
     // This is a compile-time check; at runtime we verify the shape of a real value.
-    const summary: import("@/platform/ai/report-ai").ReportSummary = {
+    const summary: import("@/adapters/ai/report-ai").ReportSummary = {
       narrative: "n",
       topChannels: ["A"],
       flags: ["f"],

@@ -1,6 +1,3 @@
-import { act, renderHook } from "@testing-library/react";
-import type { DragEvent as ReactDragEvent } from "react";
-import { describe, expect, it, vi } from "vitest";
 import {
   DESKTOP_DND_MIME,
   type DesktopDragKind,
@@ -8,7 +5,10 @@ import {
   readDrag,
   serializeDrag,
   useDropTarget,
-} from "@/features/desktop/core/dnd";
+} from "@dn/desktop/dnd";
+import { act, renderHook } from "@testing-library/react";
+import type { DragEvent as ReactDragEvent } from "react";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * Behavioral tests for the desktop drag-and-drop protocol.

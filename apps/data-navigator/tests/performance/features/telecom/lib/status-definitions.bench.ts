@@ -1,9 +1,9 @@
-import { bench, describe } from "vitest";
 import {
   buildRawStatusFilter,
   buildRawStatusFilterForColumn,
   sqlStatusInList,
-} from "@/features/telecom/lib/status-definitions";
+} from "@dn/telecom/domain/status-definitions";
+import { bench, describe } from "vitest";
 
 /**
  * Performance benchmarks for the telecom status-mapping SQL builders

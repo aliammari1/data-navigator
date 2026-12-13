@@ -2,7 +2,7 @@
  * Structured-output schema-conformance eval.
  *
  * FOCUS: how reliably the prompt+repair lane in
- * `src/platform/ai/provider/structured.ts` turns raw, model-like text into
+ * `packages/ai-engine/src/structured.ts` turns raw, model-like text into
  * schema-valid data — and how well a live local model emits schema-valid JSON
  * on the FIRST pass (no repair needed).
  *
@@ -25,10 +25,10 @@
  *      succeeds with NO repair, plus the (looser) recovery rate WITH repair.
  */
 
+import { extractJsonBlock, parseStructured, repairJson } from "@dn/ai-engine";
 import { JSONDiff, ValidJSON } from "autoevals";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { extractJsonBlock, parseStructured, repairJson } from "@/platform/ai/provider/structured";
 import { accuracy, assertAtLeast, mean, report } from "./_harness";
 import { liveIt, loadLocalEngine } from "./_model";
 import {

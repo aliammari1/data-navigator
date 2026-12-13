@@ -1,9 +1,9 @@
+import { TELECOM_TABLE_BASE } from "@dn/telecom/domain/names";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import { TELECOM_TABLE_BASE } from "@/features/telecom/lib/names";
-import { STORAGE_KEYS } from "@/platform/storage";
-import { createDrizzleStorage } from "@/platform/storage/drizzle-storage";
+import { STORAGE_KEYS } from "@/adapters/storage";
+import { createDrizzleStorage } from "@/adapters/storage/drizzle-storage";
 
 interface TelecomSessionState {
   tableName: string;

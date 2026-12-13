@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
-import type { Dataset } from "@/core/stores/data-store";
-import type { CatalogFolder } from "@/core/stores/folders-store";
 import {
   analyzeTemporalDatasets,
   applyTemporalOrganization,
   buildProposedPath,
   extractTemporalInfo,
-} from "@/features/folders/lib/date-organizer";
+} from "@dn/data-catalog/model";
+import { describe, expect, it, vi } from "vitest";
+import type { Dataset } from "@/core/stores/data-store";
+import type { CatalogFolder } from "@/core/stores/folders-store";
 
 describe("date-organizer", () => {
   describe("extractTemporalInfo", () => {

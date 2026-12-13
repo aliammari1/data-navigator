@@ -1,8 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import {
   ACOUSTIC_THEMES,
   type AcousticThemeId,
@@ -13,14 +12,18 @@ import {
   setAcousticTheme,
   setCollabSoundEnabled,
   subscribeAcousticTheme,
-} from "@/features/collaboration/lib/collab-audio";
-import { NotificationsPanel } from "@/features/settings/components/panels/notifications-panel";
+} from "@dn/collaboration/client";
+import { NotificationsPanel } from "@dn/settings/panels";
+import { SettingsHostProvider } from "@dn/settings/ui";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { settingsHost } from "@/adapters/settings/settings-screen";
 
-vi.mock("@/platform/runtime-mode", () => ({
+vi.mock("@/adapters/runtime-mode", () => ({
   useRuntimeMode: (selector: any) => selector({ mode: "online" }),
 }));
 
-vi.mock("@/platform/notifications/permission", () => ({
+vi.mock("@/adapters/notifications/permission", () => ({
   notificationPermission: () => "default",
   requestNotificationPermission: vi.fn(),
 }));
@@ -77,7 +80,11 @@ describe("Desktop Acoustic Themes & Sound Preferences", () => {
   });
 
   it("renders acoustic themes and allows switching active theme in settings panel", () => {
-    render(<NotificationsPanel />);
+    render(
+      <SettingsHostProvider host={settingsHost}>
+        <NotificationsPanel />
+      </SettingsHostProvider>,
+    );
 
     const bubbleCard = screen.getByTestId("acoustic-theme-card-bubble");
     const chimeCard = screen.getByTestId("acoustic-theme-card-chime");

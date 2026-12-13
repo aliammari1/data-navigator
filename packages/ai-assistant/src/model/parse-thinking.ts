@@ -27,49 +27,55 @@ export function parseThinking(content: string): ThinkingParseResult {
     return { thinking: "", isThinking: false, cleanContent: "" };
   }
 
+  // Extract ALL <think>...</think> (and <thought>, [thinking]) blocks so
+  // multi-step tool turns never leak a 2nd or 3rd thinking block into prose.
+  const thoughts: string[] = [];
+  const cleanSegments: string[] = [];
+  let cursor = 0;
+  let isThinking = false;
   const lower = content.toLowerCase();
 
-  // Find the earliest start tag
-  let startIdx = -1;
-  let startTagLength = 0;
-  let matchingEndTag = "</think>";
+  while (cursor < content.length) {
+    let startIdx = -1;
+    let startTagLength = 0;
+    let matchingEndTag = "</think>";
 
-  for (let i = 0; i < THINK_START_TAGS.length; i++) {
-    const tag = THINK_START_TAGS[i];
-    const idx = lower.indexOf(tag);
-    if (idx !== -1 && (startIdx === -1 || idx < startIdx)) {
-      startIdx = idx;
-      startTagLength = tag.length;
-      matchingEndTag = THINK_END_TAGS[i];
+    for (let i = 0; i < THINK_START_TAGS.length; i++) {
+      const tag = THINK_START_TAGS[i];
+      const idx = lower.indexOf(tag, cursor);
+      if (idx !== -1 && (startIdx === -1 || idx < startIdx)) {
+        startIdx = idx;
+        startTagLength = tag.length;
+        matchingEndTag = THINK_END_TAGS[i];
+      }
     }
+
+    if (startIdx === -1) {
+      const tail = content.slice(cursor).trim();
+      if (tail) cleanSegments.push(tail);
+      break;
+    }
+
+    const before = content.slice(cursor, startIdx).trim();
+    if (before) cleanSegments.push(before);
+
+    const thinkStart = startIdx + startTagLength;
+    const endIdx = lower.indexOf(matchingEndTag, thinkStart);
+    if (endIdx === -1) {
+      const inFlight = content.slice(thinkStart).trim();
+      if (inFlight) thoughts.push(inFlight);
+      isThinking = true;
+      break;
+    }
+
+    const block = content.slice(thinkStart, endIdx).trim();
+    if (block) thoughts.push(block);
+    cursor = endIdx + matchingEndTag.length;
   }
-
-  // No thinking tag found
-  if (startIdx === -1) {
-    return { thinking: "", isThinking: false, cleanContent: content };
-  }
-
-  const beforeThink = content.slice(0, startIdx).trim();
-  const afterStart = content.slice(startIdx + startTagLength);
-  const endIdx = afterStart.toLowerCase().indexOf(matchingEndTag);
-
-  if (endIdx === -1) {
-    // Unclosed thinking tag: currently in-flight thinking
-    return {
-      thinking: afterStart.trim(),
-      isThinking: true,
-      cleanContent: beforeThink,
-    };
-  }
-
-  // Closed thinking tag
-  const thinking = afterStart.slice(0, endIdx).trim();
-  const afterThink = afterStart.slice(endIdx + matchingEndTag.length).trim();
-  const cleanContent = [beforeThink, afterThink].filter(Boolean).join("\n\n");
 
   return {
-    thinking,
-    isThinking: false,
-    cleanContent,
+    thinking: thoughts.join("\n\n"),
+    isThinking,
+    cleanContent: cleanSegments.join("\n\n"),
   };
 }

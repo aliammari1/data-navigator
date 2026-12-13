@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   buildRevenueFamilies,
   buildRevenueSankeyDataset,
@@ -10,7 +9,8 @@ import {
   getChannelSqlCondition,
   previousPeriodRange,
   type RevenueInputRow,
-} from "@/features/telecom/lib/revenue-view-model";
+} from "@dn/telecom/domain/revenue-view-model";
+import { describe, expect, it } from "vitest";
 
 describe("revenue-view-model", () => {
   const sampleRows: RevenueInputRow[] = [

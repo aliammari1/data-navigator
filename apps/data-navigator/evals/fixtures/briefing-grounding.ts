@@ -1,7 +1,7 @@
 /**
  * Grounding scorer for AI briefings over telecom KPIs.
  *
- * The briefing engine (`src/platform/ai/report-ai.ts`) turns a numeric
+ * The briefing engine (`@dn/ai-engine report-ai`) turns a numeric
  * `StatusSummary` + `ChannelStat[]` into a human-readable narrative. The single
  * failure mode that matters for a tiny offline model is HALLUCINATION: inventing
  * numbers that never appeared in the input. This module scores a briefing on two
@@ -18,7 +18,7 @@
  * figures we ground against are exactly the ones the briefing prompt is fed.
  */
 
-// ─── Input shapes (mirror src/platform/ai/report-ai.ts) ──────────────────────
+// ─── Input shapes (mirror @dn/ai-engine report-ai) ──────────────────────
 
 /** Status breakdown — the core numeric KPIs a briefing is built from. */
 export interface StatusSummary {

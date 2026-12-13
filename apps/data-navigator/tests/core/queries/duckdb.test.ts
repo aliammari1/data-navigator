@@ -2,7 +2,7 @@
  * Unit tests for src/core/queries/duckdb.ts
  *
  * Strategy: mock the two IO boundaries (@/platform/duckdb/duckdb) so no real
- * DuckDB worker or Electron IPC is touched. Every hook and its internal helper
+ * DuckDB worker or Tauri IPC is touched. Every hook and its internal helper
  * (quoteIdentifier, resolveDatasetByViewName) is exercised through the public
  * exports that call them. We use a real QueryClient + QueryClientProvider
  * wrapper so TanStack React Query runs its normal lifecycle, giving us accurate
@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const listRegisteredDatasets = vi.fn<() => Promise<unknown[]>>();
 const runReadOnlyQuery = vi.fn<(sql: string) => Promise<Record<string, unknown>[]>>();
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   listRegisteredDatasets: () => listRegisteredDatasets(),
   runReadOnlyQuery: (sql: string) => runReadOnlyQuery(sql),
 }));

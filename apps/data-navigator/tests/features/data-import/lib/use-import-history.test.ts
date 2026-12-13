@@ -2,9 +2,9 @@
  * Tests for useImportHistory hook.
  *
  * Strategy:
- * - Mock @/platform/electron/electron-fs (isElectron) and
+ * - Mock @/adapters/desktop/desktop-fs (isDesktop) and
  *   @/platform/duckdb/duckdb-client (listDatasets) so no real bridge is touched.
- * - Exercise both sides of isElectron() (true/false), success/error paths of
+ * - Exercise both sides of isDesktop() (true/false), success/error paths of
  *   listDatasets(), and toHistoryEntry field mapping.
  */
 
@@ -13,14 +13,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ─── Hoist mocks before module resolution ─────────────────────────────────────
 
-const mockIsElectron = vi.fn<() => boolean>();
+const mockIsDesktop = vi.fn<() => boolean>();
 const mockListDatasets = vi.fn();
 
-vi.mock("@/platform/electron/electron-fs", () => ({
-  isElectron: () => mockIsElectron(),
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
+  isDesktop: () => mockIsDesktop(),
 }));
 
-vi.mock("@/platform/duckdb/duckdb-client", () => ({
+vi.mock("@/adapters/duckdb/duckdb-client", () => ({
   duckdbClient: {
     listDatasets: () => mockListDatasets(),
   },
@@ -28,8 +28,8 @@ vi.mock("@/platform/duckdb/duckdb-client", () => ({
 
 // ─── Import after mocks ───────────────────────────────────────────────────────
 
-import { useImportHistory } from "@/features/data-import/lib/use-import-history";
-import type { RegisteredDataset } from "@/platform/electron/electron-fs";
+import type { RegisteredDataset } from "@/adapters/desktop/desktop-fs";
+import { useImportHistory } from "@/adapters/import/use-import-history";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -58,10 +58,10 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("useImportHistory – non-Electron environment", () => {
-  it("returns empty history, not loading, no error when isElectron() is false", async () => {
+describe("useImportHistory – web environment", () => {
+  it("returns empty history, not loading, no error when isDesktop() is false", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(false);
+    mockIsDesktop.mockReturnValue(false);
 
     // Act
     const { result } = renderHook(() => useImportHistory());
@@ -74,9 +74,9 @@ describe("useImportHistory – non-Electron environment", () => {
     expect(mockListDatasets).not.toHaveBeenCalled();
   });
 
-  it("manual refresh in non-Electron env also sets empty history and returns", async () => {
+  it("manual refresh in web environment also sets empty history and returns", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(false);
+    mockIsDesktop.mockReturnValue(false);
 
     const { result } = renderHook(() => useImportHistory());
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -93,10 +93,10 @@ describe("useImportHistory – non-Electron environment", () => {
   });
 });
 
-describe("useImportHistory – happy path (Electron env)", () => {
+describe("useImportHistory – happy path (Tauri env)", () => {
   it("loads datasets, maps them to history entries, and sorts by createdAt descending", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
 
     const dataset1 = makeDataset({
       id: "ds-1",
@@ -135,7 +135,7 @@ describe("useImportHistory – happy path (Electron env)", () => {
 
   it("maps all fields of toHistoryEntry correctly", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
 
     const dataset = makeDataset({
       id: "ds-abc",
@@ -168,7 +168,7 @@ describe("useImportHistory – happy path (Electron env)", () => {
 
   it("sets loading to true during fetch and false after completion", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
 
     let resolveDatasets!: (datasets: RegisteredDataset[]) => void;
     const pending = new Promise<RegisteredDataset[]>((res) => {
@@ -194,7 +194,7 @@ describe("useImportHistory – happy path (Electron env)", () => {
 
   it("returns empty history when listDatasets resolves with an empty array", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
     mockListDatasets.mockResolvedValue([]);
 
     // Act
@@ -208,7 +208,7 @@ describe("useImportHistory – happy path (Electron env)", () => {
 
   it("manual refresh re-fetches datasets", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
 
     const dataset = makeDataset({ id: "ds-fresh", displayName: "Fresh" });
     mockListDatasets.mockResolvedValue([]);
@@ -234,7 +234,7 @@ describe("useImportHistory – happy path (Electron env)", () => {
 
   it("clears a previous error on successful refresh", async () => {
     // Arrange — first call fails, second succeeds
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
     mockListDatasets.mockRejectedValueOnce(new Error("first failure"));
 
     const { result } = renderHook(() => useImportHistory());
@@ -258,7 +258,7 @@ describe("useImportHistory – happy path (Electron env)", () => {
 describe("useImportHistory – error handling", () => {
   it("captures an Error instance message when listDatasets rejects with an Error", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
     mockListDatasets.mockRejectedValue(new Error("bridge unavailable"));
 
     // Act
@@ -273,7 +273,7 @@ describe("useImportHistory – error handling", () => {
 
   it("converts a non-Error rejection to a string via String(cause)", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
     mockListDatasets.mockRejectedValue("raw string error");
 
     // Act
@@ -287,7 +287,7 @@ describe("useImportHistory – error handling", () => {
 
   it("converts a numeric rejection to a string via String(cause)", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
     mockListDatasets.mockRejectedValue(42);
 
     // Act
@@ -300,7 +300,7 @@ describe("useImportHistory – error handling", () => {
 
   it("sets loading to false in finally even when listDatasets throws", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
     mockListDatasets.mockRejectedValue(new Error("network error"));
 
     // Act
@@ -319,7 +319,7 @@ describe("useImportHistory – error handling", () => {
 describe("useImportHistory – sort order edge cases", () => {
   it("sorts a single entry without error", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
 
     const single = makeDataset({ createdAt: "2026-06-01T00:00:00Z" });
     mockListDatasets.mockResolvedValue([single]);
@@ -334,7 +334,7 @@ describe("useImportHistory – sort order edge cases", () => {
 
   it("sorts three entries in descending createdAt order", async () => {
     // Arrange
-    mockIsElectron.mockReturnValue(true);
+    mockIsDesktop.mockReturnValue(true);
 
     const ds1 = makeDataset({ id: "a", createdAt: "2026-01-01T00:00:00Z" });
     const ds2 = makeDataset({ id: "b", createdAt: "2026-03-01T00:00:00Z" });

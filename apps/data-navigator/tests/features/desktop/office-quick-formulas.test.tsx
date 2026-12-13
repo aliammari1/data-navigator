@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import OfficeFileEditor from "@/features/desktop/screens/OfficeFileEditor";
+import { OfficeFileEditor } from "@/adapters/documents";
 
 describe("Spreadsheet Quick Formula Palette & Number Formats", () => {
   it("renders all currency formatters (TND, EUR, USD) and number tools in the Accueil ribbon", async () => {

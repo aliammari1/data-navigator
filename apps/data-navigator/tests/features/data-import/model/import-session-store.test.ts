@@ -1,9 +1,6 @@
+import type { ParsedFileInfo } from "@dn/data-import/session";
+import { getOrderedFiles, useImportSession } from "@dn/data-import/session";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  getOrderedFiles,
-  useImportSession,
-} from "@/features/data-import/model/import-session-store";
-import type { ParsedFileInfo } from "@/features/data-import/model/types";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

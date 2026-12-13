@@ -11,7 +11,7 @@ vi.mock("better-sqlite3", () => {
   throw Object.assign(new Error("mocked dlopen failure"), { code: "ERR_DLOPEN_FAILED" });
 });
 
-import { createSqliteConnection, openSqliteHandle } from "@/platform/storage/db-bootstrap";
+import { createSqliteConnection, openSqliteHandle } from "@/adapters/storage/db-bootstrap";
 
 let dir: string;
 

@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   clamp,
   fmtAmount,
@@ -8,7 +7,8 @@ import {
   fmtPct,
   movingAverage,
   safeNum,
-} from "@/features/telecom/lib/format";
+} from "@dn/telecom/domain/format";
+import { describe, expect, it } from "vitest";
 
 // fr-FR formatting uses non-ASCII separators; normalise whitespace before asserting.
 const norm = (s: string) => s.replace(/\s/g, "");
@@ -43,15 +43,18 @@ describe("fmtAmount", () => {
 });
 
 describe("fmtPct", () => {
+  it("distinguishes zero from unavailable rates", () => {
+    expect([fmtPct(0), fmtPct(Number.NaN)]).toEqual(["0\u00a0%", "—"]);
+  });
   it("floors to one decimal to avoid rounding up to 100%", () => {
-    expect(fmtPct(99.97)).toBe("99.9%");
+    expect(fmtPct(99.97)).toBe("99,9\u00a0%");
   });
   it("drops the trailing .0", () => {
-    expect(fmtPct(50)).toBe("50%");
-    expect(fmtPct(100)).toBe("100%");
+    expect(fmtPct(50)).toBe("50\u00a0%");
+    expect(fmtPct(100)).toBe("100\u00a0%");
   });
   it("uses a <0.1% floor for tiny positive values", () => {
-    expect(fmtPct(0.05)).toBe("<0.1%");
+    expect(fmtPct(0.05)).toBe("<0,1\u00a0%");
   });
 });
 
@@ -62,10 +65,10 @@ describe("fmtDuration", () => {
     expect(fmtDuration(Number.NaN)).toBe("—");
   });
   it("renders milliseconds under a second", () => {
-    expect(fmtDuration(500)).toBe("500ms");
+    expect(fmtDuration(500)).toBe("500\u00a0ms");
   });
   it("renders seconds with two decimals at or above a second", () => {
-    expect(fmtDuration(1500)).toBe("1.50s");
+    expect(fmtDuration(1500)).toBe("1,50\u00a0s");
   });
 });
 

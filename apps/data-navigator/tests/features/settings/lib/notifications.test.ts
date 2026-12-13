@@ -40,7 +40,6 @@ vi.mock("@/core/stores/settings-store", () => {
 // ---- import the module under test and mock handles ----
 
 import { toast } from "sonner";
-import { useSettingsStore } from "@/core/stores/settings-store";
 import {
   isNotificationEnabled,
   type NotificationCategory,
@@ -49,7 +48,8 @@ import {
   notifyError,
   notifyQuery,
   notifyUpload,
-} from "@/features/settings/lib/notifications";
+} from "@/adapters/settings/notifications";
+import { useSettingsStore } from "@/core/stores/settings-store";
 
 const mockGetState = useSettingsStore.getState as unknown as Mock;
 const mockToast = toast as unknown as {

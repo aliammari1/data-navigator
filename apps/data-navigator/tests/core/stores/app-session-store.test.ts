@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the persistence boundary so store writes never touch fetch / SQLite.
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   canUseSettingsApi: () => false,
   getAppSettingRemote: vi.fn(async () => ({ value: null, updatedAt: null })),
   putAppSettingRemote: vi.fn(async () => null),
@@ -10,12 +10,12 @@ vi.mock("@/platform/settings/settings-client", () => ({
   exportAppSettingsRemote: vi.fn(async () => ({})),
 }));
 
+import { TELECOM_TABLE_BASE } from "@dn/telecom/domain/names";
 import {
   useTelecomSession,
   useTelecomSessionActions,
   useTelecomSessionStore,
 } from "@/core/stores/app-session-store";
-import { TELECOM_TABLE_BASE } from "@/features/telecom/lib/names";
 
 /** Reset to the documented defaults between tests for full isolation. */
 function resetStore() {

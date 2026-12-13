@@ -1,7 +1,6 @@
+import type { MenuGroup, MenuItem } from "@dn/desktop/menu";
 import { describe, expect, it } from "vitest";
-
-import { APP_MENUS } from "@/features/desktop/core/menu/menu-composer";
-import type { MenuGroup, MenuItem } from "@/features/desktop/core/menu/types";
+import { APP_MENUS } from "@/composition/desktop/core/menu/menu-composer";
 
 import { makeMenuContext } from "./menu-context";
 

@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---------- mocks (must be declared before any import of the target) ----------
 
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   exportAppSettingsRemote: vi.fn(),
   putAppSettingRemote: vi.fn(),
 }));
@@ -28,13 +28,13 @@ vi.mock("@/core/stores/settings-store", () => {
 
 // ---- now import the module under test and its mock handles ----
 
-import { useSettingsStore } from "@/core/stores/settings-store";
 import {
   buildSettingsBackup,
   downloadSettingsBackup,
   restoreSettingsFromFile,
-} from "@/features/settings/lib/settings-backup";
-import { exportAppSettingsRemote, putAppSettingRemote } from "@/platform/settings/settings-client";
+} from "@/adapters/settings/settings-backup";
+import { exportAppSettingsRemote, putAppSettingRemote } from "@/adapters/settings/settings-client";
+import { useSettingsStore } from "@/core/stores/settings-store";
 
 const mockExport = exportAppSettingsRemote as ReturnType<typeof vi.fn>;
 const mockPut = putAppSettingRemote as ReturnType<typeof vi.fn>;
@@ -407,6 +407,15 @@ describe("restoreSettingsFromFile – happy path", () => {
     await restoreSettingsFromFile(file);
 
     expect(mockRehydrate).toHaveBeenCalledTimes(1);
+  });
+
+  it("discards the stale local working copy before rehydrating", async () => {
+    window.localStorage.setItem("alpha", "stale");
+    const file = makeFile(JSON.stringify({ settings: { alpha: "restored" } }));
+
+    await restoreSettingsFromFile(file);
+
+    expect(window.localStorage.getItem("alpha")).toBeNull();
   });
 
   it("returns ok:true even when rehydrate() throws (non-fatal path)", async () => {

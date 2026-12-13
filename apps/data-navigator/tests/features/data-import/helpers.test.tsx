@@ -1,13 +1,12 @@
-import { describe, expect, it } from "vitest";
-
 import {
   columnInfoToColMeta,
   computeQualityScores,
   detectFileType,
   formatBytes,
   StatusStep,
-} from "@/features/data-import/model/helpers";
-import type { ColumnInfo } from "@/features/data-import/model/types";
+} from "@dn/data-import/pipeline";
+import type { ColumnInfo } from "@dn/data-import/session";
+import { describe, expect, it } from "vitest";
 import { render } from "../../test-utils";
 
 describe("formatBytes", () => {
@@ -16,12 +15,12 @@ describe("formatBytes", () => {
   });
   it("formats bytes, KB, MB and GB", () => {
     expect(formatBytes(512)).toBe("512 B");
-    expect(formatBytes(1024)).toBe("1 KB");
-    expect(formatBytes(1024 * 1024)).toBe("1 MB");
-    expect(formatBytes(5 * 1024 * 1024 * 1024)).toBe("5 GB");
+    expect(formatBytes(1024)).toBe("1,0 KB");
+    expect(formatBytes(1024 * 1024)).toBe("1,0 MB");
+    expect(formatBytes(5 * 1024 * 1024 * 1024)).toBe("5,0 GB");
   });
-  it("rounds to two decimals", () => {
-    expect(formatBytes(1536)).toBe("1.5 KB");
+  it("uses a decimal comma", () => {
+    expect(formatBytes(1536)).toBe("1,5 KB");
   });
 });
 

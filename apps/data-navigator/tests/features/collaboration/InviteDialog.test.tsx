@@ -1,6 +1,6 @@
+import { InviteDialog } from "@dn/collaboration/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { InviteDialog } from "@/features/collaboration/components/InviteDialog";
 
 vi.mock("qrcode", () => ({
   default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,AA==") },
@@ -8,12 +8,12 @@ vi.mock("qrcode", () => ({
 
 describe("InviteDialog copy controls", () => {
   afterEach(() => {
-    delete (window as Window & { electronClipboard?: unknown }).electronClipboard;
+    delete (window as Window & { desktopClipboard?: unknown }).desktopClipboard;
   });
 
-  it("copies the join URL through Electron", async () => {
+  it("copies the join URL through Tauri", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    (window as Window & { electronClipboard?: unknown }).electronClipboard = { writeText };
+    (window as Window & { desktopClipboard?: unknown }).desktopClipboard = { writeText };
     render(
       <InviteDialog
         open

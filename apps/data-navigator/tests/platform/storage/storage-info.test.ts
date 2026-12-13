@@ -4,7 +4,7 @@ import {
   getStorageInfo,
   isStoragePersisted,
   requestPersistence,
-} from "@/platform/storage/storage-info";
+} from "@/adapters/storage/storage-info";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -22,7 +22,7 @@ function makeStorageManager(overrides: Partial<StorageManager> = {}): StorageMan
 // the module freshly (vi.resetModules resets module cache).
 async function freshImport() {
   vi.resetModules();
-  return import("@/platform/storage/storage-info");
+  return import("@/adapters/storage/storage-info");
 }
 
 // ─── estimateStorage ─────────────────────────────────────────────────────────

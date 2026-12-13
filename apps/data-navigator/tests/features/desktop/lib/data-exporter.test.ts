@@ -6,9 +6,9 @@ import {
   exportDatasetToJson,
   exportRowsToCsv,
   rowsToCsv,
-} from "@/features/desktop/lib/data-exporter";
+} from "@/adapters/documents/data-exporter";
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: vi.fn(async (sql: string) => {
     if (sql.includes("mock_table")) {
       return [

@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   CANAL_CONFIG,
   CHART_PALETTE,
@@ -6,10 +5,11 @@ import {
   reattachCanalIcons,
   STATUS_COLORS,
   stripCanalIconsForPersist,
-} from "@/features/telecom/lib/canal-config";
-import type { RawCanalRow } from "@/features/telecom/lib/queries";
-import { STATUS_PRESENTATION } from "@/features/telecom/lib/status-definitions";
-import type { CanalKey, CanalSummary } from "@/features/telecom/types";
+} from "@dn/telecom/domain/canal-config";
+import type { RawCanalRow } from "@dn/telecom/domain/queries";
+import { STATUS_PRESENTATION } from "@dn/telecom/domain/status-definitions";
+import type { CanalKey, CanalSummary } from "@dn/telecom/domain/types";
+import { describe, expect, it } from "vitest";
 
 const ALL_CANAL_KEYS: CanalKey[] = [
   "bill_payment",

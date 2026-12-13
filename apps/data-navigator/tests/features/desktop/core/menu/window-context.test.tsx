@@ -1,11 +1,7 @@
+import { useWindowContext, useWindowId, WindowProvider } from "@dn/desktop/ui";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import {
-  useWindowContext,
-  useWindowId,
-  WindowProvider,
-} from "@/features/desktop/core/menu/window-context";
 
 /**
  * Behavioral tests for the WindowProvider context that lets a hosted feature

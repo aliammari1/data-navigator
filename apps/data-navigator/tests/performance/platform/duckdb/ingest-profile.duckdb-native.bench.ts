@@ -10,12 +10,12 @@ import { afterAll, beforeAll, bench, describe } from "vitest";
  * `pnpm run bench:duckdb`).
  *
  * Unlike the in-repo `tests/performance/**` benches — which mock the DuckDB IPC
- * boundary (`@/platform/electron/electron-fs`) so they can run under jsdom —
+ * boundary (`@/adapters/desktop/desktop-fs`) so they can run under jsdom —
  * this suite loads the REAL `@duckdb/node-api` native addon in a Node
  * environment (see `vitest.duckdb-bench.config.ts`, `environment: "node"`) and
  * exercises the actual data-onboarding hot path end to end:
  *
- *   1. CSV ingestion throughput — mirrors `electron/duckdb-service.ts`
+ *   1. CSV ingestion throughput — mirrors `src-tauri/src/duckdb_engine.rs`
  *      `registerCSVPathDataset`: a synthetic CSV is written to a temp file and
  *      ingested with the SAME SQL the app runs:
  *
@@ -48,7 +48,7 @@ import { afterAll, beforeAll, bench, describe } from "vitest";
  * which is the genuinely repeatable profiling cost.
  */
 
-// ─── SQL helpers (mirrored from electron/duckdb-service.ts) ──────────────────
+// ─── SQL helpers (mirrored from src-tauri/src/duckdb_engine.rs) ──────────────────
 
 const DEFAULT_CSV_SAMPLE_SIZE = 20_480;
 

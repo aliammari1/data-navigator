@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMenu } from "@/features/desktop/core/menu/apps/moudir-chat";
+import { buildMenu } from "@/composition/desktop/core/menu/apps/moudir-chat";
 import { findGroup, findItem, makeMenuContext, runAction } from "./_helpers";
 
 /**

@@ -6,32 +6,32 @@ import { describe, expect, it, vi } from "vitest";
 // the module graph resolves without touching real hardware/network/disk (same
 // boundary set as tests/features/telecom/lib/canal-groups.test.ts).
 
-vi.mock("@/platform/duckdb/duckdb", () => ({
+vi.mock("@/adapters/duckdb/duckdb", () => ({
   runReadOnlyQuery: vi.fn(),
 }));
 
-vi.mock("@/platform/duckdb/duckdb-fs", () => ({
+vi.mock("@/adapters/duckdb/duckdb-fs", () => ({
   registerLocalDatasetFile: vi.fn(),
 }));
 
-vi.mock("@/platform/electron/electron-fs", () => ({
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
   localDataPath: vi.fn(),
   writeLocalFile: vi.fn(),
 }));
 
-vi.mock("@/features/telecom/lib/queries", () => ({
+vi.mock("@dn/telecom/domain/queries", () => ({
   createTelecomEnrichedView: vi.fn(),
 }));
 
 // ─── Module under test ────────────────────────────────────────────────────────
 // Import AFTER vi.mock() calls so Vitest hoists the mocks correctly.
-import { ALL_VOICE_FIXED, ALL_VOICE_MOBILE } from "@/features/telecom/lib/canal-groups";
+import { ALL_VOICE_FIXED, ALL_VOICE_MOBILE } from "@dn/telecom/domain/canal-groups";
 import {
   ALL_CANAL_CHANNELS,
   aggregateCanalStatuses,
   CANAL_HIERARCHY,
   CANAL_NODE_BY_ID,
-} from "@/features/telecom/lib/canal-hierarchy";
+} from "@dn/telecom/domain/canal-hierarchy";
 import {
   BILL_PAYMENT_CHANNELS,
   CREDIT_TRANSFER,
@@ -40,8 +40,8 @@ import {
   RECHARGE_DATA_SABBA,
   VOUCHER_CONVERGENT_CARTE_ACTIVATION,
   VOUCHER_CONVERGENT_CARTE_GENERATION,
-} from "@/features/telecom/lib/report-engine";
-import { SPEC_REFUND_FILTER, SPEC_SUCCESS_FILTER } from "@/features/telecom/lib/status-definitions";
+} from "@dn/telecom/domain/report-engine";
+import { SPEC_REFUND_FILTER, SPEC_SUCCESS_FILTER } from "@dn/telecom/domain/status-definitions";
 
 function byId(id: string) {
   return CANAL_HIERARCHY.find((s) => s.id === id);

@@ -1,5 +1,5 @@
+import { compress, decompress } from "@dn/storage";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compress, decompress } from "@/platform/storage/compression";
 
 // ---------------------------------------------------------------------------
 // Helpers

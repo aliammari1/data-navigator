@@ -1,4 +1,3 @@
-import { bench, describe } from "vitest";
 import {
   fmtAmount,
   fmtCompact,
@@ -6,7 +5,8 @@ import {
   fmtPct,
   movingAverage,
   safeNum,
-} from "@/features/telecom/lib/format";
+} from "@dn/telecom/domain/format";
+import { bench, describe } from "vitest";
 
 /**
  * Performance benchmarks (run with `pnpm run bench`).

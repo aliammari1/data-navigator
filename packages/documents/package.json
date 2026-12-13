@@ -27,6 +27,26 @@
         "types": "./dist/plugin/index.d.cts",
         "default": "./dist/plugin/index.cjs"
       }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui.d.ts",
+        "default": "./dist/ui.js"
+      },
+      "require": {
+        "types": "./dist/ui.d.cts",
+        "default": "./dist/ui.cjs"
+      }
+    },
+    "./data-exporter": {
+      "import": {
+        "types": "./dist/data-exporter.d.ts",
+        "default": "./dist/data-exporter.js"
+      },
+      "require": {
+        "types": "./dist/data-exporter.d.cts",
+        "default": "./dist/data-exporter.cjs"
+      }
     }
   },
   "files": [
@@ -36,11 +56,18 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
   },
   "dependencies": {
+    "@dn/core": "workspace:*",
     "@dn/plugin-sdk": "workspace:*",
-    "@dn/ui": "workspace:*"
+    "@dn/ui": "workspace:*",
+    "docx": "9.8.1",
+    "exceljs": "4.4.0",
+    "lucide-react": "1.23.0",
+    "papaparse": "5.7.1",
+    "pptxgenjs": "4.0.1",
+    "sonner": "2.0.7"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -49,6 +76,7 @@
   "devDependencies": {
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/papaparse": "5.5.2",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",

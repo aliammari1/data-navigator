@@ -26,8 +26,11 @@ cleanly rather than failing.
 ## Installing a model for live runs
 
 The GGUF weights are **not** bundled. The app downloads them (while online) into
-`<userData>/models/llm/` — on Windows dev that is
-`%APPDATA%/Electron/models/llm/`. The default model is
+`<app data dir>/models/llm/`. On Windows that is
+`%APPDATA%/com.datanavigator.desktop/models/llm/`, on macOS
+`~/Library/Application Support/com.datanavigator.desktop/models/llm/`, and on
+Linux `$XDG_DATA_HOME/com.datanavigator.desktop/models/llm/` (default
+`~/.local/share`). The default model is
 `qwen2.5-1.5b-instruct-q4_k_m.gguf`.
 
 To point the harness at a model in a custom location, set `DN_MODEL_DIR`:
@@ -41,8 +44,9 @@ pnpm run test:eval:live
 DN_MODEL_DIR=/d/models/llm pnpm run test:eval:live
 ```
 
-The harness probes, in order: `DN_MODEL_DIR`, then the per-OS Electron userData
-location for both the dev (`Electron`) and packaged (`Data Navigator`) app names.
+The harness probes, in order: `DN_MODEL_DIR`, `APP_USER_DATA/models/llm`, the
+Tauri `app_data_dir()` location for `com.datanavigator.desktop`, and finally the
+legacy pre-Tauri paths so older installations are still found.
 
 ## Writing an eval
 

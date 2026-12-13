@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Global branding profile persistence (IndexedDB via Dexie).
  *
@@ -10,7 +8,7 @@
  * exports embed it fully offline.
  *
  * Mirrors the Dexie conventions already used by
- * `@/features/help/lib/onboarding-db` and `@/platform/storage/app-db`.
+ * `@/features/help/lib/onboarding-db` and `@/adapters/storage/app-db`.
  */
 
 import Dexie, { type Table } from "dexie";

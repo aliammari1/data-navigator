@@ -21,10 +21,10 @@ describe("analytics formatting and math", () => {
   });
 
   it("handles percentages, durations and average tickets", () => {
-    expect(fmtPct(0.05)).toBe("<0.1%");
-    expect(fmtPct(95.4)).toBe("95.4%");
-    expect(fmtDuration(500)).toBe("500ms");
-    expect(fmtDuration(2500)).toBe("2.50s");
+    expect(fmtPct(0.05)).toBe("<0,1\u00a0%");
+    expect(fmtPct(95.4)).toBe("95,4\u00a0%");
+    expect(fmtDuration(500)).toBe("500\u00a0ms");
+    expect(fmtDuration(2500)).toBe("2,50\u00a0s");
     expect(fmtAverageTicket(25.5)).toContain("TND");
   });
 

@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   TELECOM_ANALYTICS_DB,
   TELECOM_ANALYTICS_DB_VERSION,
@@ -8,7 +7,8 @@ import {
   TELECOM_SOURCE_STORE,
   TELECOM_TABLE_BASE,
   telecomTableName,
-} from "@/features/telecom/lib/names";
+} from "@dn/telecom/domain/names";
+import { describe, expect, it } from "vitest";
 
 describe("telecom/lib/names — constants", () => {
   it("exports TELECOM_TABLE_BASE as the base table name", () => {

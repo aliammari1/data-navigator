@@ -9,7 +9,7 @@ import {
   preloadChatPrompt,
   sendChatPrompt,
   suggestChatFollowUps,
-} from "@/platform/chat/chat-session-client";
+} from "@/adapters/chat/chat-session-adapter";
 
 /**
  * Unit tests for the Moudir live chat-session renderer bridge client.
@@ -20,7 +20,7 @@ import {
  * - lifecycle helpers (dispose/preload) are null-safe no-ops.
  * - read helpers (history/title/followUps) return safe empty defaults.
  * These tests lock down both the "no bridge" fallbacks and the streaming/
- * abort wiring `sendChatPrompt` builds on top of `window.electronChatSession`.
+ * abort wiring `sendChatPrompt` builds on top of `window.desktopChatSession`.
  */
 
 type Bridge = {
@@ -49,14 +49,14 @@ function installBridge(): Bridge {
     onToken: vi.fn(() => vi.fn()),
     onTool: vi.fn(() => vi.fn()),
   };
-  (window as unknown as { electronChatSession?: Bridge }).electronChatSession = bridge;
+  (window as unknown as { desktopChatSession?: Bridge }).desktopChatSession = bridge;
   return bridge;
 }
 
 describe("chat-session-client", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    (window as unknown as { electronChatSession?: Bridge }).electronChatSession = undefined;
+    (window as unknown as { desktopChatSession?: Bridge }).desktopChatSession = undefined;
   });
 
   describe("canUseChatSession", () => {
@@ -105,6 +105,15 @@ describe("chat-session-client", () => {
       );
     });
 
+    it("wraps a plain-string Tauri IPC rejection in ChatModelUnavailableError", async () => {
+      const bridge = installBridge();
+      bridge.open.mockRejectedValueOnce("Missing GGUF model: no offline model is ready.");
+
+      await expect(openChatSession({ conversationId: "c1" })).rejects.toBeInstanceOf(
+        ChatModelUnavailableError,
+      );
+    });
+
     it("wraps an 'AI provider not available' bridge rejection in ChatModelUnavailableError", async () => {
       const bridge = installBridge();
       bridge.open.mockRejectedValueOnce(new Error('AI provider "llamacpp" is not available.'));
@@ -128,7 +137,7 @@ describe("chat-session-client", () => {
   describe("sendChatPrompt", () => {
     it("throws a clear error when the bridge is absent", async () => {
       await expect(sendChatPrompt({ conversationId: "c1", text: "salut" })).rejects.toThrow(
-        /chat Moudir|electronChatSession/i,
+        /chat Moudir|desktopChatSession/i,
       );
     });
 
@@ -156,6 +165,7 @@ describe("chat-session-client", () => {
         conversationId: "c1",
         text: "salut",
         datasetId: "ds_active",
+        reportContext: "synthetic report snapshot",
         onToken,
         onTool,
       });
@@ -170,8 +180,42 @@ describe("chat-session-client", () => {
         conversationId: "c1",
         text: "salut",
         datasetId: "ds_active",
+        reportContext: "synthetic report snapshot",
         requestId: tokenRequestId,
       });
+    });
+
+    it("routes a leading playbook slash command to the bridge with its remainder text", async () => {
+      const bridge = installBridge();
+      bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
+
+      await sendChatPrompt({ conversationId: "c1", text: "/bilan résumé d'avril" });
+
+      expect(bridge.prompt).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "résumé d'avril", playbook: "bilan" }),
+      );
+    });
+
+    it("keeps the full text for a bare playbook command (no empty user turn)", async () => {
+      const bridge = installBridge();
+      bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
+
+      await sendChatPrompt({ conversationId: "c1", text: "/qualite" });
+
+      expect(bridge.prompt).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "/qualite", playbook: "qualite" }),
+      );
+    });
+
+    it("does not set a playbook for ordinary text", async () => {
+      const bridge = installBridge();
+      bridge.prompt.mockResolvedValueOnce({ text: "ok", toolEvents: [] });
+
+      await sendChatPrompt({ conversationId: "c1", text: "résume ces données" });
+
+      const promptInput = bridge.prompt.mock.calls[0][0] as Record<string, unknown>;
+      expect(promptInput.text).toBe("résume ces données");
+      expect(promptInput.playbook).toBeUndefined();
     });
 
     it("does not subscribe onToken/onTool when the caller does not pass them", async () => {

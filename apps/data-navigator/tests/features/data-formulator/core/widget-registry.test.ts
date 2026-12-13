@@ -1,7 +1,7 @@
+import type { ChartSpec } from "@dn/visualization";
+import type { FormulatorWidget, WidgetSize } from "@dn/visualization/ui";
+import { useWidgetRegistry } from "@dn/visualization/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChartSpec } from "@/features/data-formulator/core/types";
-import type { FormulatorWidget, WidgetSize } from "@/features/data-formulator/core/widget-registry";
-import { useWidgetRegistry } from "@/features/data-formulator/core/widget-registry";
 
 // ─── Fixtures ───────────────────────────────────────────────────────────────
 

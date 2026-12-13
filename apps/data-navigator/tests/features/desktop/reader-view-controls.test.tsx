@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { ReaderViewControls } from "@dn/documents/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ReaderViewControls } from "@/features/desktop/components/ReaderViewControls";
 
 describe("ReaderViewControls", () => {
   it("offers navigation, focus, view presets, and shortcut help", () => {

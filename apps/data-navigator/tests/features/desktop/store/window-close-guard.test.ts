@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 const editorWindow = {
   id: "editor-1",

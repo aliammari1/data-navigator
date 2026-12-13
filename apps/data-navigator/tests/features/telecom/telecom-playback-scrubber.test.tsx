@@ -1,8 +1,8 @@
+import { useTelecomTimeStore } from "@dn/telecom/domain/telecom-time-store";
+import type * as Types from "@dn/telecom/domain/types";
+import { TelecomPlaybackScrubber } from "@dn/telecom/ui/components/telecom-playback-scrubber";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { TelecomPlaybackScrubber } from "@/features/telecom/components/telecom-playback-scrubber";
-import { useTelecomTimeStore } from "@/features/telecom/lib/telecom-time-store";
-import type * as Types from "@/features/telecom/types";
 
 describe("Telecom Anomaly Time Scrubbing & Playback Simulator", () => {
   const sampleHourly: Types.HourlyRow[] = [
@@ -86,7 +86,7 @@ describe("Telecom Anomaly Time Scrubbing & Playback Simulator", () => {
     // Check hourly metrics for hour 14
     expect(screen.getByTestId("summary-volume")).toHaveTextContent("12 000 tx");
     expect(screen.getByTestId("summary-declined")).toHaveTextContent("2 400 refus");
-    expect(screen.getByTestId("summary-success")).toHaveTextContent("80%");
+    expect(screen.getByTestId("summary-success")).toHaveTextContent("80 %");
 
     // Check critical anomaly indicator for 20% failure
     expect(screen.getByTestId("summary-status-badge")).toHaveTextContent("Incident critique");

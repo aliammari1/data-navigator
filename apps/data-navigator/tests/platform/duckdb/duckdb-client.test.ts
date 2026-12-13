@@ -22,7 +22,7 @@ const bridgeMocks = vi.hoisted(() => ({
   resetCancelToken: vi.fn(),
 }));
 
-import { duckdbBridge, duckdbClient, hasElectronDuckDB } from "@/platform/duckdb/duckdb-client";
+import { duckdbBridge, duckdbClient, hasDesktopDuckDB } from "@/adapters/duckdb/duckdb-client";
 
 type CSVInput = Parameters<typeof duckdbClient.registerCSVPathDataset>[0];
 type ParquetInput = Parameters<typeof duckdbClient.registerParquetPathDataset>[0];
@@ -34,7 +34,7 @@ const refInput = { datasetId: "ds1" } as unknown as Parameters<
 >[0];
 
 function installBridge() {
-  (window as unknown as Record<string, unknown>).electronDuckDB = bridgeMocks;
+  (window as unknown as Record<string, unknown>).desktopDuckDB = bridgeMocks;
   for (const fn of Object.values(bridgeMocks)) fn.mockReset();
   bridgeMocks.init.mockResolvedValue({ success: true });
   duckdbClient.reset();
@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe("duckdbClient availability", () => {
   it("reports unavailable without the preload bridge", () => {
-    delete (window as unknown as Record<string, unknown>).electronDuckDB;
+    delete (window as unknown as Record<string, unknown>).desktopDuckDB;
     expect(duckdbClient.available).toBe(false);
     expect(duckdbClient.ready).toBe(false);
     expect(duckdbClient.failed).toBe(false);
@@ -57,7 +57,7 @@ describe("duckdbClient availability", () => {
   });
 
   it("rejects operations when the bridge is missing", async () => {
-    delete (window as unknown as Record<string, unknown>).electronDuckDB;
+    delete (window as unknown as Record<string, unknown>).desktopDuckDB;
     await expect(duckdbClient.listDatasets()).rejects.toThrow(/unavailable/i);
   });
 });
@@ -152,28 +152,28 @@ describe("duckdbClient dataset operations", () => {
   });
 });
 
-describe("hasElectronDuckDB()", () => {
-  it("returns false when electronDuckDB is absent", () => {
-    delete (window as unknown as Record<string, unknown>).electronDuckDB;
-    expect(hasElectronDuckDB()).toBe(false);
+describe("hasDesktopDuckDB()", () => {
+  it("returns false when desktopDuckDB is absent", () => {
+    delete (window as unknown as Record<string, unknown>).desktopDuckDB;
+    expect(hasDesktopDuckDB()).toBe(false);
   });
 
-  it("returns true when electronDuckDB is present", () => {
-    (window as unknown as Record<string, unknown>).electronDuckDB = bridgeMocks;
-    expect(hasElectronDuckDB()).toBe(true);
+  it("returns true when desktopDuckDB is present", () => {
+    (window as unknown as Record<string, unknown>).desktopDuckDB = bridgeMocks;
+    expect(hasDesktopDuckDB()).toBe(true);
   });
 });
 
 describe("duckdbBridge() exported accessor", () => {
-  it("throws when electronDuckDB is absent", () => {
-    delete (window as unknown as Record<string, unknown>).electronDuckDB;
+  it("throws when desktopDuckDB is absent", () => {
+    delete (window as unknown as Record<string, unknown>).desktopDuckDB;
     expect(() => duckdbBridge()).toThrow(
-      "electronDuckDB not available — ensure the app is running inside Electron.",
+      "desktopDuckDB not available — ensure the app is running inside Tauri.",
     );
   });
 
-  it("returns the bridge when electronDuckDB is present", () => {
-    (window as unknown as Record<string, unknown>).electronDuckDB = bridgeMocks;
+  it("returns the bridge when desktopDuckDB is present", () => {
+    (window as unknown as Record<string, unknown>).desktopDuckDB = bridgeMocks;
     expect(duckdbBridge()).toBe(bridgeMocks);
   });
 });

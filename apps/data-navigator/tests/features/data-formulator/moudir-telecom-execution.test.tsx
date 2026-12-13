@@ -1,18 +1,20 @@
+import type { MoudirArtifact } from "@dn/ai-assistant/client";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MoudirCanvas } from "@/components/moudir-chat/moudir-canvas";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
+import * as duckdbModule from "@/adapters/duckdb/duckdb";
 import {
   executeMoudirQuery,
   exportQueryResultsToCsv,
   saveQueryResultToDesktop,
   translateNaturalLanguageToSql,
-} from "@/features/data-formulator/core/duckdb-bridge";
-import type { MoudirArtifact } from "@/features/data-formulator/store/moudir-chat-store";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
-import * as duckdbModule from "@/platform/duckdb/duckdb";
+} from "@/adapters/viz/duckdb-chart-bridge";
+import { MoudirCanvas } from "@/components/moudir-chat/moudir-canvas";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 describe("Milestone 45: Moudir Copilot Offline Semantic Search & Telecom Dataset Cross-Querying", () => {
   beforeEach(() => {
+    installMoudirChatHost();
     useDesktopStore.setState({ desktopFiles: [] });
     vi.restoreAllMocks();
   });

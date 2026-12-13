@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFoldersStore } from "@/core/stores/folders-store";
 
 // ─── Mock persistence boundary (no real fetch/SQLite) ─────────────────────────
-vi.mock("@/platform/settings/settings-client", () => ({
+vi.mock("@/adapters/settings/settings-client", () => ({
   canUseSettingsApi: () => false,
   getAppSettingRemote: vi.fn(async () => ({ value: null, updatedAt: null })),
   putAppSettingRemote: vi.fn(async () => null),

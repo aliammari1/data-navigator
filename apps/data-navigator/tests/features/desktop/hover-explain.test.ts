@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
 import {
   cacheKey,
   clearExplanationCache,
   getCachedExplanation,
   setCachedExplanation,
-} from "@/features/desktop/components/hover-explain";
+} from "@dn/desktop/ui";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("hover-explain LRU cache", () => {
   beforeEach(() => {

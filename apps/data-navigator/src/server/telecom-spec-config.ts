@@ -1,6 +1,6 @@
-import { loadConfig, watchConfig } from "c12";
-import { DEFAULT_TELECOM_SPEC } from "@/features/telecom/lib/telecom-spec-default";
-import { type TelecomSpec, TelecomSpecSchema } from "@/features/telecom/lib/telecom-spec-schema";
+import { DEFAULT_TELECOM_SPEC } from "@dn/telecom/domain/telecom-spec-default";
+import { type TelecomSpec, TelecomSpecSchema } from "@dn/telecom/domain/telecom-spec-schema";
+import { loadConfig } from "c12";
 import { resolveAppRootDir } from "@/server/dev-data-dir";
 
 export interface LoadedTelecomSpec {
@@ -12,7 +12,7 @@ export interface LoadedTelecomSpec {
 export interface TelecomSpecLoaderOptions {
   /** Directory to search for `telecom-spec.config.{yaml,yml,json,ts}` (defaults to app root). */
   cwd?: string;
-  /** Optional explicit config file path (e.g. a user override in Electron `userData`). */
+  /** Optional explicit config file path (e.g. a user override in Tauri `userData`). */
   configFile?: string;
 }
 
@@ -73,31 +73,4 @@ export async function loadTelecomSpecConfig(
     configFile: loaded.configFile,
     layers: loaded.layers?.length ?? 0,
   };
-}
-
-/**
- * Watch `telecom-spec.config.yaml` (and any `extends` layers) for live reloads via `c12`.
- */
-export async function watchTelecomSpecConfig(
-  onUpdate: (spec: TelecomSpec) => void,
-  options: TelecomSpecLoaderOptions = {},
-) {
-  const cwd = options.cwd ?? resolveAppRootDir();
-  return watchConfig<TelecomSpec>({
-    name: "telecom-spec",
-    cwd,
-    configFile: options.configFile ?? "telecom-spec.config",
-    defaultConfig: DEFAULT_TELECOM_SPEC,
-    merger: (...configs) => mergeSpecLayers(...configs.reverse()),
-    dotenv: false,
-    packageJson: false,
-    rcFile: false,
-    globalRc: false,
-    onUpdate({ newConfig }) {
-      const parsed = TelecomSpecSchema.safeParse(newConfig.config);
-      if (parsed.success) {
-        onUpdate(parsed.data);
-      }
-    },
-  });
 }

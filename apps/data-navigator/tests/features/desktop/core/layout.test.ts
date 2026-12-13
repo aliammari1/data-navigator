@@ -21,7 +21,7 @@ import {
   MIN_WIN_W,
   maximizedRect,
   WINDOW_MARGIN,
-} from "@/features/desktop/core/layout";
+} from "@dn/desktop";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 

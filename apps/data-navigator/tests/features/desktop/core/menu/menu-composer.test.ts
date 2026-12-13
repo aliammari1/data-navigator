@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * type-only import), so importing them for real is safe and keeps this suite
  * honest about the actual composition graph.
  *
- * `@/features/desktop/store/desktop-store` is mocked to a minimal data-only
+ * `@/composition/desktop/store/desktop-store` is mocked to a minimal data-only
  * stand-in (as in universal.test.ts) since `universal.tsx` only reads its
  * WALLPAPERS/GLASS_PALETTES constants.
  */
@@ -26,23 +26,23 @@ const h = vi.hoisted(() => ({
   settingsImpl: (_ctx: unknown) => [] as unknown[],
 }));
 
-vi.mock("@/features/desktop/core/menu/apps/settings", () => ({
+vi.mock("@/composition/desktop/core/menu/apps/settings", () => ({
   buildMenu: (ctx: unknown) => h.settingsImpl(ctx),
 }));
 
-vi.mock("@/features/desktop/core/menu/apps/diagnostics", () => ({
+vi.mock("@/composition/desktop/core/menu/apps/diagnostics", () => ({
   buildMenu: () => {
     throw new Error("diagnostics builder exploded");
   },
 }));
 
-vi.mock("@/features/desktop/store/desktop-store", () => ({
+vi.mock("@/core/stores/desktop-store", () => ({
   WALLPAPERS: [{ id: "dawn", label: "Aube", css: "var(--wp-dawn)" }],
   GLASS_PALETTES: [{ id: "sand", label: "Cyan", swatch: "g1" }],
 }));
 
-import { getAppMenuGroups } from "@/features/desktop/core/menu/menu-composer";
-import type { MenuContext, MenuGroup, MenuItem } from "@/features/desktop/core/menu/types";
+import type { MenuContext, MenuGroup, MenuItem } from "@dn/desktop/menu";
+import { getAppMenuGroups } from "@/composition/desktop/core/menu/menu-composer";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

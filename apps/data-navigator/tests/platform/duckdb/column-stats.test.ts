@@ -10,12 +10,12 @@ const h = vi.hoisted(() => ({
   runReadOnlyQuery: vi.fn(),
 }));
 
-vi.mock("@/platform/duckdb/duckdb", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/platform/duckdb/duckdb")>();
+vi.mock("@/adapters/duckdb/duckdb", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/adapters/duckdb/duckdb")>();
   return { ...actual, runReadOnlyQuery: h.runReadOnlyQuery };
 });
 
-import type { ColumnInfo } from "@/features/data-formulator/core/types";
+import type { ColumnInfo } from "@dn/visualization";
 // ─── Module under test ────────────────────────────────────────────────────────
 // Import AFTER vi.mock() so Vitest applies the mock to fetchColumnStats' import.
 import {
@@ -24,7 +24,7 @@ import {
   NUM_BINS,
   type StatColumn,
   TOP_K,
-} from "@/platform/duckdb/column-stats";
+} from "@/adapters/duckdb/column-stats";
 
 const BASE = 'SELECT * FROM "ds_view"';
 

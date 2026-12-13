@@ -1,5 +1,5 @@
+import { getUniqueFolderName } from "@dn/data-catalog/model";
 import { describe, expect, it } from "vitest";
-import { getUniqueFolderName } from "@/features/folders/lib/folder-naming";
 
 describe("getUniqueFolderName", () => {
   it("returns the desired name if it is not taken", () => {

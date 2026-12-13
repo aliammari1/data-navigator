@@ -1,5 +1,5 @@
+import { isExcelFile, xlsxToPipeCSV } from "@dn/data-import/parsers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isExcelFile, xlsxToPipeCSV } from "@/platform/parsers/xlsx-to-csv";
 
 // ---------------------------------------------------------------------------
 // ExcelJS mock

@@ -1,0 +1,73 @@
+{
+  "v": 1,
+  "id": "01950000-0000-7000-8000-000000000001",
+  "sourceKind": "verified-metric",
+  "metricId": "successful-amount",
+  "metricVariant": "channel-voucher-aware",
+  "definitionFingerprint": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "dimensionId": "business-channel",
+  "scope": {
+    "v": 1,
+    "datasetId": "ds_synth_ops_01",
+    "datasetGeneration": "gen_synth_0001",
+    "period": {
+      "start": "2026-12-03",
+      "end": "2026-12-04",
+      "timezone": "Africa/Tunis"
+    },
+    "comparison": {
+      "rule": "previous-day",
+      "start": "2026-12-02",
+      "end": "2026-12-03"
+    },
+    "population": "business-channel-transactions",
+    "filters": [
+      {
+        "dimensionId": "business-channel",
+        "op": "in",
+        "values": ["USSD", "App Mobile"]
+      }
+    ],
+    "specFingerprint": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+    "metricVariants": {
+      "successful-amount": "channel-voucher-aware"
+    }
+  },
+  "fields": [
+    {
+      "id": "business-channel",
+      "labelFr": "Canal métier",
+      "unit": null,
+      "role": "dimension"
+    },
+    {
+      "id": "successful-amount",
+      "labelFr": "Montant réussi",
+      "unit": "currency",
+      "role": "measure",
+      "currencyCode": "TND"
+    }
+  ],
+  "rows": [
+    {
+      "business-channel": "USSD",
+      "successful-amount": 1200.5
+    },
+    {
+      "business-channel": "App Mobile",
+      "successful-amount": 450.25
+    }
+  ],
+  "rowCountTotal": 2,
+  "truncated": false,
+  "completeness": {
+    "complete": true,
+    "incompleteDays": [],
+    "unequalComparisonCoverage": false,
+    "mixedCurrency": false,
+    "nullCategoryCount": 0,
+    "zeroDenominatorCount": 0
+  },
+  "queryText": "SELECT business_channel AS \"business-channel\", SUM(amount_tnd) AS \"successful-amount\" FROM dataset_view WHERE tx_date >= ? AND tx_date < ? AND status = ? GROUP BY business_channel ORDER BY \"successful-amount\" DESC LIMIT 50",
+  "createdAt": 1796342400000
+}

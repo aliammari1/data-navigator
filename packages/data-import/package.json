@@ -37,6 +37,56 @@
         "types": "./dist/plugin/index.d.cts",
         "default": "./dist/plugin/index.cjs"
       }
+    },
+    "./csv": {
+      "import": {
+        "types": "./dist/csv/index.d.ts",
+        "default": "./dist/csv/index.js"
+      },
+      "require": {
+        "types": "./dist/csv/index.d.cts",
+        "default": "./dist/csv/index.cjs"
+      }
+    },
+    "./session": {
+      "import": {
+        "types": "./dist/session/index.d.ts",
+        "default": "./dist/session/index.js"
+      },
+      "require": {
+        "types": "./dist/session/index.d.cts",
+        "default": "./dist/session/index.cjs"
+      }
+    },
+    "./parsers": {
+      "import": {
+        "types": "./dist/parsers/index.d.ts",
+        "default": "./dist/parsers/index.js"
+      },
+      "require": {
+        "types": "./dist/parsers/index.d.cts",
+        "default": "./dist/parsers/index.cjs"
+      }
+    },
+    "./pipeline": {
+      "import": {
+        "types": "./dist/pipeline/index.d.ts",
+        "default": "./dist/pipeline/index.js"
+      },
+      "require": {
+        "types": "./dist/pipeline/index.d.cts",
+        "default": "./dist/pipeline/index.cjs"
+      }
+    },
+    "./screens": {
+      "import": {
+        "types": "./dist/screens/index.d.ts",
+        "default": "./dist/screens/index.js"
+      },
+      "require": {
+        "types": "./dist/screens/index.d.cts",
+        "default": "./dist/screens/index.cjs"
+      }
     }
   },
   "files": [
@@ -46,20 +96,30 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
   },
   "dependencies": {
     "@dn/core": "workspace:*",
     "@dn/plugin-sdk": "workspace:*",
-    "@dn/ui": "workspace:*"
+    "@dn/ui": "workspace:*",
+    "exceljs": "4.4.0",
+    "papaparse": "5.7.1",
+    "simple-statistics": "7.9.2",
+    "@dn/data-engine": "workspace:*",
+    "lucide-react": "1.23.0",
+    "motion": "12.42.2",
+    "@tanstack/react-virtual": "3.14.22",
+    "react-dropzone": "15.0.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/papaparse": "5.5.2",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
@@ -67,6 +127,7 @@
     "react-dom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zustand": "5.0.14"
   }
 }

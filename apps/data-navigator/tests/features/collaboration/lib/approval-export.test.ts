@@ -1,5 +1,5 @@
+import { downloadApprovalRecord } from "@dn/collaboration/ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { downloadApprovalRecord } from "@/features/collaboration/lib/approval-export";
 
 describe("downloadApprovalRecord", () => {
   afterEach(() => vi.restoreAllMocks());

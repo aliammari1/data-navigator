@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * Human-readable audit manifest for src/features/telecom/components.
+ * Human-readable audit manifest for packages/telecom/src/ui/components.
  * Run after check-telecom-dumb-ui.mjs (CI should run both).
  */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const COMPONENTS_DIR = path.join(ROOT, "src/features/telecom/components");
+const COMPONENTS_DIR = path.resolve(ROOT, "../../packages/telecom/src/ui/components");
 
 const ALLOWED_LIB_PREFIXES = [
-  "@/features/telecom/lib/format",
-  "@/features/telecom/lib/telecom-presentation",
-  "@/features/telecom/lib/telecom-data-types",
-  "@/features/telecom/lib/report-engine",
-  "@/features/telecom/lib/overview-flow-graph",
-  "@/features/telecom/lib/analytics-sqlite-snapshot",
-  "@/features/telecom/lib/telecom-dataset",
-  "@/features/telecom/lib/telecom-time-store",
-  "@/features/telecom/lib/canal-groups",
+  "@dn/telecom/domain/format",
+  "@dn/telecom/domain/telecom-presentation",
+  "@dn/telecom/domain/telecom-data-types",
+  "@dn/telecom/domain/report-engine",
+  "@dn/telecom/domain/overview-flow-graph",
+  "@dn/telecom/domain/analytics-sqlite-snapshot",
+  "@dn/telecom/domain/telecom-dataset",
+  "@dn/telecom/domain/telecom-time-store",
+  "@dn/telecom/domain/canal-groups",
 ];
 
 async function walk(dir) {
@@ -38,13 +38,13 @@ const rows = [];
 for (const file of files) {
   const rel = path.relative(COMPONENTS_DIR, file);
   const src = await readFile(file, "utf8");
-  const hooks = (src.match(/@\/features\/telecom\/hooks\//g) ?? []).length;
+  const hooks = (src.match(/(?:\.\.\/hooks|@dn\/telecom\/ui\/hooks)\//g) ?? []).length;
   const presentation = src.includes("telecom-presentation");
   const hasMemoCallback = /\buse(Callback|Memo)\(/.test(src);
   const hasEffect = /\buseEffect\(/.test(src);
-  const libImports = [...src.matchAll(/from\s+["'](@\/features\/telecom\/lib\/[^"']+)["']/g)].map(
-    (m) => m[1],
-  );
+  const libImports = [
+    ...src.matchAll(/from\s+["']((?:@dn\/telecom\/domain|(?:\.\.\/)+domain)\/[^"']+)["']/g),
+  ].map((m) => m[1].replace(/^(?:\.\.\/)+domain\//, "@dn/telecom/domain/"));
   const otherLib = libImports.filter(
     (p) => !ALLOWED_LIB_PREFIXES.some((ok) => p === ok || p.startsWith(ok)),
   );

@@ -1,24 +1,24 @@
 /**
  * Unit tests for src/platform/viz/save-bytes.ts
  *
- * Strategy: mock the electron-fs bridge functions (hasElectronFS, saveFileDialog,
+ * Strategy: mock the desktop FS bridge functions (hasDesktopFS, saveFileDialog,
  * writeLocalFile) and relevant DOM APIs (URL.createObjectURL, URL.revokeObjectURL,
- * document.createElement). Exercise both the Electron path and the browser
+ * document.createElement). Exercise both the Tauri path and the browser
  * fallback path, and all four ExportKind values.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// ─── Mock electron-fs before importing the target module ─────────────────────
+// ─── Mock desktop FS before importing the target module ─────────────────────
 
-vi.mock("@/platform/electron/electron-fs", () => ({
-  hasElectronFS: vi.fn(),
+vi.mock("@/adapters/desktop/desktop-fs", () => ({
+  hasDesktopFS: vi.fn(),
   saveFileDialog: vi.fn(),
   writeLocalFile: vi.fn(),
 }));
 
-import * as electronFs from "@/platform/electron/electron-fs";
-import { saveBytes } from "@/platform/viz/save-bytes";
+import * as desktopFs from "@/adapters/desktop/desktop-fs";
+import { saveBytes } from "@/adapters/viz/save-bytes-adapter";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -40,32 +40,32 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// ─── Electron path ────────────────────────────────────────────────────────────
+// ─── Tauri path ────────────────────────────────────────────────────────────
 
-describe("saveBytes — Electron path (hasElectronFS = true)", () => {
+describe("saveBytes — Tauri path (hasDesktopFS = true)", () => {
   beforeEach(() => {
-    vi.mocked(electronFs.hasElectronFS).mockReturnValue(true);
+    vi.mocked(desktopFs.hasDesktopFS).mockReturnValue(true);
   });
 
   it("returns { saved: false } when the user cancels the save dialog", async () => {
     // Arrange
-    vi.mocked(electronFs.saveFileDialog).mockResolvedValue(null);
-    vi.mocked(electronFs.writeLocalFile).mockResolvedValue(undefined);
+    vi.mocked(desktopFs.saveFileDialog).mockResolvedValue(null);
+    vi.mocked(desktopFs.writeLocalFile).mockResolvedValue(undefined);
 
     // Act
     const result = await saveBytes(makeBytes(), "report.pdf", "pdf");
 
     // Assert
     expect(result).toEqual({ saved: false });
-    expect(electronFs.saveFileDialog).toHaveBeenCalledOnce();
-    expect(electronFs.writeLocalFile).not.toHaveBeenCalled();
+    expect(desktopFs.saveFileDialog).toHaveBeenCalledOnce();
+    expect(desktopFs.writeLocalFile).not.toHaveBeenCalled();
   });
 
   it("returns { saved: true, path } and writes the file when dialog succeeds", async () => {
     // Arrange
     const filePath = "/home/user/report.pdf";
-    vi.mocked(electronFs.saveFileDialog).mockResolvedValue(filePath);
-    vi.mocked(electronFs.writeLocalFile).mockResolvedValue(undefined);
+    vi.mocked(desktopFs.saveFileDialog).mockResolvedValue(filePath);
+    vi.mocked(desktopFs.writeLocalFile).mockResolvedValue(undefined);
     const bytes = makeBytes();
 
     // Act
@@ -73,19 +73,19 @@ describe("saveBytes — Electron path (hasElectronFS = true)", () => {
 
     // Assert
     expect(result).toEqual({ saved: true, path: filePath });
-    expect(electronFs.writeLocalFile).toHaveBeenCalledWith(filePath, bytes);
+    expect(desktopFs.writeLocalFile).toHaveBeenCalledWith(filePath, bytes);
   });
 
   it("passes the correct defaultPath and pdf filter to saveFileDialog", async () => {
     // Arrange
-    vi.mocked(electronFs.saveFileDialog).mockResolvedValue("/out/export.pdf");
-    vi.mocked(electronFs.writeLocalFile).mockResolvedValue(undefined);
+    vi.mocked(desktopFs.saveFileDialog).mockResolvedValue("/out/export.pdf");
+    vi.mocked(desktopFs.writeLocalFile).mockResolvedValue(undefined);
 
     // Act
     await saveBytes(makeBytes(), "export.pdf", "pdf");
 
     // Assert
-    expect(electronFs.saveFileDialog).toHaveBeenCalledWith({
+    expect(desktopFs.saveFileDialog).toHaveBeenCalledWith({
       defaultPath: "export.pdf",
       filters: [{ name: "PDF Document", extensions: ["pdf"] }],
     });
@@ -93,14 +93,14 @@ describe("saveBytes — Electron path (hasElectronFS = true)", () => {
 
   it("uses the correct xlsx filter for kind=xlsx", async () => {
     // Arrange
-    vi.mocked(electronFs.saveFileDialog).mockResolvedValue("/out/data.xlsx");
-    vi.mocked(electronFs.writeLocalFile).mockResolvedValue(undefined);
+    vi.mocked(desktopFs.saveFileDialog).mockResolvedValue("/out/data.xlsx");
+    vi.mocked(desktopFs.writeLocalFile).mockResolvedValue(undefined);
 
     // Act
     await saveBytes(makeBytes(), "data.xlsx", "xlsx");
 
     // Assert
-    expect(electronFs.saveFileDialog).toHaveBeenCalledWith({
+    expect(desktopFs.saveFileDialog).toHaveBeenCalledWith({
       defaultPath: "data.xlsx",
       filters: [{ name: "Excel Workbook", extensions: ["xlsx"] }],
     });
@@ -108,14 +108,14 @@ describe("saveBytes — Electron path (hasElectronFS = true)", () => {
 
   it("uses the correct docx filter for kind=docx", async () => {
     // Arrange
-    vi.mocked(electronFs.saveFileDialog).mockResolvedValue("/out/document.docx");
-    vi.mocked(electronFs.writeLocalFile).mockResolvedValue(undefined);
+    vi.mocked(desktopFs.saveFileDialog).mockResolvedValue("/out/document.docx");
+    vi.mocked(desktopFs.writeLocalFile).mockResolvedValue(undefined);
 
     // Act
     await saveBytes(makeBytes(), "document.docx", "docx");
 
     // Assert
-    expect(electronFs.saveFileDialog).toHaveBeenCalledWith({
+    expect(desktopFs.saveFileDialog).toHaveBeenCalledWith({
       defaultPath: "document.docx",
       filters: [{ name: "Word Document", extensions: ["docx"] }],
     });
@@ -123,14 +123,14 @@ describe("saveBytes — Electron path (hasElectronFS = true)", () => {
 
   it("uses the correct pptx filter for kind=pptx", async () => {
     // Arrange
-    vi.mocked(electronFs.saveFileDialog).mockResolvedValue("/out/slides.pptx");
-    vi.mocked(electronFs.writeLocalFile).mockResolvedValue(undefined);
+    vi.mocked(desktopFs.saveFileDialog).mockResolvedValue("/out/slides.pptx");
+    vi.mocked(desktopFs.writeLocalFile).mockResolvedValue(undefined);
 
     // Act
     await saveBytes(makeBytes(), "slides.pptx", "pptx");
 
     // Assert
-    expect(electronFs.saveFileDialog).toHaveBeenCalledWith({
+    expect(desktopFs.saveFileDialog).toHaveBeenCalledWith({
       defaultPath: "slides.pptx",
       filters: [{ name: "PowerPoint Presentation", extensions: ["pptx"] }],
     });
@@ -139,9 +139,9 @@ describe("saveBytes — Electron path (hasElectronFS = true)", () => {
 
 // ─── Browser fallback path ────────────────────────────────────────────────────
 
-describe("saveBytes — Browser fallback path (hasElectronFS = false)", () => {
+describe("saveBytes — Browser fallback path (hasDesktopFS = false)", () => {
   beforeEach(() => {
-    vi.mocked(electronFs.hasElectronFS).mockReturnValue(false);
+    vi.mocked(desktopFs.hasDesktopFS).mockReturnValue(false);
   });
 
   it("returns { saved: true } without a path when falling back to browser download", async () => {
@@ -245,7 +245,7 @@ describe("saveBytes — Browser fallback path (hasElectronFS = false)", () => {
     await saveBytes(makeBytes(), "report.pdf", "pdf");
 
     // Assert
-    expect(electronFs.saveFileDialog).not.toHaveBeenCalled();
-    expect(electronFs.writeLocalFile).not.toHaveBeenCalled();
+    expect(desktopFs.saveFileDialog).not.toHaveBeenCalled();
+    expect(desktopFs.writeLocalFile).not.toHaveBeenCalled();
   });
 });

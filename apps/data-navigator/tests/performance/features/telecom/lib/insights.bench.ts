@@ -1,18 +1,18 @@
-import { bench, describe } from "vitest";
 import {
   computeAIInsights,
   computeCanalRiskScore,
   detectHourlyAnomalies,
   generateNarrative,
   linearRegression,
-} from "@/features/telecom/lib/insights";
+} from "@dn/telecom/domain/insights";
 import type {
   CanalKey,
   CanalSummary,
   HourlyRow,
   KPISummary,
   StatusRow,
-} from "@/features/telecom/types";
+} from "@dn/telecom/domain/types";
+import { bench, describe } from "vitest";
 
 /**
  * Performance benchmarks for the telecom report-computation analytics

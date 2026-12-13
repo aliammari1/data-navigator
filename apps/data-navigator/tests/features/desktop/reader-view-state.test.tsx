@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { useReaderHistory, useStoredReaderView } from "@dn/documents";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useReaderHistory, useStoredReaderView } from "@/features/desktop/lib/reader-view-state";
 
 describe("reader view state", () => {
   beforeEach(() => window.localStorage.clear());

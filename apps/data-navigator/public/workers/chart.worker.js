@@ -1,5 +1,11 @@
 // \0rolldown/runtime.js
+var __create = Object.create;
 var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __exportAll = (all, no_symbols) => {
 	let target = {};
 	for (var name in all) {
@@ -13,275 +19,671 @@ var __exportAll = (all, no_symbols) => {
 	}
 	return target;
 };
+var __copyProps = (to, from, except, desc) => {
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+			key = keys[i];
+			if (!__hasOwnProp.call(to, key) && key !== except) {
+				__defProp(to, key, {
+					get: ((k) => from[k]).bind(null, key),
+					enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+				});
+			}
+		}
+	}
+	return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+	value: mod,
+	enumerable: true
+}) : target, mod));
 
-// ../../node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
-/**
-* @license
-* Copyright 2019 Google LLC
-* SPDX-License-Identifier: Apache-2.0
-*/
-const proxyMarker = Symbol("Comlink.proxy");
-const createEndpoint = Symbol("Comlink.endpoint");
-const releaseProxy = Symbol("Comlink.releaseProxy");
-const finalizer = Symbol("Comlink.finalizer");
-const throwMarker = Symbol("Comlink.thrown");
-const isObject$4 = (val) => typeof val === "object" && val !== null || typeof val === "function";
-/**
-* Allows customizing the serialization of certain values.
-*/
-const transferHandlers = /* @__PURE__ */ new Map([["proxy", {
-	canHandle: (val) => isObject$4(val) && val[proxyMarker],
-	serialize(obj) {
-		const { port1, port2 } = new MessageChannel();
-		expose(obj, port1);
-		return [port2, [port2]];
-	},
-	deserialize(port) {
-		port.start();
-		return wrap(port);
-	}
-}], ["throw", {
-	canHandle: (value) => isObject$4(value) && throwMarker in value,
-	serialize({ value }) {
-		let serialized;
-		if (value instanceof Error) serialized = {
-			isError: true,
-			value: {
-				message: value.message,
-				name: value.name,
-				stack: value.stack
-			}
-		};
-		else serialized = {
-			isError: false,
-			value
-		};
-		return [serialized, []];
-	},
-	deserialize(serialized) {
-		if (serialized.isError) throw Object.assign(new Error(serialized.value.message), serialized.value);
-		throw serialized.value;
-	}
-}]]);
-function isAllowedOrigin(allowedOrigins, origin) {
-	for (const allowedOrigin of allowedOrigins) {
-		if (origin === allowedOrigin || allowedOrigin === "*") return true;
-		if (allowedOrigin instanceof RegExp && allowedOrigin.test(origin)) return true;
-	}
-	return false;
-}
-function expose(obj, ep = globalThis, allowedOrigins = ["*"]) {
-	ep.addEventListener("message", function callback(ev) {
-		if (!ev || !ev.data) return;
-		if (!isAllowedOrigin(allowedOrigins, ev.origin)) {
-			console.warn(`Invalid origin '${ev.origin}' for comlink proxy`);
-			return;
+// ../../node_modules/.pnpm/papaparse@5.7.1/node_modules/papaparse/papaparse.min.js
+var require_papaparse_min = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
+	/* @license
+	Papa Parse
+	v5.7.1
+	https://github.com/mholt/PapaParse
+	License: MIT
+	*/
+	((e, t) => {
+		"function" == typeof define && define.amd ? define([], t) : "object" == typeof module && "undefined" != typeof exports ? module.exports = t() : e.Papa = t();
+	})(this$1, function r() {
+		var n = "undefined" != typeof self ? self : "undefined" != typeof window ? window : void 0 !== n ? n : {};
+		var s = !n.document && !!n.postMessage, a = n.IS_PAPA_WORKER || !1, o = {}, h = 0, w = {};
+		function q(e) {
+			return 65279 === e.charCodeAt(0) ? e.slice(1) : e;
 		}
-		const { id, type, path } = Object.assign({ path: [] }, ev.data);
-		const argumentList = (ev.data.argumentList || []).map(fromWireValue);
-		let returnValue;
-		try {
-			const parent = path.slice(0, -1).reduce((obj, prop) => obj[prop], obj);
-			const rawValue = path.reduce((obj, prop) => obj[prop], obj);
-			switch (type) {
-				case "GET":
-					returnValue = rawValue;
-					break;
-				case "SET":
-					parent[path.slice(-1)[0]] = fromWireValue(ev.data.value);
-					returnValue = true;
-					break;
-				case "APPLY":
-					returnValue = rawValue.apply(parent, argumentList);
-					break;
-				case "CONSTRUCT":
-					returnValue = proxy(new rawValue(...argumentList));
-					break;
-				case "ENDPOINT":
-					{
-						const { port1, port2 } = new MessageChannel();
-						expose(obj, port2);
-						returnValue = transfer(port1, [port1]);
+		function u(e) {
+			this._handle = null, this._finished = !1, this._completed = !1, this._halted = !1, this._input = null, this._baseIndex = 0, this._partialLine = "", this._rowCount = 0, this._start = 0, this._nextChunk = null, this.isFirstChunk = !0, this._completeResults = {
+				data: [],
+				errors: [],
+				meta: {}
+			}, function(e) {
+				var t = E(e);
+				t.chunkSize = parseInt(t.chunkSize), e.step || e.chunk || (t.chunkSize = null);
+				this._handle = new i(t), (this._handle.streamer = this)._config = t;
+			}.call(this, e), this.parseChunk = function(t, e) {
+				var i = parseInt(this._config.skipFirstNLines) || 0;
+				if (this.isFirstChunk && 0 < i) {
+					let e = this._config.newline;
+					e || (r = this._config.quoteChar || "\"", e = this._handle.guessLineEndings(t, r)), t = [...t.split(e).slice(i)].join(e);
+				}
+				this.isFirstChunk && U(this._config.beforeFirstChunk) && void 0 !== (r = this._config.beforeFirstChunk(t)) && (t = r), this.isFirstChunk = !1, this._halted = !1;
+				var i = this._partialLine + t, r = (this._partialLine = "", this._handle.parse(i, this._baseIndex, !this._finished));
+				if (!this._handle.paused() && !this._handle.aborted()) {
+					t = r.meta.cursor, i = (this._finished || (this._partialLine = i.substring(t - this._baseIndex), this._baseIndex = t), r && r.data && (this._rowCount += r.data.length), this._finished || this._config.preview && this._rowCount >= this._config.preview);
+					if (a) n.postMessage({
+						results: r,
+						workerId: w.WORKER_ID,
+						finished: i
+					});
+					else if (U(this._config.chunk) && !e) {
+						if (this._config.chunk(r, this._handle), this._handle.paused() || this._handle.aborted()) return void (this._halted = !0);
+						this._completeResults = r = void 0;
 					}
-					break;
-				case "RELEASE":
-					returnValue = void 0;
-					break;
-				default: return;
-			}
-		} catch (value) {
-			returnValue = {
-				value,
-				[throwMarker]: 0
+					return this._config.step || this._config.chunk || (this._completeResults.data = this._completeResults.data.concat(r.data), this._completeResults.errors = this._completeResults.errors.concat(r.errors), this._completeResults.meta = r.meta), this._completed || !i || !U(this._config.complete) || r && r.meta.aborted || (this._config.complete(this._completeResults, this._input), this._completed = !0), i || r && r.meta.paused || this._nextChunk(), r;
+				}
+				this._halted = !0;
+			}, this._sendError = function(e) {
+				U(this._config.error) ? this._config.error(e) : a && this._config.error && n.postMessage({
+					workerId: w.WORKER_ID,
+					error: e,
+					finished: !1
+				});
 			};
 		}
-		Promise.resolve(returnValue).catch((value) => {
-			return {
-				value,
-				[throwMarker]: 0
+		function d(e) {
+			var r;
+			(e = e || {}).chunkSize || (e.chunkSize = w.RemoteChunkSize), u.call(this, e), this._nextChunk = s ? function() {
+				this._readChunk(), this._chunkLoaded();
+			} : function() {
+				this._readChunk();
+			}, this.stream = function(e) {
+				this._input = e, this._nextChunk();
+			}, this._readChunk = function() {
+				if (this._finished) this._chunkLoaded();
+				else {
+					if (r = new XMLHttpRequest(), this._config.withCredentials && (r.withCredentials = this._config.withCredentials), s || (r.onload = m(this._chunkLoaded, this), r.onerror = m(this._chunkError, this)), r.ontimeout = m(this._chunkTimeout, this), r.open(this._config.downloadRequestBody ? "POST" : "GET", this._input, !s), this._config.downloadTimeout && !s && (r.timeout = this._config.downloadTimeout), this._config.downloadRequestHeaders) {
+						var e, t = this._config.downloadRequestHeaders;
+						for (e in t) r.setRequestHeader(e, t[e]);
+					}
+					var i;
+					this._config.chunkSize && (i = this._start + this._config.chunkSize - 1, r.setRequestHeader("Range", "bytes=" + this._start + "-" + i));
+					try {
+						r.send(this._config.downloadRequestBody);
+					} catch (e) {
+						this._chunkError(e.message);
+					}
+					s && 0 === r.status && this._chunkError();
+				}
+			}, this._chunkLoaded = function() {
+				4 === r.readyState && (r.status < 200 || 400 <= r.status ? this._chunkError() : (this._start += this._config.chunkSize || r.responseText.length, this._finished = !this._config.chunkSize || this._start >= ((e) => null !== (e = e.getResponseHeader("Content-Range")) ? parseInt(e.substring(e.lastIndexOf("/") + 1)) : -1)(r), this.parseChunk(r.responseText)));
+			}, this._chunkError = function(e) {
+				e = r.statusText || e;
+				this._sendError(new Error(e));
+			}, this._chunkTimeout = function() {
+				this._chunkError("Request timed out after " + this._config.downloadTimeout + "ms");
 			};
-		}).then((returnValue) => {
-			const [wireValue, transferables] = toWireValue(returnValue);
-			ep.postMessage(Object.assign(Object.assign({}, wireValue), { id }), transferables);
-			if (type === "RELEASE") {
-				ep.removeEventListener("message", callback);
-				closeEndPoint(ep);
-				if (finalizer in obj && typeof obj[finalizer] === "function") obj[finalizer]();
+		}
+		function l(e) {
+			(e = e || {}).chunkSize || (e.chunkSize = w.LocalChunkSize), u.call(this, e);
+			var i, r, n = "undefined" != typeof FileReader;
+			this.stream = function(e) {
+				this._input = e, r = e.slice || e.webkitSlice || e.mozSlice, n ? ((i = new FileReader()).onload = m(this._chunkLoaded, this), i.onerror = m(this._chunkError, this)) : i = new FileReaderSync(), this._nextChunk();
+			}, this._nextChunk = function() {
+				this._finished || this._config.preview && !(this._rowCount < this._config.preview) || this._readChunk();
+			}, this._readChunk = function() {
+				var e = this._input, t = (this._config.chunkSize && (t = Math.min(this._start + this._config.chunkSize, this._input.size), e = r.call(e, this._start, t)), i.readAsText(e, this._config.encoding));
+				n || this._chunkLoaded({ target: { result: t } });
+			}, this._chunkLoaded = function(e) {
+				this._start += this._config.chunkSize, this._finished = !this._config.chunkSize || this._start >= this._input.size, this.parseChunk(e.target.result);
+			}, this._chunkError = function() {
+				this._sendError(i.error);
+			};
+		}
+		function f(e) {
+			var i;
+			u.call(this, e = e || {}), this.stream = function(e) {
+				return i = e, this._nextChunk();
+			}, this._nextChunk = function() {
+				var e, t;
+				if (!this._finished) return e = this._config.chunkSize, i = e ? (t = i.substring(0, e), i.substring(e)) : (t = i, ""), this._finished = !i, this.parseChunk(t);
+			};
+		}
+		function c(e) {
+			u.call(this, e = e || {});
+			var t = [], i = !0, r = !1;
+			this.pause = function() {
+				u.prototype.pause.apply(this, arguments), this._input.pause();
+			}, this.resume = function() {
+				u.prototype.resume.apply(this, arguments), this._input.resume();
+			}, this.stream = function(e) {
+				this._input = e, this._input.on("data", this._streamData), this._input.on("end", this._streamEnd), this._input.on("error", this._streamError);
+			}, this._checkIsFinished = function() {
+				r && 1 === t.length && (this._finished = !0);
+			}, this._nextChunk = function() {
+				this._checkIsFinished(), t.length ? this.parseChunk(t.shift()) : i = !0;
+			}, this._streamData = m(function(e) {
+				try {
+					t.push("string" == typeof e ? e : e.toString(this._config.encoding)), i && (i = !1, this._checkIsFinished(), this.parseChunk(t.shift()));
+				} catch (e) {
+					this._streamError(e);
+				}
+			}, this), this._streamError = m(function(e) {
+				this._streamCleanUp(), this._sendError(e);
+			}, this), this._streamEnd = m(function() {
+				this._streamCleanUp(), r = !0, this._streamData("");
+			}, this), this._streamCleanUp = m(function() {
+				this._input.removeListener("data", this._streamData), this._input.removeListener("end", this._streamEnd), this._input.removeListener("error", this._streamError);
+			}, this);
+		}
+		function i(m) {
+			var n, s, a, t, o = Math.pow(2, 53), h = -o, u = /^\s*-?(\d+\.?|\.\d+|\d+\.\d+)([eE][-+]?\d+)?\s*$/, d = /^((\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z)))$/, i = this, r = 0, l = 0, f = !1, e = !1, c = [], p = {
+				data: [],
+				errors: [],
+				meta: {}
+			};
+			function y(e) {
+				return "greedy" === m.skipEmptyLines ? "" === e.join("").trim() : 1 === e.length && 0 === e[0].length;
 			}
-		}).catch((error) => {
-			const [wireValue, transferables] = toWireValue({
-				value: /* @__PURE__ */ new TypeError("Unserializable return value"),
-				[throwMarker]: 0
+			function _() {
+				if (p && a && (k("Delimiter", "UndetectableDelimiter", "Unable to auto-detect delimiting character; defaulted to '" + w.DefaultDelimiter + "'"), a = !1), m.skipEmptyLines && (p.data = p.data.filter(function(e) {
+					return !y(e);
+				})), g()) {
+					if (p) if (Array.isArray(p.data[0])) {
+						for (var e = 0; g() && e < p.data.length; e++) p.data[e].forEach(t);
+						p.data.splice(0, 1);
+					} else p.data.forEach(t);
+					function t(e) {
+						c.push(e);
+					}
+				}
+				function i(e, t) {
+					for (var i = m.header ? {} : [], r = 0; r < e.length; r++) {
+						var n = r, s = e[r], s = ((e, t) => ((e) => (m.dynamicTypingFunction && void 0 === m.dynamicTyping[e] && (m.dynamicTyping[e] = m.dynamicTypingFunction(e)), !0 === (m.dynamicTyping[e] || m.dynamicTyping)))(e) ? "true" === t || "TRUE" === t || "false" !== t && "FALSE" !== t && (((e) => {
+							if (u.test(e)) {
+								e = parseFloat(e);
+								if (h < e && e < o) return 1;
+							}
+						})(t) ? parseFloat(t) : d.test(t) ? new Date(t) : "" === t ? null : t) : t)(n = m.header ? r >= c.length ? "__parsed_extra" : c[r] : n, s = m.transform ? m.transform(s, n) : s);
+						"__parsed_extra" === n ? (i[n] = i[n] || [], i[n].push(s)) : i[n] = s;
+					}
+					return m.header && (r > c.length ? k("FieldMismatch", "TooManyFields", "Too many fields: expected " + c.length + " fields but parsed " + r, l + t) : r < c.length && k("FieldMismatch", "TooFewFields", "Too few fields: expected " + c.length + " fields but parsed " + r, l + t)), i;
+				}
+				var r;
+				p && (m.header || m.dynamicTyping || m.transform) && (r = 1, !p.data.length || Array.isArray(p.data[0]) ? (p.data = p.data.map(i), r = p.data.length) : p.data = i(p.data, 0), m.header && p.meta && (p.meta.fields = c), l += r);
+			}
+			function g() {
+				return m.header && 0 === c.length;
+			}
+			function k(e, t, i, r) {
+				e = {
+					type: e,
+					code: t,
+					message: i
+				};
+				void 0 !== r && (e.row = r), p.errors.push(e);
+			}
+			U(m.step) && (t = m.step, m.step = function(e) {
+				p = e, g() ? _() : (_(), 0 !== p.data.length && (r += e.data.length, m.preview && r > m.preview ? s.abort() : (p.data = p.data[0], t(p, i))));
+			}), this.parse = function(e, t, i) {
+				var r = m.quoteChar || "\"", r = (m.newline || (m.newline = this.guessLineEndings(e, r)), a = !1, m.delimiter ? U(m.delimiter) && (m.delimiter = m.delimiter(e), p.meta.delimiter = m.delimiter) : ((r = ((e, t, i, r, n) => {
+					var s, a, o, h;
+					n = n || [
+						",",
+						"	",
+						"|",
+						";",
+						w.RECORD_SEP,
+						w.UNIT_SEP
+					];
+					for (var u = 0; u < n.length; u++) {
+						for (var d, l = n[u], f = 0, c = 0, p = 0, _ = (o = void 0, new b({
+							comments: r,
+							delimiter: l,
+							newline: t,
+							preview: 10
+						}).parse(e)), g = 0; g < _.data.length; g++) i && y(_.data[g]) ? p++ : (d = _.data[g].length, c += d, void 0 === o ? o = d : 0 < d && (f += Math.abs(d - o), o = d));
+						0 < _.data.length && (c /= _.data.length - p), 1.99 < c && (void 0 === a || f < a || f === a && h < c) && (a = f, s = l, h = c);
+					}
+					return {
+						successful: !!(m.delimiter = s),
+						bestDelimiter: s
+					};
+				})(e, m.newline, m.skipEmptyLines, m.comments, m.delimitersToGuess)).successful ? m.delimiter = r.bestDelimiter : (a = !0, m.delimiter = w.DefaultDelimiter), p.meta.delimiter = m.delimiter), E(m));
+				return r.header = g(), m.preview && m.header && r.preview++, n = e, s = new b(r), p = s.parse(n, t, i), _(), f ? { meta: { paused: !0 } } : p || { meta: { paused: !1 } };
+			}, this.paused = function() {
+				return f;
+			}, this.pause = function() {
+				f = !0, s.abort(), n = U(m.chunk) ? "" : n.substring(s.getCharIndex());
+			}, this.resume = function() {
+				i.streamer._halted ? (f = !1, i.streamer.parseChunk(n, !0)) : setTimeout(i.resume, 3);
+			}, this.aborted = function() {
+				return e;
+			}, this.abort = function() {
+				e = !0, s.abort(), p.meta.aborted = !0, U(m.complete) && m.complete(p), n = "";
+			}, this.guessLineEndings = function(e, t) {
+				e = e.substring(0, 1048576);
+				var t = new RegExp(P(t) + "([^]*?)" + P(t), "gm"), i = (e = e.replace(t, "")).split("\r"), t = e.split("\n"), e = 1 < t.length && t[0].length < i[0].length;
+				if (1 === i.length || e) return "\n";
+				for (var r = 0, n = 0; n < i.length; n++) "\n" === i[n][0] && r++;
+				return r >= i.length / 2 ? "\r\n" : "\r";
+			};
+		}
+		function P(e) {
+			return e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		}
+		function b(C) {
+			var S = (C = C || {}).delimiter, O = C.newline, x = C.comments, T = C.step, I = C.preview, A = C.fastMode, D = null, L = !1, F = null == C.quoteChar ? "\"" : C.quoteChar, z = F;
+			if (void 0 !== C.escapeChar && (z = C.escapeChar), ("string" != typeof S || -1 < w.BAD_DELIMITERS.indexOf(S)) && (S = ","), x === S) throw new Error("Comment character same as delimiter");
+			!0 === x ? x = "#" : ("string" != typeof x || -1 < w.BAD_DELIMITERS.indexOf(x)) && (x = !1), "\n" !== O && "\r" !== O && "\r\n" !== O && (O = "\n");
+			var M = 0, j = !1;
+			this.parse = function(i, t, r) {
+				if ("string" != typeof i) throw new Error("Input must be a string");
+				var n = i.length, e = S.length, s = O.length, a = x.length, o = U(T), h = [], u = [], d = [], l = M = 0;
+				if (!i) return v();
+				if (A || !1 !== A && -1 === i.indexOf(F)) {
+					for (var f = i.split(O), c = 0; c < f.length; c++) {
+						if (d = f[c], M += d.length, c !== f.length - 1) M += O.length;
+						else if (r) return v();
+						if (!x || d.substring(0, a) !== x) {
+							if (o) {
+								if (h = [], k(d.split(S)), R(), j) return v();
+							} else k(d.split(S));
+							if (I && I <= c) return h = h.slice(0, I), v(!0);
+						}
+					}
+					return v();
+				}
+				for (var p = i.indexOf(S, M), _ = i.indexOf(O, M), g = new RegExp(P(z) + P(F), "g"), m = i.indexOf(F, M);;) if (i[M] === F) for (m = M, M++;;) {
+					if (-1 === (m = i.indexOf(F, m + 1))) return r || u.push({
+						type: "Quotes",
+						code: "MissingQuotes",
+						message: "Quoted field unterminated",
+						row: h.length,
+						index: M
+					}), b();
+					if (m === n - 1) return b(i.substring(M, m).replace(g, F));
+					if (F === z && i[m + 1] === z) m++;
+					else if (F === z || 0 === m || i[m - 1] !== z) {
+						-1 !== p && p < m + 1 && (p = i.indexOf(S, m + 1));
+						var y = w(-1 === (_ = -1 !== _ && _ < m + 1 ? i.indexOf(O, m + 1) : _) ? p : Math.min(p, _));
+						if (i.substr(m + 1 + y, e) === S) {
+							d.push(i.substring(M, m).replace(g, F)), i[M = m + 1 + y + e] !== F && (m = i.indexOf(F, M)), -1 !== p && p < M && (p = i.indexOf(S, M)), -1 !== _ && _ < M && (_ = i.indexOf(O, M));
+							break;
+						}
+						y = w(_);
+						if (i.substring(m + 1 + y, m + 1 + y + s) === O) {
+							if (d.push(i.substring(M, m).replace(g, F)), E(m + 1 + y + s), -1 !== p && p < M && (p = i.indexOf(S, M)), m = i.indexOf(F, M), o && (R(), j)) return v();
+							if (I && h.length >= I) return v(!0);
+							break;
+						}
+						u.push({
+							type: "Quotes",
+							code: "InvalidQuotes",
+							message: "Trailing quote on quoted field is malformed",
+							row: h.length,
+							index: M
+						}), m++;
+					}
+				}
+				else if (x && 0 === d.length && i.substring(M, M + a) === x) {
+					if (-1 === _) return v();
+					M = _ + s, _ = i.indexOf(O, M), -1 !== p && p < M && (p = i.indexOf(S, M));
+				} else if (-1 !== p && (p < _ || -1 === _)) d.push(i.substring(M, p)), M = p + e, p = i.indexOf(S, M);
+				else {
+					if (-1 === _) break;
+					if (d.push(i.substring(M, _)), E(_ + s), o && (R(), j)) return v();
+					if (I && h.length >= I) return v(!0);
+				}
+				return b();
+				function k(e) {
+					h.push(e), l = M;
+				}
+				function w(e) {
+					var t = 0;
+					return t = -1 !== e && (e = i.substring(m + 1, e)) && "" === e.trim() ? e.length : t;
+				}
+				function b(e) {
+					return r || (void 0 === e && (e = i.substring(M)), d.push(e), M = n, k(d), o && R()), v();
+				}
+				function E(e) {
+					M = e, k(d), d = [], _ = i.indexOf(O, M);
+				}
+				function v(e) {
+					if (C.header && !t && h.length && !L) {
+						var s = h[0], a = Object.create(null), o = new Set(s);
+						let n = !1;
+						for (let r = 0; r < s.length; r++) {
+							let i = q(s[r]);
+							if (a[i = U(C.transformHeader) ? C.transformHeader(i, r) : i]) {
+								let e, t = a[i];
+								for (; e = i + "_" + t, t++, o.has(e););
+								o.add(e), s[r] = e, a[i]++, n = !0, (D = null === D ? {} : D)[e] = i;
+							} else a[i] = 1, s[r] = i;
+							o.add(i);
+						}
+						n && console.warn("Duplicate headers found and renamed."), L = !0;
+					}
+					return {
+						data: h,
+						errors: u,
+						meta: {
+							delimiter: S,
+							linebreak: O,
+							aborted: j,
+							truncated: !!e,
+							cursor: l + (t || 0),
+							renamedHeaders: D
+						}
+					};
+				}
+				function R() {
+					T(v()), h = [], u = [];
+				}
+			}, this.abort = function() {
+				j = !0;
+			}, this.getCharIndex = function() {
+				return M;
+			};
+		}
+		function p(e) {
+			var t = e.data, i = o[t.workerId], r = !1;
+			if (t.error) i.userError(t.error, t.file);
+			else if (t.results && t.results.data) {
+				var n = {
+					abort: function() {
+						r = !0, _(t.workerId, {
+							data: [],
+							errors: [],
+							meta: { aborted: !0 }
+						});
+					},
+					pause: g,
+					resume: g
+				};
+				if (U(i.userStep)) {
+					for (var s = 0; s < t.results.data.length && (i.userStep({
+						data: t.results.data[s],
+						errors: t.results.errors,
+						meta: t.results.meta
+					}, n), !r); s++);
+					delete t.results;
+				} else U(i.userChunk) && (i.userChunk(t.results, n, t.file), delete t.results);
+			}
+			t.finished && !r && _(t.workerId, t.results);
+		}
+		function _(e, t) {
+			var i = o[e];
+			U(i.userComplete) && i.userComplete(t), i.terminate(), delete o[e];
+		}
+		function g() {
+			throw new Error("Not implemented.");
+		}
+		function E(e) {
+			if ("object" != typeof e || null === e) return e;
+			var t, i = Array.isArray(e) ? [] : {};
+			for (t in e) i[t] = E(e[t]);
+			return i;
+		}
+		function m(e, t) {
+			return function() {
+				e.apply(t, arguments);
+			};
+		}
+		function U(e) {
+			return "function" == typeof e;
+		}
+		return w.parse = function(e, t) {
+			var i = (t = t || {}).dynamicTyping || !1;
+			U(i) && (t.dynamicTypingFunction = i, i = {});
+			if (t.dynamicTyping = i, t.transform = !!U(t.transform) && t.transform, void 0 !== t.downloadTimeout) {
+				var i = parseInt(t.downloadTimeout);
+				if (isNaN(i)) throw new Error("Config downloadTimeout value (" + t.downloadTimeout + ") not parsable by parseInt(val).");
+				t.downloadTimeout = i;
+			}
+			if (!t.worker || !w.WORKERS_SUPPORTED) return i = null, w.NODE_STREAM_INPUT, "string" == typeof e ? (e = q(e), i = new (t.download ? d : f)(t)) : !0 === e.readable && U(e.read) && U(e.on) ? i = new c(t) : (n.File && e instanceof File || e instanceof Object) && (i = new l(t)), i.stream(e);
+			(i = (() => {
+				var e;
+				return !!w.WORKERS_SUPPORTED && (e = (() => {
+					var e = n.URL || n.webkitURL || null, t = r.toString();
+					return w.BLOB_URL || (w.BLOB_URL = e.createObjectURL(new Blob([
+						"var global = (function() { if (typeof self !== 'undefined') { return self; } if (typeof window !== 'undefined') { return window; } if (typeof global !== 'undefined') { return global; } return {}; })(); global.IS_PAPA_WORKER=true; ",
+						"(",
+						t,
+						")();"
+					], { type: "text/javascript" })));
+				})(), (e = new n.Worker(e)).onmessage = p, e.id = h++, o[e.id] = e);
+			})()).userStep = t.step, i.userChunk = t.chunk, i.userComplete = t.complete, i.userError = t.error, t.step = U(t.step), t.chunk = U(t.chunk), t.complete = U(t.complete), t.error = U(t.error), delete t.worker, i.postMessage({
+				input: e,
+				config: t,
+				workerId: i.id
 			});
-			ep.postMessage(Object.assign(Object.assign({}, wireValue), { id }), transferables);
-		});
-	});
-	if (ep.start) ep.start();
-}
-function isMessagePort(endpoint) {
-	return endpoint.constructor.name === "MessagePort";
-}
-function closeEndPoint(endpoint) {
-	if (isMessagePort(endpoint)) endpoint.close();
-}
-function wrap(ep, target) {
-	const pendingListeners = /* @__PURE__ */ new Map();
-	ep.addEventListener("message", function handleMessage(ev) {
-		const { data } = ev;
-		if (!data || !data.id) return;
-		const resolver = pendingListeners.get(data.id);
-		if (!resolver) return;
-		try {
-			resolver(data);
-		} finally {
-			pendingListeners.delete(data.id);
-		}
-	});
-	return createProxy(ep, pendingListeners, [], target);
-}
-function throwIfProxyReleased(isReleased) {
-	if (isReleased) throw new Error("Proxy has been released and is not useable");
-}
-function releaseEndpoint(ep) {
-	return requestResponseMessage(ep, /* @__PURE__ */ new Map(), { type: "RELEASE" }).then(() => {
-		closeEndPoint(ep);
-	});
-}
-const proxyCounter = /* @__PURE__ */ new WeakMap();
-const proxyFinalizers = "FinalizationRegistry" in globalThis && new FinalizationRegistry((ep) => {
-	const newCount = (proxyCounter.get(ep) || 0) - 1;
-	proxyCounter.set(ep, newCount);
-	if (newCount === 0) releaseEndpoint(ep);
-});
-function registerProxy(proxy, ep) {
-	const newCount = (proxyCounter.get(ep) || 0) + 1;
-	proxyCounter.set(ep, newCount);
-	if (proxyFinalizers) proxyFinalizers.register(proxy, ep, proxy);
-}
-function unregisterProxy(proxy) {
-	if (proxyFinalizers) proxyFinalizers.unregister(proxy);
-}
-function createProxy(ep, pendingListeners, path = [], target = function() {}) {
-	let isProxyReleased = false;
-	const proxy = new Proxy(target, {
-		get(_target, prop) {
-			throwIfProxyReleased(isProxyReleased);
-			if (prop === releaseProxy) return () => {
-				unregisterProxy(proxy);
-				releaseEndpoint(ep);
-				pendingListeners.clear();
-				isProxyReleased = true;
-			};
-			if (prop === "then") {
-				if (path.length === 0) return { then: () => proxy };
-				const r = requestResponseMessage(ep, pendingListeners, {
-					type: "GET",
-					path: path.map((p) => p.toString())
-				}).then(fromWireValue);
-				return r.then.bind(r);
+		}, w.unparse = function(e, t) {
+			var s = !1, g = !0, m = ",", y = "\r\n", a = "\"", o = a + a, i = !1, r = null, h = !1, u = ((() => {
+				if ("object" == typeof t) {
+					if ("string" != typeof t.delimiter || w.BAD_DELIMITERS.filter(function(e) {
+						return -1 !== t.delimiter.indexOf(e);
+					}).length || (m = t.delimiter), "boolean" != typeof t.quotes && "function" != typeof t.quotes && !Array.isArray(t.quotes) || (s = t.quotes), "boolean" != typeof t.skipEmptyLines && "string" != typeof t.skipEmptyLines || (i = t.skipEmptyLines), "string" == typeof t.newline && (y = t.newline), "string" == typeof t.quoteChar && (a = t.quoteChar, o = a + a), "boolean" == typeof t.header && (g = t.header), Array.isArray(t.columns)) {
+						if (0 === t.columns.length) throw new Error("Option columns is empty");
+						r = t.columns;
+					}
+					void 0 !== t.escapeChar && (o = t.escapeChar + a), t.escapeFormulae instanceof RegExp ? h = t.escapeFormulae : "boolean" == typeof t.escapeFormulae && t.escapeFormulae && (h = /^[=+\-@\t\r].*$/);
+				}
+			})(), new RegExp(P(a), "g"));
+			"string" == typeof e && (e = JSON.parse(e));
+			if (Array.isArray(e)) {
+				if (!e.length) return n(r, e, i);
+				if (Array.isArray(e[0])) return n(null, e, i);
+				if ("object" == typeof e[0]) return n(r || Object.keys(e[0]), e, i);
+			} else if ("object" == typeof e) return "string" == typeof e.data && (e.data = JSON.parse(e.data)), Array.isArray(e.data) && (e.fields || (e.fields = e.meta && e.meta.fields || r), e.fields || (e.fields = Array.isArray(e.data[0]) ? e.fields : "object" == typeof e.data[0] ? Object.keys(e.data[0]) : []), Array.isArray(e.data[0]) || "object" == typeof e.data[0] || (e.data = [e.data])), n(e.fields || [], e.data || [], i);
+			throw new Error("Unable to serialize unrecognized input");
+			function n(e, t, i) {
+				var r = "", n = ("string" == typeof e && (e = JSON.parse(e)), "string" == typeof t && (t = JSON.parse(t)), Array.isArray(e) && 0 < e.length), s = !Array.isArray(t[0]);
+				if (n && g) {
+					for (var a = 0; a < e.length; a++) 0 < a && (r += m), r += k(e[a], a);
+					0 < t.length && (r += y);
+				}
+				for (var o = 0; o < t.length; o++) {
+					var h = (n ? e : t[o]).length, u = !1, d = n ? 0 === Object.keys(t[o]).length : 0 === t[o].length;
+					if (i && !n && (u = "greedy" === i ? "" === t[o].join("").trim() : 1 === t[o].length && (null == t[o][0] || 0 === t[o][0].length)), "greedy" === i && n) {
+						for (var l = [], f = 0; f < h; f++) {
+							var c = s ? e[f] : f;
+							l.push(t[o][c]);
+						}
+						u = "" === l.join("").trim();
+					}
+					if (!u) {
+						for (var p = 0; p < h; p++) {
+							0 < p && !d && (r += m);
+							var _ = n && s ? e[p] : p;
+							r += k(t[o][_], p);
+						}
+						o < t.length - 1 && (!i || 0 < h && !d) && (r += y);
+					}
+				}
+				return r;
 			}
-			return createProxy(ep, pendingListeners, [...path, prop]);
-		},
-		set(_target, prop, rawValue) {
-			throwIfProxyReleased(isProxyReleased);
-			const [value, transferables] = toWireValue(rawValue);
-			return requestResponseMessage(ep, pendingListeners, {
-				type: "SET",
-				path: [...path, prop].map((p) => p.toString()),
-				value
-			}, transferables).then(fromWireValue);
-		},
-		apply(_target, _thisArg, rawArgumentList) {
-			throwIfProxyReleased(isProxyReleased);
-			const last = path[path.length - 1];
-			if (last === createEndpoint) return requestResponseMessage(ep, pendingListeners, { type: "ENDPOINT" }).then(fromWireValue);
-			if (last === "bind") return createProxy(ep, pendingListeners, path.slice(0, -1));
-			const [argumentList, transferables] = processArguments(rawArgumentList);
-			return requestResponseMessage(ep, pendingListeners, {
-				type: "APPLY",
-				path: path.map((p) => p.toString()),
-				argumentList
-			}, transferables).then(fromWireValue);
-		},
-		construct(_target, rawArgumentList) {
-			throwIfProxyReleased(isProxyReleased);
-			const [argumentList, transferables] = processArguments(rawArgumentList);
-			return requestResponseMessage(ep, pendingListeners, {
-				type: "CONSTRUCT",
-				path: path.map((p) => p.toString()),
-				argumentList
-			}, transferables).then(fromWireValue);
+			function k(e, t) {
+				var i, r, n;
+				return null == e ? "" : e.constructor === Date ? isNaN(e.getTime()) ? "" : e.toISOString() : (n = !1, i = e.toString(), h && "number" != typeof e && "bigint" != typeof e && "boolean" != typeof e && h.test(i) && (e = i = "'" + i, n = !0), r = i.replace(u, o), (n = n || !0 === s || "function" == typeof s && s(e, t) || Array.isArray(s) && s[t] || ((e, t) => {
+					for (var i = 0; i < t.length; i++) if (-1 < e.indexOf(t[i])) return !0;
+					return !1;
+				})(r, w.BAD_DELIMITERS) || -1 < r.indexOf(m) || -1 < i.indexOf(a) || " " === r.charAt(0) || " " === r.charAt(r.length - 1)) ? a + r + a : r);
+			}
+		}, w.RECORD_SEP = String.fromCharCode(30), w.UNIT_SEP = String.fromCharCode(31), w.BYTE_ORDER_MARK = "﻿", w.BAD_DELIMITERS = [
+			"\r",
+			"\n",
+			"\"",
+			w.BYTE_ORDER_MARK
+		], w.WORKERS_SUPPORTED = !s && !!n.Worker, w.NODE_STREAM_INPUT = 1, w.LocalChunkSize = 10485760, w.RemoteChunkSize = 5242880, w.DefaultDelimiter = ",", w.Parser = b, w.ParserHandle = i, w.NetworkStreamer = d, w.FileStreamer = l, w.StringStreamer = f, w.ReadableStreamStreamer = c, a && (n.onmessage = function(e) {
+			e = e.data;
+			void 0 === w.WORKER_ID && e && (w.WORKER_ID = e.workerId);
+			"string" == typeof e.input ? n.postMessage({
+				workerId: w.WORKER_ID,
+				results: w.parse(e.input, e.config),
+				finished: !0
+			}) : (n.File && e.input instanceof File || e.input instanceof Object) && (e = w.parse(e.input, e.config)) && n.postMessage({
+				workerId: w.WORKER_ID,
+				results: e,
+				finished: !0
+			});
+		}), (d.prototype = Object.create(u.prototype)).constructor = d, (l.prototype = Object.create(u.prototype)).constructor = l, (f.prototype = Object.create(f.prototype)).constructor = f, (c.prototype = Object.create(u.prototype)).constructor = c, w;
+	});
+}));
+
+// ../../node_modules/.pnpm/simple-statistics@7.9.2/node_modules/simple-statistics/dist/simple-statistics.mjs
+var import_papaparse_min = /* @__PURE__ */ __toESM(require_papaparse_min(), 1);
+/**
+* [Bayesian Classifier](http://en.wikipedia.org/wiki/Naive_Bayes_classifier)
+*
+* This is a naïve bayesian classifier that takes
+* singly-nested objects.
+*
+* @class
+* @example
+* var bayes = new BayesianClassifier();
+* bayes.train({
+*   species: 'Cat'
+* }, 'animal');
+* var result = bayes.score({
+*   species: 'Cat'
+* })
+* // result
+* // {
+* //   animal: 1
+* // }
+*/
+var BayesianClassifier = function BayesianClassifier() {
+	this.totalCount = 0;
+	this.data = {};
+};
+/**
+* Train the classifier with a new item, which has a single
+* dimension of Javascript literal keys and values.
+*
+* @param {Object} item an object with singly-deep properties
+* @param {string} category the category this item belongs to
+* @return {undefined} adds the item to the classifier
+*/
+BayesianClassifier.prototype.train = function train(item, category) {
+	if (!this.data[category]) this.data[category] = {};
+	for (var k in item) {
+		var v = item[k];
+		if (this.data[category][k] === void 0) this.data[category][k] = {};
+		if (this.data[category][k][v] === void 0) this.data[category][k][v] = 0;
+		this.data[category][k][v]++;
+	}
+	this.totalCount++;
+};
+/**
+* Generate a score of how well this item matches all
+* possible categories based on its attributes
+*
+* @param {Object} item an item in the same format as with train
+* @returns {Object} of probabilities that this item belongs to a
+* given category.
+*/
+BayesianClassifier.prototype.score = function score(item) {
+	var odds = {};
+	var category;
+	for (var k in item) {
+		var v = item[k];
+		for (category in this.data) {
+			odds[category] = {};
+			if (this.data[category][k]) odds[category][k + "_" + v] = (this.data[category][k][v] || 0) / this.totalCount;
+			else odds[category][k + "_" + v] = 0;
 		}
-	});
-	registerProxy(proxy, ep);
-	return proxy;
-}
-function myFlat(arr) {
-	return Array.prototype.concat.apply([], arr);
-}
-function processArguments(argumentList) {
-	const processed = argumentList.map(toWireValue);
-	return [processed.map((v) => v[0]), myFlat(processed.map((v) => v[1]))];
-}
-const transferCache = /* @__PURE__ */ new WeakMap();
-function transfer(obj, transfers) {
-	transferCache.set(obj, transfers);
-	return obj;
-}
-function proxy(obj) {
-	return Object.assign(obj, { [proxyMarker]: true });
-}
-function toWireValue(value) {
-	for (const [name, handler] of transferHandlers) if (handler.canHandle(value)) {
-		const [serializedValue, transferables] = handler.serialize(value);
-		return [{
-			type: "HANDLER",
-			name,
-			value: serializedValue
-		}, transferables];
 	}
-	return [{
-		type: "RAW",
-		value
-	}, transferCache.get(value) || []];
-}
-function fromWireValue(value) {
-	switch (value.type) {
-		case "HANDLER": return transferHandlers.get(value.name).deserialize(value.value);
-		case "RAW": return value.value;
+	var oddsSums = {};
+	for (category in odds) {
+		oddsSums[category] = 0;
+		for (var combination in odds[category]) oddsSums[category] += odds[category][combination];
 	}
+	return oddsSums;
+};
+var SQRT_2PI$1 = Math.sqrt(2 * Math.PI);
+function cumulativeDistribution(z) {
+	var sum = z;
+	var tmp = z;
+	for (var i = 1; i < 15; i++) {
+		tmp *= z * z / (2 * i + 1);
+		sum += tmp;
+	}
+	return Math.round((.5 + sum / SQRT_2PI$1 * Math.exp(-z * z / 2)) * 1e4) / 1e4;
 }
-function requestResponseMessage(ep, pendingListeners, msg, transfers) {
-	return new Promise((resolve) => {
-		const id = generateUUID();
-		pendingListeners.set(id, resolve);
-		if (ep.start) ep.start();
-		ep.postMessage(Object.assign({ id }, msg), transfers);
-	});
-}
-function generateUUID() {
-	return new Array(4).fill(0).map(() => Math.floor(Math.random() * Number.MAX_SAFE_INTEGER).toString(16)).join("-");
-}
+/**
+* A standard normal table, also called the unit normal table or Z table,
+* is a mathematical table for the values of Φ (phi), which are the values of
+* the [cumulative distribution function](https://en.wikipedia.org/wiki/Normal_distribution#Cumulative_distribution_function)
+* of the normal distribution. It is used to find the probability that a
+* statistic is observed below, above, or between values on the standard
+* normal distribution, and by extension, any normal distribution.
+*/
+var standardNormalTable = [];
+for (var z = 0; z <= 3.09; z += .01) standardNormalTable.push(cumulativeDistribution(z));
+/**
+* This is a single-layer [Perceptron Classifier](http://en.wikipedia.org/wiki/Perceptron) that takes
+* arrays of numbers and predicts whether they should be classified
+* as either 0 or 1 (negative or positive examples).
+* @class
+* @example
+* // Create the model
+* var p = new PerceptronModel();
+* // Train the model with input with a diagonal boundary.
+* for (var i = 0; i < 5; i++) {
+*     p.train([1, 1], 1);
+*     p.train([0, 1], 0);
+*     p.train([1, 0], 0);
+*     p.train([0, 0], 0);
+* }
+* p.predict([0, 0]); // 0
+* p.predict([0, 1]); // 0
+* p.predict([1, 0]); // 0
+* p.predict([1, 1]); // 1
+*/
+var PerceptronModel = function PerceptronModel() {
+	this.weights = [];
+	this.bias = 0;
+};
+/**
+* **Predict**: Use an array of features with the weight array and bias
+* to predict whether an example is labeled 0 or 1.
+*
+* @param {Array<number>} features an array of features as numbers
+* @returns {number} 1 if the score is over 0, otherwise 0
+*/
+PerceptronModel.prototype.predict = function predict(features) {
+	if (features.length !== this.weights.length) return null;
+	var score = 0;
+	for (var i = 0; i < this.weights.length; i++) score += this.weights[i] * features[i];
+	score += this.bias;
+	if (score > 0) return 1;
+	else return 0;
+};
+/**
+* **Train** the classifier with a new example, which is
+* a numeric array of features and a 0 or 1 label.
+*
+* @param {Array<number>} features an array of features as numbers
+* @param {number} label either 0 or 1
+* @returns {PerceptronModel} this
+*/
+PerceptronModel.prototype.train = function train(features, label) {
+	if (label !== 0 && label !== 1) return null;
+	if (features.length !== this.weights.length) {
+		this.weights = features;
+		this.bias = 1;
+	}
+	var prediction = this.predict(features);
+	if (typeof prediction === "number" && prediction !== label) {
+		var gradient = label - prediction;
+		for (var i = 0; i < this.weights.length; i++) this.weights[i] += gradient * features[i];
+		this.bias += gradient;
+	}
+	return this;
+};
 
 // ../../node_modules/.pnpm/tslib@2.3.0/node_modules/tslib/tslib.es6.js
 /*! *****************************************************************************
@@ -447,11 +849,11 @@ function clone$2(source) {
 	return result;
 }
 function merge(target, source, overwrite) {
-	if (!isObject$3(source) || !isObject$3(target)) return overwrite ? clone$2(source) : target;
+	if (!isObject$4(source) || !isObject$4(target)) return overwrite ? clone$2(source) : target;
 	for (var key in source) if (source.hasOwnProperty(key) && key !== protoKey) {
 		var targetProp = target[key];
 		var sourceProp = source[key];
-		if (isObject$3(sourceProp) && isObject$3(targetProp) && !isArray$1(sourceProp) && !isArray$1(targetProp) && !isDom(sourceProp) && !isDom(targetProp) && !isBuiltInObject(sourceProp) && !isBuiltInObject(targetProp) && !isPrimitive(sourceProp) && !isPrimitive(targetProp)) merge(targetProp, sourceProp, overwrite);
+		if (isObject$4(sourceProp) && isObject$4(targetProp) && !isArray$1(sourceProp) && !isArray$1(targetProp) && !isDom(sourceProp) && !isDom(targetProp) && !isBuiltInObject(sourceProp) && !isBuiltInObject(targetProp) && !isPrimitive(sourceProp) && !isPrimitive(targetProp)) merge(targetProp, sourceProp, overwrite);
 		else if (overwrite || !(key in target)) target[key] = clone$2(source[key]);
 	}
 	return target;
@@ -512,7 +914,7 @@ function isArrayLike(data) {
 	if (typeof data === "string") return false;
 	return typeof data.length === "number";
 }
-function each$9(arr, cb, context) {
+function each$10(arr, cb, context) {
 	if (!(arr && cb)) return;
 	if (arr.forEach && arr.forEach === nativeForEach) arr.forEach(cb, context);
 	else if (arr.length === +arr.length) for (var i = 0, len = arr.length; i < len; i++) cb.call(context, arr[i], i, arr);
@@ -585,7 +987,7 @@ function isStringSafe(value) {
 function isNumber(value) {
 	return typeof value === "number";
 }
-function isObject$3(value) {
+function isObject$4(value) {
 	var type = typeof value;
 	return type === "function" || !!value && type === "object";
 }
@@ -700,7 +1102,7 @@ var HashMap = function() {
 		var isArr = isArray$1(obj);
 		this.data = maybeNativeMap();
 		var thisMap = this;
-		obj instanceof HashMap ? obj.each(visit) : obj && each$9(obj, visit);
+		obj instanceof HashMap ? obj.each(visit) : obj && each$10(obj, visit);
 		function visit(value, key) {
 			isArr ? thisMap.set(value, key) : thisMap.set(key, value);
 		}
@@ -873,7 +1275,7 @@ function isExtendedClass(clz) {
 function enableClassExtend(rootClz, mandatoryMethods) {
 	rootClz.$constructor = rootClz;
 	rootClz.extend = function(proto) {
-		each$9(mandatoryMethods, function(method) {
+		each$10(mandatoryMethods, function(method) {
 			if (!proto[method]) console.warn("Method `" + method + "` should be implemented" + (proto.type ? " in " + proto.type : "") + ".");
 		});
 		var superClass = this;
@@ -995,7 +1397,7 @@ function enableClassManagement(target) {
 		var componentTypeInfo = parseClassType(componentType);
 		var result = [];
 		var obj = storage[componentTypeInfo.main];
-		if (obj && obj[IS_CONTAINER]) each$9(obj, function(o, type) {
+		if (obj && obj[IS_CONTAINER]) each$10(obj, function(o, type) {
 			type !== IS_CONTAINER && result.push(o);
 		});
 		else result.push(obj);
@@ -1009,7 +1411,7 @@ function enableClassManagement(target) {
 	*/
 	target.getAllClassMainTypes = function() {
 		var types = [];
-		each$9(storage, function(obj, type) {
+		each$10(storage, function(obj, type) {
 			types.push(type);
 		});
 		return types;
@@ -1525,8 +1927,8 @@ var Point = function() {
 }();
 
 // ../../node_modules/.pnpm/zrender@6.1.0/node_modules/zrender/lib/core/BoundingRect.js
-var mathMin$8 = Math.min;
-var mathMax$8 = Math.max;
+var mathMin$9 = Math.min;
+var mathMax$9 = Math.max;
 var mathAbs$4 = Math.abs;
 var XY$2 = ["x", "y"];
 var WH$2 = ["width", "height"];
@@ -1558,11 +1960,11 @@ var BoundingRect = function() {
 		return target;
 	};
 	BoundingRect.prototype.union = function(other) {
-		var x = mathMin$8(other.x, this.x);
-		var y = mathMin$8(other.y, this.y);
-		if (isFinite(this.x) && isFinite(this.width)) this.width = mathMax$8(other.x + other.width, this.x + this.width) - x;
+		var x = mathMin$9(other.x, this.x);
+		var y = mathMin$9(other.y, this.y);
+		if (isFinite(this.x) && isFinite(this.width)) this.width = mathMax$9(other.x + other.width, this.x + this.width) - x;
 		else this.width = other.width;
-		if (isFinite(this.y) && isFinite(this.height)) this.height = mathMax$8(other.y + other.height, this.y + this.height) - y;
+		if (isFinite(this.y) && isFinite(this.height)) this.height = mathMax$9(other.y + other.height, this.y + this.height) - y;
 		else this.height = other.height;
 		this.x = x;
 		this.y = y;
@@ -1674,10 +2076,10 @@ var BoundingRect = function() {
 		rt.transform(m);
 		rb.transform(m);
 		lb.transform(m);
-		target.x = mathMin$8(lt.x, rb.x, lb.x, rt.x);
-		target.y = mathMin$8(lt.y, rb.y, lb.y, rt.y);
-		var maxX = mathMax$8(lt.x, rb.x, lb.x, rt.x);
-		var maxY = mathMax$8(lt.y, rb.y, lb.y, rt.y);
+		target.x = mathMin$9(lt.x, rb.x, lb.x, rt.x);
+		target.y = mathMin$9(lt.y, rb.y, lb.y, rt.y);
+		var maxX = mathMax$9(lt.x, rb.x, lb.x, rt.x);
+		var maxY = mathMax$9(lt.y, rb.y, lb.y, rt.y);
 		target.width = maxX - target.x;
 		target.height = maxY - target.y;
 	};
@@ -1704,7 +2106,7 @@ var _tmpCalcTrans = [];
 function intersectOneDim(a0, a1, b0, b1, updateDimIdx, useMTV, outIntersectRect, clamp) {
 	var d0 = mathAbs$4(a1 - b0);
 	var d1 = mathAbs$4(b1 - a0);
-	var d01min = mathMin$8(d0, d1);
+	var d01min = mathMin$9(d0, d1);
 	var updateDim = XY$2[updateDimIdx];
 	var zeroDim = XY$2[1 - updateDimIdx];
 	var wh = WH$2[updateDimIdx];
@@ -1724,12 +2126,12 @@ function intersectOneDim(a0, a1, b0, b1, updateDimIdx, useMTV, outIntersectRect,
 		}
 	} else {
 		if (outIntersectRect) {
-			outIntersectRect[updateDim] = mathMax$8(a0, b0);
-			outIntersectRect[wh] = mathMin$8(a1, b1) - outIntersectRect[updateDim];
+			outIntersectRect[updateDim] = mathMax$9(a0, b0);
+			outIntersectRect[wh] = mathMin$9(a1, b1) - outIntersectRect[updateDim];
 		}
 		if (useMTV) {
 			if (d01min < _lenMinMax[0] || _intersectCtx$1.useDir) {
-				_lenMinMax[0] = mathMin$8(d01min, _lenMinMax[0]);
+				_lenMinMax[0] = mathMin$9(d01min, _lenMinMax[0]);
 				if (d0 < d1 || !_intersectCtx$1.bidirectional) {
 					_minTv$1[updateDim] = d0;
 					_minTv$1[zeroDim] = 0;
@@ -1758,7 +2160,7 @@ function createIntersectContext() {
 		negativeSize: false,
 		reset: function(opt, useMTV) {
 			_ctx.touchThreshold = 0;
-			if (opt && opt.touchThreshold != null) _ctx.touchThreshold = mathMax$8(0, opt.touchThreshold);
+			if (opt && opt.touchThreshold != null) _ctx.touchThreshold = mathMax$9(0, opt.touchThreshold);
 			_ctx.negativeSize = false;
 			if (!useMTV) return;
 			_ctx.minTv.set(Infinity, Infinity);
@@ -5277,7 +5679,7 @@ var Element = function() {
 	};
 	Element.prototype.attr = function(keyOrObj, value) {
 		if (typeof keyOrObj === "string") this.attrKV(keyOrObj, value);
-		else if (isObject$3(keyOrObj)) {
+		else if (isObject$4(keyOrObj)) {
 			var keysArr = keys(keyOrObj);
 			for (var i = 0; i < keysArr.length; i++) {
 				var key = keysArr[i];
@@ -5785,14 +6187,14 @@ function animateToShallow(animatable, topKey, animateObj, target, cfg, animation
 	var delay = cfg.delay;
 	var additive = cfg.additive;
 	var setToFinal = cfg.setToFinal;
-	var animateAll = !isObject$3(animationProps);
+	var animateAll = !isObject$4(animationProps);
 	var existsAnimators = animatable.animators;
 	var animationKeys = [];
 	for (var k = 0; k < targetKeys.length; k++) {
 		var innerKey = targetKeys[k];
 		var targetVal = target[innerKey];
 		if (targetVal != null && animateObj[innerKey] != null && (animateAll || animationProps[innerKey])) {
-			if (isObject$3(targetVal) && !isArrayLike(targetVal) && !isGradientObject(targetVal)) {
+			if (isObject$4(targetVal) && !isArrayLike(targetVal) && !isGradientObject(targetVal)) {
 				if (topKey) {
 					if (!reverse) {
 						animateObj[innerKey] = targetVal;
@@ -6122,8 +6524,8 @@ function isDisplayableCulled(el, width, height) {
 }
 
 // ../../node_modules/.pnpm/zrender@6.1.0/node_modules/zrender/lib/core/bbox.js
-var mathMin$7 = Math.min;
-var mathMax$7 = Math.max;
+var mathMin$8 = Math.min;
+var mathMax$8 = Math.max;
 var mathSin$4 = Math.sin;
 var mathCos$4 = Math.cos;
 var PI2$7 = Math.PI * 2;
@@ -6131,10 +6533,10 @@ var start = create();
 var end = create();
 var extremity = create();
 function fromLine(x0, y0, x1, y1, min, max) {
-	min[0] = mathMin$7(x0, x1);
-	min[1] = mathMin$7(y0, y1);
-	max[0] = mathMax$7(x0, x1);
-	max[1] = mathMax$7(y0, y1);
+	min[0] = mathMin$8(x0, x1);
+	min[1] = mathMin$8(y0, y1);
+	max[0] = mathMax$8(x0, x1);
+	max[1] = mathMax$8(y0, y1);
 }
 var xDim = [];
 var yDim = [];
@@ -6148,35 +6550,35 @@ function fromCubic(x0, y0, x1, y1, x2, y2, x3, y3, min, max) {
 	max[1] = -Infinity;
 	for (var i = 0; i < n; i++) {
 		var x = cubicAt$1(x0, x1, x2, x3, xDim[i]);
-		min[0] = mathMin$7(x, min[0]);
-		max[0] = mathMax$7(x, max[0]);
+		min[0] = mathMin$8(x, min[0]);
+		max[0] = mathMax$8(x, max[0]);
 	}
 	n = cubicExtrema$1(y0, y1, y2, y3, yDim);
 	for (var i = 0; i < n; i++) {
 		var y = cubicAt$1(y0, y1, y2, y3, yDim[i]);
-		min[1] = mathMin$7(y, min[1]);
-		max[1] = mathMax$7(y, max[1]);
+		min[1] = mathMin$8(y, min[1]);
+		max[1] = mathMax$8(y, max[1]);
 	}
-	min[0] = mathMin$7(x0, min[0]);
-	max[0] = mathMax$7(x0, max[0]);
-	min[0] = mathMin$7(x3, min[0]);
-	max[0] = mathMax$7(x3, max[0]);
-	min[1] = mathMin$7(y0, min[1]);
-	max[1] = mathMax$7(y0, max[1]);
-	min[1] = mathMin$7(y3, min[1]);
-	max[1] = mathMax$7(y3, max[1]);
+	min[0] = mathMin$8(x0, min[0]);
+	max[0] = mathMax$8(x0, max[0]);
+	min[0] = mathMin$8(x3, min[0]);
+	max[0] = mathMax$8(x3, max[0]);
+	min[1] = mathMin$8(y0, min[1]);
+	max[1] = mathMax$8(y0, max[1]);
+	min[1] = mathMin$8(y3, min[1]);
+	max[1] = mathMax$8(y3, max[1]);
 }
 function fromQuadratic(x0, y0, x1, y1, x2, y2, min, max) {
 	var quadraticExtremum$1 = quadraticExtremum;
 	var quadraticAt$1 = quadraticAt;
-	var tx = mathMax$7(mathMin$7(quadraticExtremum$1(x0, x1, x2), 1), 0);
-	var ty = mathMax$7(mathMin$7(quadraticExtremum$1(y0, y1, y2), 1), 0);
+	var tx = mathMax$8(mathMin$8(quadraticExtremum$1(x0, x1, x2), 1), 0);
+	var ty = mathMax$8(mathMin$8(quadraticExtremum$1(y0, y1, y2), 1), 0);
 	var x = quadraticAt$1(x0, x1, x2, tx);
 	var y = quadraticAt$1(y0, y1, y2, ty);
-	min[0] = mathMin$7(x0, x2, x);
-	min[1] = mathMin$7(y0, y2, y);
-	max[0] = mathMax$7(x0, x2, x);
-	max[1] = mathMax$7(y0, y2, y);
+	min[0] = mathMin$8(x0, x2, x);
+	min[1] = mathMin$8(y0, y2, y);
+	max[0] = mathMax$8(x0, x2, x);
+	max[1] = mathMax$8(y0, y2, y);
 }
 function fromArc(x, y, rx, ry, startAngle, endAngle, anticlockwise, min, max) {
 	var vec2Min = min$1;
@@ -6230,8 +6632,8 @@ var min = [];
 var max = [];
 var min2 = [];
 var max2 = [];
-var mathMin$6 = Math.min;
-var mathMax$6 = Math.max;
+var mathMin$7 = Math.min;
+var mathMax$7 = Math.max;
 var mathCos$3 = Math.cos;
 var mathSin$3 = Math.sin;
 var mathAbs$3 = Math.abs;
@@ -6598,7 +7000,7 @@ var PathProxy = function() {
 						x0 = mathCos$3(startAngle) * rx + cx;
 						y0 = mathSin$3(startAngle) * ry + cy;
 					}
-					l = mathMax$6(rx, ry) * mathMin$6(PI2$6, Math.abs(delta));
+					l = mathMax$7(rx, ry) * mathMin$7(PI2$6, Math.abs(delta));
 					xi = mathCos$3(endAngle) * rx + cx;
 					yi = mathSin$3(endAngle) * ry + cy;
 					break;
@@ -6783,13 +7185,13 @@ var PathProxy = function() {
 						if (accumLength + l > displayedLength) {
 							var d_1 = displayedLength - accumLength;
 							ctx.moveTo(x, y);
-							ctx.lineTo(x + mathMin$6(d_1, width), y);
+							ctx.lineTo(x + mathMin$7(d_1, width), y);
 							d_1 -= width;
-							if (d_1 > 0) ctx.lineTo(x + width, y + mathMin$6(d_1, height));
+							if (d_1 > 0) ctx.lineTo(x + width, y + mathMin$7(d_1, height));
 							d_1 -= height;
-							if (d_1 > 0) ctx.lineTo(x + mathMax$6(width - d_1, 0), y + height);
+							if (d_1 > 0) ctx.lineTo(x + mathMax$7(width - d_1, 0), y + height);
 							d_1 -= width;
-							if (d_1 > 0) ctx.lineTo(x, y + mathMax$6(height - d_1, 0));
+							if (d_1 > 0) ctx.lineTo(x, y + mathMax$7(height - d_1, 0));
 							break lo;
 						}
 						accumLength += l;
@@ -7652,7 +8054,7 @@ var RectShape = function() {
 	return RectShape;
 }();
 var subPixelOptimizeOutputShape$1 = {};
-var Rect$1 = function(_super) {
+var Rect$2 = function(_super) {
 	__extends(Rect, _super);
 	function Rect(opts) {
 		return _super.call(this, opts) || this;
@@ -7687,7 +8089,7 @@ var Rect$1 = function(_super) {
 	};
 	return Rect;
 }(Path);
-Rect$1.prototype.type = "rect";
+Rect$2.prototype.type = "rect";
 
 // ../../node_modules/.pnpm/zrender@6.1.0/node_modules/zrender/lib/graphic/Text.js
 var DEFAULT_RICH_TEXT_COLOR = { fill: "#000" };
@@ -8022,7 +8424,7 @@ var ZRText = function(_super) {
 		var rectEl;
 		var imgEl;
 		if (isPlainOrGradientBg || style.lineHeight || textBorderWidth && textBorderColor) {
-			rectEl = this._getOrCreateChild(Rect$1);
+			rectEl = this._getOrCreateChild(Rect$2);
 			rectEl.useStyle(rectEl.createStyle());
 			rectEl.style.fill = null;
 			var rectShape = rectEl.shape;
@@ -8114,7 +8516,7 @@ function hasSeparateFont(style) {
 }
 function normalizeTextStyle(style) {
 	normalizeStyle(style);
-	each$9(style.rich, normalizeStyle);
+	each$10(style.rich, normalizeStyle);
 	return style;
 }
 function normalizeStyle(style) {
@@ -8156,8 +8558,8 @@ var TO_FIXED_SUPPORTED_PRECISION_MAX = 20;
 function _trim(str) {
 	return str.replace(/^\s+|\s+$/g, "");
 }
-var mathMin$5 = Math.min;
-var mathMax$5 = Math.max;
+var mathMin$6 = Math.min;
+var mathMax$6 = Math.max;
 var mathAbs$2 = Math.abs;
 var mathRound$1 = Math.round;
 var mathFloor = Math.floor;
@@ -8243,7 +8645,7 @@ function isOptionStringPercent(option) {
 function round$1(x, precision, returnStr) {
 	assert(precision != null);
 	if (isNaN(precision)) return returnStr ? "" + x : +x;
-	precision = mathMin$5(mathMax$5(0, precision), TO_FIXED_SUPPORTED_PRECISION_MAX);
+	precision = mathMin$6(mathMax$6(0, precision), TO_FIXED_SUPPORTED_PRECISION_MAX);
 	x = (+x).toFixed(precision);
 	return returnStr ? x : +x;
 }
@@ -8282,7 +8684,7 @@ function getPrecisionSafe(val) {
 	var exp = eIndex > 0 ? +str.slice(eIndex + 1) : 0;
 	var significandPartLen = eIndex > 0 ? eIndex : str.length;
 	var dotIndex = str.indexOf(".");
-	return mathMax$5(0, (dotIndex < 0 ? 0 : significandPartLen - 1 - dotIndex) - exp);
+	return mathMax$6(0, (dotIndex < 0 ? 0 : significandPartLen - 1 - dotIndex) - exp);
 }
 /**
 * This method chooses a reasonable "data" precision that can be used in `round` method.
@@ -8304,7 +8706,7 @@ function getAcceptableTickPrecision(dataExtent, pxSpan, pxDiffAcceptable) {
 	if (!isFinite(dataSpan) || dataSpan === 0) return NaN;
 	var dataExp2 = mathLog(2 * mathAbs$2(pxDiffAcceptable || 1) * mathAbs$2(dataSpan)) / mathLN10;
 	var pxExp = mathLog(mathAbs$2(pxSpan)) / mathLN10;
-	var precision = mathMax$5(0, mathCeil(-dataExp2 + pxExp));
+	var precision = mathMax$6(0, mathCeil(-dataExp2 + pxExp));
 	if (!isFinite(precision)) precision = NaN;
 	return precision;
 }
@@ -8357,7 +8759,7 @@ function getPercentSeats(valueList, precision) {
 * See <http://0.30000000000000004.com/>
 */
 function addSafe(val0, val1) {
-	var maxPrecision = mathMax$5(getPrecision(val0), getPrecision(val1));
+	var maxPrecision = mathMax$6(getPrecision(val0), getPrecision(val1));
 	var sum = val0 + val1;
 	return maxPrecision > TO_FIXED_SUPPORTED_PRECISION_MAX ? sum : round$1(sum, maxPrecision);
 }
@@ -8731,14 +9133,14 @@ var TEXT_STYLE_OPTIONS = [
 * This helper method retrieves value from data.
 */
 function getDataItemValue(dataItem) {
-	return isObject$3(dataItem) && !isArray$1(dataItem) && !(dataItem instanceof Date) ? dataItem.value : dataItem;
+	return isObject$4(dataItem) && !isArray$1(dataItem) && !(dataItem instanceof Date) ? dataItem.value : dataItem;
 }
 /**
 * data could be [12, 2323, {value: 223}, [1221, 23], {value: [2, 23]}]
 * This helper method determine if dataItem has extra option besides value
 */
 function isDataItemOption(dataItem) {
-	return isObject$3(dataItem) && !(dataItem instanceof Array);
+	return isObject$4(dataItem) && !(dataItem instanceof Array);
 }
 /**
 * Mapping to existings for merge.
@@ -8776,8 +9178,8 @@ function mappingToExists(existings, newCmptOptions, mode) {
 	existings = existings || [];
 	newCmptOptions = (newCmptOptions || []).slice();
 	var existingIdIdxMap = createHashMap();
-	each$9(newCmptOptions, function(cmptOption, index) {
-		if (!isObject$3(cmptOption)) {
+	each$10(newCmptOptions, function(cmptOption, index) {
+		if (!isObject$4(cmptOption)) {
 			newCmptOptions[index] = null;
 			return;
 		}
@@ -8808,7 +9210,7 @@ function prepareResult(existings, existingIdIdxMap, mode) {
 	return result;
 }
 function mappingById(result, existings, existingIdIdxMap, newCmptOptions) {
-	each$9(newCmptOptions, function(cmptOption, index) {
+	each$10(newCmptOptions, function(cmptOption, index) {
 		if (!cmptOption || cmptOption.id == null) return;
 		var optionId = makeComparableKey(cmptOption.id);
 		var existingIdx = existingIdIdxMap.get(optionId);
@@ -8822,7 +9224,7 @@ function mappingById(result, existings, existingIdIdxMap, newCmptOptions) {
 	});
 }
 function mappingByName(result, newCmptOptions) {
-	each$9(newCmptOptions, function(cmptOption, index) {
+	each$10(newCmptOptions, function(cmptOption, index) {
 		if (!cmptOption || cmptOption.name == null) return;
 		for (var i = 0; i < result.length; i++) {
 			var existing = result[i].existing;
@@ -8835,7 +9237,7 @@ function mappingByName(result, newCmptOptions) {
 	});
 }
 function mappingByIndex(result, newCmptOptions, brandNew) {
-	each$9(newCmptOptions, function(cmptOption) {
+	each$10(newCmptOptions, function(cmptOption) {
 		if (!cmptOption) return;
 		var resultItem;
 		var nextIdx = 0;
@@ -8853,7 +9255,7 @@ function mappingByIndex(result, newCmptOptions, brandNew) {
 	});
 }
 function mappingInReplaceAllMode(result, newCmptOptions) {
-	each$9(newCmptOptions, function(cmptOption) {
+	each$10(newCmptOptions, function(cmptOption) {
 		result.push({
 			newOption: cmptOption,
 			brandNew: true,
@@ -8868,21 +9270,21 @@ function mappingInReplaceAllMode(result, newCmptOptions) {
 */
 function makeIdAndName(mapResult) {
 	var idMap = createHashMap();
-	each$9(mapResult, function(item) {
+	each$10(mapResult, function(item) {
 		var existing = item.existing;
 		existing && idMap.set(existing.id, item);
 	});
-	each$9(mapResult, function(item) {
+	each$10(mapResult, function(item) {
 		var opt = item.newOption;
 		assert(!opt || opt.id == null || !idMap.get(opt.id) || idMap.get(opt.id) === item, "id duplicates: " + (opt && opt.id));
 		opt && opt.id != null && idMap.set(opt.id, item);
 		!item.keyInfo && (item.keyInfo = {});
 	});
-	each$9(mapResult, function(item, index) {
+	each$10(mapResult, function(item, index) {
 		var existing = item.existing;
 		var opt = item.newOption;
 		var keyInfo = item.keyInfo;
-		if (!isObject$3(opt)) return;
+		if (!isObject$4(opt)) return;
 		keyInfo.name = opt.name != null ? makeComparableKey(opt.name) : existing ? existing.name : DUMMY_COMPONENT_NAME_PREFIX + index;
 		if (existing) keyInfo.id = makeComparableKey(existing.id);
 		else if (opt.id != null) keyInfo.id = makeComparableKey(opt.id);
@@ -8930,9 +9332,9 @@ function isComponentIdInternal(cmptOption) {
 	return cmptOption && cmptOption.id != null && makeComparableKey(cmptOption.id).indexOf(INTERNAL_COMPONENT_ID_PREFIX) === 0;
 }
 function setComponentTypeToKeyInfo(mappingResult, mainType, componentModelCtor) {
-	each$9(mappingResult, function(item) {
+	each$10(mappingResult, function(item) {
 		var newOption = item.newOption;
-		if (isObject$3(newOption)) {
+		if (isObject$4(newOption)) {
 			item.keyInfo.mainType = mainType;
 			item.keyInfo.subType = determineSubType(mainType, newOption, item.existing, componentModelCtor);
 		}
@@ -9055,7 +9457,7 @@ function preParseFinder(finderInput, opt) {
 	var queryOptionMap = createHashMap();
 	var others = {};
 	var mainTypeSpecified = false;
-	each$9(finder, function(value, key) {
+	each$10(finder, function(value, key) {
 		if (key === "dataIndex" || key === "dataIndexInside") {
 			others[key] = value;
 			return;
@@ -9156,7 +9558,7 @@ function getTooltipRenderMode(renderModeOption) {
 function groupData(array, getKey) {
 	var buckets = createHashMap();
 	var keys = [];
-	each$9(array, function(item) {
+	each$10(array, function(item) {
 		var key = getKey(item);
 		(buckets.get(key) || (keys.push(key), buckets.set(key, []))).push(item);
 	});
@@ -9345,7 +9747,7 @@ var onceUniqueIndex = getRandomIdBase();
 function removeDuplicates(arr, getKey, resolve) {
 	var dupMap = createHashMap();
 	var writeIdx = 0;
-	each$9(arr, function(item) {
+	each$10(arr, function(item) {
 		var key = getKey(item);
 		assert(isString(key));
 		var count = dupMap.get(key) || 0;
@@ -9466,7 +9868,7 @@ var availableMethods = [
 ];
 var ExtensionAPI = function() {
 	function ExtensionAPI(ecInstance) {
-		each$9(availableMethods, function(methodName) {
+		each$10(availableMethods, function(methodName) {
 			this[methodName] = bind$1(ecInstance[methodName], ecInstance);
 		}, this);
 	}
@@ -9696,7 +10098,7 @@ function allLeaveBlur(api) {
 		}
 		componentStates.isBlured = false;
 	});
-	each$9(allComponentViews, function(view) {
+	each$10(allComponentViews, function(view) {
 		if (view && view.toggleBlurSeries) view.toggleBlurSeries(leaveBlurredSeries, false, model);
 	});
 }
@@ -9725,7 +10127,7 @@ function blurSeries(targetSeriesIndex, focus, blurScope, api) {
 				singleEnterBlur(child);
 			});
 			if (isArrayLike(focus)) leaveBlurOfIndices(seriesModel.getData(), focus);
-			else if (isObject$3(focus)) {
+			else if (isObject$4(focus)) {
 				var dataTypes = keys(focus);
 				for (var d = 0; d < dataTypes.length; d++) leaveBlurOfIndices(seriesModel.getData(dataTypes[d]), focus[dataTypes[d]]);
 			}
@@ -9804,7 +10206,7 @@ function handleGlobalMouseOverForHighDown(dispatcher, e, api) {
 	var _a = findComponentHighDownDispatchers(ecData.componentMainType, ecData.componentIndex, ecData.componentHighDownName, api), dispatchers = _a.dispatchers, focusSelf = _a.focusSelf;
 	if (dispatchers) {
 		if (focusSelf) blurComponent(ecData.componentMainType, ecData.componentIndex, api);
-		each$9(dispatchers, function(dispatcher) {
+		each$10(dispatchers, function(dispatcher) {
 			return enterEmphasisWhenMouseOver(dispatcher, e);
 		});
 	} else {
@@ -9818,7 +10220,7 @@ function handleGlobalMouseOutForHighDown(dispatcher, e, api) {
 	allLeaveBlur(api);
 	var ecData = getECData(dispatcher);
 	var dispatchers = findComponentHighDownDispatchers(ecData.componentMainType, ecData.componentIndex, ecData.componentHighDownName, api).dispatchers;
-	if (dispatchers) each$9(dispatchers, function(dispatcher) {
+	if (dispatchers) each$10(dispatchers, function(dispatcher) {
 		return leaveEmphasisWhenMouseOut(dispatcher, e);
 	});
 	else leaveEmphasisWhenMouseOut(dispatcher, e);
@@ -9833,7 +10235,7 @@ function toggleSelectionFromPayload(seriesModel, payload, api) {
 }
 function updateSeriesElementSelection(seriesModel) {
 	var allData = seriesModel.getAllData();
-	each$9(allData, function(_a) {
+	each$10(allData, function(_a) {
 		var data = _a.data, type = _a.type;
 		data.eachItemGraphicEl(function(el, idx) {
 			seriesModel.isSelected(idx, type) ? enterSelect(el) : leaveSelect(el);
@@ -9844,7 +10246,7 @@ function getAllSelectedIndices(ecModel) {
 	var ret = [];
 	ecModel.eachSeries(function(seriesModel) {
 		var allData = seriesModel.getAllData();
-		each$9(allData, function(_a) {
+		each$10(allData, function(_a) {
 			_a.data;
 			var type = _a.type;
 			var dataIndices = seriesModel.getSelectedDataIndices();
@@ -10366,7 +10768,7 @@ function mergePath$1(pathEls, opts) {
 }
 
 // ../../node_modules/.pnpm/zrender@6.1.0/node_modules/zrender/lib/graphic/Group.js
-var Group$2 = function(_super) {
+var Group$3 = function(_super) {
 	__extends(Group, _super);
 	function Group(opts) {
 		var _this = _super.call(this) || this;
@@ -10505,7 +10907,7 @@ var Group$2 = function(_super) {
 	};
 	return Group;
 }(Element);
-Group$2.prototype.type = "group";
+Group$3.prototype.type = "group";
 
 // ../../node_modules/.pnpm/zrender@6.1.0/node_modules/zrender/lib/graphic/shape/Circle.js
 var CircleShape = function() {
@@ -10578,8 +10980,8 @@ var mathACos = Math.acos;
 var mathATan2 = Math.atan2;
 var mathAbs$1 = Math.abs;
 var mathSqrt = Math.sqrt;
-var mathMax$4 = Math.max;
-var mathMin$4 = Math.min;
+var mathMax$5 = Math.max;
+var mathMin$5 = Math.min;
 var e = 1e-4;
 function intersect(x0, y0, x1, y1, x2, y2, x3, y3) {
 	var dx10 = x1 - x0;
@@ -10608,7 +11010,7 @@ function computeCornerTangents(x0, y0, x1, y1, radius, cr, clockwise) {
 	var d2 = dx * dx + dy * dy;
 	var r = radius - cr;
 	var s = x11 * y10 - x10 * y11;
-	var d = (dy < 0 ? -1 : 1) * mathSqrt(mathMax$4(0, r * r * d2 - s * s));
+	var d = (dy < 0 ? -1 : 1) * mathSqrt(mathMax$5(0, r * r * d2 - s * s));
 	var cx0 = (s * dy - dx * d) / d2;
 	var cy0 = (-s * dx - dy * d) / d2;
 	var cx1 = (s * dy + dx * d) / d2;
@@ -10659,8 +11061,8 @@ function normalizeCornerRadius(cr) {
 }
 function buildPath$1(ctx, shape) {
 	var _a;
-	var radius = mathMax$4(shape.r, 0);
-	var innerRadius = mathMax$4(shape.r0 || 0, 0);
+	var radius = mathMax$5(shape.r, 0);
+	var innerRadius = mathMax$5(shape.r0 || 0, 0);
 	var hasRadius = radius > 0;
 	if (!hasRadius && !(innerRadius > 0)) return;
 	if (!hasRadius) {
@@ -10713,12 +11115,12 @@ function buildPath$1(ctx, shape) {
 			var cornerRadius = shape.cornerRadius;
 			if (cornerRadius) _a = normalizeCornerRadius(cornerRadius), icrStart = _a[0], icrEnd = _a[1], ocrStart = _a[2], ocrEnd = _a[3];
 			var halfRd = mathAbs$1(radius - innerRadius) / 2;
-			ocrs = mathMin$4(halfRd, ocrStart);
-			ocre = mathMin$4(halfRd, ocrEnd);
-			icrs = mathMin$4(halfRd, icrStart);
-			icre = mathMin$4(halfRd, icrEnd);
-			limitedOcrMax = ocrMax = mathMax$4(ocrs, ocre);
-			limitedIcrMax = icrMax = mathMax$4(icrs, icre);
+			ocrs = mathMin$5(halfRd, ocrStart);
+			ocre = mathMin$5(halfRd, ocrEnd);
+			icrs = mathMin$5(halfRd, icrStart);
+			icre = mathMin$5(halfRd, icrEnd);
+			limitedOcrMax = ocrMax = mathMax$5(ocrs, ocre);
+			limitedIcrMax = icrMax = mathMax$5(icrs, icre);
 			if (ocrMax > e || icrMax > e) {
 				xre = radius * mathCos$1(endAngle);
 				yre = radius * mathSin$1(endAngle);
@@ -10733,16 +11135,16 @@ function buildPath$1(ctx, shape) {
 						var y1 = yre - it_1[1];
 						var a = 1 / mathSin$1(mathACos((x0 * x1 + y0 * y1) / (mathSqrt(x0 * x0 + y0 * y0) * mathSqrt(x1 * x1 + y1 * y1))) / 2);
 						var b = mathSqrt(it_1[0] * it_1[0] + it_1[1] * it_1[1]);
-						limitedOcrMax = mathMin$4(ocrMax, (radius - b) / (a + 1));
-						limitedIcrMax = mathMin$4(icrMax, (innerRadius - b) / (a - 1));
+						limitedOcrMax = mathMin$5(ocrMax, (radius - b) / (a + 1));
+						limitedIcrMax = mathMin$5(icrMax, (innerRadius - b) / (a - 1));
 					}
 				}
 			}
 		}
 		if (!hasArc) ctx.moveTo(cx + xrs, cy + yrs);
 		else if (limitedOcrMax > e) {
-			var crStart = mathMin$4(ocrStart, limitedOcrMax);
-			var crEnd = mathMin$4(ocrEnd, limitedOcrMax);
+			var crStart = mathMin$5(ocrStart, limitedOcrMax);
+			var crEnd = mathMin$5(ocrEnd, limitedOcrMax);
 			var ct0 = computeCornerTangents(xirs, yirs, xrs, yrs, radius, crStart, clockwise);
 			var ct1 = computeCornerTangents(xre, yre, xire, yire, radius, crEnd, clockwise);
 			ctx.moveTo(cx + ct0.cx + ct0.x0, cy + ct0.cy + ct0.y0);
@@ -10758,8 +11160,8 @@ function buildPath$1(ctx, shape) {
 		}
 		if (!(innerRadius > e) || !hasArc) ctx.lineTo(cx + xire, cy + yire);
 		else if (limitedIcrMax > e) {
-			var crStart = mathMin$4(icrStart, limitedIcrMax);
-			var crEnd = mathMin$4(icrEnd, limitedIcrMax);
+			var crStart = mathMin$5(icrStart, limitedIcrMax);
+			var crEnd = mathMin$5(icrEnd, limitedIcrMax);
 			var ct0 = computeCornerTangents(xire, yire, xre, yre, innerRadius, -crEnd, clockwise);
 			var ct1 = computeCornerTangents(xrs, yrs, xirs, yirs, innerRadius, -crStart, clockwise);
 			ctx.lineTo(cx + ct0.cx + ct0.x0, cy + ct0.cy + ct0.y0);
@@ -11243,8 +11645,8 @@ var RadialGradient = function(_super) {
 }(Gradient);
 
 // ../../node_modules/.pnpm/zrender@6.1.0/node_modules/zrender/lib/core/OrientedBoundingRect.js
-var mathMin$3 = Math.min;
-var mathMax$3 = Math.max;
+var mathMin$4 = Math.min;
+var mathMax$4 = Math.max;
 var mathAbs = Math.abs;
 var _extent = [0, 0];
 var _extent2 = [0, 0];
@@ -11305,14 +11707,14 @@ var OrientedBoundingRect = function() {
 				if (_intersectCtx.negativeSize || noMtv) return overlapped;
 				var dist0 = mathAbs(_extent2[0] - _extent[1]);
 				var dist1 = mathAbs(_extent[0] - _extent2[1]);
-				if (mathMin$3(dist0, dist1) > _maxTv.len()) {
+				if (mathMin$4(dist0, dist1) > _maxTv.len()) {
 					if (dist0 < dist1) Point.scale(_maxTv, axis, -dist0 * inverse);
 					else Point.scale(_maxTv, axis, dist1 * inverse);
 				}
 			} else if (!noMtv) {
 				var dist0 = mathAbs(_extent2[0] - _extent[1]);
 				var dist1 = mathAbs(_extent[0] - _extent2[1]);
-				if (_intersectCtx.useDir || mathMin$3(dist0, dist1) < _minTv.len()) {
+				if (_intersectCtx.useDir || mathMin$4(dist0, dist1) < _minTv.len()) {
 					if (dist0 < dist1 || !_intersectCtx.bidirectional) {
 						Point.scale(_minTv, axis, dist0 * inverse);
 						if (_intersectCtx.useDir) _intersectCtx.calcDirMTV();
@@ -11334,8 +11736,8 @@ var OrientedBoundingRect = function() {
 		var max = proj;
 		for (var i = 1; i < corners.length; i++) {
 			var proj_1 = corners[i].dot(axis) + origin[dim];
-			min = mathMin$3(proj_1, min);
-			max = mathMax$3(proj_1, max);
+			min = mathMin$4(proj_1, min);
+			max = mathMax$4(proj_1, max);
 		}
 		out[0] = min + _intersectCtx.touchThreshold;
 		out[1] = max - _intersectCtx.touchThreshold;
@@ -11489,7 +11891,7 @@ function animateOrSetProps(animationType, el, props, animatableModel, dataIndex,
 		during = cb;
 		cb = dataIndex;
 		dataIndex = null;
-	} else if (isObject$3(dataIndex)) {
+	} else if (isObject$4(dataIndex)) {
 		cb = dataIndex.cb;
 		during = dataIndex.during;
 		isFrom = dataIndex.isFrom;
@@ -11602,7 +12004,7 @@ var graphic_exports = /* @__PURE__ */ __exportAll({
 	Circle: () => Circle,
 	CompoundPath: () => CompoundPath,
 	Ellipse: () => Ellipse,
-	Group: () => Group$2,
+	Group: () => Group$3,
 	HOVER_LAYER_FOR_INCREMENTAL: () => 2,
 	HOVER_LAYER_FROM_THRESHOLD: () => 1,
 	HOVER_LAYER_NO: () => 0,
@@ -11616,7 +12018,7 @@ var graphic_exports = /* @__PURE__ */ __exportAll({
 	Polygon: () => Polygon,
 	Polyline: () => Polyline,
 	RadialGradient: () => RadialGradient,
-	Rect: () => Rect$1,
+	Rect: () => Rect$2,
 	Ring: () => Ring,
 	Sector: () => Sector,
 	Text: () => ZRText,
@@ -11914,11 +12316,11 @@ function groupTransition(g1, g2, animatableModel) {
 function clipPointsByRect(points, rect) {
 	return map$1(points, function(point) {
 		var x = point[0];
-		x = mathMax$5(x, rect.x);
-		x = mathMin$5(x, rect.x + rect.width);
+		x = mathMax$6(x, rect.x);
+		x = mathMin$6(x, rect.x + rect.width);
 		var y = point[1];
-		y = mathMax$5(y, rect.y);
-		y = mathMin$5(y, rect.y + rect.height);
+		y = mathMax$6(y, rect.y);
+		y = mathMin$6(y, rect.y + rect.height);
 		return [x, y];
 	});
 }
@@ -11926,10 +12328,10 @@ function clipPointsByRect(points, rect) {
 * Return a new clipped rect. If rect size are negative, return undefined.
 */
 function clipRectByRect(targetRect, rect) {
-	var x = mathMax$5(targetRect.x, rect.x);
-	var x2 = mathMin$5(targetRect.x + targetRect.width, rect.x + rect.width);
-	var y = mathMax$5(targetRect.y, rect.y);
-	var y2 = mathMin$5(targetRect.y + targetRect.height, rect.y + rect.height);
+	var x = mathMax$6(targetRect.x, rect.x);
+	var x2 = mathMin$6(targetRect.x + targetRect.width, rect.x + rect.width);
+	var y = mathMax$6(targetRect.y, rect.y);
+	var y2 = mathMin$6(targetRect.y + targetRect.height, rect.y + rect.height);
 	if (x2 >= x && y2 >= y) return {
 		x,
 		y,
@@ -12028,10 +12430,10 @@ function expandOrShrinkRect(rect, delta, shrinkOrExpand, noNegative, minSize) {
 		_tmpExpandRectDelta[3] = delta[3];
 	}
 	if (noNegative) {
-		_tmpExpandRectDelta[0] = mathMax$5(0, _tmpExpandRectDelta[0]);
-		_tmpExpandRectDelta[1] = mathMax$5(0, _tmpExpandRectDelta[1]);
-		_tmpExpandRectDelta[2] = mathMax$5(0, _tmpExpandRectDelta[2]);
-		_tmpExpandRectDelta[3] = mathMax$5(0, _tmpExpandRectDelta[3]);
+		_tmpExpandRectDelta[0] = mathMax$6(0, _tmpExpandRectDelta[0]);
+		_tmpExpandRectDelta[1] = mathMax$6(0, _tmpExpandRectDelta[1]);
+		_tmpExpandRectDelta[2] = mathMax$6(0, _tmpExpandRectDelta[2]);
+		_tmpExpandRectDelta[3] = mathMax$6(0, _tmpExpandRectDelta[3]);
 	}
 	if (shrinkOrExpand) {
 		_tmpExpandRectDelta[0] = -_tmpExpandRectDelta[0];
@@ -12053,7 +12455,7 @@ function expandRectOnOneDimension(rect, delta, xy, wh, ltIdx, rbIdx, minSize) {
 	var deltaSum = delta[rbIdx] + delta[ltIdx];
 	var oldSize = rect[wh];
 	rect[wh] += deltaSum;
-	minSize = mathMax$5(0, mathMin$5(minSize, oldSize));
+	minSize = mathMax$6(0, mathMin$6(minSize, oldSize));
 	if (rect[wh] < minSize) {
 		rect[wh] = minSize;
 		rect[xy] += delta[ltIdx] >= 0 ? -delta[ltIdx] : delta[rbIdx] >= 0 ? oldSize + delta[rbIdx] : mathAbs$2(deltaSum) > 1e-8 ? (oldSize - minSize) * delta[ltIdx] / deltaSum : 0;
@@ -12073,7 +12475,7 @@ function setTooltipConfig(opt) {
 	};
 	formatterParams[mainType + "Index"] = componentIndex;
 	var formatterParamsExtra = opt.formatterParamsExtra;
-	if (formatterParamsExtra) each$9(keys(formatterParamsExtra), function(key) {
+	if (formatterParamsExtra) each$10(keys(formatterParamsExtra), function(key) {
 		if (!hasOwn(formatterParams, key)) {
 			formatterParams[key] = formatterParamsExtra[key];
 			formatterParams.$vars.push(key);
@@ -12175,11 +12577,11 @@ function doUpdateZ(el, z, zlevel, maxZ2) {
 	var labelLine = el.getTextGuideLine();
 	if (el.isGroup) {
 		var children = el.childrenRef();
-		for (var i = 0; i < children.length; i++) maxZ2 = mathMax$5(doUpdateZ(children[i], z, zlevel, maxZ2), maxZ2);
+		for (var i = 0; i < children.length; i++) maxZ2 = mathMax$6(doUpdateZ(children[i], z, zlevel, maxZ2), maxZ2);
 	} else {
 		el.z = z;
 		el.zlevel = zlevel;
-		maxZ2 = mathMax$5(el.z2 || 0, maxZ2);
+		maxZ2 = mathMax$6(el.z2 || 0, maxZ2);
 	}
 	if (label) {
 		label.z = z;
@@ -12223,7 +12625,7 @@ registerShape("sector", Sector);
 registerShape("ring", Ring);
 registerShape("polygon", Polygon);
 registerShape("polyline", Polyline);
-registerShape("rect", Rect$1);
+registerShape("rect", Rect$2);
 registerShape("line", Line$1);
 registerShape("bezierCurve", BezierCurve);
 registerShape("arc", Arc);
@@ -12958,8 +13360,8 @@ function makeSeriesEncodeForAxisCoordSys(coordDimensions, seriesModel, source) {
 	var baseCategoryDimIndex;
 	var categoryWayValueDimStart;
 	coordDimensions = coordDimensions.slice();
-	each$9(coordDimensions, function(coordDimInfoLoose, coordDimIdx) {
-		var coordDimInfo = isObject$3(coordDimInfoLoose) ? coordDimInfoLoose : coordDimensions[coordDimIdx] = { name: coordDimInfoLoose };
+	each$10(coordDimensions, function(coordDimInfoLoose, coordDimIdx) {
+		var coordDimInfo = isObject$4(coordDimInfoLoose) ? coordDimInfoLoose : coordDimensions[coordDimIdx] = { name: coordDimInfoLoose };
 		if (coordDimInfo.type === "ordinal" && baseCategoryDimIndex == null) {
 			baseCategoryDimIndex = coordDimIdx;
 			categoryWayValueDimStart = getDataDimCountOnCoordDim(coordDimInfo);
@@ -12970,7 +13372,7 @@ function makeSeriesEncodeForAxisCoordSys(coordDimensions, seriesModel, source) {
 		categoryWayDim: categoryWayValueDimStart,
 		valueWayDim: 0
 	});
-	each$9(coordDimensions, function(coordDimInfo, coordDimIdx) {
+	each$10(coordDimensions, function(coordDimInfo, coordDimIdx) {
 		var coordDimName = coordDimInfo.name;
 		var count = getDataDimCountOnCoordDim(coordDimInfo);
 		if (baseCategoryDimIndex == null) {
@@ -13010,8 +13412,8 @@ function makeSeriesEncodeForNameBased(seriesModel, source, dimCount) {
 	var sourceFormat = source.sourceFormat;
 	var dimensionsDefine = source.dimensionsDefine;
 	var potentialNameDimIndex;
-	if (sourceFormat === "objectRows" || sourceFormat === "keyedColumns") each$9(dimensionsDefine, function(dim, idx) {
-		if ((isObject$3(dim) ? dim.name : dim) === "name") potentialNameDimIndex = idx;
+	if (sourceFormat === "objectRows" || sourceFormat === "keyedColumns") each$10(dimensionsDefine, function(dim, idx) {
+		if ((isObject$4(dim) ? dim.name : dim) === "name") potentialNameDimIndex = idx;
 	});
 	var idxResult = function() {
 		var idxRes0 = {};
@@ -13077,7 +13479,7 @@ function doGuessOrdinal(data, sourceFormat, seriesLayoutBy, dimensionsDefine, st
 	var dimType;
 	if (dimensionsDefine) {
 		var dimDefItem = dimensionsDefine[dimIndex];
-		if (isObject$3(dimDefItem)) {
+		if (isObject$4(dimDefItem)) {
 			dimName = dimDefItem.name;
 			dimType = dimDefItem.type;
 		} else if (isString(dimDefItem)) dimName = dimDefItem;
@@ -13201,12 +13603,12 @@ function detectSourceFormat(data) {
 			else if (isArray$1(item) || isTypedArray(item)) {
 				sourceFormat = SOURCE_FORMAT_ARRAY_ROWS;
 				break;
-			} else if (isObject$3(item)) {
+			} else if (isObject$4(item)) {
 				sourceFormat = SOURCE_FORMAT_OBJECT_ROWS;
 				break;
 			}
 		}
-	} else if (isObject$3(data)) {
+	} else if (isObject$4(data)) {
 		for (var key in data) if (hasOwn(data, key) && isArrayLike(data[key])) {
 			sourceFormat = SOURCE_FORMAT_KEYED_COLUMNS;
 			break;
@@ -13247,7 +13649,7 @@ function determineSourceDimensions(data, sourceFormat, seriesLayoutBy, sourceHea
 	} else if (sourceFormat === "keyedColumns") {
 		if (!dimensionsDefine) {
 			dimensionsDefine = [];
-			each$9(data, function(colArr, key) {
+			each$10(data, function(colArr, key) {
 				dimensionsDefine.push(key);
 			});
 		}
@@ -13271,7 +13673,7 @@ function normalizeDimensionsOption(dimensionsDefine) {
 	if (!dimensionsDefine) return;
 	var nameMap = createHashMap();
 	return map$1(dimensionsDefine, function(rawItem, index) {
-		rawItem = isObject$3(rawItem) ? rawItem : { name: rawItem };
+		rawItem = isObject$4(rawItem) ? rawItem : { name: rawItem };
 		var item = {
 			name: rawItem.name,
 			displayName: rawItem.displayName,
@@ -13410,7 +13812,7 @@ var DefaultDataProvider = function() {
 			pure: true,
 			appendData: function(newData) {
 				var data = this._data;
-				each$9(newData, function(newCol, key) {
+				each$10(newData, function(newCol, key) {
 					var oldCol = data[key] || (data[key] = []);
 					for (var i = 0; i < (newCol || []).length; i++) oldCol.push(newCol[i]);
 				});
@@ -13557,7 +13959,7 @@ function summarizeDimensions(data, schema) {
 	var defaultedLabel = [];
 	var defaultedTooltip = [];
 	var userOutputEncode = {};
-	each$9(data.dimensions, function(dimName) {
+	each$10(data.dimensions, function(dimName) {
 		var dimItem = data.getDimensionInfo(dimName);
 		var coordDim = dimItem.coordDim;
 		if (coordDim) {
@@ -14536,7 +14938,7 @@ var DataStore = function() {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$15 = makeInner();
+var inner$17 = makeInner();
 var dimTypeShort = {
 	float: "f",
 	int: "i",
@@ -14665,13 +15067,13 @@ function createDimNameMap(dimsDef) {
 	var dataDimNameMap = createHashMap();
 	for (var i = 0; i < (dimsDef || []).length; i++) {
 		var dimDefItemRaw = dimsDef[i];
-		var userDimName = isObject$3(dimDefItemRaw) ? dimDefItemRaw.name : dimDefItemRaw;
+		var userDimName = isObject$4(dimDefItemRaw) ? dimDefItemRaw.name : dimDefItemRaw;
 		if (userDimName != null && dataDimNameMap.get(userDimName) == null) dataDimNameMap.set(userDimName, i);
 	}
 	return dataDimNameMap;
 }
 function ensureSourceDimNameMap(source) {
-	var innerSource = inner$15(source);
+	var innerSource = inner$17(source);
 	return innerSource.dimNameMap || (innerSource.dimNameMap = createDimNameMap(source.dimensionsDefine));
 }
 function shouldOmitUnusedDimensions(dimCount) {
@@ -14682,7 +15084,7 @@ function shouldOmitUnusedDimensions(dimCount) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var isObject$2 = isObject$3;
+var isObject$3 = isObject$4;
 var map = map$1;
 var CtorInt32Array = typeof Int32Array === "undefined" ? Array : Int32Array;
 var ID_PREFIX = "e\0\0";
@@ -14782,7 +15184,7 @@ var SeriesData = function() {
 		this._invertedIndicesMap = invertedIndicesMap;
 		if (this._dimOmitted) {
 			var dimIdxToName_1 = this._dimIdxToName = createHashMap();
-			each$9(dimensionNames, function(dimName) {
+			each$10(dimensionNames, function(dimName) {
 				dimIdxToName_1.set(dimensionInfos[dimName].storeDimIndex, dimName);
 			});
 		}
@@ -15010,7 +15412,7 @@ var SeriesData = function() {
 		return this._calculationInfo[key];
 	};
 	SeriesData.prototype.setCalculationInfo = function(key, value) {
-		isObject$2(key) ? extend(this._calculationInfo, key) : this._calculationInfo[key] = value;
+		isObject$3(key) ? extend(this._calculationInfo, key) : this._calculationInfo[key] = value;
 	};
 	/**
 	* @return Never be null/undefined. `number` will be converted to string. Because:
@@ -15149,7 +15551,7 @@ var SeriesData = function() {
 		var innerRange = {};
 		var dims = keys(range);
 		var dimIndices = [];
-		each$9(dims, function(dim) {
+		each$10(dims, function(dim) {
 			var dimIdx = _this._getStoreDimIndex(dim);
 			innerRange[dimIdx] = range[dim];
 			dimIndices.push(dimIdx);
@@ -15182,7 +15584,7 @@ var SeriesData = function() {
 	SeriesData.prototype.modify = function(dims, cb, ctx, ctxCompat) {
 		var _this = this;
 		var fCtx = ctx || ctxCompat || this;
-		each$9(normalizeDimensions(dims), function(dim) {
+		each$10(normalizeDimensions(dims), function(dim) {
 			if (!_this.getDimensionInfo(dim).isCalculationCoord) console.error("Danger: only stack dimension can be modified");
 		});
 		var dimIndices = map(normalizeDimensions(dims), this._getStoreDimIndex, this);
@@ -15248,7 +15650,7 @@ var SeriesData = function() {
 	};
 	SeriesData.prototype.setVisual = function(kvObj, val) {
 		this._visual = this._visual || {};
-		if (isObject$2(kvObj)) extend(this._visual, kvObj);
+		if (isObject$3(kvObj)) extend(this._visual, kvObj);
 		else this._visual[kvObj] = val;
 	};
 	/**
@@ -15277,7 +15679,7 @@ var SeriesData = function() {
 		if (val == null) {
 			val = this.getVisual(key);
 			if (isArray$1(val)) val = val.slice();
-			else if (isObject$2(val)) val = extend({}, val);
+			else if (isObject$3(val)) val = extend({}, val);
 			itemVisual[key] = val;
 		}
 		return val;
@@ -15285,7 +15687,7 @@ var SeriesData = function() {
 	SeriesData.prototype.setItemVisual = function(idx, key, value) {
 		var itemVisual = this._itemVisuals[idx] || {};
 		this._itemVisuals[idx] = itemVisual;
-		if (isObject$2(key)) extend(itemVisual, key);
+		if (isObject$3(key)) extend(itemVisual, key);
 		else itemVisual[key] = value;
 	};
 	/**
@@ -15296,7 +15698,7 @@ var SeriesData = function() {
 		this._itemVisuals = [];
 	};
 	SeriesData.prototype.setLayout = function(key, val) {
-		isObject$2(key) ? extend(this._layout, key) : this._layout[key] = val;
+		isObject$3(key) ? extend(this._layout, key) : this._layout[key] = val;
 	};
 	/**
 	* Get layout property.
@@ -15334,7 +15736,7 @@ var SeriesData = function() {
 		return this._graphicEls[idx];
 	};
 	SeriesData.prototype.eachItemGraphicEl = function(cb, context) {
-		each$9(this._graphicEls, function(el, idx) {
+		each$10(this._graphicEls, function(el, idx) {
 			if (el) cb && cb.call(context, el, idx);
 		});
 	};
@@ -15364,7 +15766,7 @@ var SeriesData = function() {
 	SeriesData.internalField = function() {
 		prepareInvertedIndex = function(data) {
 			var invertedIndicesMap = data._invertedIndicesMap;
-			each$9(invertedIndicesMap, function(invertedIndices, dim) {
+			each$10(invertedIndicesMap, function(invertedIndices, dim) {
 				var dimInfo = data._dimInfos[dim];
 				var ordinalMeta = dimInfo.ordinalMeta;
 				var store = data._store;
@@ -15400,11 +15802,11 @@ var SeriesData = function() {
 			return list;
 		};
 		transferProperties = function(target, source) {
-			each$9(TRANSFERABLE_PROPERTIES.concat(source.__wrappedMethods || []), function(propName) {
+			each$10(TRANSFERABLE_PROPERTIES.concat(source.__wrappedMethods || []), function(propName) {
 				if (source.hasOwnProperty(propName)) target[propName] = source[propName];
 			});
 			target.__wrappedMethods = source.__wrappedMethods;
-			each$9(CLONE_PROPERTIES, function(propName) {
+			each$10(CLONE_PROPERTIES, function(propName) {
 				target[propName] = clone$2(source[propName]);
 			});
 			target._calculationInfo = extend({}, source._calculationInfo);
@@ -15466,7 +15868,7 @@ function prepareSeriesDataSchema(source, opt) {
 		var idx = indicesMap[dimIdx];
 		if (idx < 0) {
 			var dimDefItemRaw = dimsDef[dimIdx];
-			var dimDefItem = isObject$3(dimDefItemRaw) ? dimDefItemRaw : { name: dimDefItemRaw };
+			var dimDefItem = isObject$4(dimDefItemRaw) ? dimDefItemRaw : { name: dimDefItemRaw };
 			var resultItem = new SeriesDimensionDefine();
 			var userDimName = dimDefItem.name;
 			if (userDimName != null && dataDimNameMap.get(userDimName) != null) resultItem.name = resultItem.displayName = userDimName;
@@ -15487,7 +15889,7 @@ function prepareSeriesDataSchema(source, opt) {
 			return;
 		}
 		var validDataDims = encodeDefMap.set(coordDim, []);
-		each$9(dataDims, function(resultDimIdxOrName, idx) {
+		each$10(dataDims, function(resultDimIdxOrName, idx) {
 			var resultDimIdx = isString(resultDimIdxOrName) ? dataDimNameMap.get(resultDimIdxOrName) : resultDimIdxOrName;
 			if (resultDimIdx != null && resultDimIdx < dimCount) {
 				validDataDims[idx] = resultDimIdx;
@@ -15496,7 +15898,7 @@ function prepareSeriesDataSchema(source, opt) {
 		});
 	});
 	var availDimIdx = 0;
-	each$9(sysDims, function(sysDimItemRaw) {
+	each$10(sysDims, function(sysDimItemRaw) {
 		var coordDim;
 		var sysDimItemDimsDef;
 		var sysDimItemOtherDims;
@@ -15522,13 +15924,13 @@ function prepareSeriesDataSchema(source, opt) {
 			while (availDimIdx < dimCount && getResultItem(availDimIdx).coordDim != null) availDimIdx++;
 			availDimIdx < dimCount && dataDims.push(availDimIdx++);
 		}
-		each$9(dataDims, function(resultDimIdx, coordDimIndex) {
+		each$10(dataDims, function(resultDimIdx, coordDimIndex) {
 			var resultItem = getResultItem(resultDimIdx);
 			if (isUsingSourceDimensionsDef && sysDimItem.type != null) resultItem.type = sysDimItem.type;
 			applyDim(defaults(resultItem, sysDimItem), coordDim, coordDimIndex);
 			if (resultItem.name == null && sysDimItemDimsDef) {
 				var sysDimItemDimsDefItem = sysDimItemDimsDef[coordDimIndex];
-				!isObject$3(sysDimItemDimsDefItem) && (sysDimItemDimsDefItem = { name: sysDimItemDimsDefItem });
+				!isObject$4(sysDimItemDimsDefItem) && (sysDimItemDimsDefItem = { name: sysDimItemDimsDefItem });
 				resultItem.name = resultItem.displayName = sysDimItemDimsDefItem.name;
 				resultItem.defaultTooltip = sysDimItemDimsDefItem.defaultTooltip;
 			}
@@ -15563,7 +15965,7 @@ function prepareSeriesDataSchema(source, opt) {
 		if (resultItem.type == null && (guessOrdinal(source, resultDimIdx) === BE_ORDINAL.Must || resultItem.isExtraCoord && (resultItem.otherDims.itemName != null || resultItem.otherDims.seriesName != null))) resultItem.type = "ordinal";
 	}
 	else {
-		each$9(resultList, function(resultItem) {
+		each$10(resultList, function(resultItem) {
 			ifNoNameFillWithCoordName(resultItem);
 		});
 		resultList.sort(function(item0, item1) {
@@ -15584,9 +15986,9 @@ function prepareSeriesDataSchema(source, opt) {
 }
 function getDimCount(source, sysDims, dimsDef, optDimCount) {
 	var dimCount = Math.max(source.dimensionsDetectedCount || 1, sysDims.length, dimsDef.length, optDimCount || 0);
-	each$9(sysDims, function(sysDimItem) {
+	each$10(sysDims, function(sysDimItem) {
 		var sysDimItemDimsDef;
-		if (isObject$3(sysDimItem) && (sysDimItemDimsDef = sysDimItem.dimsDef)) dimCount = Math.max(dimCount, sysDimItemDimsDef.length);
+		if (isObject$4(sysDimItem) && (sysDimItemDimsDef = sysDimItem.dimsDef)) dimCount = Math.max(dimCount, sysDimItemDimsDef.length);
 	});
 	return dimCount;
 }
@@ -15633,10 +16035,10 @@ var CoordinateSystemManager = function() {
 		this._normalMasterList = dealCreate(normalCoordSysCreators, false);
 		function dealCreate(creatorMap, canBeNonSeriesBox) {
 			var coordinateSystems = [];
-			each$9(creatorMap, function(creator, type) {
+			each$10(creatorMap, function(creator, type) {
 				var list = creator.create(ecModel, api);
 				coordinateSystems = coordinateSystems.concat(list || []);
-				if (canBeNonSeriesBox) each$9(list, function(master) {
+				if (canBeNonSeriesBox) each$10(list, function(master) {
 					return assert(!master.update);
 				});
 			});
@@ -15647,7 +16049,7 @@ var CoordinateSystemManager = function() {
 	* @see CoordinateSystem['create']
 	*/
 	CoordinateSystemManager.prototype.update = function(ecModel, api) {
-		each$9(this._normalMasterList, function(coordSys) {
+		each$10(this._normalMasterList, function(coordSys) {
 			coordSys.update && coordSys.update(ecModel, api);
 		});
 	};
@@ -15918,7 +16320,7 @@ var fetchers = {
 		var ecModel = seriesModel.ecModel;
 		var parallelModel = ecModel.getComponent("parallel", seriesModel.get("parallelIndex"));
 		var coordSysDims = result.coordSysDims = parallelModel.dimensions.slice();
-		each$9(parallelModel.parallelAxisIndex, function(axisIndex, index) {
+		each$10(parallelModel.parallelAxisIndex, function(axisIndex, index) {
 			var axisModel = ecModel.getComponent("parallelAxis", axisIndex);
 			var axisDim = coordSysDims[index];
 			axisMap.set(axisDim, axisModel);
@@ -15992,11 +16394,11 @@ function enableDataStack(seriesModel, dimensionsInput, opt) {
 	function dimTypeIsNotOrdinalAndTime(dimensionInfo) {
 		return dimensionInfo.type !== "ordinal" && dimensionInfo.type !== "time";
 	}
-	each$9(dimensionDefineList, function(dimensionInfo, index) {
+	each$10(dimensionDefineList, function(dimensionInfo, index) {
 		if (isString(dimensionInfo)) dimensionDefineList[index] = dimensionInfo = { name: dimensionInfo };
 		if (!dimTypeIsNotOrdinalAndTime(dimensionInfo)) allDimTypesAreNotOrdinalAndTime = false;
 	});
-	each$9(dimensionDefineList, function(dimensionInfo, index) {
+	each$10(dimensionDefineList, function(dimensionInfo, index) {
 		if (mayStack && !dimensionInfo.isExtraCoord) {
 			if (!byIndex && !stackedByDimInfo && dimensionInfo.ordinalMeta) stackedByDimInfo = dimensionInfo;
 			if (!stackedDimInfo && dimTypeIsNotOrdinalAndTime(dimensionInfo) && (!allDimTypesAreNotOrdinalAndTime || dimensionInfo.coordDim !== "x" && dimensionInfo.coordDim !== "angle") && (!stackedCoordDimension || stackedCoordDimension === dimensionInfo.coordDim)) stackedDimInfo = dimensionInfo;
@@ -16010,7 +16412,7 @@ function enableDataStack(seriesModel, dimensionsInput, opt) {
 		var stackedDimCoordDim_1 = stackedDimInfo.coordDim;
 		var stackedDimType = stackedDimInfo.type;
 		var stackedDimCoordIndex_1 = 0;
-		each$9(dimensionDefineList, function(dimensionInfo) {
+		each$10(dimensionDefineList, function(dimensionInfo) {
 			if (dimensionInfo.coordDim === stackedDimCoordDim_1) stackedDimCoordIndex_1++;
 		});
 		var stackedOverDimensionDefine = {
@@ -16084,7 +16486,7 @@ function getCoordSysDimDefs(seriesModel, coordSysInfo) {
 function injectOrdinalMeta(dimInfoList, createInvertedIndices, coordSysInfo) {
 	var firstCategoryDimIndex;
 	var hasNameEncode;
-	coordSysInfo && each$9(dimInfoList, function(dimInfo, dimIndex) {
+	coordSysInfo && each$10(dimInfoList, function(dimInfo, dimIndex) {
 		var coordDim = dimInfo.coordDim;
 		var categoryAxisModel = coordSysInfo.categoryAxisMap.get(coordDim);
 		if (categoryAxisModel) {
@@ -16205,7 +16607,7 @@ function enableTopologicalTravel(entity, dependencyGetter) {
 		var graph = result.graph;
 		var noEntryList = result.noEntryList;
 		var targetNameSet = {};
-		each$9(targetNameList, function(name) {
+		each$10(targetNameList, function(name) {
 			targetNameSet[name] = true;
 		});
 		while (noEntryList.length) {
@@ -16216,9 +16618,9 @@ function enableTopologicalTravel(entity, dependencyGetter) {
 				callback.call(context, currComponentType, currVertex.originalDeps.slice());
 				delete targetNameSet[currComponentType];
 			}
-			each$9(currVertex.successor, isInTargetNameSet ? removeEdgeAndAdd : removeEdge);
+			each$10(currVertex.successor, isInTargetNameSet ? removeEdgeAndAdd : removeEdge);
 		}
-		each$9(targetNameSet, function() {
+		each$10(targetNameSet, function() {
 			var errMsg = "";
 			errMsg = makePrintable("Circular dependency may exists: ", targetNameSet, targetNameList, fullNameList);
 			throw new Error(errMsg);
@@ -16235,12 +16637,12 @@ function enableTopologicalTravel(entity, dependencyGetter) {
 	function makeDepndencyGraph(fullNameList) {
 		var graph = {};
 		var noEntryList = [];
-		each$9(fullNameList, function(name) {
+		each$10(fullNameList, function(name) {
 			var thisItem = createDependencyGraphItem(graph, name);
 			var availableDeps = getAvailableDependencies(thisItem.originalDeps = dependencyGetter(name), fullNameList);
 			thisItem.entryCount = availableDeps.length;
 			if (thisItem.entryCount === 0) noEntryList.push(name);
-			each$9(availableDeps, function(dependentName) {
+			each$10(availableDeps, function(dependentName) {
 				if (indexOf(thisItem.predecessor, dependentName) < 0) thisItem.predecessor.push(dependentName);
 				var thatItem = createDependencyGraphItem(graph, dependentName);
 				if (indexOf(thatItem.successor, dependentName) < 0) thatItem.successor.push(name);
@@ -16260,7 +16662,7 @@ function enableTopologicalTravel(entity, dependencyGetter) {
 	}
 	function getAvailableDependencies(originalDeps, fullNameList) {
 		var availableDeps = [];
-		each$9(originalDeps, function(dep) {
+		each$10(originalDeps, function(dep) {
 			indexOf(fullNameList, dep) >= 0 && availableDeps.push(dep);
 		});
 		return availableDeps;
@@ -16450,7 +16852,7 @@ function prepareCoordMarkers(el, saved) {
 		markers.push(marker);
 	}
 	saved.clearMarkers = function() {
-		each$9(markers, function(marker) {
+		each$10(markers, function(marker) {
 			marker.parentNode && marker.parentNode.removeChild(marker);
 		});
 	};
@@ -16965,16 +17367,16 @@ function parseTimeAxisLabelFormatterDictionary(dictOption) {
 	dictOption = dictOption || {};
 	var dict = {};
 	var canAddHighlight = true;
-	each$9(primaryTimeUnits, function(lowestUnit) {
+	each$10(primaryTimeUnits, function(lowestUnit) {
 		canAddHighlight && (canAddHighlight = dictOption[lowestUnit] == null);
 	});
-	each$9(primaryTimeUnits, function(lowestUnit, lowestUnitIdx) {
+	each$10(primaryTimeUnits, function(lowestUnit, lowestUnitIdx) {
 		var upperDictOption = dictOption[lowestUnit];
 		dict[lowestUnit] = {};
 		var lowerTpl = null;
 		for (var upperUnitIdx = lowestUnitIdx; upperUnitIdx >= 0; upperUnitIdx--) {
 			var upperUnit = primaryTimeUnits[upperUnitIdx];
-			var upperDictItemOption = isObject$3(upperDictOption) && !isArray$1(upperDictOption) ? upperDictOption[upperUnit] : upperDictOption;
+			var upperDictItemOption = isObject$4(upperDictOption) && !isArray$1(upperDictOption) ? upperDictOption[upperUnit] : upperDictOption;
 			var tplArr = void 0;
 			if (isArray$1(upperDictItemOption)) {
 				tplArr = upperDictItemOption.slice();
@@ -17225,7 +17627,7 @@ function formatTpl(tpl, paramsList, encode) {
 * simple Template formatter
 */
 function formatTplSimple(tpl, param, encode) {
-	each$9(param, function(value, key) {
+	each$10(param, function(value, key) {
 		tpl = tpl.replace("{" + key + "}", encode ? encodeHTML(value) : value);
 	});
 	return tpl;
@@ -17262,7 +17664,7 @@ function getTooltipMarker(inOpt, extraCssText) {
 */
 function convertToColorString(color, defaultColor) {
 	defaultColor = defaultColor || "transparent";
-	return isString(color) ? color : isObject$3(color) ? color.colorStops && (color.colorStops[0] || {}).color || defaultColor : defaultColor;
+	return isString(color) ? color : isObject$4(color) ? color.colorStops && (color.colorStops[0] || {}).color || defaultColor : defaultColor;
 }
 /**
 * open new tab
@@ -17281,7 +17683,7 @@ function windowOpen(link, target) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var each$8 = each$9;
+var each$9 = each$10;
 /**
 * @public
 */
@@ -17597,7 +17999,7 @@ function sizeCalculable(option, hvIdx) {
 }
 function fetchLayoutMode(ins) {
 	var layoutMode = ins.layoutMode || ins.constructor.layoutMode;
-	return isObject$3(layoutMode) ? layoutMode : layoutMode ? { type: layoutMode } : null;
+	return isObject$4(layoutMode) ? layoutMode : layoutMode ? { type: layoutMode } : null;
 }
 /**
 * Consider Case:
@@ -17635,10 +18037,10 @@ function mergeLayoutParam(targetOption, newOption, opt) {
 		var merged = {};
 		var mergedValueCount = 0;
 		var enoughParamNumber = 2;
-		each$8(names, function(name) {
+		each$9(names, function(name) {
 			merged[name] = targetOption[name];
 		});
-		each$8(names, function(name) {
+		each$9(names, function(name) {
 			hasOwn(newOption, name) && (newParams[name] = merged[name] = newOption[name]);
 			hasValue(newParams, name) && newValueCount++;
 			hasValue(merged, name) && mergedValueCount++;
@@ -17665,7 +18067,7 @@ function mergeLayoutParam(targetOption, newOption, opt) {
 		return obj[name] != null && obj[name] !== "auto";
 	}
 	function copy(names, target, source) {
-		each$8(names, function(name) {
+		each$9(names, function(name) {
 			target[name] = source[name];
 		});
 	}
@@ -17682,7 +18084,7 @@ function getLayoutParams(source) {
 * @return {Object} Result contains those props.
 */
 function copyLayoutParams(target, source) {
-	source && target && each$8(LOCATION_PARAMS, function(name) {
+	source && target && each$9(LOCATION_PARAMS, function(name) {
 		hasOwn(source, name) && (target[name] = source[name]);
 	});
 	return target;
@@ -17692,7 +18094,7 @@ function copyLayoutParams(target, source) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$14 = makeInner();
+var inner$16 = makeInner();
 var ComponentModel = function(_super) {
 	__extends(ComponentModel, _super);
 	function ComponentModel(option, parentModel, ecModel) {
@@ -17777,7 +18179,7 @@ var ComponentModel = function(_super) {
 	ComponentModel.prototype.getDefaultOption = function() {
 		var ctor = this.constructor;
 		if (!isExtendedClass(ctor)) return ctor.defaultOption;
-		var fields = inner$14(this);
+		var fields = inner$16(this);
 		if (!fields.defaultOption) {
 			var optList = [];
 			var clz = ctor;
@@ -17853,7 +18255,7 @@ enableSubTypeDefaulter(ComponentModel);
 enableTopologicalTravel(ComponentModel, getDependencies);
 function getDependencies(componentType) {
 	var deps = [];
-	each$9(ComponentModel.getClassesByMainType(componentType), function(clz) {
+	each$10(ComponentModel.getClassesByMainType(componentType), function(clz) {
 		deps = deps.concat(clz.dependencies || clz.prototype.dependencies || []);
 	});
 	deps = map$1(deps, function(type) {
@@ -18025,7 +18427,7 @@ var DataFormatMixin = function() {
 function normalizeTooltipFormatResult(result) {
 	var markupText;
 	var markupFragment;
-	if (isObject$3(result)) {
+	if (isObject$4(result)) {
 		if (result.type) markupFragment = result;
 		else console.warn("The return type of `formatTooltip` is not supported: " + makePrintable(result));
 	} else markupText = result;
@@ -18268,7 +18670,7 @@ function createExternalSource(internalSource, externalTransform) {
 	var dimensions = [];
 	var dimsByName = {};
 	var dimsDef = internalSource.dimensionsDefine;
-	if (dimsDef) each$9(dimsDef, function(dimDef, idx) {
+	if (dimsDef) each$10(dimsDef, function(dimDef, idx) {
 		var name = dimDef.name;
 		var dimDefExt = {
 			index: idx,
@@ -18387,7 +18789,7 @@ function applySingleDataTransform(transOption, upSourceList, infoForPrint, pipeI
 		errMsg = "Must have at least one upstream dataset.";
 		throwError(errMsg);
 	}
-	if (!isObject$3(transOption)) {
+	if (!isObject$4(transOption)) {
 		errMsg = "transform declaration must be an object rather than " + typeof transOption + ".";
 		throwError(errMsg);
 	}
@@ -18420,7 +18822,7 @@ function applySingleDataTransform(transOption, upSourceList, infoForPrint, pipeI
 	}
 	return map$1(resultList, function(result, resultIndex) {
 		var errMsg = "";
-		if (!isObject$3(result)) {
+		if (!isObject$4(result)) {
 			errMsg = "A transform should not return some empty results.";
 			throwError(errMsg);
 		}
@@ -18673,7 +19075,7 @@ var SourceManager = function() {
 		var sourceList;
 		var upSourceList = [];
 		var upstreamSignList = [];
-		each$9(upMgrList, function(upMgr) {
+		each$10(upMgrList, function(upMgr) {
 			upMgr.prepareSource();
 			var upSource = upMgr.getSource(fromTransformResult || 0);
 			var errMsg = "";
@@ -18959,7 +19361,7 @@ function getBlockGapLevel(frag) {
 		var gapLevel_1 = 0;
 		var subBlockLen = frag.blocks.length;
 		var hasInnerGap_1 = subBlockLen > 1 || subBlockLen > 0 && !frag.noHeader;
-		each$9(frag.blocks, function(subBlock) {
+		each$10(frag.blocks, function(subBlock) {
 			var subGapLevel = getBlockGapLevel(subBlock);
 			if (subGapLevel >= gapLevel_1) gapLevel_1 = subGapLevel + +(hasInnerGap_1 && (!subGapLevel || isSectionFragment(subBlock) && !subBlock.noHeader));
 		});
@@ -18988,7 +19390,7 @@ function buildSection(ctx, fragment, topMarginForOuterGap, toolTipTextStyle) {
 			});
 		} else if (orderMode === "seriesDesc") subBlocks.reverse();
 	}
-	each$9(subBlocks, function(subBlock, idx) {
+	each$10(subBlocks, function(subBlock, idx) {
 		var valueFormatter = fragment.valueFormatter;
 		var subMarkupText = getBuilder(subBlock)(valueFormatter ? extend(extend({}, ctx), { valueFormatter }) : ctx, subBlock, idx > 0 ? gaps.html : 0, toolTipTextStyle);
 		subMarkupText != null && subMarkupTextList.push(subMarkupText);
@@ -19130,7 +19532,7 @@ var TooltipMarkupStyleCreator = function() {
 	*/
 	TooltipMarkupStyleCreator.prototype.wrapRichTextStyle = function(text, styles) {
 		var finalStl = {};
-		if (isArray$1(styles)) each$9(styles, function(stl) {
+		if (isArray$1(styles)) each$10(styles, function(stl) {
 			return extend(finalStl, stl);
 		});
 		else extend(finalStl, styles);
@@ -19198,9 +19600,9 @@ function formatTooltipArrayValue(value, series, dataIndex, tooltipDims, colorStr
 	var inlineValues = [];
 	var inlineValueTypes = [];
 	var blocks = [];
-	tooltipDims.length ? each$9(tooltipDims, function(dim) {
+	tooltipDims.length ? each$10(tooltipDims, function(dim) {
 		setEachItem(retrieveRawValue(data, dataIndex, dim), dim);
-	}) : each$9(value, setEachItem);
+	}) : each$10(value, setEachItem);
 	function setEachItem(val, dim) {
 		var dimInfo = data.getDimensionInfo(dim);
 		if (!dimInfo || dimInfo.otherDims.tooltip === false) return;
@@ -19227,7 +19629,7 @@ function formatTooltipArrayValue(value, series, dataIndex, tooltipDims, colorStr
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$13 = makeInner();
+var inner$15 = makeInner();
 function getSelectionKey(data, dataIndex) {
 	return data.getName(dataIndex) || data.getId(dataIndex);
 }
@@ -19247,12 +19649,12 @@ var SeriesModel = function(_super) {
 		});
 		this.dataTask.context = { model: this };
 		this.mergeDefaultAndTheme(option, ecModel);
-		(inner$13(this).sourceManager = new SourceManager(this)).prepareSource();
+		(inner$15(this).sourceManager = new SourceManager(this)).prepareSource();
 		var data = this.getInitialData(option, ecModel);
 		wrapData(data, this);
 		this.dataTask.context.data = data;
 		assert(data, "getInitialData returned invalid data.");
-		inner$13(this).dataBeforeProcessed = data;
+		inner$15(this).dataBeforeProcessed = data;
 		autoSeriesName(this);
 		this._initSelectedMapFromData(data);
 	};
@@ -19275,14 +19677,14 @@ var SeriesModel = function(_super) {
 		this.fillDataTextStyle(newSeriesOption.data);
 		var layoutMode = fetchLayoutMode(this);
 		if (layoutMode) mergeLayoutParam(this.option, newSeriesOption, layoutMode);
-		var sourceManager = inner$13(this).sourceManager;
+		var sourceManager = inner$15(this).sourceManager;
 		sourceManager.dirty();
 		sourceManager.prepareSource();
 		var data = this.getInitialData(newSeriesOption, ecModel);
 		wrapData(data, this);
 		this.dataTask.dirty();
 		this.dataTask.context.data = data;
-		inner$13(this).dataBeforeProcessed = data;
+		inner$15(this).dataBeforeProcessed = data;
 		autoSeriesName(this);
 		this._initSelectedMapFromData(data);
 	};
@@ -19314,7 +19716,7 @@ var SeriesModel = function(_super) {
 		if (task) {
 			var data = task.context.data;
 			return dataType == null || !data.getLinkedData ? data : data.getLinkedData(dataType);
-		} else return inner$13(this).data;
+		} else return inner$15(this).data;
 	};
 	SeriesModel.prototype.getAllData = function() {
 		var mainData = this.getData();
@@ -19327,14 +19729,14 @@ var SeriesModel = function(_super) {
 			context.outputData = data;
 			if (task !== this.dataTask) context.data = data;
 		}
-		inner$13(this).data = data;
+		inner$15(this).data = data;
 	};
 	SeriesModel.prototype.getEncode = function() {
 		var encode = this.get("encode", true);
 		if (encode) return createHashMap(encode);
 	};
 	SeriesModel.prototype.getSourceManager = function() {
-		return inner$13(this).sourceManager;
+		return inner$15(this).sourceManager;
 	};
 	SeriesModel.prototype.getSource = function() {
 		return this.getSourceManager().getSource();
@@ -19343,7 +19745,7 @@ var SeriesModel = function(_super) {
 	* Get data before processed
 	*/
 	SeriesModel.prototype.getRawData = function() {
-		return inner$13(this).dataBeforeProcessed;
+		return inner$15(this).dataBeforeProcessed;
 	};
 	SeriesModel.prototype.getColorBy = function() {
 		return this.get("colorBy") || "series";
@@ -19518,7 +19920,7 @@ var SeriesModel = function(_super) {
 		if (!selectedMode || !len) return;
 		if (selectedMode === "series") option.selectedMap = "all";
 		else if (selectedMode === "multiple") {
-			if (!isObject$3(option.selectedMap)) option.selectedMap = {};
+			if (!isObject$4(option.selectedMap)) option.selectedMap = {};
 			var selectedMap = option.selectedMap;
 			for (var i = 0; i < len; i++) {
 				var dataIndex = innerDataIndices[i];
@@ -19573,7 +19975,7 @@ function getSeriesAutoName(seriesModel) {
 	var data = seriesModel.getRawData();
 	var dataDims = data.mapDimensionsAll("seriesName");
 	var nameArr = [];
-	each$9(dataDims, function(dataDim) {
+	each$10(dataDims, function(dataDim) {
 		var dimInfo = data.getDimensionInfo(dataDim);
 		dimInfo.displayName && nameArr.push(dimInfo.displayName);
 	});
@@ -19591,7 +19993,7 @@ function dataTaskProgress(param, context) {
 	if (context.outputData && param.end > context.outputData.count()) context.model.getRawData().cloneShallow(context.outputData);
 }
 function wrapData(data, seriesModel) {
-	each$9(concatArray(data.CHANGABLE_METHODS, data.DOWNSAMPLE_METHODS), function(methodName) {
+	each$10(concatArray(data.CHANGABLE_METHODS, data.DOWNSAMPLE_METHODS), function(methodName) {
 		data.wrapMethod(methodName, curry$1(onDataChange, seriesModel));
 	});
 }
@@ -19728,9 +20130,9 @@ var Arrow = Path.extend({
 */
 var symbolCtors = {
 	line: Line$1,
-	rect: Rect$1,
-	roundRect: Rect$1,
-	square: Rect$1,
+	rect: Rect$2,
+	roundRect: Rect$2,
+	square: Rect$2,
 	circle: Circle,
 	diamond: Diamond,
 	pin: Pin,
@@ -19795,7 +20197,7 @@ var symbolShapeMakers = {
 	}
 };
 var symbolBuildProxies = {};
-each$9(symbolCtors, function(Ctor, name) {
+each$10(symbolCtors, function(Ctor, name) {
 	symbolBuildProxies[name] = new Ctor();
 });
 var SymbolClz = Path.extend({
@@ -19887,7 +20289,7 @@ var LineSeriesModel = function(_super) {
 		return createSeriesData(null, this, { useEncodeDefaulter: true });
 	};
 	LineSeriesModel.prototype.getLegendIcon = function(opt) {
-		var group = new Group$2();
+		var group = new Group$3();
 		var line = createSymbol$1("line", 0, opt.itemHeight / 2, opt.itemWidth, 0, opt.lineStyle.stroke, false);
 		group.add(line);
 		line.setStyle(opt.lineStyle);
@@ -20221,7 +20623,7 @@ var Symbol$1 = function(_super) {
 		return data.getItemVisual(idx, "z2");
 	};
 	return Symbol;
-}(Group$2);
+}(Group$3);
 function driftSymbol(dx, dy) {
 	this.parent.drift(dx, dy);
 }
@@ -20234,7 +20636,7 @@ function symbolNeedsDraw(data, point, idx, opt) {
 	return point && !isNaN(point[0]) && !isNaN(point[1]) && !(opt && opt.isIgnore && opt.isIgnore(idx)) && !(opt && opt.clipShape && !opt.clipShape.contain(point[0], point[1])) && data.getItemVisual(idx, "symbol") !== "none";
 }
 function normalizeUpdateOpt(opt) {
-	if (opt != null && !isObject$3(opt)) opt = { isIgnore: opt };
+	if (opt != null && !isObject$4(opt)) opt = { isIgnore: opt };
 	return opt || {};
 }
 function makeSeriesScope$1(data) {
@@ -20261,7 +20663,7 @@ function createEl$1(SymbolCtor, data, newIdx, seriesScope, symbolUpdateOpt, poin
 }
 var SymbolDraw = function() {
 	function SymbolDraw(SymbolCtor) {
-		this.group = new Group$2();
+		this.group = new Group$3();
 		this._SymbolCtor = SymbolCtor || Symbol$1;
 	}
 	/**
@@ -20587,8 +20989,8 @@ function lineAnimationDiff(oldData, newData, oldStackedOnPoints, newStackedOnPoi
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var mathMin$2 = Math.min;
-var mathMax$2 = Math.max;
+var mathMin$3 = Math.min;
+var mathMax$3 = Math.max;
 /**
 * Draw smoothed line in non-monotone, in may cause undesired curve in extreme
 * situations. This should be used when points are non-monotone neither in x or
@@ -20688,18 +21090,18 @@ function drawSegment(ctx, points, start, segLen, allLen, dir, smooth, smoothMono
 						cpy1 = y - vy * smooth * (1 - ratioNextSeg);
 						nextCpx0 = x + vx * smooth * ratioNextSeg;
 						nextCpy0 = y + vy * smooth * ratioNextSeg;
-						nextCpx0 = mathMin$2(nextCpx0, mathMax$2(nextX, x));
-						nextCpy0 = mathMin$2(nextCpy0, mathMax$2(nextY, y));
-						nextCpx0 = mathMax$2(nextCpx0, mathMin$2(nextX, x));
-						nextCpy0 = mathMax$2(nextCpy0, mathMin$2(nextY, y));
+						nextCpx0 = mathMin$3(nextCpx0, mathMax$3(nextX, x));
+						nextCpy0 = mathMin$3(nextCpy0, mathMax$3(nextY, y));
+						nextCpx0 = mathMax$3(nextCpx0, mathMin$3(nextX, x));
+						nextCpy0 = mathMax$3(nextCpy0, mathMin$3(nextY, y));
 						vx = nextCpx0 - x;
 						vy = nextCpy0 - y;
 						cpx1 = x - vx * lenPrevSeg / lenNextSeg;
 						cpy1 = y - vy * lenPrevSeg / lenNextSeg;
-						cpx1 = mathMin$2(cpx1, mathMax$2(prevX, x));
-						cpy1 = mathMin$2(cpy1, mathMax$2(prevY, y));
-						cpx1 = mathMax$2(cpx1, mathMin$2(prevX, x));
-						cpy1 = mathMax$2(cpy1, mathMin$2(prevY, y));
+						cpx1 = mathMin$3(cpx1, mathMax$3(prevX, x));
+						cpy1 = mathMin$3(cpy1, mathMax$3(prevY, y));
+						cpx1 = mathMax$3(cpx1, mathMin$3(prevX, x));
+						cpy1 = mathMax$3(cpy1, mathMin$3(prevY, y));
 						vx = x - cpx1;
 						vy = y - cpy1;
 						nextCpx0 = x + vx * lenNextSeg / lenPrevSeg;
@@ -20869,11 +21271,11 @@ function createRenderPlanner() {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$12 = makeInner();
+var inner$14 = makeInner();
 var renderPlanner = createRenderPlanner();
 var ChartView = function() {
 	function ChartView() {
-		this.group = new Group$2();
+		this.group = new Group$3();
 		this.uid = getUID("viewChart");
 		this.renderTask = createTask({
 			plan: renderTaskPlan,
@@ -20935,7 +21337,7 @@ var ChartView = function() {
 		traverseElements(this.group, cb);
 	};
 	ChartView.markUpdateMethod = function(payload, methodName) {
-		inner$12(payload).updateMethod = methodName;
+		inner$14(payload).updateMethod = methodName;
 	};
 	ChartView.protoInitialize = function() {
 		var proto = ChartView.prototype;
@@ -20952,7 +21354,7 @@ function elSetState(el, state, highlightDigit) {
 function toggleHighlight(data, payload, state) {
 	var dataIndex = queryDataIndex(data, payload);
 	var highlightDigit = payload && payload.highlightKey != null ? getHighlightDigit(payload.highlightKey) : null;
-	if (dataIndex != null) each$9(normalizeToArray(dataIndex), function(dataIdx) {
+	if (dataIndex != null) each$10(normalizeToArray(dataIndex), function(dataIdx) {
 		elSetState(data.getItemGraphicEl(dataIdx), state, highlightDigit);
 	});
 	else data.eachItemGraphicEl(function(el) {
@@ -20971,7 +21373,7 @@ function renderTaskReset(context) {
 	var payload = context.payload;
 	var progressiveRender = seriesModel.pipelineContext.progressiveRender;
 	var view = context.view;
-	var updateMethod = payload && inner$12(payload).updateMethod;
+	var updateMethod = payload && inner$14(payload).updateMethod;
 	var methodName = progressiveRender ? "incrementalPrepareRender" : updateMethod && view[updateMethod] ? updateMethod : "render";
 	if (methodName !== "render") view[methodName](seriesModel, ecModel, api, payload);
 	return progressMethodMap[methodName];
@@ -21008,7 +21410,7 @@ function createGridClipPath(cartesian, hasAnimation, seriesModel, done, during) 
 		x = Math.floor(x);
 		width++;
 	}
-	var clipPath = new Rect$1({ shape: {
+	var clipPath = new Rect$2({ shape: {
 		x,
 		y,
 		width,
@@ -21132,7 +21534,7 @@ function convertFromEC4CompatibleStyle(hostStyle, elType, isNormal) {
 		hasOwn(srcStyle, "textDistance") && (textConfig.distance = srcStyle.textDistance);
 	}
 	convertEC4CompatibleRichItem(textContentStyle, hostStyle);
-	each$9(textContentStyle.rich, function(richItem) {
+	each$10(textContentStyle.rich, function(richItem) {
 		convertEC4CompatibleRichItem(richItem, richItem);
 	});
 	return {
@@ -21193,7 +21595,7 @@ function convertToEC4StyleForCustomSerise(itemStl, txStl, txCfg) {
 	}
 	out.text = txStl.text;
 	out.rich = txStl.rich;
-	each$9(txStl.rich, function(richItem) {
+	each$10(txStl.rich, function(richItem) {
 		convertToEC4RichItem(richItem, richItem);
 	});
 	return out;
@@ -21344,7 +21746,7 @@ var OrdinalMeta = function() {
 	return OrdinalMeta;
 }();
 function getName(obj) {
-	if (isObject$3(obj) && obj.value != null) return obj.value;
+	if (isObject$4(obj) && obj.value != null) return obj.value;
 	else return obj + "";
 }
 
@@ -21379,7 +21781,7 @@ function initBreakOrLinearMapper(mapper, breakParsed, initialExtent) {
 	if (scaleBreakHelper) {
 		var brkMapper_1 = scaleBreakHelper.createBreakScaleMapper(breakParsed, initialExtent);
 		if (brkMapper_1.hasBreaks()) {
-			each$9(SCALE_MAPPER_METHOD_NAMES, function(methodName) {
+			each$10(SCALE_MAPPER_METHOD_NAMES, function(methodName) {
 				if (brkMapper_1[methodName]) mapper[methodName] = bind$1(brkMapper_1[methodName], brkMapper_1);
 			});
 			brk = brkMapper_1;
@@ -21392,7 +21794,7 @@ function initBreakOrLinearMapper(mapper, breakParsed, initialExtent) {
 	};
 }
 function decorateScaleMapper(host, decoratedMapperMethods) {
-	each$9(SCALE_MAPPER_METHOD_NAMES, function(methodName) {
+	each$10(SCALE_MAPPER_METHOD_NAMES, function(methodName) {
 		host[methodName] = decoratedMapperMethods[methodName];
 	});
 }
@@ -21579,7 +21981,7 @@ function extentDiffers(extent1, extent2) {
 }
 function ensureValidSplitNumber(rawSplitNumber, defaultSplitNumber) {
 	rawSplitNumber = rawSplitNumber || defaultSplitNumber;
-	return mathRound$1(mathMax$5(rawSplitNumber, 1));
+	return mathRound$1(mathMax$6(rawSplitNumber, 1));
 }
 /**
 * NOTE: The result can have only one item, e.g., when `extent[0] === extent[1]`
@@ -21621,7 +22023,7 @@ var OrdinalScale = function(_super) {
 		var ordinalMeta = setting.ordinalMeta;
 		if (!ordinalMeta) ordinalMeta = new OrdinalMeta({});
 		if (isArray$1(ordinalMeta)) ordinalMeta = new OrdinalMeta({ categories: map$1(ordinalMeta, function(item) {
-			return isObject$3(item) ? item.value : item;
+			return isObject$4(item) ? item.value : item;
 		}) });
 		_this._ordinalMeta = ordinalMeta;
 		var res = initBreakOrLinearMapper(null, null, setting.extent || [0, ordinalMeta.categories.length - 1]);
@@ -21662,7 +22064,7 @@ var OrdinalScale = function(_super) {
 		var ticksByOrdinal = this._ticksByOrdinalNumber = [];
 		var tickNum = 0;
 		var allCategoryLen = this._ordinalMeta.categories.length;
-		for (var len = mathMin$5(allCategoryLen, infoOrdinalNumbers.length); tickNum < len; ++tickNum) {
+		for (var len = mathMin$6(allCategoryLen, infoOrdinalNumbers.length); tickNum < len; ++tickNum) {
 			var ordinalNumber = ordinalsByTick[tickNum] = infoOrdinalNumbers[tickNum];
 			ticksByOrdinal[ordinalNumber] = tickNum;
 		}
@@ -21861,7 +22263,7 @@ var IntervalScale = function(_super) {
 				if (tick > niceExtent[1] || !isFinite(tick) || !isFinite(niceExtent[1])) break;
 			} else {
 				if (niceTickIdx > intervalCount) break;
-				tick = mathMin$5(tick, niceExtent[1]);
+				tick = mathMin$6(tick, niceExtent[1]);
 				if (niceTickIdx === intervalCount) tick = niceExtent[1];
 			}
 			ticks.push({ value: tick });
@@ -21951,7 +22353,7 @@ var TimeScale = function(_super) {
 		ticks = createIntervalTicks(this._minLevelUnit, this._approxInterval, useUTC, extent, getScaleLinearSpanEffective(this), brk);
 		var upperUnitIndex = primaryTimeUnits.length - 1;
 		var maxLevel = 0;
-		each$9(ticks, function(tick) {
+		each$10(ticks, function(tick) {
 			if (tick.time) {
 				upperUnitIndex = Math.min(upperUnitIndex, indexOf(primaryTimeUnits, tick.time.upperTimeUnit));
 				maxLevel = Math.max(maxLevel, tick.time.level);
@@ -22031,7 +22433,7 @@ function getMinutesAndSecondsInterval(approxInterval, isMinutes) {
 	return approxInterval > 30 ? 30 : approxInterval > 20 ? 20 : approxInterval > 15 ? 15 : approxInterval > 10 ? 10 : approxInterval > 5 ? 5 : approxInterval > 2 ? 2 : 1;
 }
 function getMillisecondsInterval(approxInterval) {
-	return mathMax$5(nice(approxInterval, true), 1);
+	return mathMax$6(nice(approxInterval, true), 1);
 }
 function getFirstTimestampOfUnit(timestamp, unitName, isUTC) {
 	var upperUnitIdx = Math.max(0, indexOf(primaryTimeUnits, unitName) - 1);
@@ -22499,7 +22901,7 @@ function shouldShowAllLabels(axis) {
 }
 function getDataDimensionsOnAxis(data, axisDim) {
 	var dataDimMap = {};
-	each$9(data.mapDimensionsAll(axisDim), function(dataDim) {
+	each$10(data.mapDimensionsAll(axisDim), function(dataDim) {
 		dataDimMap[getStackedDimension(data, dataDim)] = true;
 	});
 	return keys(dataDimMap);
@@ -22733,7 +23135,7 @@ function getVisualGradient(data, coordSys, api) {
 	var maxCoord = colorStopsInRange[inRangeStopLen - 1].coord + tinyExtent;
 	var coordSpan = maxCoord - minCoord;
 	if (coordSpan < .001) return "transparent";
-	each$9(colorStopsInRange, function(stop) {
+	each$10(colorStopsInRange, function(stop) {
 		stop.offset = (stop.coord - minCoord) / coordSpan;
 	});
 	colorStopsInRange.push({
@@ -22758,7 +23160,7 @@ function getIsIgnoreFunc(seriesModel, data, coordSys) {
 	if (isAuto && canShowAllSymbolForCategory(categoryAxis, data)) return;
 	var categoryDataDim = data.mapDimension(categoryAxis.dim);
 	var labelMap = {};
-	each$9(categoryAxis.getViewLabels(), function(labelItem) {
+	each$10(categoryAxis.getViewLabels(), function(labelItem) {
 		if (!labelItem.tick.offInterval) labelMap[getTickValueOutermost(categoryAxis.scale, labelItem.tick)] = 1;
 	});
 	return function(dataIndex) {
@@ -22871,7 +23273,7 @@ var LineView = function(_super) {
 		return _super !== null && _super.apply(this, arguments) || this;
 	}
 	LineView.prototype.init = function() {
-		var lineGroup = new Group$2();
+		var lineGroup = new Group$3();
 		var symbolDraw = new SymbolDraw();
 		this.group.add(symbolDraw.group);
 		this._symbolDraw = symbolDraw;
@@ -23512,7 +23914,7 @@ function dataSample(seriesType) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-function install$25(registers) {
+function install$29(registers) {
 	registers.registerChartView(LineView);
 	registers.registerSeriesModel(LineSeriesModel);
 	registers.registerLayout(pointsLayout("line", true));
@@ -23575,7 +23977,7 @@ function createAxisTicks(axis, tickModel, opt) {
 function parseTickLabelCustomValues(customValues, scale) {
 	var extent = scale.getExtent();
 	var tickNumbers = [];
-	each$9(customValues, function(val) {
+	each$10(customValues, function(val) {
 		val = scale.parse(val);
 		if (val >= extent[0] && val <= extent[1]) tickNumbers.push(val);
 	});
@@ -23922,7 +24324,7 @@ function eachKeyOnAxis(axis, cb) {
 	validateInputAxis(axis);
 	var model = axis.model;
 	var keysByAxisModelUid = ecModelCacheFullUpdateInner(getCachePerECFullUpdate(model.ecModel)).keys;
-	keysByAxisModelUid && each$9(keysByAxisModelUid.get(model.uid), function(axisStatKey) {
+	keysByAxisModelUid && each$10(keysByAxisModelUid.get(model.uid), function(axisStatKey) {
 		var stat = getAxisStatPerKeyPerAxis(axis, axisStatKey);
 		assert(stat && stat.sers.length > 0);
 		cb(axisStatKey);
@@ -24052,7 +24454,7 @@ function calcBandWidth(axis, opt) {
 	if (isOrdinalScale(scale)) calcBandWidthForCategoryAxis(out, axis, scaleLinearSpan, pxSpan);
 	else if (fromStat) calcBandWidthForNumericAxis(out, axis, scaleLinearSpan, pxSpan, fromStat);
 	else if (min == null) assert(false);
-	if (min != null) out.w = isNullableNumberFinite(out.w) ? mathMax$5(min, out.w) : min;
+	if (min != null) out.w = isNullableNumberFinite(out.w) ? mathMax$6(min, out.w) : min;
 	return out;
 }
 function calcBandWidthForCategoryAxis(out, axis, scaleLinearSpan, pxSpan) {
@@ -24066,7 +24468,7 @@ function calcBandWidthForNumericAxis(out, axis, scaleLinearSpan, pxSpan, fromSta
 	assert(fromStat);
 	var onlySingular = false;
 	var bandWidthInData = -Infinity;
-	each$9(fromStat.key ? [getAxisStat(axis, fromStat.key)] : getAxisStatBySeries(axis, fromStat.sers || []), function(stat) {
+	each$10(fromStat.key ? [getAxisStat(axis, fromStat.key)] : getAxisStatBySeries(axis, fromStat.sers || []), function(stat) {
 		var liPosMinGap = stat.liPosMinGap;
 		if (liPosMinGap != null) {
 			if (liPosMinGap > 0) {
@@ -24272,7 +24674,7 @@ function fixOnBandTicksCoords(axis, preTicksCoords, alignWithLabel) {
 	if (!axis.onBand || alignWithLabel || !ticksLen) return false;
 	var bandWidth = calcBandWidth(axis).w;
 	if (!bandWidth) return false;
-	each$9(preTicksCoords, function(ticksItem) {
+	each$10(preTicksCoords, function(ticksItem) {
 		ticksItem.coord -= bandWidth / 2;
 	});
 	var dataExtent = axis.scale.getExtent();
@@ -24747,7 +25149,7 @@ function resetOverlapRecordToShared(cfg, shared, axisModel, labelLayoutList) {
 	var labelInfoList = [];
 	var stOccupiedRect;
 	var useStOccupiedRect = hasAxisName(cfg.axisName) && isNameLocationCenter(cfg.nameLocation);
-	each$9(labelLayoutList, function(layout) {
+	each$10(labelLayoutList, function(layout) {
 		var layoutInfo = ensureLabelLayoutWithGeometry(layout);
 		if (!layoutInfo || layoutInfo.label.ignore) return;
 		labelInfoList.push(layoutInfo);
@@ -24819,7 +25221,7 @@ var AxisBuilder = function() {
 	* [CAUTION]: axisModel.axis.extent/scale must be ready to use.
 	*/
 	function AxisBuilder(axisModel, api, opt, shared) {
-		this.group = new Group$2();
+		this.group = new Group$3();
 		this._axisModel = axisModel;
 		this._api = api;
 		this._local = {};
@@ -24873,7 +25275,7 @@ var AxisBuilder = function() {
 		assert(cfg.position != null);
 		assert(cfg.rotation != null);
 		this._cfg = cfg;
-		var transformGroup = new Group$2({
+		var transformGroup = new Group$3({
 			x: cfg.position[0],
 			y: cfg.position[1],
 			rotation: cfg.rotation
@@ -24892,7 +25294,7 @@ var AxisBuilder = function() {
 			axisTickLabelDetermine: true,
 			axisName: true
 		};
-		each$9(AXIS_BUILDER_AXIS_PART_NAMES, function(partName) {
+		each$10(AXIS_BUILDER_AXIS_PART_NAMES, function(partName) {
 			if (axisPartNameMap[partName]) builders[partName](_this._cfg, _this._local, _this._shared, _this._axisModel, _this.group, _this._transformGroup, _this._api, extraParams || {});
 		});
 		return this;
@@ -24989,7 +25391,7 @@ var builders = {
 			var arrowOffset = normalizeSymbolOffset(axisModel.get(["axisLine", "symbolOffset"]) || 0, arrowSize);
 			var symbolWidth_1 = arrowSize[0];
 			var symbolHeight_1 = arrowSize[1];
-			each$9([{
+			each$10([{
 				rotate: cfg.rotation + Math.PI / 2,
 				offset: arrowOffset[0],
 				r: 0
@@ -25231,7 +25633,7 @@ function fixMinMaxLabelShow(axisModel, labelLayoutList, optionHideOverlap) {
 }
 function syncLabelIgnoreToMajorTicks(cfg, labelLayoutList, tickEls) {
 	if (cfg.showMinorTicks) return;
-	each$9(labelLayoutList, function(labelLayout) {
+	each$10(labelLayoutList, function(labelLayout) {
 		if (labelLayout && labelLayout.label.ignore) for (var idx = 0; idx < tickEls.length; idx++) {
 			var tickEl = tickEls[idx];
 			var tickInner = getTickInner(tickEl);
@@ -25338,7 +25740,7 @@ function dealLastTickLabelResultReusable(local, group, extraParams) {
 function buildAxisLabel(cfg, local, group, kind, axisModel, api) {
 	var axis = axisModel.axis;
 	var show = retrieve(cfg.raw.axisLabelShow, axisModel.get(["axisLabel", "show"]));
-	var labelGroup = new Group$2();
+	var labelGroup = new Group$3();
 	group.add(labelGroup);
 	var axisLabelCreationCtx = createAxisLabelsComputingContext(kind);
 	if (!show || axis.scale.isBlank()) {
@@ -25354,7 +25756,7 @@ function buildAxisLabel(cfg, local, group, kind, axisModel, api) {
 	var triggerEvent = axisModel.get("triggerEvent");
 	var z2Min = Infinity;
 	var z2Max = -Infinity;
-	each$9(labels, function(labelItem, index) {
+	each$10(labels, function(labelItem, index) {
 		var _a;
 		var labelItemTick = labelItem.tick;
 		var formattedLabel = labelItem.formattedLabel;
@@ -25363,7 +25765,7 @@ function buildAxisLabel(cfg, local, group, kind, axisModel, api) {
 		var tickValue = getTickValueOutermost(axis.scale, labelItemTick);
 		if (rawCategoryData && rawCategoryData[tickValue]) {
 			var rawCategoryItem = rawCategoryData[tickValue];
-			if (isObject$3(rawCategoryItem) && rawCategoryItem.textStyle) itemLabelModel = new Model(rawCategoryItem.textStyle, labelModel, axisModel.ecModel);
+			if (isObject$4(rawCategoryItem) && rawCategoryItem.textStyle) itemLabelModel = new Model(rawCategoryItem.textStyle, labelModel, axisModel.ecModel);
 		}
 		var textColor = itemLabelModel.getTextColor() || axisModel.get([
 			"axisLine",
@@ -25446,7 +25848,7 @@ function axisLabelBuildResultSet(local, labelLayoutList, labelGroup, axisLabelsC
 }
 function updateAxisLabelChangableProps(cfg, axisModel, labelLayoutList, transformGroup) {
 	var labelMargin = axisModel.get(["axisLabel", "margin"]);
-	each$9(labelLayoutList, function(layout, idx) {
+	each$10(labelLayoutList, function(layout, idx) {
 		var geometry = ensureLabelLayoutWithGeometry(layout);
 		if (!geometry) return;
 		var labelEl = geometry.label;
@@ -25468,8 +25870,8 @@ function updateAxisLabelChangableProps(cfg, axisModel, labelLayoutList, transfor
 		ensureLabelLayoutWithGeometry(geometry);
 	});
 }
-var _tmpLayoutEl = new Rect$1();
-var _tmpLayoutElReset = new Rect$1();
+var _tmpLayoutEl = new Rect$2();
+var _tmpLayoutElReset = new Rect$2();
 function hasAxisName(axisName) {
 	return !!axisName;
 }
@@ -25493,7 +25895,7 @@ function adjustBreakLabels(axisModel, axisRotation, labelLayoutList) {
 		return layoutInfo && getLabelInner(layoutInfo.label).labelInfo.tick["break"];
 	}, true);
 	var moveOverlap = axisModel.get(["breakLabelLayout", "moveOverlap"], true);
-	if (moveOverlap === true || moveOverlap === "auto") each$9(breakLabelIndexPairs, function(idxPair) {
+	if (moveOverlap === true || moveOverlap === "auto") each$10(breakLabelIndexPairs, function(idxPair) {
 		getAxisBreakHelper().adjustBreakLabelPair(axisModel.axis.inverse, axisRotation, [ensureLabelLayoutWithGeometry(labelLayoutList[idxPair[0]]), ensureLabelLayoutWithGeometry(labelLayoutList[idxPair[1]])]);
 	});
 }
@@ -25570,7 +25972,7 @@ function findAxisModels(seriesModel) {
 		xAxisModel: null,
 		yAxisModel: null
 	};
-	each$9(axisModelMap, function(v, key) {
+	each$10(axisModelMap, function(v, key) {
 		var axisType = key.replace(/Model$/, "");
 		var axisModel = seriesModel.getReferringComponents(axisType, SINGLE_REFERRING).models[0];
 		if (!axisModel) throw new Error(axisType + " \"" + retrieve3(seriesModel.get(axisType + "Index"), seriesModel.get(axisType + "Id"), 0) + "\" not found");
@@ -25594,7 +25996,7 @@ function createCartesianAxisViewCommonPartBuilder(gridRect, cartesians, axisMode
 function updateCartesianAxisViewCommonPartBuilder(axisBuilder, gridRect, axisModel) {
 	var newRaw = layout(gridRect, axisModel);
 	var oldRaw_1 = axisBuilder.__getRawCfg();
-	each$9(keys(newRaw), function(prop) {
+	each$10(keys(newRaw), function(prop) {
 		if (prop !== "position" && prop !== "labelOffset") assert(newRaw[prop] === oldRaw_1[prop]);
 	});
 	axisBuilder.updateCfg(newRaw);
@@ -25856,7 +26258,7 @@ function scaleRawExtentInfoCreateDeal(scale, axis, axisDim, model, from) {
 			var data_1 = seriesModel.getData();
 			if (data_1) {
 				var filter_1 = scale.getFilter ? scale.getFilter() : null;
-				each$9(getDataDimensionsOnAxis(data_1, axisDim), function(dim) {
+				each$10(getDataDimensionsOnAxis(data_1, axisDim), function(dim) {
 					unionExtentFromExtent(extent, data_1.getApproximateExtent(dim, filter_1));
 				});
 			}
@@ -25968,11 +26370,11 @@ function adoptScaleExtentKindMapping(axis, scale, rawExtentResult, ecModel) {
 	if (!linearSupplement) return;
 	var scaleExtent = scale.getExtent();
 	if (isOrdinalScale(scale)) {
-		if (!axis.onBand) scale.setExtent2(1, mathMin$5(scaleExtent[0], scaleExtent[0] + linearSupplement[0]), mathMax$5(scaleExtent[1], scaleExtent[1] + linearSupplement[1]));
+		if (!axis.onBand) scale.setExtent2(1, mathMin$6(scaleExtent[0], scaleExtent[0] + linearSupplement[0]), mathMax$6(scaleExtent[1], scaleExtent[1] + linearSupplement[1]));
 	} else {
 		var scaleExtentExpanded = scaleExtent.slice();
-		if (!rawExtentResult.zoomFixMM[0]) scaleExtentExpanded[0] = mathMin$5(scaleExtentExpanded[0], scale.transformOut(scale.transformIn(scaleExtentExpanded[0], null) + linearSupplement[0], null));
-		if (!rawExtentResult.zoomFixMM[1]) scaleExtentExpanded[1] = mathMax$5(scaleExtentExpanded[1], scale.transformOut(scale.transformIn(scaleExtentExpanded[1], null) + linearSupplement[1], null));
+		if (!rawExtentResult.zoomFixMM[0]) scaleExtentExpanded[0] = mathMin$6(scaleExtentExpanded[0], scale.transformOut(scale.transformIn(scaleExtentExpanded[0], null) + linearSupplement[0], null));
+		if (!rawExtentResult.zoomFixMM[1]) scaleExtentExpanded[1] = mathMax$6(scaleExtentExpanded[1], scale.transformOut(scale.transformIn(scaleExtentExpanded[1], null) + linearSupplement[1], null));
 		if (scaleExtentExpanded[0] < scaleExtent[0] || scaleExtentExpanded[1] > scaleExtent[1]) scale.setExtent2(1, scaleExtentExpanded[0], scaleExtentExpanded[1]);
 	}
 }
@@ -26214,7 +26616,7 @@ function calcBarWidthAndOffset(seriesInfoOnAxis) {
 	var barGapOption;
 	var stackIdList = [];
 	var stackMap = {};
-	each$9(seriesInfoOnAxis.seriesInfo, function(seriesInfo, idx) {
+	each$10(seriesInfoOnAxis.seriesInfo, function(seriesInfo, idx) {
 		if (!idx) barGapOption = seriesInfo.defaultBarGap || 0;
 		var stackId = seriesInfo.stackId;
 		if (!hasOwn(stackMap, stackId)) autoWidthCount++;
@@ -26229,7 +26631,7 @@ function calcBarWidthAndOffset(seriesInfoOnAxis) {
 		var barWidth = seriesInfo.barWidth;
 		if (barWidth && !stackItem.width) {
 			stackItem.width = barWidth;
-			barWidth = mathMin$5(remainedWidth, barWidth);
+			barWidth = mathMin$6(remainedWidth, barWidth);
 			remainedWidth -= barWidth;
 		}
 		var barMaxWidth = seriesInfo.barMaxWidth;
@@ -26241,18 +26643,18 @@ function calcBarWidthAndOffset(seriesInfoOnAxis) {
 		var barCategoryGap = seriesInfo.barCategoryGap;
 		barCategoryGap != null && (barCategoryGapOption = barCategoryGap);
 	});
-	if (barCategoryGapOption == null) barCategoryGapOption = mathMax$5(35 - stackIdList.length * 4, 15) + "%";
+	if (barCategoryGapOption == null) barCategoryGapOption = mathMax$6(35 - stackIdList.length * 4, 15) + "%";
 	var barCategoryGapNum = parsePercent(barCategoryGapOption, bandWidth);
 	var barGapPercent = parsePercent(barGapOption, 1);
 	var autoWidth = (remainedWidth - barCategoryGapNum) / (autoWidthCount + (autoWidthCount - 1) * barGapPercent);
-	autoWidth = mathMax$5(autoWidth, 0);
-	each$9(stackIdList, function(stackId) {
+	autoWidth = mathMax$6(autoWidth, 0);
+	each$10(stackIdList, function(stackId) {
 		var column = stackMap[stackId];
 		var maxWidth = column.maxWidth;
 		var minWidth = column.minWidth;
 		if (!column.width) {
 			var finalWidth = autoWidth;
-			if (maxWidth && maxWidth < finalWidth) finalWidth = mathMin$5(maxWidth, remainedWidth);
+			if (maxWidth && maxWidth < finalWidth) finalWidth = mathMin$6(maxWidth, remainedWidth);
 			if (minWidth && minWidth > finalWidth) finalWidth = minWidth;
 			if (finalWidth !== autoWidth) {
 				column.width = finalWidth;
@@ -26261,18 +26663,18 @@ function calcBarWidthAndOffset(seriesInfoOnAxis) {
 			}
 		} else {
 			var finalWidth = column.width;
-			if (maxWidth) finalWidth = mathMin$5(finalWidth, maxWidth);
-			if (minWidth) finalWidth = mathMax$5(finalWidth, minWidth);
+			if (maxWidth) finalWidth = mathMin$6(finalWidth, maxWidth);
+			if (minWidth) finalWidth = mathMax$6(finalWidth, minWidth);
 			column.width = finalWidth;
 			remainedWidth -= finalWidth + barGapPercent * finalWidth;
 			autoWidthCount--;
 		}
 	});
 	autoWidth = (remainedWidth - barCategoryGapNum) / (autoWidthCount + (autoWidthCount - 1) * barGapPercent);
-	autoWidth = mathMax$5(autoWidth, 0);
+	autoWidth = mathMax$6(autoWidth, 0);
 	var widthSum = 0;
 	var lastColumn;
-	each$9(stackIdList, function(stackId) {
+	each$10(stackIdList, function(stackId) {
 		var column = stackMap[stackId];
 		if (!column.width) column.width = autoWidth;
 		lastColumn = column;
@@ -26281,7 +26683,7 @@ function calcBarWidthAndOffset(seriesInfoOnAxis) {
 	if (lastColumn) widthSum -= lastColumn.width * barGapPercent;
 	var result = {};
 	var offset = -widthSum / 2;
-	each$9(stackIdList, function(stackId) {
+	each$10(stackIdList, function(stackId) {
 		var column = stackMap[stackId];
 		result[stackId] = result[stackId] || {
 			bandWidth,
@@ -26438,7 +26840,7 @@ var BaseBarSeriesModel = function(_super) {
 		if (coordSys && coordSys.clampData) {
 			var clampData_1 = coordSys.clampData(value);
 			var pt_1 = coordSys.dataToPoint(clampData_1);
-			if (startingAtTick) each$9(coordSys.getAxes(), function(axis, idx) {
+			if (startingAtTick) each$10(coordSys.getAxes(), function(axis, idx) {
 				if (axis.type === "category" && dims != null) {
 					var tickCoords = axis.getTicksCoords();
 					var alignTicksWithLabel = axis.getTickModel().get("alignWithLabel");
@@ -26904,8 +27306,8 @@ function getSectorCornerRadius(model, shape, zeroIfNull) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var mathMax$1 = Math.max;
-var mathMin$1 = Math.min;
+var mathMax$2 = Math.max;
+var mathMin$2 = Math.min;
 var BarView = function(_super) {
 	__extends(BarView, _super);
 	function BarView() {
@@ -27061,7 +27463,7 @@ var BarView = function(_super) {
 			var el = oldData.getItemGraphicEl(dataIndex);
 			el && removeElementWithFadeOut(el, seriesModel, dataIndex);
 		}).execute();
-		var bgGroup = this._backgroundGroup || (this._backgroundGroup = new Group$2());
+		var bgGroup = this._backgroundGroup || (this._backgroundGroup = new Group$3());
 		bgGroup.removeAll();
 		for (var i = 0; i < bgEls.length; ++i) bgGroup.add(bgEls[i]);
 		group.add(bgGroup);
@@ -27212,10 +27614,10 @@ var clip = {
 		}
 		var coordSysX2 = coordSysClipArea.x + coordSysClipArea.width;
 		var coordSysY2 = coordSysClipArea.y + coordSysClipArea.height;
-		var x = mathMax$1(layout.x, coordSysClipArea.x);
-		var x2 = mathMin$1(layout.x + layout.width, coordSysX2);
-		var y = mathMax$1(layout.y, coordSysClipArea.y);
-		var y2 = mathMin$1(layout.y + layout.height, coordSysY2);
+		var x = mathMax$2(layout.x, coordSysClipArea.x);
+		var x2 = mathMin$2(layout.x + layout.width, coordSysX2);
+		var y = mathMax$2(layout.y, coordSysClipArea.y);
+		var y2 = mathMin$2(layout.y + layout.height, coordSysY2);
 		var xClipped = x2 < x;
 		var yClipped = y2 < y;
 		layout.x = xClipped && x > coordSysX2 ? x2 : x;
@@ -27239,8 +27641,8 @@ var clip = {
 			layout.r = layout.r0;
 			layout.r0 = tmp;
 		}
-		var r = mathMin$1(layout.r, coordSysClipArea.r);
-		var r0 = mathMax$1(layout.r0, coordSysClipArea.r0);
+		var r = mathMin$2(layout.r, coordSysClipArea.r);
+		var r0 = mathMax$2(layout.r0, coordSysClipArea.r0);
 		layout.r = r;
 		layout.r0 = r0;
 		var clipped = r - r0 < 0;
@@ -27254,7 +27656,7 @@ var clip = {
 };
 var elementCreator = {
 	cartesian2d: function(seriesModel, data, newIndex, layout, isHorizontal, animationModel, axisModel, isUpdate, roundCap) {
-		var rect = new Rect$1({
+		var rect = new Rect$2({
 			shape: extend({}, layout),
 			z2: 1
 		});
@@ -27433,7 +27835,7 @@ function updateStyle(el, data, dataIndex, itemModel, layout, seriesModel, isHori
 	if (isZeroOnPolar(layout)) {
 		el.style.fill = "none";
 		el.style.stroke = "none";
-		each$9(el.states, function(state) {
+		each$10(el.states, function(state) {
 			if (state.style) state.style.fill = state.style.stroke = "none";
 		});
 	}
@@ -27569,7 +27971,7 @@ function createBackgroundShape(isHorizontalOrRadial, layout, coord) {
 	}
 }
 function createBackgroundEl(coord, isHorizontalOrRadial, layout) {
-	return new (coord.type === "polar" ? Sector : Rect$1)({
+	return new (coord.type === "polar" ? Sector : Rect$2)({
 		shape: createBackgroundShape(isHorizontalOrRadial, layout, coord),
 		silent: true,
 		z2: 0
@@ -27588,7 +27990,7 @@ function getLabelPositionForVertical(layout, coordSys) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-function install$24(registers) {
+function install$28(registers) {
 	registers.registerChartView(BarView);
 	registers.registerSeriesModel(BarSeriesModel);
 	registers.registerLayout(registers.PRIORITY.VISUAL.LAYOUT, createCrossSeriesLayoutHandler("bar"));
@@ -27635,7 +28037,7 @@ function createLegacyDataSelectAction(seriesType, ecRegisterAction) {
 		});
 		return seriesIndices;
 	}
-	each$9([
+	each$10([
 		[seriesType + "ToggleSelect", "toggleSelect"],
 		[seriesType + "Select", "select"],
 		[seriesType + "UnSelect", "unselect"]
@@ -28289,10 +28691,10 @@ function pieLabelLayout(seriesModel) {
 		var labelLineLen2 = labelLineModel.get("length2");
 		labelLineLen2 = parsePercent(labelLineLen2, viewWidth);
 		if (Math.abs(sectorShape.endAngle - sectorShape.startAngle) < minShowLabelRadian) {
-			each$9(label.states, setNotShow);
+			each$10(label.states, setNotShow);
 			label.ignore = true;
 			if (labelLine) {
-				each$9(labelLine.states, setNotShow);
+				each$10(labelLine.states, setNotShow);
 				labelLine.ignore = true;
 			}
 			return;
@@ -28391,7 +28793,7 @@ function pieLabelLayout(seriesModel) {
 		if (label) {
 			label.setStyle({ align: layout.textAlign });
 			if (notShowLabel) {
-				each$9(label.states, setNotShow);
+				each$10(label.states, setNotShow);
 				label.ignore = true;
 			}
 			var selectState = label.states.select;
@@ -28403,7 +28805,7 @@ function pieLabelLayout(seriesModel) {
 		if (labelLine) {
 			var linePoints = layout.linePoints;
 			if (notShowLabel || !linePoints) {
-				each$9(labelLine.states, setNotShow);
+				each$10(labelLine.states, setNotShow);
 				labelLine.ignore = true;
 			} else {
 				limitTurnAngle(linePoints, layout.minTurnAngle);
@@ -28759,7 +29161,7 @@ function negativeDataFilter(seriesType) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-function install$23(registers) {
+function install$27(registers) {
 	registers.registerChartView(PieView);
 	registers.registerSeriesModel(PieSeriesModel);
 	createLegacyDataSelectAction("pie", registers.registerAction);
@@ -29039,7 +29441,7 @@ var Handler = function(_super) {
 	Handler.prototype.setHandlerProxy = function(proxy) {
 		if (this.proxy) this.proxy.dispose();
 		if (proxy) {
-			each$9(handlerNames, function(name) {
+			each$10(handlerNames, function(name) {
 				proxy.on && proxy.on(name, this[name], this);
 			}, this);
 			proxy.handler = this;
@@ -29154,7 +29556,7 @@ var Handler = function(_super) {
 	};
 	return Handler;
 }(Eventful);
-each$9([
+each$10([
 	"click",
 	"mousedown",
 	"mouseup",
@@ -29596,7 +29998,7 @@ function TimSort(array, compare) {
 		pushRun
 	};
 }
-function sort$1(array, compare, lo, hi) {
+function sort$2(array, compare, lo, hi) {
 	if (!lo) lo = 0;
 	if (!hi) hi = array.length;
 	var remaining = hi - lo;
@@ -29661,7 +30063,7 @@ var Storage = function() {
 		var displayList = this._displayList;
 		for (var i = 0, len = roots.length; i < len; i++) this._updateAndAddDisplayable(roots[i], null, includeIgnore);
 		displayList.length = this._displayListLen;
-		sort$1(displayList, shapeCompareFunc);
+		sort$2(displayList, shapeCompareFunc);
 	};
 	Storage.prototype._updateAndAddDisplayable = function(el, parentClipPaths, includeIgnore) {
 		if (el.ignore && !includeIgnore) return;
@@ -30018,7 +30420,7 @@ var localDOMHandlers = {
 		if (!isPointerFromTouch(event)) localDOMHandlers.mouseout.call(this, event);
 	}
 };
-each$9([
+each$10([
 	"click",
 	"dblclick",
 	"contextmenu"
@@ -30050,19 +30452,19 @@ var globalDOMHandlers = {
 };
 function mountLocalDOMEventListeners(instance, scope) {
 	var domHandlers = scope.domHandlers;
-	if (env.pointerEventsSupported) each$9(localNativeListenerNames.pointer, function(nativeEventName) {
+	if (env.pointerEventsSupported) each$10(localNativeListenerNames.pointer, function(nativeEventName) {
 		mountSingleDOMEventListener(scope, nativeEventName, function(event) {
 			domHandlers[nativeEventName].call(instance, event);
 		});
 	});
 	else {
-		if (env.touchEventsSupported) each$9(localNativeListenerNames.touch, function(nativeEventName) {
+		if (env.touchEventsSupported) each$10(localNativeListenerNames.touch, function(nativeEventName) {
 			mountSingleDOMEventListener(scope, nativeEventName, function(event) {
 				domHandlers[nativeEventName].call(instance, event);
 				setTouchTimer(scope);
 			});
 		});
-		each$9(localNativeListenerNames.mouse, function(nativeEventName) {
+		each$10(localNativeListenerNames.mouse, function(nativeEventName) {
 			mountSingleDOMEventListener(scope, nativeEventName, function(event) {
 				event = getNativeEvent(event);
 				if (!scope.touching) domHandlers[nativeEventName].call(instance, event);
@@ -30071,8 +30473,8 @@ function mountLocalDOMEventListeners(instance, scope) {
 	}
 }
 function mountGlobalDOMEventListeners(instance, scope) {
-	if (env.pointerEventsSupported) each$9(globalNativeListenerNames.pointer, mount);
-	else if (!env.touchEventsSupported) each$9(globalNativeListenerNames.mouse, mount);
+	if (env.pointerEventsSupported) each$10(globalNativeListenerNames.pointer, mount);
+	else if (!env.touchEventsSupported) each$10(globalNativeListenerNames.mouse, mount);
 	function mount(nativeEventName) {
 		function nativeEventListener(event) {
 			event = getNativeEvent(event);
@@ -30335,7 +30737,7 @@ var ZRender = function() {
 	ZRender.prototype.clear = function() {
 		if (this._disposed) return;
 		var roots = this.storage.getRoots();
-		for (var i = 0; i < roots.length; i++) if (roots[i] instanceof Group$2) roots[i].removeSelfFromZr(this);
+		for (var i = 0; i < roots.length; i++) if (roots[i] instanceof Group$3) roots[i].removeSelfFromZr(this);
 		this.storage.delAllRoots();
 		this.painter.clear();
 	};
@@ -30555,7 +30957,7 @@ var BUILTIN_CHARTS_MAP = {
 };
 var componetsMissingLogPrinted = {};
 function checkMissingComponents(option) {
-	each$9(option, function(componentOption, mainType) {
+	each$10(option, function(componentOption, mainType) {
 		if (!ComponentModel.hasClass(mainType)) {
 			var componentImportName = BUITIN_COMPONENTS_MAP[mainType];
 			if (componentImportName && !componetsMissingLogPrinted[componentImportName]) {
@@ -30617,7 +31019,7 @@ var GlobalModel = function(_super) {
 		}
 		if (!type || type === "recreate" || type === "media") {
 			var mediaOptions = optionManager.getMediaOption(this);
-			if (mediaOptions.length) each$9(mediaOptions, function(mediaOption) {
+			if (mediaOptions.length) each$10(mediaOptions, function(mediaOption) {
 				optionChanged = true;
 				this._mergeOption(mediaOption, opt);
 			}, this);
@@ -30635,7 +31037,7 @@ var GlobalModel = function(_super) {
 		var newCmptTypeMap = createHashMap();
 		var replaceMergeMainTypeMap = opt && opt.replaceMergeMainTypeMap;
 		resetSourceDefaulter(this);
-		each$9(newOption, function(componentOption, mainType) {
+		each$10(newOption, function(componentOption, mainType) {
 			if (componentOption == null) return;
 			if (!ComponentModel.hasClass(mainType)) option[mainType] = option[mainType] == null ? clone$2(componentOption) : merge(option[mainType], componentOption, true);
 			else if (mainType) {
@@ -30664,7 +31066,7 @@ var GlobalModel = function(_super) {
 			var cmptsCountByMainType = 0;
 			var tooltipExists;
 			var tooltipWarningLogged;
-			each$9(mappingResult, function(resultItem, index) {
+			each$10(mappingResult, function(resultItem, index) {
 				var componentModel = resultItem.existing;
 				var newCmptOption = resultItem.newOption;
 				if (!newCmptOption) {
@@ -30729,7 +31131,7 @@ var GlobalModel = function(_super) {
 	*/
 	GlobalModel.prototype.getOption = function() {
 		var option = clone$2(this.option);
-		each$9(option, function(optInMainType, mainType) {
+		each$10(option, function(optInMainType, mainType) {
 			if (ComponentModel.hasClass(mainType)) {
 				var opts = normalizeToArray(optInMainType);
 				var realLen = opts.length;
@@ -30789,7 +31191,7 @@ var GlobalModel = function(_super) {
 		var result;
 		if (index != null) {
 			result = [];
-			each$9(normalizeToArray(index), function(idx) {
+			each$10(normalizeToArray(index), function(idx) {
 				cmpts[idx] && result.push(cmpts[idx]);
 			});
 		} else if (id != null) result = queryByIdOrName("id", id, cmpts);
@@ -30850,7 +31252,7 @@ var GlobalModel = function(_super) {
 				}
 			});
 		} else {
-			var cmpts = isString(mainType) ? componentsMap.get(mainType) : isObject$3(mainType) ? this.findComponents(mainType) : null;
+			var cmpts = isString(mainType) ? componentsMap.get(mainType) : isObject$4(mainType) ? this.findComponents(mainType) : null;
 			for (var i = 0; cmpts && i < cmpts.length; i++) {
 				var cmpt = cmpts[i];
 				cmpt && cb.call(context, cmpt, cmpt.componentIndex);
@@ -30901,7 +31303,7 @@ var GlobalModel = function(_super) {
 	*/
 	GlobalModel.prototype.eachSeries = function(cb, context) {
 		assertSeriesInitialized(this);
-		each$9(this._seriesIndices, function(rawSeriesIndex) {
+		each$10(this._seriesIndices, function(rawSeriesIndex) {
 			var series = this._componentsMap.get("series")[rawSeriesIndex];
 			cb.call(context, series, rawSeriesIndex);
 		}, this);
@@ -30910,7 +31312,7 @@ var GlobalModel = function(_super) {
 	* Iterate raw series before filtered.
 	*/
 	GlobalModel.prototype.eachRawSeries = function(cb, context) {
-		each$9(this._componentsMap.get("series"), function(series) {
+		each$10(this._componentsMap.get("series"), function(series) {
 			series && cb.call(context, series, series.componentIndex);
 		});
 	};
@@ -30920,7 +31322,7 @@ var GlobalModel = function(_super) {
 	*/
 	GlobalModel.prototype.eachSeriesByType = function(subType, cb, context) {
 		assertSeriesInitialized(this);
-		each$9(this._seriesIndices, function(rawSeriesIndex) {
+		each$10(this._seriesIndices, function(rawSeriesIndex) {
 			var series = this._componentsMap.get("series")[rawSeriesIndex];
 			if (series.subType === subType) cb.call(context, series, rawSeriesIndex);
 		}, this);
@@ -30929,7 +31331,7 @@ var GlobalModel = function(_super) {
 	* Iterate raw series before filtered of given type.
 	*/
 	GlobalModel.prototype.eachRawSeriesByType = function(subType, cb, context) {
-		return each$9(this.getSeriesByType(subType), cb, context);
+		return each$10(this.getSeriesByType(subType), cb, context);
 	};
 	/**
 	* It means "filtered out".
@@ -30944,7 +31346,7 @@ var GlobalModel = function(_super) {
 	GlobalModel.prototype.filterSeries = function(cb, context) {
 		assertSeriesInitialized(this);
 		var newSeriesIndices = [];
-		each$9(this._seriesIndices, function(seriesRawIdx) {
+		each$10(this._seriesIndices, function(seriesRawIdx) {
 			var series = this._componentsMap.get("series")[seriesRawIdx];
 			cb.call(context, series, seriesRawIdx) && newSeriesIndices.push(seriesRawIdx);
 		}, this);
@@ -30959,7 +31361,7 @@ var GlobalModel = function(_super) {
 			if (ComponentModel.hasClass(componentType)) componentTypes.push(componentType);
 		});
 		ComponentModel.topologicalTravel(componentTypes, ComponentModel.getAllClassMainTypes(), function(componentType) {
-			each$9(componentsMap.get(componentType), function(component) {
+			each$10(componentsMap.get(componentType), function(component) {
 				if (component && (componentType !== "series" || !isNotTargetSeries(component, payload))) component.restoreData();
 			});
 		});
@@ -30967,7 +31369,7 @@ var GlobalModel = function(_super) {
 	GlobalModel.internalField = function() {
 		reCreateSeriesIndices = function(ecModel) {
 			var seriesIndices = ecModel._seriesIndices = [];
-			each$9(ecModel._componentsMap.get("series"), function(series) {
+			each$10(ecModel._componentsMap.get("series"), function(series) {
 				series && seriesIndices.push(series.componentIndex);
 			});
 			ecModel._seriesIndicesMap = createHashMap(seriesIndices);
@@ -30981,7 +31383,7 @@ var GlobalModel = function(_super) {
 			ecModel._componentsMap = createHashMap({ series: [] });
 			ecModel._componentsCount = createHashMap();
 			var airaOption = baseOption.aria;
-			if (isObject$3(airaOption) && airaOption.enabled == null) airaOption.enabled = true;
+			if (isObject$4(airaOption) && airaOption.enabled == null) airaOption.enabled = true;
 			mergeTheme(baseOption, ecModel._theme.option);
 			merge(baseOption, globalDefault_default, false);
 			ecModel._mergeOption(baseOption, null);
@@ -30999,7 +31401,7 @@ function isNotTargetSeries(seriesModel, payload) {
 }
 function mergeTheme(option, theme) {
 	var notMergeColorLayer = option.color && !option.colorLayer;
-	each$9(theme, function(themeItem, name) {
+	each$10(theme, function(themeItem, name) {
 		if (name === "colorLayer" && notMergeColorLayer || name === "color" && option.color) return;
 		if (!ComponentModel.hasClass(name)) {
 			if (typeof themeItem === "object") option[name] = !option[name] ? clone$2(themeItem) : merge(option[name], themeItem, false);
@@ -31010,7 +31412,7 @@ function mergeTheme(option, theme) {
 function queryByIdOrName(attr, idOrName, cmpts) {
 	if (isArray$1(idOrName)) {
 		var keyMap_1 = createHashMap();
-		each$9(idOrName, function(idOrNameItem) {
+		each$10(idOrName, function(idOrNameItem) {
 			if (idOrNameItem != null) convertOptionIdName(idOrNameItem, null) != null && keyMap_1.set(idOrNameItem, true);
 		});
 		return filter(cmpts, function(cmpt) {
@@ -31030,7 +31432,7 @@ function filterBySubType(components, condition) {
 }
 function normalizeSetOptionInput(opts) {
 	var replaceMergeMainTypeMap = createHashMap();
-	opts && each$9(normalizeToArray(opts.replaceMerge), function(mainType) {
+	opts && each$10(normalizeToArray(opts.replaceMerge), function(mainType) {
 		assert(ComponentModel.hasClass(mainType), "\"" + mainType + "\" is not valid component main type in \"replaceMerge\"");
 		replaceMergeMainTypeMap.set(mainType, true);
 	});
@@ -31060,10 +31462,10 @@ var OptionManager = function() {
 	}
 	OptionManager.prototype.setOption = function(rawOption, optionPreprocessorFuncs, opt) {
 		if (rawOption) {
-			each$9(normalizeToArray(rawOption.series), function(series) {
+			each$10(normalizeToArray(rawOption.series), function(series) {
 				series && series.data && isTypedArray(series.data) && setAsPrimitive(series.data);
 			});
-			each$9(normalizeToArray(rawOption.dataset), function(dataset) {
+			each$10(normalizeToArray(rawOption.dataset), function(dataset) {
 				dataset && dataset.source && isTypedArray(dataset.source) && setAsPrimitive(dataset.source);
 			});
 		}
@@ -31191,8 +31593,8 @@ function parseRawOption(rawOption, optionPreprocessorFuncs, isNew) {
 		baseOption = rawOption;
 	}
 	if (hasMedia) {
-		if (isArray$1(mediaOnRoot)) each$9(mediaOnRoot, function(singleMedia) {
-			if (singleMedia && !singleMedia.option && isObject$3(singleMedia.query) && isObject$3(singleMedia.query.option)) error("Illegal media option. Must be like { media: [ { query: {}, option: {} } ] }");
+		if (isArray$1(mediaOnRoot)) each$10(mediaOnRoot, function(singleMedia) {
+			if (singleMedia && !singleMedia.option && isObject$4(singleMedia.query) && isObject$4(singleMedia.query.option)) error("Illegal media option. Must be like { media: [ { query: {}, option: {} } ] }");
 			if (singleMedia && singleMedia.option) {
 				if (singleMedia.query) mediaList.push(singleMedia);
 				else if (!mediaDefault) mediaDefault = singleMedia;
@@ -31201,14 +31603,14 @@ function parseRawOption(rawOption, optionPreprocessorFuncs, isNew) {
 		else error("Illegal media option. Must be an array. Like { media: [ {...}, {...} ] }");
 	}
 	doPreprocess(baseOption);
-	each$9(timelineOptionsOnRoot, function(option) {
+	each$10(timelineOptionsOnRoot, function(option) {
 		return doPreprocess(option);
 	});
-	each$9(mediaList, function(media) {
+	each$10(mediaList, function(media) {
 		return doPreprocess(media.option);
 	});
 	function doPreprocess(option) {
-		each$9(optionPreprocessorFuncs, function(preProcess) {
+		each$10(optionPreprocessorFuncs, function(preProcess) {
 			preProcess(option, isNew);
 		});
 	}
@@ -31231,7 +31633,7 @@ function applyMediaQuery(query, ecWidth, ecHeight) {
 		aspectratio: ecWidth / ecHeight
 	};
 	var applicable = true;
-	each$9(query, function(value, attr) {
+	each$10(query, function(value, attr) {
 		var matched = attr.match(QUERY_REG);
 		if (!matched || !matched[1] || !matched[2]) return;
 		var operator = matched[1];
@@ -31252,8 +31654,8 @@ function indicesEquals(indices1, indices2) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var each$7 = each$9;
-var isObject$1 = isObject$3;
+var each$8 = each$10;
+var isObject$2 = isObject$4;
 var POSSIBLE_STYLES = [
 	"areaStyle",
 	"lineStyle",
@@ -31316,8 +31718,8 @@ function removeEC3NormalStatus(opt) {
 	convertNormalEmphasis(opt, "edgeLabel");
 }
 function compatTextStyle(opt, propName) {
-	var labelOptSingle = isObject$1(opt) && opt[propName];
-	var textStyle = isObject$1(labelOptSingle) && labelOptSingle.textStyle;
+	var labelOptSingle = isObject$2(opt) && opt[propName];
+	var textStyle = isObject$2(labelOptSingle) && labelOptSingle.textStyle;
 	if (textStyle) {
 		deprecateLog("textStyle hierarchy in " + propName + " has been removed since 4.0. All textStyle properties are configured in " + propName + " directly now.");
 		for (var i = 0, len = TEXT_STYLE_OPTIONS.length; i < len; i++) {
@@ -31334,7 +31736,7 @@ function compatEC3CommonStyles(opt) {
 	}
 }
 function processSeries(seriesOpt) {
-	if (!isObject$1(seriesOpt)) return;
+	if (!isObject$2(seriesOpt)) return;
 	compatEC2ItemStyle(seriesOpt);
 	removeEC3NormalStatus(seriesOpt);
 	compatTextStyle(seriesOpt, "label");
@@ -31362,7 +31764,7 @@ function processSeries(seriesOpt) {
 		data = data || seriesOpt.nodes;
 		var edgeData = seriesOpt.links || seriesOpt.edges;
 		if (edgeData && !isTypedArray(edgeData)) for (var i = 0; i < edgeData.length; i++) compatEC3CommonStyles(edgeData[i]);
-		each$9(seriesOpt.categories, function(opt) {
+		each$10(seriesOpt.categories, function(opt) {
 			removeEC3NormalStatus(opt);
 		});
 	}
@@ -31386,7 +31788,7 @@ function processSeries(seriesOpt) {
 		compatTextStyle(seriesOpt, "detail");
 	} else if (seriesOpt.type === "treemap") {
 		convertNormalEmphasis(seriesOpt.breadcrumb, "itemStyle");
-		each$9(seriesOpt.levels, function(opt) {
+		each$10(seriesOpt.levels, function(opt) {
 			removeEC3NormalStatus(opt);
 		});
 	} else if (seriesOpt.type === "tree") removeEC3NormalStatus(seriesOpt.leaves);
@@ -31398,8 +31800,8 @@ function toObj(o) {
 	return (isArray$1(o) ? o[0] : o) || {};
 }
 function globalCompatStyle(option, isTheme) {
-	each$7(toArr(option.series), function(seriesOpt) {
-		isObject$1(seriesOpt) && processSeries(seriesOpt);
+	each$8(toArr(option.series), function(seriesOpt) {
+		isObject$2(seriesOpt) && processSeries(seriesOpt);
 	});
 	var axes = [
 		"xAxis",
@@ -31411,26 +31813,26 @@ function globalCompatStyle(option, isTheme) {
 		"radar"
 	];
 	isTheme && axes.push("valueAxis", "categoryAxis", "logAxis", "timeAxis");
-	each$7(axes, function(axisName) {
-		each$7(toArr(option[axisName]), function(axisOpt) {
+	each$8(axes, function(axisName) {
+		each$8(toArr(option[axisName]), function(axisOpt) {
 			if (axisOpt) {
 				compatTextStyle(axisOpt, "axisLabel");
 				compatTextStyle(axisOpt.axisPointer, "label");
 			}
 		});
 	});
-	each$7(toArr(option.parallel), function(parallelOpt) {
+	each$8(toArr(option.parallel), function(parallelOpt) {
 		var parallelAxisDefault = parallelOpt && parallelOpt.parallelAxisDefault;
 		compatTextStyle(parallelAxisDefault, "axisLabel");
 		compatTextStyle(parallelAxisDefault && parallelAxisDefault.axisPointer, "label");
 	});
-	each$7(toArr(option.calendar), function(calendarOpt) {
+	each$8(toArr(option.calendar), function(calendarOpt) {
 		convertNormalEmphasis(calendarOpt, "itemStyle");
 		compatTextStyle(calendarOpt, "dayLabel");
 		compatTextStyle(calendarOpt, "monthLabel");
 		compatTextStyle(calendarOpt, "yearLabel");
 	});
-	each$7(toArr(option.radar), function(radarOpt) {
+	each$8(toArr(option.radar), function(radarOpt) {
 		compatTextStyle(radarOpt, "name");
 		if (radarOpt.name && radarOpt.axisName == null) {
 			radarOpt.axisName = radarOpt.name;
@@ -31442,34 +31844,34 @@ function globalCompatStyle(option, isTheme) {
 			delete radarOpt.nameGap;
 			deprecateLog("nameGap property in radar component has been changed to axisNameGap");
 		}
-		each$7(radarOpt.indicator, function(indicatorOpt) {
+		each$8(radarOpt.indicator, function(indicatorOpt) {
 			if (indicatorOpt.text) deprecateReplaceLog("text", "name", "radar.indicator");
 		});
 	});
-	each$7(toArr(option.geo), function(geoOpt) {
-		if (isObject$1(geoOpt)) {
+	each$8(toArr(option.geo), function(geoOpt) {
+		if (isObject$2(geoOpt)) {
 			compatEC3CommonStyles(geoOpt);
-			each$7(toArr(geoOpt.regions), function(regionObj) {
+			each$8(toArr(geoOpt.regions), function(regionObj) {
 				compatEC3CommonStyles(regionObj);
 			});
 		}
 	});
-	each$7(toArr(option.timeline), function(timelineOpt) {
+	each$8(toArr(option.timeline), function(timelineOpt) {
 		compatEC3CommonStyles(timelineOpt);
 		convertNormalEmphasis(timelineOpt, "label");
 		convertNormalEmphasis(timelineOpt, "itemStyle");
 		convertNormalEmphasis(timelineOpt, "controlStyle", true);
 		var data = timelineOpt.data;
-		isArray$1(data) && each$9(data, function(item) {
-			if (isObject$3(item)) {
+		isArray$1(data) && each$10(data, function(item) {
+			if (isObject$4(item)) {
 				convertNormalEmphasis(item, "label");
 				convertNormalEmphasis(item, "itemStyle");
 			}
 		});
 	});
-	each$7(toArr(option.toolbox), function(toolboxOpt) {
+	each$8(toArr(option.toolbox), function(toolboxOpt) {
 		convertNormalEmphasis(toolboxOpt, "iconStyle");
-		each$7(toolboxOpt.feature, function(featureOpt) {
+		each$8(toolboxOpt.feature, function(featureOpt) {
 			convertNormalEmphasis(featureOpt, "iconStyle");
 		});
 	});
@@ -31503,7 +31905,7 @@ function set(opt, path, val, overwrite) {
 	if (overwrite || obj[pathArr[i]] == null) obj[pathArr[i]] = val;
 }
 function compatLayoutProperties(option) {
-	option && each$9(LAYOUT_PROPERTIES, function(prop) {
+	option && each$10(LAYOUT_PROPERTIES, function(prop) {
 		if (prop[0] in option && !(prop[1] in option)) option[prop[1]] = option[prop[0]];
 	});
 }
@@ -31573,8 +31975,8 @@ function traverseTree(data, cb) {
 function globalBackwardCompat(option, isTheme) {
 	globalCompatStyle(option, isTheme);
 	option.series = normalizeToArray(option.series);
-	each$9(option.series, function(seriesOpt) {
-		if (!isObject$3(seriesOpt)) return;
+	each$10(option.series, function(seriesOpt) {
+		if (!isObject$4(seriesOpt)) return;
 		var seriesType = seriesOpt.type;
 		if (seriesType === "line") {
 			if (seriesOpt.clipOverflow != null) {
@@ -31642,11 +32044,11 @@ function globalBackwardCompat(option, isTheme) {
 		compatLayoutProperties(seriesOpt);
 	});
 	if (option.dataRange) option.visualMap = option.dataRange;
-	each$9(COMPATITABLE_COMPONENTS, function(componentName) {
+	each$10(COMPATITABLE_COMPONENTS, function(componentName) {
 		var options = option[componentName];
 		if (options) {
 			if (!isArray$1(options)) options = [options];
-			each$9(options, function(option) {
+			each$10(options, function(option) {
 				compatLayoutProperties(option);
 			});
 		}
@@ -31681,14 +32083,14 @@ function dataStack(ecModel) {
 	stackInfoMap.each(function(stackInfoList) {
 		if (stackInfoList.length === 0) return;
 		if ((stackInfoList[0].seriesModel.get("stackOrder") || "seriesAsc") === "seriesDesc") stackInfoList.reverse();
-		each$9(stackInfoList, function(stackInfo, index) {
+		each$10(stackInfoList, function(stackInfo, index) {
 			stackInfo.data.setCalculationInfo("stackedOnSeries", index > 0 ? stackInfoList[index - 1].seriesModel : null);
 		});
 		calculateStack(stackInfoList);
 	});
 }
 function calculateStack(stackInfoList) {
-	each$9(stackInfoList, function(targetStackInfo, idxInStack) {
+	each$10(stackInfoList, function(targetStackInfo, idxInStack) {
 		var resultVal = [];
 		var resultNaN = [NaN, NaN];
 		var dims = [targetStackInfo.stackResultDimension, targetStackInfo.stackedOverDimension];
@@ -31728,7 +32130,7 @@ function calculateStack(stackInfoList) {
 */
 var ComponentView = function() {
 	function ComponentView() {
-		this.group = new Group$2();
+		this.group = new Group$3();
 		this.uid = getUID("viewComponent");
 	}
 	ComponentView.prototype.init = function(ecModel, api) {};
@@ -31761,7 +32163,7 @@ enableClassManagement(ComponentView);
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$11 = makeInner();
+var inner$13 = makeInner();
 var defaultStyleMappers = {
 	itemStyle: makeStyleMapper(ITEM_STYLE_KEY_MAP, true),
 	lineStyle: makeStyleMapper(LINE_STYLE_KEY_MAP, true)
@@ -31857,7 +32259,7 @@ var dataColorPaletteTask = {
 		ecModel.eachSeries(function(seriesModel) {
 			if (!seriesModel.isColorBySeries()) {
 				var key = seriesModel.type + "-" + seriesModel.getColorBy();
-				inner$11(seriesModel).scope = paletteScopeGroupByType.get(key) || paletteScopeGroupByType.set(key, {});
+				inner$13(seriesModel).scope = paletteScopeGroupByType.get(key) || paletteScopeGroupByType.set(key, {});
 			}
 		});
 		ecModel.eachSeries(function(seriesModel) {
@@ -31865,7 +32267,7 @@ var dataColorPaletteTask = {
 			var dataAll = seriesModel.getRawData();
 			var idxMap = {};
 			var data = seriesModel.getData();
-			var colorScope = inner$11(seriesModel).scope;
+			var colorScope = inner$13(seriesModel).scope;
 			var colorKey = getDefaultColorKey(seriesModel, seriesModel.visualStyleAccessPath || "itemStyle");
 			data.each(function(idx) {
 				var rawIdx = data.getRawIndex(idx);
@@ -31913,8 +32315,8 @@ function defaultLoading(api, opts) {
 		lineWidth: 5,
 		zlevel: 0
 	});
-	var group = new Group$2();
-	var mask = new Rect$1({
+	var group = new Group$3();
+	var mask = new Rect$2({
 		style: { fill: opts.maskColor },
 		zlevel: opts.zlevel,
 		z: 1e4
@@ -31932,7 +32334,7 @@ function defaultLoading(api, opts) {
 		zlevel: opts.zlevel,
 		z: 10001
 	});
-	var labelRect = new Rect$1({
+	var labelRect = new Rect$2({
 		style: { fill: "none" },
 		textContent,
 		textConfig: {
@@ -32058,7 +32460,7 @@ var Scheduler = function() {
 		var stageTaskMap = this._stageTaskMap;
 		var ecModel = this.api.getModel();
 		var api = this.api;
-		each$9(this._allHandlers, function(handler) {
+		each$10(this._allHandlers, function(handler) {
 			var record = stageTaskMap.get(handler.uid) || stageTaskMap.set(handler.uid, {});
 			var errMsg = "";
 			errMsg = "\"reset\" and \"overallReset\" must not be both specified.";
@@ -32086,7 +32488,7 @@ var Scheduler = function() {
 		opt = opt || {};
 		var unfinished = false;
 		var scheduler = this;
-		each$9(stageHandlers, function(stageHandler, idx) {
+		each$10(stageHandlers, function(stageHandler, idx) {
 			if (opt.visualType && opt.visualType !== stageHandler.visualType) return;
 			var stageHandlerRecord = scheduler._stageTaskMap.get(stageHandler.uid);
 			var seriesTaskMap = stageHandlerRecord.seriesTaskMap;
@@ -32190,7 +32592,7 @@ var Scheduler = function() {
 		assert(!stageHandler.createOnAllSeries, errMsg);
 		if (seriesType) ecModel.eachRawSeriesByType(seriesType, createStub);
 		else if (getTargetSeries) getTargetSeries(ecModel, api).each(createStub);
-		else each$9(ecModel.getSeries(), createStub);
+		else each$10(ecModel.getSeries(), createStub);
 		function createStub(seriesModel) {
 			var pipelineId = seriesModel.uid;
 			var stub = newAgentStubMap.set(pipelineId, oldAgentStubMap && oldAgentStubMap.get(pipelineId) || (shouldOverallTaskDirty = true, createTask({
@@ -32499,7 +32901,7 @@ var ECEventProcessor = function() {
 				dataIndex: 1,
 				dataType: 1
 			};
-			each$9(query, function(val, key) {
+			each$10(query, function(val, key) {
 				var reserved = false;
 				for (var i = 0; i < suffixes_1.length; i++) {
 					var propSuffix = suffixes_1[i];
@@ -33803,8 +34205,8 @@ var ECharts = function(_super) {
 		function prioritySortFunc(a, b) {
 			return a.__prio - b.__prio;
 		}
-		sort$1(visualFuncs, prioritySortFunc);
-		sort$1(dataProcessorFuncs, prioritySortFunc);
+		sort$2(visualFuncs, prioritySortFunc);
+		sort$2(dataProcessorFuncs, prioritySortFunc);
 		_this._scheduler = new Scheduler(_this, api, dataProcessorFuncs, visualFuncs);
 		_this._messageCenter = new MessageCenter();
 		_this._initEvents();
@@ -33877,7 +34279,7 @@ var ECharts = function(_super) {
 		var silent;
 		var replaceMerge;
 		var transitionOpt;
-		if (isObject$3(notMerge)) {
+		if (isObject$4(notMerge)) {
 			lazyUpdate = notMerge.lazyUpdate;
 			silent = notMerge.silent;
 			replaceMerge = notMerge.replaceMerge;
@@ -34012,7 +34414,7 @@ var ECharts = function(_super) {
 	ECharts.prototype.getSvgDataURL = function() {
 		var zr = this._zr;
 		var list = zr.storage.getDisplayList();
-		each$9(list, function(el) {
+		each$10(list, function(el) {
 			el.stopAnimation(null, true);
 		});
 		return zr.painter.toDataURL();
@@ -34027,7 +34429,7 @@ var ECharts = function(_super) {
 		var ecModel = this._model;
 		var excludesComponentViews = [];
 		var self = this;
-		each$9(excludeComponents, function(componentType) {
+		each$10(excludeComponents, function(componentType) {
 			ecModel.eachComponent({ mainType: componentType }, function(component) {
 				var view = self._componentsMap[component.__viewId];
 				if (!view.group.ignore) {
@@ -34037,7 +34439,7 @@ var ECharts = function(_super) {
 			});
 		});
 		var url = this._zr.painter.getType() === "svg" ? this.getSvgDataURL() : this.renderToCanvas(opts).toDataURL("image/" + (opts && opts.type || "png"));
-		each$9(excludesComponentViews, function(view) {
+		each$10(excludesComponentViews, function(view) {
 			view.group.ignore = false;
 		});
 		return url;
@@ -34059,7 +34461,7 @@ var ECharts = function(_super) {
 			var bottom_1 = -MAX_NUMBER;
 			var canvasList_1 = [];
 			var dpr_1 = opts && opts.pixelRatio || this.getDevicePixelRatio();
-			each$9(instances, function(chart, id) {
+			each$10(instances, function(chart, id) {
 				if (chart.group === groupId) {
 					var canvas = isSvg ? chart.getZr().painter.getSvgDom().innerHTML : chart.renderToCanvas(clone$2(opts));
 					var boundingRect = chart.getDom().getBoundingClientRect();
@@ -34088,7 +34490,7 @@ var ECharts = function(_super) {
 			});
 			if (isSvg) {
 				var content_1 = "";
-				each$9(canvasList_1, function(item) {
+				each$10(canvasList_1, function(item) {
 					var x = item.left - left_1;
 					var y = item.top - top_1;
 					content_1 += "<g transform=\"translate(" + x + "," + y + ")\">" + item.dom + "</g>";
@@ -34098,7 +34500,7 @@ var ECharts = function(_super) {
 				zr_1.refreshImmediately();
 				return zr_1.painter.toDataURL();
 			} else {
-				if (opts.connectedBackgroundColor) zr_1.add(new Rect$1({
+				if (opts.connectedBackgroundColor) zr_1.add(new Rect$2({
 					shape: {
 						x: 0,
 						y: 0,
@@ -34107,7 +34509,7 @@ var ECharts = function(_super) {
 					},
 					style: { fill: opts.connectedBackgroundColor }
 				}));
-				each$9(canvasList_1, function(item) {
+				each$10(canvasList_1, function(item) {
 					var img = new ZRImage({ style: {
 						x: item.left * dpr_1 - left_1,
 						y: item.top * dpr_1 - top_1,
@@ -34149,8 +34551,8 @@ var ECharts = function(_super) {
 		var ecModel = this._model;
 		var result;
 		var findResult = parseFinder(ecModel, finder);
-		each$9(findResult, function(models, key) {
-			key.indexOf("Models") >= 0 && each$9(models, function(model) {
+		each$10(findResult, function(models, key) {
+			key.indexOf("Models") >= 0 && each$10(models, function(model) {
 				var coordSys = model.coordinateSystem;
 				if (coordSys && coordSys.containPoint) result = result || !!coordSys.containPoint(value);
 				else if (key === "seriesModels") {
@@ -34200,7 +34602,7 @@ var ECharts = function(_super) {
 	};
 	ECharts.prototype._initEvents = function() {
 		var _this = this;
-		each$9(MOUSE_EVENT_NAMES, function(eveName) {
+		each$10(MOUSE_EVENT_NAMES, function(eveName) {
 			var handler = function(e) {
 				var ecModel = _this.getModel();
 				var el = e.target;
@@ -34243,7 +34645,7 @@ var ECharts = function(_super) {
 			_this._zr.on(eveName, handler, _this);
 		});
 		var messageCenter = this._messageCenter;
-		each$9(publicEventTypeMap, function(_, eventType) {
+		each$10(publicEventTypeMap, function(_, eventType) {
 			messageCenter.on(eventType, function(event) {
 				_this.trigger(eventType, event);
 			});
@@ -34270,10 +34672,10 @@ var ECharts = function(_super) {
 		var chart = this;
 		var api = chart._api;
 		var ecModel = chart._model;
-		each$9(chart._componentsViews, function(component) {
+		each$10(chart._componentsViews, function(component) {
 			component.dispose(ecModel, api);
 		});
-		each$9(chart._chartsViews, function(chart) {
+		each$10(chart._chartsViews, function(chart) {
 			chart.dispose(ecModel, api);
 		});
 		chart._zr.dispose();
@@ -34324,7 +34726,7 @@ var ECharts = function(_super) {
 			disposedWarning(this.id);
 			return;
 		}
-		if (isObject$3(name)) {
+		if (isObject$4(name)) {
 			cfg = name;
 			name = "";
 		}
@@ -34369,7 +34771,7 @@ var ECharts = function(_super) {
 			disposedWarning(this.id);
 			return;
 		}
-		if (!isObject$3(opt)) opt = { silent: !!opt };
+		if (!isObject$4(opt)) opt = { silent: !!opt };
 		if (!actions[payload.type]) return;
 		if (!this._model) return;
 		if (this[IN_EC_CYCLE_KEY]) {
@@ -34463,7 +34865,7 @@ var ECharts = function(_super) {
 			var ecModel = ecIns._model;
 			ecModel.setUpdatePayload(payload);
 			if (!mainType) {
-				each$9([].concat(ecIns._componentsViews).concat(ecIns._chartsViews), callView);
+				each$10([].concat(ecIns._componentsViews).concat(ecIns._chartsViews), callView);
 				return;
 			}
 			var condition = makeQueryConditionKindA(payload, mainType, subType);
@@ -34471,7 +34873,7 @@ var ECharts = function(_super) {
 			var excludeSeriesIdMap;
 			if (excludeSeriesId != null) {
 				excludeSeriesIdMap = createHashMap();
-				each$9(normalizeToArray(excludeSeriesId), function(id) {
+				each$10(normalizeToArray(excludeSeriesId), function(id) {
 					var modelId = convertOptionIdName(id, null);
 					if (modelId != null) excludeSeriesIdMap.set(modelId, true);
 				});
@@ -34484,7 +34886,7 @@ var ECharts = function(_super) {
 					} else {
 						var _a = findComponentHighDownDispatchers(model.mainType, model.componentIndex, payload.name, ecIns._api), focusSelf = _a.focusSelf, dispatchers = _a.dispatchers;
 						if (payload.type === "highlight" && focusSelf && !payload.notBlur) blurComponent(model.mainType, model.componentIndex, ecIns._api);
-						if (dispatchers) each$9(dispatchers, function(dispatcher) {
+						if (dispatchers) each$10(dispatchers, function(dispatcher) {
 							payload.type === "highlight" ? enterEmphasis(dispatcher) : leaveEmphasis(dispatcher);
 						});
 					}
@@ -34663,7 +35065,7 @@ var ECharts = function(_super) {
 			var isSelectChange = isSelectChangePayload(payload);
 			var isHighDown = isHighDownPayload(payload);
 			if (isHighDown) allLeaveBlur(this._api);
-			each$9(payloads, function(batchItem) {
+			each$10(payloads, function(batchItem) {
 				var actionResult = actionInfo.action(batchItem, ecModel, _this._api);
 				if (actionInfo.refineEvent) actionResultBatch.push(actionResult);
 				else eventObj = actionResult;
@@ -34701,7 +35103,7 @@ var ECharts = function(_super) {
 				var refinedEvent = void 0;
 				if (actionInfo.refineEvent) {
 					var eventContent = actionInfo.refineEvent(actionResultBatch, payload, ecModel, this._api).eventContent;
-					assert(isObject$3(eventContent));
+					assert(isObject$4(eventContent));
 					refinedEvent = defaults({ type: actionInfo.refinedEventType }, eventContent);
 					refinedEvent.fromAction = payload.type;
 					refinedEvent.fromActionPayload = payload;
@@ -34801,11 +35203,11 @@ var ECharts = function(_super) {
 				var zLevels = componentZLevels.concat(seriesZLevels);
 				var lastSeriesZLevel_1;
 				var lastSeriesKey_1;
-				sort$1(zLevels, function(a, b) {
+				sort$2(zLevels, function(a, b) {
 					if (a.zlevel === b.zlevel) return a.z - b.z;
 					return a.zlevel - b.zlevel;
 				});
-				each$9(zLevels, function(item) {
+				each$10(zLevels, function(item) {
 					var componentModel = ecModel.getComponent(item.type, item.idx);
 					var zlevel = item.zlevel;
 					var key = item.key;
@@ -34825,16 +35227,16 @@ var ECharts = function(_super) {
 		render = function(ecIns, ecModel, api, payload, updateParams) {
 			allocateZlevels(ecModel);
 			renderComponents(ecIns, ecModel, api, payload, updateParams);
-			each$9(ecIns._chartsViews, function(chart) {
+			each$10(ecIns._chartsViews, function(chart) {
 				chart.__alive = false;
 			});
 			renderSeries(ecIns, ecModel, api, payload, updateParams);
-			each$9(ecIns._chartsViews, function(chart) {
+			each$10(ecIns._chartsViews, function(chart) {
 				if (!chart.__alive) chart.remove(ecModel, api);
 			});
 		};
 		renderComponents = function(ecIns, ecModel, api, payload, updateParams, dirtyList) {
-			each$9(dirtyList || ecIns._componentsViews, function(componentView) {
+			each$10(dirtyList || ecIns._componentsViews, function(componentView) {
 				var componentModel = componentView.__model;
 				clearStates(componentModel, componentView);
 				componentView.render(componentModel, ecModel, api, payload);
@@ -35045,17 +35447,17 @@ var ECharts = function(_super) {
 					otherChart[CONNECT_STATUS_KEY] = status;
 				}
 			}
-			each$9(connectionEventRevertMap, function(_, eventType) {
+			each$10(connectionEventRevertMap, function(_, eventType) {
 				chart._messageCenter.on(eventType, function(event) {
 					if (connectedGroups[chart.group] && chart[CONNECT_STATUS_KEY] !== CONNECT_STATUS_PENDING) {
 						if (event && event.escapeConnect) return;
 						var action_1 = chart.makeActionFromEvent(event);
 						var otherCharts_1 = [];
-						each$9(instances, function(otherChart) {
+						each$10(instances, function(otherChart) {
 							if (otherChart !== chart && otherChart.group === chart.group) otherCharts_1.push(otherChart);
 						});
 						updateConnectedChartsStatus(otherCharts_1, CONNECT_STATUS_PENDING);
-						each$9(otherCharts_1, function(otherChart) {
+						each$10(otherCharts_1, function(otherChart) {
 							if (otherChart[CONNECT_STATUS_KEY] !== CONNECT_STATUS_UPDATING) otherChart.dispatchAction(action_1);
 						});
 						updateConnectedChartsStatus(otherCharts_1, CONNECT_STATUS_UPDATED);
@@ -35193,7 +35595,7 @@ function registerAction(arg0, arg1, action) {
 		action = arg1;
 		arg1 = "";
 	}
-	if (isObject$3(arg0)) {
+	if (isObject$4(arg0)) {
 		actionType = arg0.type;
 		publicEventType = arg0.event;
 		update = arg0.update;
@@ -35236,12 +35638,12 @@ function registerVisual(priority, visualTask) {
 }
 var registeredTasks = [];
 function normalizeRegister(targetList, priority, fn, defaultPriority, visualType, checkBlock) {
-	if (isFunction(priority) || isObject$3(priority)) {
+	if (isFunction(priority) || isObject$4(priority)) {
 		fn = priority;
 		priority = defaultPriority;
 	}
 	if (isNaN(priority) || priority == null) throw new Error("Illegal priority");
-	each$9(targetList, function(wrap) {
+	each$10(targetList, function(wrap) {
 		assert(wrap.__raw !== fn);
 	});
 	if (indexOf(registeredTasks, fn) >= 0) return;
@@ -35367,7 +35769,7 @@ var extensionRegisters = {
 };
 function use(ext) {
 	if (isArray$1(ext)) {
-		each$9(ext, function(singleExt) {
+		each$10(ext, function(singleExt) {
 			use(singleExt);
 		});
 		return;
@@ -35562,7 +35964,7 @@ var LargeSymbolPath = function(_super) {
 }(Path);
 var LargeSymbolDraw = function() {
 	function LargeSymbolDraw() {
-		this.group = new Group$2();
+		this.group = new Group$3();
 	}
 	/**
 	* Update symbols draw by new data
@@ -35900,7 +36302,7 @@ var axisDefault_default = {
 * @param axisName 'x' 'y' 'radius' 'angle' 'parallel' ...
 */
 function axisModelCreator(registers, axisName, BaseAxisModelClass, extraDefaultOption) {
-	each$9(AXIS_TYPES, function(v, axisType) {
+	each$10(AXIS_TYPES, function(v, axisType) {
 		var defaultOption = merge(merge({}, axisDefault_default[axisType], true), extraDefaultOption, true);
 		var AxisModel = function(_super) {
 			__extends(AxisModel, _super);
@@ -36173,7 +36575,7 @@ function scaleCalcAlign(targetAxis, alignToScale) {
 		var loopGuard = 0;
 		for (; loopGuard < LOOP_MAX; loopGuard++) {
 			if (cb()) break;
-			interval = isTargetLogScale ? interval * mathMax$5(targetLogScaleBase, 2) : increaseInterval(interval);
+			interval = isTargetLogScale ? interval * mathMax$6(targetLogScaleBase, 2) : increaseInterval(interval);
 			intervalPrecision = getIntervalPrecision(interval);
 		}
 		if (loopGuard >= LOOP_MAX) warn("incorrect impl in `scaleCalcAlign`.");
@@ -36202,7 +36604,7 @@ function scaleCalcAlign(targetAxis, alignToScale) {
 		if (isNullableNumberFinite(intervalPrecision)) interval = round$1(interval, intervalPrecision);
 	} else {
 		var targetSpan = targetExtent[1] - targetExtent[0];
-		interval = isTargetLogScale ? mathMax$5(quantity(targetSpan), 1) : nice(targetSpan / alignToNiceSegCount, 2);
+		interval = isTargetLogScale ? mathMax$6(quantity(targetSpan), 1) : nice(targetSpan / alignToNiceSegCount, 2);
 		intervalPrecision = getIntervalPrecision(interval);
 		if (targetMinMaxFixed[0]) {
 			min = targetExtent[0];
@@ -36300,7 +36702,7 @@ function logScaleCalcNiceTicks(intervalStub, opt) {
 	var intervalExtent = intervalStub.getExtent();
 	var span = getScaleLinearSpanEffective(intervalStub);
 	assert(isFinite(span) && span > 0);
-	var interval = mathMax$5(quantity(span), 1);
+	var interval = mathMax$6(quantity(span), 1);
 	if (splitNumber / span * interval <= .5) interval *= 10;
 	var intervalPrecision = getIntervalPrecision(interval);
 	var niceExtent = [round$1(mathCeil(intervalExtent[0] / interval) * interval, intervalPrecision), round$1(mathFloor(intervalExtent[1] / interval) * interval, intervalPrecision)];
@@ -36380,7 +36782,7 @@ var Grid = function() {
 	};
 	Grid.prototype.update = function(ecModel, api) {
 		var axesMap = this._axesMap;
-		each$9(this._axesList, function(axis) {
+		each$10(this._axesList, function(axis) {
 			scaleRawExtentInfoCreate(axis, 1);
 			var scale = axis.scale;
 			if (isOrdinalScale(scale)) scale.setSortInfo(axis.model.get("categorySortInfo"));
@@ -36393,7 +36795,7 @@ var Grid = function() {
 				if (axis.__alignTo) axisNeedsAlign.push(axis);
 				else scaleCalcNice(axis);
 			}
-			each$9(axisNeedsAlign, function(axis) {
+			each$10(axisNeedsAlign, function(axis) {
 				if (incapableOfAlignNeedFallback(axis, axis.__alignTo)) scaleCalcNice(axis);
 				else scaleCalcAlign(axis, axis.__alignTo.scale);
 			});
@@ -36401,10 +36803,10 @@ var Grid = function() {
 		updateAxisTicks(axesMap.x);
 		updateAxisTicks(axesMap.y);
 		var onZeroRecords = {};
-		each$9(axesMap.x, function(xAxis) {
+		each$10(axesMap.x, function(xAxis) {
 			fixAxisOnZero(axesMap, "y", xAxis, onZeroRecords);
 		});
-		each$9(axesMap.y, function(yAxis) {
+		each$10(axesMap.y, function(yAxis) {
 			fixAxisOnZero(axesMap, "x", yAxis, onZeroRecords);
 		});
 		this.resize(this.model, api);
@@ -36448,7 +36850,7 @@ var Grid = function() {
 				if (outerBoundsRect) noPxChange = layOutGridByOuterBounds(outerBoundsRect, parsedOuterBoundsContain, outerBoundsClamp, gridRect, axesMap, axisBuilderSharedCtx, layoutRef);
 			}
 			createOrUpdateAxesView(gridRect, axesMap, AxisTickLabelComputingKind.determine, null, noPxChange, layoutRef);
-			each$9(this._coordsList, function(coord) {
+			each$10(this._coordsList, function(coord) {
 				coord.calcAffineTransform();
 			});
 		}
@@ -36465,7 +36867,7 @@ var Grid = function() {
 			var key = "x" + xAxisIndex + "y" + yAxisIndex;
 			return this._coordsMap[key];
 		}
-		if (isObject$3(xAxisIndex)) {
+		if (isObject$4(xAxisIndex)) {
 			yAxisIndex = xAxisIndex.yAxisIndex;
 			xAxisIndex = xAxisIndex.xAxisIndex;
 		}
@@ -36545,8 +36947,8 @@ var Grid = function() {
 			return;
 		}
 		this._axesMap = axesMap;
-		each$9(axesMap.x, function(xAxis, xAxisIndex) {
-			each$9(axesMap.y, function(yAxis, yAxisIndex) {
+		each$10(axesMap.x, function(xAxis, xAxisIndex) {
+			each$10(axesMap.y, function(yAxis, yAxisIndex) {
 				var key = "x" + xAxisIndex + "y" + yAxisIndex;
 				var cartesian = new Cartesian2D(key);
 				cartesian.master = _this;
@@ -36587,7 +36989,7 @@ var Grid = function() {
 	Grid.prototype.getTooltipAxes = function(dim) {
 		var baseAxes = [];
 		var otherAxes = [];
-		each$9(this.getCartesians(), function(cartesian) {
+		each$10(this.getCartesians(), function(cartesian) {
 			var baseAxis = dim != null && dim !== "auto" ? cartesian.getAxis(dim) : cartesian.getBaseAxis();
 			var otherAxis = cartesian.getOtherAxis(baseAxis);
 			indexOf(baseAxes, baseAxis) < 0 && baseAxes.push(baseAxis);
@@ -36606,7 +37008,7 @@ var Grid = function() {
 			grid.resize(gridModel, api, true);
 			gridModel.coordinateSystem = grid;
 			grids.push(grid);
-			each$9(grid._axesList, function(axis) {
+			each$10(grid._axesList, function(axis) {
 				scaleRawExtentInfoEnableBoxCoordSysUsage(axis, Grid.dimIdxMap);
 			});
 		});
@@ -36694,7 +37096,7 @@ function prepareAlignToInCoordSysCreate(axes) {
 		}
 	}
 	if (!alignTo) alignTo = axisNeedsAlign.pop();
-	if (alignTo) each$9(axisNeedsAlign, function(axis) {
+	if (alignTo) each$10(axisNeedsAlign, function(axis) {
 		axis.__alignTo = alignTo;
 	});
 }
@@ -36722,10 +37124,10 @@ function updateAxisTransform(axis, coordBase) {
 	};
 }
 function updateAllAxisExtentTransByGridRect(axesMap, gridRect) {
-	each$9(axesMap.x, function(axis) {
+	each$10(axesMap.x, function(axis) {
 		return updateAxisExtentTransByGridRect(axis, gridRect.x, gridRect.width);
 	});
-	each$9(axesMap.y, function(axis) {
+	each$10(axesMap.y, function(axis) {
 		return updateAxisExtentTransByGridRect(axis, gridRect.y, gridRect.height);
 	});
 }
@@ -36756,7 +37158,7 @@ function layOutGridByOuterBounds(outerBoundsRect, outerBoundsContain, outerBound
 	updateAllAxisExtentTransByGridRect(axesMap, gridRect);
 	return noPxChange;
 	function fillLabelNameOverflowOnOneDimension(xyIdx) {
-		each$9(axesMap[XY$1[xyIdx]], function(axis) {
+		each$10(axesMap[XY$1[xyIdx]], function(axis) {
 			if (!shouldAxisShow(axis.model)) return;
 			var sharedRecord = axisBuilderSharedCtx.ensureRecord(axis.model);
 			var labelInfoList = sharedRecord.labelInfoList;
@@ -36782,8 +37184,8 @@ function layOutGridByOuterBounds(outerBoundsRect, outerBoundsContain, outerBound
 		overflow2 = applyProportion(overflow2, proportion);
 		var minIdx = XY_TO_MARGIN_IDX[xyIdx][0];
 		var maxIdx = XY_TO_MARGIN_IDX[xyIdx][1];
-		margin[minIdx] = mathMax$5(margin[minIdx], overflow1);
-		margin[maxIdx] = mathMax$5(margin[maxIdx], overflow2);
+		margin[minIdx] = mathMax$6(margin[minIdx], overflow1);
+		margin[maxIdx] = mathMax$6(margin[maxIdx], overflow2);
 	}
 	function applyProportion(overflow, proportion) {
 		if (overflow > 0 && !eqNaN(proportion) && proportion > 1e-4) overflow /= proportion;
@@ -36792,8 +37194,8 @@ function layOutGridByOuterBounds(outerBoundsRect, outerBoundsContain, outerBound
 }
 function createAxisBiulders(gridRect, cartesians, axesMap, optionContainLabel, api) {
 	var axisBuilderSharedCtx = new AxisBuilderSharedContext(resolveAxisNameOverlapForGrid);
-	each$9(axesMap, function(axisList) {
-		return each$9(axisList, function(axis) {
+	each$10(axesMap, function(axisList) {
+		return each$10(axisList, function(axis) {
 			if (shouldAxisShow(axis.model)) {
 				var defaultNameMoveOverlap = !optionContainLabel;
 				axis.axisBuilder = createCartesianAxisViewCommonPartBuilder(gridRect, cartesians, axis.model, api, axisBuilderSharedCtx, defaultNameMoveOverlap);
@@ -36812,8 +37214,8 @@ function createAxisBiulders(gridRect, cartesians, axesMap, optionContainLabel, a
 */
 function createOrUpdateAxesView(gridRect, axesMap, kind, outerBoundsContain, noPxChange, layoutRef) {
 	var isDetermine = kind === AxisTickLabelComputingKind.determine;
-	each$9(axesMap, function(axisList) {
-		return each$9(axisList, function(axis) {
+	each$10(axesMap, function(axisList) {
+		return each$10(axisList, function(axis) {
 			if (shouldAxisShow(axis.model)) {
 				updateCartesianAxisViewCommonPartBuilder(axis.axisBuilder, gridRect, axis.model);
 				axis.axisBuilder.build(isDetermine ? { axisTickLabelDetermine: true } : { axisTickLabelEstimate: true }, { noPxChange });
@@ -36829,8 +37231,8 @@ function createOrUpdateAxesView(gridRect, axesMap, kind, outerBoundsContain, noP
 	function calcNameMarginLevel(xyIdx) {
 		nameMarginLevelMap[XY$1[1 - xyIdx]] = gridRect[WH$1[xyIdx]] <= layoutRef.refContainer[WH$1[xyIdx]] * .5 ? 0 : 1 - xyIdx === 1 ? 2 : 1;
 	}
-	each$9(axesMap, function(axisList, xy) {
-		return each$9(axisList, function(axis) {
+	each$10(axesMap, function(axisList, xy) {
+		return each$10(axisList, function(axis) {
 			if (shouldAxisShow(axis.model)) {
 				if (outerBoundsContain === "all" || isDetermine) axis.axisBuilder.build({ axisName: true }, { nameMarginLevel: nameMarginLevelMap[xy] });
 				if (isDetermine) axis.axisBuilder.build({ axisLine: true });
@@ -36861,7 +37263,7 @@ function prepareOuterBounds(gridModel, rawGridRect, layoutRef) {
 var resolveAxisNameOverlapForGrid = function(cfg, ctx, axisModel, nameLayoutInfo, nameMoveDirVec, thisRecord) {
 	var perpendicularDim = axisModel.axis.dim === "x" ? "y" : "x";
 	resolveAxisNameOverlapDefault(cfg, ctx, axisModel, nameLayoutInfo, nameMoveDirVec, thisRecord);
-	if (!isNameLocationCenter(cfg.nameLocation)) each$9(ctx.recordMap[perpendicularDim], function(perpenRecord) {
+	if (!isNameLocationCenter(cfg.nameLocation)) each$10(ctx.recordMap[perpendicularDim], function(perpenRecord) {
 		if (perpenRecord && perpenRecord.labelInfoList && perpenRecord.dirVec) moveIfOverlapByLinearLabels(perpenRecord.labelInfoList, perpenRecord.dirVec, nameLayoutInfo, nameMoveDirVec);
 	});
 };
@@ -36904,19 +37306,19 @@ function collectAxesInfo(result, ecModel, api) {
 	var globalAxisPointerModel = ecModel.getComponent("axisPointer");
 	var linksOption = globalAxisPointerModel.get("link", true) || [];
 	var linkGroups = [];
-	each$9(api.getCoordinateSystems(), function(coordSys) {
+	each$10(api.getCoordinateSystems(), function(coordSys) {
 		if (!coordSys.axisPointerEnabled) return;
 		var coordSysKey = makeKey(coordSys.model);
 		var axesInfoInCoordSys = result.coordSysAxesInfo[coordSysKey] = {};
 		result.coordSysMap[coordSysKey] = coordSys;
 		var baseTooltipModel = coordSys.model.getModel("tooltip", globalTooltipModel);
-		each$9(coordSys.getAxes(), curry$1(saveTooltipAxisInfo, false, null));
+		each$10(coordSys.getAxes(), curry$1(saveTooltipAxisInfo, false, null));
 		if (coordSys.getTooltipAxes && globalTooltipModel && baseTooltipModel.get("show")) {
 			var triggerAxis = baseTooltipModel.get("trigger") === "axis";
 			var cross = baseTooltipModel.get(["axisPointer", "type"]) === "cross";
 			var tooltipAxes = coordSys.getTooltipAxes(baseTooltipModel.get(["axisPointer", "axis"]));
-			if (triggerAxis || cross) each$9(tooltipAxes.baseAxes, curry$1(saveTooltipAxisInfo, cross ? "cross" : true, triggerAxis));
-			if (cross) each$9(tooltipAxes.otherAxes, curry$1(saveTooltipAxisInfo, "cross", false));
+			if (triggerAxis || cross) each$10(tooltipAxes.baseAxes, curry$1(saveTooltipAxisInfo, cross ? "cross" : true, triggerAxis));
+			if (cross) each$10(tooltipAxes.otherAxes, curry$1(saveTooltipAxisInfo, "cross", false));
 		}
 		function saveTooltipAxisInfo(fromTooltip, triggerTooltip, axis) {
 			var axisPointerModel = axis.model.getModel("axisPointer", globalAxisPointerModel);
@@ -36967,7 +37369,7 @@ function makeAxisPointerModel(axis, baseTooltipModel, globalAxisPointerModel, ec
 		"z"
 	];
 	var volatileOption = {};
-	each$9(fields, function(field) {
+	each$10(fields, function(field) {
 		volatileOption[field] = clone$2(tooltipAxisPointerModel.get(field));
 	});
 	volatileOption.snap = axis.type !== "category" && !!triggerTooltip;
@@ -36990,7 +37392,7 @@ function collectSeriesInfo(result, ecModel) {
 		var seriesTooltipTrigger = seriesModel.get(["tooltip", "trigger"], true);
 		var seriesTooltipShow = seriesModel.get(["tooltip", "show"], true);
 		if (!coordSys || !coordSys.model || seriesTooltipTrigger === "none" || seriesTooltipTrigger === false || seriesTooltipTrigger === "item" || seriesTooltipShow === false || seriesModel.get(["axisPointer", "show"], true) === false) return;
-		each$9(result.coordSysAxesInfo[makeKey(coordSys.model)], function(axisInfo) {
+		each$10(result.coordSysAxesInfo[makeKey(coordSys.model)], function(axisInfo) {
 			var axis = axisInfo.axis;
 			if (coordSys.getAxis(axis.dim) === axis) {
 				axisInfo.seriesModels.push(seriesModel);
@@ -37129,7 +37531,7 @@ var AxisView = function(_super) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$10 = makeInner();
+var inner$12 = makeInner();
 function rectCoordAxisBuildSplitArea(axisView, axisGroup, axisModel, gridModel) {
 	var axis = axisModel.axis;
 	if (axis.scale.isBlank()) return;
@@ -37144,7 +37546,7 @@ function rectCoordAxisBuildSplitArea(axisView, axisGroup, axisModel, gridModel) 
 	});
 	if (!ticksCoords.length) return;
 	var areaColorsLen = areaColors.length;
-	var lastSplitAreaColors = inner$10(axisView).splitAreaColors;
+	var lastSplitAreaColors = inner$12(axisView).splitAreaColors;
 	var newSplitAreaColors = createHashMap();
 	var colorIndex = 0;
 	if (lastSplitAreaColors) for (var i = 0; i < ticksCoords.length; i++) {
@@ -37178,7 +37580,7 @@ function rectCoordAxisBuildSplitArea(axisView, axisGroup, axisModel, gridModel) 
 		}
 		var tickValue = ticksCoords[i - 1].tickValue;
 		tickValue != null && newSplitAreaColors.set(tickValue, colorIndex);
-		axisGroup.add(new Rect$1({
+		axisGroup.add(new Rect$2({
 			anid: tickValue != null ? "area_" + tickValue : null,
 			shape: {
 				x,
@@ -37192,10 +37594,10 @@ function rectCoordAxisBuildSplitArea(axisView, axisGroup, axisModel, gridModel) 
 		}));
 		colorIndex = (colorIndex + 1) % areaColorsLen;
 	}
-	inner$10(axisView).splitAreaColors = newSplitAreaColors;
+	inner$12(axisView).splitAreaColors = newSplitAreaColors;
 }
 function rectCoordAxisHandleRemove(axisView) {
-	inner$10(axisView).splitAreaColors = null;
+	inner$12(axisView).splitAreaColors = null;
 }
 
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/component/axis/CartesianAxisView.js
@@ -37222,11 +37624,11 @@ var CartesianAxisView = function(_super) {
 	CartesianAxisView.prototype.render = function(axisModel, ecModel, api, payload) {
 		this.group.removeAll();
 		var oldAxisGroup = this._axisGroup;
-		this._axisGroup = new Group$2();
+		this._axisGroup = new Group$3();
 		this.group.add(this._axisGroup);
 		if (!shouldAxisShow(axisModel)) return;
 		this._axisGroup.add(axisModel.axis.axisBuilder.group);
-		each$9(selfBuilderAttrs, function(name) {
+		each$10(selfBuilderAttrs, function(name) {
 			if (axisModel.get([name, "show"])) axisElementBuilders[name](this, this._axisGroup, axisModel, axisModel.getCoordSysModel(), api);
 		}, this);
 		if (!(payload && payload.type === "changeAxisOrder" && payload.isInitSort)) groupTransition(oldAxisGroup, this._axisGroup, axisModel);
@@ -37373,7 +37775,7 @@ var GridView = function(_super) {
 	}
 	GridView.prototype.render = function(gridModel, ecModel) {
 		this.group.removeAll();
-		if (gridModel.get("show")) this.group.add(new Rect$1({
+		if (gridModel.get("show")) this.group.add(new Rect$2({
 			shape: gridModel.coordinateSystem.getRect(),
 			style: defaults({ fill: gridModel.get("backgroundColor") }, gridModel.getItemStyle()),
 			silent: true,
@@ -37384,7 +37786,7 @@ var GridView = function(_super) {
 	return GridView;
 }(ComponentView);
 var extraOption = { offset: 0 };
-function install$22(registers) {
+function install$26(registers) {
 	registers.registerComponentView(GridView);
 	registers.registerComponentModel(GridModel);
 	registers.registerCoordinateSystem("cartesian2d", Grid);
@@ -37401,20 +37803,717 @@ function install$22(registers) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-function install$21(registers) {
-	use(install$22);
+function install$25(registers) {
+	use(install$26);
 	registers.registerSeriesModel(ScatterSeriesModel);
 	registers.registerChartView(ScatterView);
 	registers.registerLayout(pointsLayout("scatter"));
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/radar/backwardCompat.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+function radarBackwardCompat(option) {
+	var polarOptArr = option.polar;
+	if (polarOptArr) {
+		if (!isArray$1(polarOptArr)) polarOptArr = [polarOptArr];
+		var polarNotRadar_1 = [];
+		each$10(polarOptArr, function(polarOpt, idx) {
+			if (polarOpt.indicator) {
+				if (polarOpt.type && !polarOpt.shape) polarOpt.shape = polarOpt.type;
+				option.radar = option.radar || [];
+				if (!isArray$1(option.radar)) option.radar = [option.radar];
+				option.radar.push(polarOpt);
+			} else polarNotRadar_1.push(polarOpt);
+		});
+		option.polar = polarNotRadar_1;
+	}
+	each$10(option.series, function(seriesOpt) {
+		if (seriesOpt && seriesOpt.type === "radar" && seriesOpt.polarIndex) seriesOpt.radarIndex = seriesOpt.polarIndex;
+	});
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/radar/RadarSeries.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var SERIES_TYPE_RADAR$1 = "radar";
+var RadarSeriesModel = function(_super) {
+	__extends(RadarSeriesModel, _super);
+	function RadarSeriesModel() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = RadarSeriesModel.type;
+		_this.hasSymbolVisual = true;
+		return _this;
+	}
+	RadarSeriesModel.prototype.init = function(option) {
+		_super.prototype.init.apply(this, arguments);
+		this.legendVisualProvider = new LegendVisualProvider(bind$1(this.getData, this), bind$1(this.getRawData, this));
+	};
+	RadarSeriesModel.prototype.getInitialData = function(option, ecModel) {
+		return createSeriesDataSimply(this, {
+			generateCoord: "indicator_",
+			generateCoordCount: Infinity
+		});
+	};
+	RadarSeriesModel.prototype.formatTooltip = function(dataIndex, multipleSeries, dataType) {
+		var data = this.getData();
+		var indicatorAxes = this.coordinateSystem.getIndicatorAxes();
+		var name = this.getData().getName(dataIndex);
+		var nameToDisplay = name === "" ? this.name : name;
+		var markerColor = retrieveVisualColorForTooltipMarker(this, dataIndex);
+		return createTooltipMarkup("section", {
+			header: nameToDisplay,
+			sortBlocks: true,
+			blocks: map$1(indicatorAxes, function(axis) {
+				var val = data.get(data.mapDimension(axis.dim), dataIndex);
+				return createTooltipMarkup("nameValue", {
+					markerType: "subItem",
+					markerColor,
+					name: axis.name,
+					value: val,
+					sortParam: val
+				});
+			})
+		});
+	};
+	RadarSeriesModel.prototype.getTooltipPosition = function(dataIndex) {
+		if (dataIndex != null) {
+			var data_1 = this.getData();
+			var coordSys = this.coordinateSystem;
+			var values = data_1.getValues(map$1(coordSys.dimensions, function(dim) {
+				return data_1.mapDimension(dim);
+			}), dataIndex);
+			for (var i = 0, len = values.length; i < len; i++) if (!isNaN(values[i])) {
+				var indicatorAxes = coordSys.getIndicatorAxes();
+				return coordSys.coordToPoint(indicatorAxes[i].dataToCoord(values[i]), i);
+			}
+		}
+	};
+	RadarSeriesModel.type = "series." + SERIES_TYPE_RADAR$1;
+	RadarSeriesModel.dependencies = ["radar"];
+	RadarSeriesModel.defaultOption = {
+		z: 2,
+		colorBy: "data",
+		coordinateSystem: "radar",
+		legendHoverLink: true,
+		radarIndex: 0,
+		lineStyle: {
+			width: 2,
+			type: "solid",
+			join: "round"
+		},
+		label: { position: "top" },
+		symbolSize: 8
+	};
+	return RadarSeriesModel;
+}(SeriesModel);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/radar/RadarView.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var RadarView$1 = function(_super) {
+	__extends(RadarView, _super);
+	function RadarView() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = SERIES_TYPE_RADAR$1;
+		return _this;
+	}
+	RadarView.prototype.render = function(seriesModel, ecModel, api) {
+		var polar = seriesModel.coordinateSystem;
+		var group = this.group;
+		var data = seriesModel.getData();
+		var oldData = this._data;
+		function createSymbol(data, idx) {
+			var symbolType = data.getItemVisual(idx, "symbol") || "circle";
+			if (symbolType === "none") return;
+			var symbolSize = normalizeSymbolSize(data.getItemVisual(idx, "symbolSize"));
+			var symbolPath = createSymbol$1(symbolType, -1, -1, 2, 2);
+			var symbolRotate = data.getItemVisual(idx, "symbolRotate") || 0;
+			symbolPath.attr({
+				style: { strokeNoScale: true },
+				z2: 100,
+				scaleX: symbolSize[0] / 2,
+				scaleY: symbolSize[1] / 2,
+				rotation: symbolRotate * Math.PI / 180 || 0
+			});
+			return symbolPath;
+		}
+		function updateSymbols(oldPoints, newPoints, symbolGroup, data, idx, isInit) {
+			symbolGroup.removeAll();
+			for (var i = 0; i < newPoints.length - 1; i++) {
+				var symbolPath = createSymbol(data, idx);
+				if (symbolPath) {
+					symbolPath.__dimIdx = i;
+					if (oldPoints[i]) {
+						symbolPath.setPosition(oldPoints[i]);
+						graphic_exports[isInit ? "initProps" : "updateProps"](symbolPath, {
+							x: newPoints[i][0],
+							y: newPoints[i][1]
+						}, seriesModel, idx);
+					} else symbolPath.setPosition(newPoints[i]);
+					symbolGroup.add(symbolPath);
+				}
+			}
+		}
+		function getInitialPoints(points) {
+			return map$1(points, function(pt) {
+				return [polar.cx, polar.cy];
+			});
+		}
+		data.diff(oldData).add(function(idx) {
+			var points = data.getItemLayout(idx);
+			if (!points) return;
+			var polygon = new Polygon();
+			var polyline = new Polyline();
+			var target = { shape: { points } };
+			polygon.shape.points = getInitialPoints(points);
+			polyline.shape.points = getInitialPoints(points);
+			initProps(polygon, target, seriesModel, idx);
+			initProps(polyline, target, seriesModel, idx);
+			var itemGroup = new Group$3();
+			var symbolGroup = new Group$3();
+			itemGroup.add(polyline);
+			itemGroup.add(polygon);
+			itemGroup.add(symbolGroup);
+			updateSymbols(polyline.shape.points, points, symbolGroup, data, idx, true);
+			data.setItemGraphicEl(idx, itemGroup);
+		}).update(function(newIdx, oldIdx) {
+			var itemGroup = oldData.getItemGraphicEl(oldIdx);
+			var polyline = itemGroup.childAt(0);
+			var polygon = itemGroup.childAt(1);
+			var symbolGroup = itemGroup.childAt(2);
+			var target = { shape: { points: data.getItemLayout(newIdx) } };
+			if (!target.shape.points) return;
+			updateSymbols(polyline.shape.points, target.shape.points, symbolGroup, data, newIdx, false);
+			saveOldStyle(polygon);
+			saveOldStyle(polyline);
+			updateProps$1(polyline, target, seriesModel);
+			updateProps$1(polygon, target, seriesModel);
+			data.setItemGraphicEl(newIdx, itemGroup);
+		}).remove(function(idx) {
+			group.remove(oldData.getItemGraphicEl(idx));
+		}).execute();
+		data.eachItemGraphicEl(function(itemGroup, idx) {
+			var itemModel = data.getItemModel(idx);
+			var polyline = itemGroup.childAt(0);
+			var polygon = itemGroup.childAt(1);
+			var symbolGroup = itemGroup.childAt(2);
+			var itemStyle = data.getItemVisual(idx, "style");
+			var color = itemStyle.fill;
+			group.add(itemGroup);
+			polyline.useStyle(defaults(itemModel.getModel("lineStyle").getLineStyle(), {
+				fill: "none",
+				stroke: color
+			}));
+			setStatesStylesFromModel(polyline, itemModel, "lineStyle");
+			setStatesStylesFromModel(polygon, itemModel, "areaStyle");
+			var areaStyleModel = itemModel.getModel("areaStyle");
+			var polygonIgnore = areaStyleModel.isEmpty() && areaStyleModel.parentModel.isEmpty();
+			polygon.ignore = polygonIgnore;
+			each$10([
+				"emphasis",
+				"select",
+				"blur"
+			], function(stateName) {
+				var stateModel = itemModel.getModel([stateName, "areaStyle"]);
+				var stateIgnore = stateModel.isEmpty() && stateModel.parentModel.isEmpty();
+				polygon.ensureState(stateName).ignore = stateIgnore && polygonIgnore;
+				var lineStyle = itemModel.getModel([stateName, "lineStyle"]).getLineStyle();
+				polyline.ensureState(stateName).style = lineStyle;
+				var areaStyle = stateModel.getAreaStyle();
+				polygon.ensureState(stateName).style = areaStyle;
+				var itemStateStyle = itemModel.getModel([stateName, "itemStyle"]).getItemStyle();
+				symbolGroup.eachChild(function(symbolPath) {
+					symbolPath.ensureState(stateName).style = clone$2(itemStateStyle);
+				});
+			});
+			polygon.useStyle(defaults(itemModel.getModel("areaStyle").getAreaStyle(), {
+				fill: color,
+				opacity: .7,
+				decal: itemStyle.decal
+			}));
+			var emphasisModel = itemModel.getModel("emphasis");
+			symbolGroup.eachChild(function(symbolPath) {
+				if (symbolPath instanceof ZRImage) {
+					var pathStyle = symbolPath.style;
+					symbolPath.useStyle(extend({
+						image: pathStyle.image,
+						x: pathStyle.x,
+						y: pathStyle.y,
+						width: pathStyle.width,
+						height: pathStyle.height
+					}, itemStyle));
+				} else {
+					symbolPath.useStyle(itemStyle);
+					symbolPath.setColor(color);
+					symbolPath.style.strokeNoScale = true;
+				}
+				var defaultText = data.getStore().get(data.getDimensionIndex(symbolPath.__dimIdx), idx);
+				(defaultText == null || isNaN(defaultText)) && (defaultText = "");
+				setLabelStyle(symbolPath, getLabelStatesModels(itemModel), {
+					labelFetcher: data.hostModel,
+					labelDataIndex: idx,
+					labelDimIndex: symbolPath.__dimIdx,
+					defaultText,
+					inheritColor: color,
+					defaultOpacity: itemStyle.opacity
+				});
+			});
+			toggleHoverEmphasis(itemGroup, emphasisModel.get("focus"), emphasisModel.get("blurScope"), emphasisModel.get("disabled"));
+		});
+		this._data = data;
+	};
+	RadarView.prototype.remove = function() {
+		this.group.removeAll();
+		this._data = null;
+	};
+	RadarView.type = SERIES_TYPE_RADAR$1;
+	return RadarView;
+}(ChartView);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/coord/radar/RadarModel.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var valueAxisDefault = axisDefault_default.value;
+var COORD_SYS_TYPE_RADAR = "radar";
+var COMPONENT_TYPE_RADAR = COORD_SYS_TYPE_RADAR;
+var SERIES_TYPE_RADAR = COORD_SYS_TYPE_RADAR;
+var RADAR_DEFAULT_SPLIT_NUMBER = 5;
+function defaultsShow(opt, show) {
+	return defaults({ show }, opt);
+}
+var RadarModel = function(_super) {
+	__extends(RadarModel, _super);
+	function RadarModel() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = RadarModel.type;
+		return _this;
+	}
+	RadarModel.prototype.optionUpdated = function() {
+		var boundaryGap = this.get("boundaryGap");
+		var splitNumber = this.get("splitNumber");
+		var clockwise = this.get("clockwise");
+		var scale = this.get("scale");
+		var axisLine = this.get("axisLine");
+		var axisTick = this.get("axisTick");
+		var axisLabel = this.get("axisLabel");
+		var nameTextStyle = this.get("axisName");
+		var showName = this.get(["axisName", "show"]);
+		var nameFormatter = this.get(["axisName", "formatter"]);
+		var nameGap = this.get("axisNameGap");
+		var triggerEvent = this.get("triggerEvent");
+		var indicatorModels = map$1(this.get("indicator") || [], function(indicatorOpt) {
+			if (indicatorOpt.max != null && indicatorOpt.max > 0 && !indicatorOpt.min) indicatorOpt.min = 0;
+			else if (indicatorOpt.min != null && indicatorOpt.min < 0 && !indicatorOpt.max) indicatorOpt.max = 0;
+			var iNameTextStyle = nameTextStyle;
+			if (indicatorOpt.color != null) iNameTextStyle = defaults({ color: indicatorOpt.color }, nameTextStyle);
+			var innerIndicatorOpt = merge(clone$2(indicatorOpt), {
+				boundaryGap,
+				splitNumber,
+				clockwise,
+				scale,
+				axisLine,
+				axisTick,
+				axisLabel,
+				name: indicatorOpt.text,
+				showName,
+				nameLocation: "end",
+				nameGap,
+				nameTextStyle: iNameTextStyle,
+				triggerEvent
+			}, false);
+			if (isString(nameFormatter)) {
+				var indName = innerIndicatorOpt.name;
+				innerIndicatorOpt.name = nameFormatter.replace("{value}", indName != null ? indName : "");
+			} else if (isFunction(nameFormatter)) innerIndicatorOpt.name = nameFormatter(innerIndicatorOpt.name, innerIndicatorOpt);
+			var model = new Model(innerIndicatorOpt, null, this.ecModel);
+			mixin(model, AxisModelCommonMixin.prototype);
+			model.mainType = "radar";
+			model.componentIndex = this.componentIndex;
+			model.uid = getUID("ec_radar");
+			return model;
+		}, this);
+		this._indicatorModels = indicatorModels;
+	};
+	RadarModel.prototype.getIndicatorModels = function() {
+		return this._indicatorModels;
+	};
+	RadarModel.type = COMPONENT_TYPE_RADAR;
+	RadarModel.defaultOption = {
+		z: 0,
+		center: ["50%", "50%"],
+		radius: "50%",
+		startAngle: 90,
+		clockwise: false,
+		axisName: {
+			show: true,
+			color: tokens.color.axisLabel
+		},
+		boundaryGap: [0, 0],
+		splitNumber: 5,
+		axisNameGap: 15,
+		scale: false,
+		shape: "polygon",
+		axisLine: merge({ lineStyle: { color: tokens.color.neutral20 } }, valueAxisDefault.axisLine),
+		axisLabel: defaultsShow(valueAxisDefault.axisLabel, false),
+		axisTick: defaultsShow(valueAxisDefault.axisTick, false),
+		splitLine: defaultsShow(valueAxisDefault.splitLine, true),
+		splitArea: defaultsShow(valueAxisDefault.splitArea, true),
+		indicator: []
+	};
+	return RadarModel;
+}(ComponentModel);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/component/radar/RadarView.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var RadarView = function(_super) {
+	__extends(RadarView, _super);
+	function RadarView() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = RadarView.type;
+		return _this;
+	}
+	RadarView.prototype.render = function(radarModel, ecModel, api) {
+		this.group.removeAll();
+		this._buildAxes(radarModel, api);
+		this._buildSplitLineAndArea(radarModel);
+	};
+	RadarView.prototype._buildAxes = function(radarModel, api) {
+		var radar = radarModel.coordinateSystem;
+		var indicatorAxes = radar.getIndicatorAxes();
+		var axisBuilders = map$1(indicatorAxes, function(indicatorAxis) {
+			var axisName = indicatorAxis.model.get("showName") ? indicatorAxis.name : "";
+			return new AxisBuilder(indicatorAxis.model, api, {
+				axisName,
+				position: [radar.cx, radar.cy],
+				rotation: indicatorAxis.angle,
+				labelDirection: -1,
+				tickDirection: -1,
+				nameDirection: 1
+			});
+		});
+		each$10(axisBuilders, function(axisBuilder) {
+			axisBuilder.build();
+			this.group.add(axisBuilder.group);
+		}, this);
+	};
+	RadarView.prototype._buildSplitLineAndArea = function(radarModel) {
+		var radar = radarModel.coordinateSystem;
+		var indicatorAxes = radar.getIndicatorAxes();
+		if (!indicatorAxes.length) return;
+		var shape = radarModel.get("shape");
+		var splitLineModel = radarModel.getModel("splitLine");
+		var splitAreaModel = radarModel.getModel("splitArea");
+		var lineStyleModel = splitLineModel.getModel("lineStyle");
+		var areaStyleModel = splitAreaModel.getModel("areaStyle");
+		var showSplitLine = splitLineModel.get("show");
+		var showSplitArea = splitAreaModel.get("show");
+		var splitLineColors = lineStyleModel.get("color");
+		var splitAreaColors = areaStyleModel.get("color");
+		var splitLineColorsArr = isArray$1(splitLineColors) ? splitLineColors : [splitLineColors];
+		var splitAreaColorsArr = isArray$1(splitAreaColors) ? splitAreaColors : [splitAreaColors];
+		var splitLines = [];
+		var splitAreas = [];
+		function getColorIndex(areaOrLine, areaOrLineColorList, idx) {
+			var colorIndex = idx % areaOrLineColorList.length;
+			areaOrLine[colorIndex] = areaOrLine[colorIndex] || [];
+			return colorIndex;
+		}
+		if (shape === "circle") {
+			var ticksRadius = indicatorAxes[0].getTicksCoords();
+			var cx = radar.cx;
+			var cy = radar.cy;
+			for (var i = 0; i < ticksRadius.length; i++) {
+				if (showSplitLine) {
+					var colorIndex = getColorIndex(splitLines, splitLineColorsArr, i);
+					splitLines[colorIndex].push(new Circle({ shape: {
+						cx,
+						cy,
+						r: ticksRadius[i].coord
+					} }));
+				}
+				if (showSplitArea && i < ticksRadius.length - 1) {
+					var colorIndex = getColorIndex(splitAreas, splitAreaColorsArr, i);
+					splitAreas[colorIndex].push(new Ring({ shape: {
+						cx,
+						cy,
+						r0: ticksRadius[i].coord,
+						r: ticksRadius[i + 1].coord
+					} }));
+				}
+			}
+		} else {
+			var realSplitNumber_1;
+			var axesTicksPoints = map$1(indicatorAxes, function(indicatorAxis, idx) {
+				var ticksCoords = indicatorAxis.getTicksCoords();
+				realSplitNumber_1 = realSplitNumber_1 == null ? ticksCoords.length - 1 : Math.min(ticksCoords.length - 1, realSplitNumber_1);
+				return map$1(ticksCoords, function(tickCoord) {
+					return radar.coordToPoint(tickCoord.coord, idx);
+				});
+			});
+			var prevPoints = [];
+			for (var i = 0; i <= realSplitNumber_1; i++) {
+				var points = [];
+				for (var j = 0; j < indicatorAxes.length; j++) points.push(axesTicksPoints[j][i]);
+				if (points[0]) points.push(points[0].slice());
+				else console.error("Can't draw value axis " + i);
+				if (showSplitLine) {
+					var colorIndex = getColorIndex(splitLines, splitLineColorsArr, i);
+					splitLines[colorIndex].push(new Polyline({ shape: { points } }));
+				}
+				if (showSplitArea && prevPoints) {
+					var colorIndex = getColorIndex(splitAreas, splitAreaColorsArr, i - 1);
+					splitAreas[colorIndex].push(new Polygon({ shape: { points: points.concat(prevPoints) } }));
+				}
+				prevPoints = points.slice().reverse();
+			}
+		}
+		var lineStyle = lineStyleModel.getLineStyle();
+		var areaStyle = areaStyleModel.getAreaStyle();
+		each$10(splitAreas, function(splitAreas, idx) {
+			this.group.add(mergePath(splitAreas, {
+				style: defaults({
+					stroke: "none",
+					fill: splitAreaColorsArr[idx % splitAreaColorsArr.length]
+				}, areaStyle),
+				silent: true
+			}));
+		}, this);
+		each$10(splitLines, function(splitLines, idx) {
+			this.group.add(mergePath(splitLines, {
+				style: defaults({
+					fill: "none",
+					stroke: splitLineColorsArr[idx % splitLineColorsArr.length]
+				}, lineStyle),
+				silent: true
+			}));
+		}, this);
+	};
+	RadarView.type = "radar";
+	return RadarView;
+}(ComponentView);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/coord/radar/IndicatorAxis.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var IndicatorAxis = function(_super) {
+	__extends(IndicatorAxis, _super);
+	function IndicatorAxis(dim, scale, radiusExtent) {
+		var _this = _super.call(this, dim, scale, radiusExtent) || this;
+		_this.type = "value";
+		_this.angle = 0;
+		_this.name = "";
+		return _this;
+	}
+	return IndicatorAxis;
+}(Axis);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/coord/radar/Radar.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var Radar = function() {
+	function Radar(radarModel, ecModel, api) {
+		this.type = COORD_SYS_TYPE_RADAR;
+		/**
+		*
+		* Radar dimensions
+		*/
+		this.dimensions = [];
+		this._model = radarModel;
+		this._indicatorAxes = map$1(radarModel.getIndicatorModels(), function(indicatorModel, idx) {
+			var dim = "indicator_" + idx;
+			var indicatorAxis = new IndicatorAxis(dim, new IntervalScale());
+			indicatorAxis.name = indicatorModel.get("name");
+			indicatorAxis.model = indicatorModel;
+			indicatorModel.axis = indicatorAxis;
+			this.dimensions.push(dim);
+			return indicatorAxis;
+		}, this);
+		this.resize(radarModel, api);
+	}
+	Radar.prototype.getIndicatorAxes = function() {
+		return this._indicatorAxes;
+	};
+	Radar.prototype.dataToPoint = function(value, indicatorIndex) {
+		var indicatorAxis = this._indicatorAxes[indicatorIndex];
+		return this.coordToPoint(indicatorAxis.dataToCoord(value), indicatorIndex);
+	};
+	Radar.prototype.coordToPoint = function(coord, indicatorIndex) {
+		var angle = this._indicatorAxes[indicatorIndex].angle;
+		return [this.cx + coord * Math.cos(angle), this.cy - coord * Math.sin(angle)];
+	};
+	Radar.prototype.pointToData = function(pt) {
+		var dx = pt[0] - this.cx;
+		var dy = pt[1] - this.cy;
+		var radius = Math.sqrt(dx * dx + dy * dy);
+		dx /= radius;
+		dy /= radius;
+		var radian = Math.atan2(-dy, dx);
+		var minRadianDiff = Infinity;
+		var closestAxis;
+		var closestAxisIdx = -1;
+		for (var i = 0; i < this._indicatorAxes.length; i++) {
+			var indicatorAxis = this._indicatorAxes[i];
+			var diff = Math.abs(radian - indicatorAxis.angle);
+			if (diff < minRadianDiff) {
+				closestAxis = indicatorAxis;
+				closestAxisIdx = i;
+				minRadianDiff = diff;
+			}
+		}
+		return [closestAxisIdx, +(closestAxis && closestAxis.coordToData(radius))];
+	};
+	Radar.prototype.resize = function(radarModel, api) {
+		var refContainer = createBoxLayoutReference(radarModel, api).refContainer;
+		var center = radarModel.get("center");
+		var clockwise = radarModel.get("clockwise") || false;
+		var viewSize = Math.min(refContainer.width, refContainer.height) / 2;
+		this.cx = parsePercent(center[0], refContainer.width) + refContainer.x;
+		this.cy = parsePercent(center[1], refContainer.height) + refContainer.y;
+		this.startAngle = radarModel.get("startAngle") * Math.PI / 180;
+		var radius = radarModel.get("radius");
+		if (isString(radius) || isNumber(radius)) radius = [0, radius];
+		this.r0 = parsePercent(radius[0], viewSize);
+		this.r = parsePercent(radius[1], viewSize);
+		var sign = clockwise ? -1 : 1;
+		each$10(this._indicatorAxes, function(indicatorAxis, idx) {
+			indicatorAxis.setExtent(this.r0, this.r);
+			var angle = this.startAngle + sign * idx * Math.PI * 2 / this._indicatorAxes.length;
+			angle = Math.atan2(Math.sin(angle), Math.cos(angle));
+			indicatorAxis.angle = angle;
+		}, this);
+	};
+	Radar.prototype.update = function(ecModel, api) {
+		var indicatorAxes = this._indicatorAxes;
+		var radarModel = this._model;
+		var splitNumber = ensureValidSplitNumber(radarModel.get("splitNumber"), 5);
+		var dummyScale = new IntervalScale();
+		dummyScale.setExtent(0, splitNumber);
+		dummyScale.setConfig({ interval: 1 });
+		each$10(indicatorAxes, function(indicatorAxis) {
+			scaleRawExtentInfoCreate(indicatorAxis, 1);
+			scaleCalcAlign(indicatorAxis, dummyScale);
+		});
+	};
+	Radar.prototype.convertToPixel = function(ecModel, finder, value) {
+		console.warn("Not implemented.");
+		return null;
+	};
+	Radar.prototype.convertFromPixel = function(ecModel, finder, pixel) {
+		console.warn("Not implemented.");
+		return null;
+	};
+	Radar.prototype.containPoint = function(point) {
+		console.warn("Not implemented.");
+		return false;
+	};
+	Radar.create = function(ecModel, api) {
+		var radarList = [];
+		ecModel.eachComponent(COMPONENT_TYPE_RADAR, function(radarModel) {
+			var radar = new Radar(radarModel, ecModel, api);
+			radarList.push(radar);
+			radarModel.coordinateSystem = radar;
+		});
+		ecModel.eachSeriesByType(SERIES_TYPE_RADAR, function(radarSeries) {
+			if (radarSeries.get("coordinateSystem") === "radar") {
+				var radar = radarSeries.coordinateSystem = radarList[radarSeries.get("radarIndex") || 0];
+				if (radar) each$10(radar.getIndicatorAxes(), function(indicatorAxis) {
+					associateSeriesWithAxis(indicatorAxis, radarSeries, COORD_SYS_TYPE_RADAR);
+				});
+			}
+		});
+		return radarList;
+	};
+	/**
+	* Radar dimensions is based on the data
+	*/
+	Radar.dimensions = [];
+	return Radar;
+}();
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/component/radar/install.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+function install$24(registers) {
+	registers.registerCoordinateSystem("radar", Radar);
+	registers.registerComponentModel(RadarModel);
+	registers.registerComponentView(RadarView);
+	registers.registerVisual({
+		seriesType: "radar",
+		reset: function(seriesModel) {
+			var data = seriesModel.getData();
+			data.each(function(idx) {
+				data.setItemVisual(idx, "legendIcon", "roundRect");
+			});
+			data.setVisual("legendIcon", "roundRect");
+		}
+	});
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/radar/radarLayout.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var radarLayoutStageHandler = createSimpleOverallStageHandler(SERIES_TYPE_RADAR$1, radarLayout);
+function radarLayout(ecModel) {
+	ecModel.eachSeriesByType(SERIES_TYPE_RADAR$1, function(seriesModel) {
+		var data = seriesModel.getData();
+		var points = [];
+		var coordSys = seriesModel.coordinateSystem;
+		if (!coordSys) return;
+		var axes = coordSys.getIndicatorAxes();
+		each$10(axes, function(axis, axisIndex) {
+			data.each(data.mapDimension(axes[axisIndex].dim), function(val, dataIndex) {
+				points[dataIndex] = points[dataIndex] || [];
+				var point = coordSys.dataToPoint(val, axisIndex);
+				points[dataIndex][axisIndex] = isValidPoint(point) ? point : getValueMissingPoint(coordSys);
+			});
+		});
+		data.each(function(idx) {
+			var firstPoint = find(points[idx], function(point) {
+				return isValidPoint(point);
+			}) || getValueMissingPoint(coordSys);
+			points[idx].push(firstPoint.slice());
+			data.setItemLayout(idx, points[idx]);
+		});
+	});
+}
+function isValidPoint(point) {
+	return !isNaN(point[0]) && !isNaN(point[1]);
+}
+function getValueMissingPoint(coordSys) {
+	return [coordSys.cx, coordSys.cy];
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/radar/install.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+function install$23(registers) {
+	use(install$24);
+	registers.registerChartView(RadarView$1);
+	registers.registerSeriesModel(RadarSeriesModel);
+	registers.registerLayout(radarLayoutStageHandler);
+	registers.registerProcessor(dataFilter$1("radar"));
+	registers.registerPreprocessor(radarBackwardCompat);
 }
 
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/component/helper/interactionMutex.js
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var inner$9 = makeInner();
+var inner$11 = makeInner();
 function isTaken(zr, resourceKey) {
-	return !!inner$9(zr)[resourceKey];
+	return !!inner$11(zr)[resourceKey];
 }
 /**
 * payload: {
@@ -37843,7 +38942,7 @@ function isAvailableBehavior(behaviorToCheck, e, settings) {
 var VIEW_COORD_SYS_TRANS_RAW = 0;
 var VIEW_COORD_SYS_TRANS_ROAM = 1;
 var VIEW_COORD_SYS_TRANS_OVERALL = 2;
-function inner$8(viewCoordSys) {
+function inner$10(viewCoordSys) {
 	return viewCoordSys;
 }
 var VIEW_COORD_SYS_TYPE = "view";
@@ -37858,7 +38957,7 @@ var View = function(_super) {
 		var _this = _super.call(this) || this;
 		_this.type = VIEW_COORD_SYS_TYPE;
 		_this.dimensions = ["x", "y"];
-		var viewInner = inner$8(_this);
+		var viewInner = inner$10(_this);
 		viewInner.invertY = invertY;
 		viewInner.lgCt = legacyCenterBase;
 		viewInner.lgGeo = legacyGeo;
@@ -37894,16 +38993,16 @@ var View = function(_super) {
 	* @implements CoordinateSystem['getRoamTransform']
 	*/
 	View.prototype.getRoamTransform = function() {
-		return transformableGetLocalTransform(inner$8(this).trans[1]);
+		return transformableGetLocalTransform(inner$10(this).trans[1]);
 	};
 	View.prototype.dataToPoint = function(data, noRoam, out) {
-		var transform = noRoam ? inner$8(this).mtRaw : inner$8(this).mtOverall;
+		var transform = noRoam ? inner$10(this).mtRaw : inner$10(this).mtOverall;
 		out = out || [];
 		return transform ? applyTransform$1(out, data, transform) : copy(out, data);
 	};
 	View.prototype.pointToData = function(point, reserved, out) {
 		out = out || [];
-		var invTransform = inner$8(this).mtOverallInv;
+		var invTransform = inner$10(this).mtOverallInv;
 		return invTransform ? applyTransform$1(out, point, invTransform) : copy(out, point);
 	};
 	View.prototype.convertToPixel = function(ecModel, finder, value) {
@@ -37915,7 +39014,7 @@ var View = function(_super) {
 		return coordSys === this ? coordSys.pointToData(pixel) : null;
 	};
 	View.prototype.containPoint = function(point) {
-		var viewInner = inner$8(this);
+		var viewInner = inner$10(this);
 		boundingRectCopy(tmpPixelRectForContain, viewInner.dataRect);
 		boundingRectApplyTransform(tmpPixelRectForContain, tmpPixelRectForContain, viewInner.mtOverall);
 		return boundingRectContain(tmpPixelRectForContain, point[0], point[1]);
@@ -37925,16 +39024,16 @@ var View = function(_super) {
 }(Transformable);
 var tmpPixelRectForContain = boundingRectCreate();
 function viewCoordSysGetZoomOption(viewCoordSys) {
-	return inner$8(viewCoordSys).zoom;
+	return inner$10(viewCoordSys).zoom;
 }
 function viewCoordSysCopyBoundingRect(out, viewCoordSys) {
-	return boundingRectCopy(out || boundingRectCreate(), inner$8(viewCoordSys).dataRect);
+	return boundingRectCopy(out || boundingRectCreate(), inner$10(viewCoordSys).dataRect);
 }
 function viewCoordSysCopyViewRect(out, viewCoordSys) {
-	return boundingRectCopy(out || boundingRectCreate(), inner$8(viewCoordSys).viewRect);
+	return boundingRectCopy(out || boundingRectCreate(), inner$10(viewCoordSys).viewRect);
 }
 function viewCoordSysCopyTrans(out, viewCoordSys, transKind) {
-	return copyTransform(out || transformableCreate(), inner$8(viewCoordSys).trans[transKind]);
+	return copyTransform(out || transformableCreate(), inner$10(viewCoordSys).trans[transKind]);
 }
 function viewCoordSysIsInputReady(viewInner) {
 	return !!(viewInner.dataRect && viewInner.viewRect);
@@ -37956,7 +39055,7 @@ var tmpMtRTO = create$1();
 *  rather than canvas viewport, and the unit is not necessarily pixel (e.g., in geo case).
 */
 function viewCoordSysSetRoamOptionFromModel(viewCoordSys, hostModel) {
-	var viewInner = inner$8(viewCoordSys);
+	var viewInner = inner$10(viewCoordSys);
 	viewInner.centerOption = hostModel.getShallow("center");
 	var zoomLimit = viewInner.zoomLimit = hostModel.getShallow("scaleLimit");
 	viewInner.zoom = clampByZoomLimit(hostModel.getShallow("zoom") || 1, zoomLimit) || 1;
@@ -37966,7 +39065,7 @@ function viewCoordSysSetRoamOptionFromModel(viewCoordSys, hostModel) {
 * @see ViewInner['dataRect']
 */
 function viewCoordSysSetBoundingRect(viewCoordSys, x, y, width, height) {
-	var viewInner = inner$8(viewCoordSys);
+	var viewInner = inner$10(viewCoordSys);
 	viewInner.dataRect = new BoundingRect(x, y, width, height);
 	if (viewCoordSysIsInputReady(viewInner)) viewCoordSysUpdateTransform(viewInner);
 }
@@ -37974,7 +39073,7 @@ function viewCoordSysSetBoundingRect(viewCoordSys, x, y, width, height) {
 * @see ViewInner['viewRect']
 */
 function viewCoordSysSetViewRect(viewCoordSys, x, y, width, height) {
-	var viewInner = inner$8(viewCoordSys);
+	var viewInner = inner$10(viewCoordSys);
 	viewInner.viewRect = new BoundingRect(x, y, width, height);
 	if (viewCoordSysIsInputReady(viewInner)) viewCoordSysUpdateTransform(viewInner);
 }
@@ -38067,7 +39166,7 @@ var tmpViewRectCenter = [];
 *    But in this case, `dataToPoint` can only reach the space of `syncBackEl` itself.
 */
 function applyViewCoordSysTransToElement(syncBackEl, syncBackType, viewCoordSys, animatableModel) {
-	var viewInner = inner$8(viewCoordSys);
+	var viewInner = inner$10(viewCoordSys);
 	viewInner.syncBackEl = syncBackEl;
 	viewInner.syncBackType = syncBackType;
 	if (!animatableModel) {
@@ -38086,7 +39185,7 @@ function applyViewCoordSysTransToElement(syncBackEl, syncBackType, viewCoordSys,
 *  2. See the case of FIXME_SYMBOL_CLIP_CONSIDERING_COORD_SYS_ALIGNMENT_DURING_ANIMATION .
 */
 function viewCoordSysSyncBack(viewCoordSys, hostModel, otherModelsToSync, payload) {
-	var viewInner = inner$8(viewCoordSys);
+	var viewInner = inner$10(viewCoordSys);
 	var syncBackEl = viewInner.syncBackEl;
 	if (syncBackEl) {
 		assert(viewInner.syncBackType != null);
@@ -38183,7 +39282,7 @@ function syncBackToRoamOptionFromRoamTrans(viewInner, hostModel, otherModelsToSy
 	applyTransform$1(tmpCenterITR, tmpCenterITR, viewInner.mtRawInv);
 	var centerOption = invertBackToCenterOption(viewInner, tmpCenterITR);
 	syncBackRoamOptionToRoamHostModel(hostModel, centerOption, zoom);
-	each$9(otherModelsToSync, function(otherModel) {
+	each$10(otherModelsToSync, function(otherModel) {
 		if (otherModel !== hostModel) syncBackRoamOptionToRoamHostModel(otherModel, centerOption.slice(), zoom);
 	});
 }
@@ -38292,7 +39391,7 @@ function createViewCoordSysSimply(componentOrSeries, api, x, y, width, height, v
 /**
 * Link lists and struct (graph or tree)
 */
-var inner$7 = makeInner();
+var inner$9 = makeInner();
 function linkSeriesData(opt) {
 	var mainData = opt.mainData;
 	var datas = opt.datas;
@@ -38302,23 +39401,23 @@ function linkSeriesData(opt) {
 	}
 	opt.datas = opt.mainData = null;
 	linkAll(mainData, datas, opt);
-	each$9(datas, function(data) {
-		each$9(mainData.TRANSFERABLE_METHODS, function(methodName) {
+	each$10(datas, function(data) {
+		each$10(mainData.TRANSFERABLE_METHODS, function(methodName) {
 			data.wrapMethod(methodName, curry$1(transferInjection, opt));
 		});
 	});
 	mainData.wrapMethod("cloneShallow", curry$1(cloneShallowInjection, opt));
-	each$9(mainData.CHANGABLE_METHODS, function(methodName) {
+	each$10(mainData.CHANGABLE_METHODS, function(methodName) {
 		mainData.wrapMethod(methodName, curry$1(changeInjection, opt));
 	});
 	assert(datas[mainData.dataType] === mainData);
 }
 function transferInjection(opt, res) {
 	if (isMainData(this)) {
-		var datas = extend({}, inner$7(this).datas);
+		var datas = extend({}, inner$9(this).datas);
 		datas[this.dataType] = res;
 		linkAll(res, datas, opt);
-	} else linkSingle(res, this.dataType, inner$7(this).mainData, opt);
+	} else linkSingle(res, this.dataType, inner$9(this).mainData, opt);
 	return res;
 }
 function changeInjection(opt, res) {
@@ -38326,7 +39425,7 @@ function changeInjection(opt, res) {
 	return res;
 }
 function cloneShallowInjection(opt, res) {
-	each$9(inner$7(res).datas, function(data, dataType) {
+	each$10(inner$9(res).datas, function(data, dataType) {
 		data !== res && linkSingle(data.cloneShallow(), dataType, res, opt);
 	});
 	return res;
@@ -38338,33 +39437,33 @@ function cloneShallowInjection(opt, res) {
 * @param [dataType] If not specified, return mainData.
 */
 function getLinkedData(dataType) {
-	var mainData = inner$7(this).mainData;
-	return dataType == null || mainData == null ? mainData : inner$7(mainData).datas[dataType];
+	var mainData = inner$9(this).mainData;
+	return dataType == null || mainData == null ? mainData : inner$9(mainData).datas[dataType];
 }
 /**
 * Get list of all linked data
 */
 function getLinkedDataAll() {
-	var mainData = inner$7(this).mainData;
-	return mainData == null ? [{ data: mainData }] : map$1(keys(inner$7(mainData).datas), function(type) {
+	var mainData = inner$9(this).mainData;
+	return mainData == null ? [{ data: mainData }] : map$1(keys(inner$9(mainData).datas), function(type) {
 		return {
 			type,
-			data: inner$7(mainData).datas[type]
+			data: inner$9(mainData).datas[type]
 		};
 	});
 }
 function isMainData(data) {
-	return inner$7(data).mainData === data;
+	return inner$9(data).mainData === data;
 }
 function linkAll(mainData, datas, opt) {
-	inner$7(mainData).datas = {};
-	each$9(datas, function(data, dataType) {
+	inner$9(mainData).datas = {};
+	each$10(datas, function(data, dataType) {
 		linkSingle(data, dataType, mainData, opt);
 	});
 }
 function linkSingle(data, dataType, mainData, opt) {
-	inner$7(mainData).datas[dataType] = data;
-	inner$7(data).mainData = mainData;
+	inner$9(mainData).datas[dataType] = data;
+	inner$9(data).mainData = mainData;
 	data.dataType = dataType;
 	if (opt.struct) {
 		data[opt.structAttr] = opt.struct;
@@ -38682,6 +39781,40 @@ function wrapTreePathInfo(node, seriesModel) {
 	return treePathInfo;
 }
 
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/treemapAction.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var actionTypes = [
+	"treemapZoomToNode",
+	"treemapRender",
+	"treemapMove"
+];
+function installTreemapAction(registers) {
+	for (var i = 0; i < actionTypes.length; i++) registers.registerAction({
+		type: actionTypes[i],
+		update: "updateView"
+	}, noop);
+	registers.registerAction({
+		type: "treemapRootToNode",
+		update: "updateView"
+	}, function(payload, ecModel) {
+		ecModel.eachComponent({
+			mainType: "series",
+			subType: "treemap",
+			query: payload
+		}, handleRootToNode);
+		function handleRootToNode(model, index) {
+			var targetInfo = retrieveTargetInfo(payload, ["treemapZoomToNode", "treemapRootToNode"], model);
+			if (targetInfo) {
+				var originViewRoot = model.getViewRoot();
+				if (originViewRoot) payload.direction = aboveViewRoot(originViewRoot, targetInfo.node) ? "rollUp" : "drillDown";
+				model.resetViewRoot(targetInfo.node);
+			}
+		}
+	});
+}
+
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/helper/enableAriaDecalForTree.js
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
@@ -38697,12 +39830,1416 @@ function enableAriaDecalForTree(seriesModel) {
 	});
 }
 
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/TreemapSeries.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var TreemapSeriesModel = function(_super) {
+	__extends(TreemapSeriesModel, _super);
+	function TreemapSeriesModel() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = TreemapSeriesModel.type;
+		_this.preventUsingHoverLayer = true;
+		return _this;
+	}
+	/**
+	* @override
+	*/
+	TreemapSeriesModel.prototype.getInitialData = function(option, ecModel) {
+		var root = {
+			name: option.name,
+			children: option.data
+		};
+		completeTreeValue$1(root);
+		var levels = option.levels || [];
+		var designatedVisualItemStyle = this.designatedVisualItemStyle = {};
+		var designatedVisualModel = new Model({ itemStyle: designatedVisualItemStyle }, this, ecModel);
+		levels = option.levels = setDefault(levels, ecModel);
+		var levelModels = map$1(levels || [], function(levelDefine) {
+			return new Model(levelDefine, designatedVisualModel, ecModel);
+		}, this);
+		var tree = Tree.createTree(root, this, beforeLink);
+		function beforeLink(nodeData) {
+			nodeData.wrapMethod("getItemModel", function(model, idx) {
+				var node = tree.getNodeByDataIndex(idx);
+				model.parentModel = (node ? levelModels[node.depth] : null) || designatedVisualModel;
+				return model;
+			});
+		}
+		return tree.data;
+	};
+	TreemapSeriesModel.prototype.optionUpdated = function() {
+		this.resetViewRoot();
+	};
+	/**
+	* @override
+	* @param {number} dataIndex
+	* @param {boolean} [mutipleSeries=false]
+	*/
+	TreemapSeriesModel.prototype.formatTooltip = function(dataIndex, multipleSeries, dataType) {
+		var data = this.getData();
+		var value = this.getRawValue(dataIndex);
+		var name = data.getName(dataIndex);
+		return createTooltipMarkup("nameValue", {
+			name,
+			value
+		});
+	};
+	/**
+	* Add tree path to tooltip param
+	*
+	* @override
+	* @param {number} dataIndex
+	* @return {Object}
+	*/
+	TreemapSeriesModel.prototype.getDataParams = function(dataIndex) {
+		var params = _super.prototype.getDataParams.apply(this, arguments);
+		var node = this.getData().tree.getNodeByDataIndex(dataIndex);
+		params.treeAncestors = wrapTreePathInfo(node, this);
+		params.treePathInfo = params.treeAncestors;
+		return params;
+	};
+	/**
+	* @public
+	* @param {Object} layoutInfo {
+	*                                x: containerGroup x
+	*                                y: containerGroup y
+	*                                width: containerGroup width
+	*                                height: containerGroup height
+	*                            }
+	*/
+	TreemapSeriesModel.prototype.setLayoutInfo = function(layoutInfo) {
+		/**
+		* @readOnly
+		* @type {Object}
+		*/
+		this.layoutInfo = this.layoutInfo || {};
+		extend(this.layoutInfo, layoutInfo);
+	};
+	/**
+	* @param  {string} id
+	* @return {number} index
+	*/
+	TreemapSeriesModel.prototype.mapIdToIndex = function(id) {
+		/**
+		* @private
+		* @type {Object}
+		*/
+		var idIndexMap = this._idIndexMap;
+		if (!idIndexMap) {
+			idIndexMap = this._idIndexMap = createHashMap();
+			/**
+			* @private
+			* @type {number}
+			*/
+			this._idIndexMapCount = 0;
+		}
+		var index = idIndexMap.get(id);
+		if (index == null) idIndexMap.set(id, index = this._idIndexMapCount++);
+		return index;
+	};
+	TreemapSeriesModel.prototype.getViewRoot = function() {
+		return this._viewRoot;
+	};
+	TreemapSeriesModel.prototype.resetViewRoot = function(viewRoot) {
+		viewRoot ? this._viewRoot = viewRoot : viewRoot = this._viewRoot;
+		var root = this.getRawData().tree.root;
+		if (!viewRoot || viewRoot !== root && !root.contains(viewRoot)) this._viewRoot = root;
+	};
+	TreemapSeriesModel.prototype.enableAriaDecal = function() {
+		enableAriaDecalForTree(this);
+	};
+	TreemapSeriesModel.type = "series.treemap";
+	TreemapSeriesModel.layoutMode = "box";
+	TreemapSeriesModel.defaultOption = {
+		progressive: 0,
+		coordinateSystemUsage: "box",
+		left: tokens.size.l,
+		top: tokens.size.xxxl,
+		right: tokens.size.l,
+		bottom: tokens.size.xxxl,
+		sort: true,
+		clipWindow: "origin",
+		squareRatio: .5 * (1 + Math.sqrt(5)),
+		leafDepth: null,
+		drillDownIcon: "▶",
+		zoomToNodeRatio: .1024,
+		scaleLimit: {
+			max: 5,
+			min: .2
+		},
+		roam: true,
+		roamTrigger: "global",
+		nodeClick: "zoomToNode",
+		animation: true,
+		animationDurationUpdate: 900,
+		animationEasing: "quinticInOut",
+		breadcrumb: {
+			show: true,
+			height: 22,
+			left: "center",
+			bottom: tokens.size.m,
+			emptyItemWidth: 25,
+			itemStyle: {
+				color: tokens.color.backgroundShade,
+				textStyle: { color: tokens.color.secondary }
+			},
+			emphasis: { itemStyle: { color: tokens.color.background } }
+		},
+		label: {
+			show: true,
+			distance: 0,
+			padding: 5,
+			position: "inside",
+			color: tokens.color.neutral00,
+			overflow: "truncate"
+		},
+		upperLabel: {
+			show: false,
+			position: [0, "50%"],
+			height: 20,
+			overflow: "truncate",
+			verticalAlign: "middle"
+		},
+		itemStyle: {
+			color: null,
+			colorAlpha: null,
+			colorSaturation: null,
+			borderWidth: 0,
+			gapWidth: 0,
+			borderColor: tokens.color.neutral00,
+			borderColorSaturation: null
+		},
+		emphasis: { upperLabel: {
+			show: true,
+			position: [0, "50%"],
+			overflow: "truncate",
+			verticalAlign: "middle"
+		} },
+		visualDimension: 0,
+		visualMin: null,
+		visualMax: null,
+		color: [],
+		colorAlpha: null,
+		colorSaturation: null,
+		colorMappingBy: "index",
+		visibleMin: 10,
+		childrenVisibleMin: null,
+		levels: []
+	};
+	return TreemapSeriesModel;
+}(SeriesModel);
+/**
+* @param {Object} dataNode
+*/
+function completeTreeValue$1(dataNode) {
+	var sum = 0;
+	each$10(dataNode.children, function(child) {
+		completeTreeValue$1(child);
+		var childValue = child.value;
+		isArray$1(childValue) && (childValue = childValue[0]);
+		sum += childValue;
+	});
+	var thisValue = dataNode.value;
+	if (isArray$1(thisValue)) thisValue = thisValue[0];
+	if (thisValue == null || isNaN(thisValue)) thisValue = sum;
+	if (thisValue < 0) thisValue = 0;
+	isArray$1(dataNode.value) ? dataNode.value[0] = thisValue : dataNode.value = thisValue;
+}
+/**
+* set default to level configuration
+*/
+function setDefault(levels, ecModel) {
+	var globalColorList = normalizeToArray(ecModel.get("color"));
+	var globalDecalList = normalizeToArray(ecModel.get([
+		"aria",
+		"decal",
+		"decals"
+	]));
+	if (!globalColorList) return;
+	levels = levels || [];
+	var hasColorDefine;
+	var hasDecalDefine;
+	each$10(levels, function(levelDefine) {
+		var model = new Model(levelDefine);
+		var modelColor = model.get("color");
+		var modelDecal = model.get("decal");
+		if (model.get(["itemStyle", "color"]) || modelColor && modelColor !== "none") hasColorDefine = true;
+		if (model.get(["itemStyle", "decal"]) || modelDecal && modelDecal !== "none") hasDecalDefine = true;
+	});
+	var level0 = levels[0] || (levels[0] = {});
+	if (!hasColorDefine) level0.color = globalColorList.slice();
+	if (!hasDecalDefine && globalDecalList) level0.decal = globalDecalList.slice();
+	return levels;
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/Breadcrumb.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var TEXT_PADDING = 8;
+var ITEM_GAP = 8;
+var ARRAY_LENGTH = 5;
+var Breadcrumb = function() {
+	function Breadcrumb(containerGroup) {
+		this.group = new Group$3();
+		containerGroup.add(this.group);
+	}
+	Breadcrumb.prototype.render = function(seriesModel, api, targetNode, onSelect) {
+		var model = seriesModel.getModel("breadcrumb");
+		var thisGroup = this.group;
+		thisGroup.removeAll();
+		if (!model.get("show") || !targetNode) return;
+		var normalStyleModel = model.getModel("itemStyle");
+		var emphasisModel = model.getModel("emphasis");
+		var textStyleModel = normalStyleModel.getModel("textStyle");
+		var emphasisTextStyleModel = emphasisModel.getModel(["itemStyle", "textStyle"]);
+		var refContainer = createBoxLayoutReference(seriesModel, api).refContainer;
+		var boxLayoutParams = {
+			left: model.get("left"),
+			right: model.get("right"),
+			top: model.get("top"),
+			bottom: model.get("bottom")
+		};
+		var layoutParam = {
+			emptyItemWidth: model.get("emptyItemWidth"),
+			totalWidth: 0,
+			renderList: []
+		};
+		var availableSize = getLayoutRect(boxLayoutParams, refContainer);
+		this._prepare(targetNode, layoutParam, textStyleModel);
+		this._renderContent(seriesModel, layoutParam, availableSize, normalStyleModel, emphasisModel, textStyleModel, emphasisTextStyleModel, onSelect);
+		positionElement(thisGroup, boxLayoutParams, refContainer);
+	};
+	/**
+	* Prepare render list and total width
+	* @private
+	*/
+	Breadcrumb.prototype._prepare = function(targetNode, layoutParam, textStyleModel) {
+		for (var node = targetNode; node; node = node.parentNode) {
+			var text = convertOptionIdName(node.getModel().get("name"), "");
+			var textRect = textStyleModel.getTextRect(text);
+			var itemWidth = Math.max(textRect.width + TEXT_PADDING * 2, layoutParam.emptyItemWidth);
+			layoutParam.totalWidth += itemWidth + ITEM_GAP;
+			layoutParam.renderList.push({
+				node,
+				text,
+				width: itemWidth
+			});
+		}
+	};
+	/**
+	* @private
+	*/
+	Breadcrumb.prototype._renderContent = function(seriesModel, layoutParam, availableSize, normalStyleModel, emphasisModel, textStyleModel, emphasisTextStyleModel, onSelect) {
+		var lastX = 0;
+		var emptyItemWidth = layoutParam.emptyItemWidth;
+		var height = seriesModel.get(["breadcrumb", "height"]);
+		var totalWidth = layoutParam.totalWidth;
+		var renderList = layoutParam.renderList;
+		var emphasisItemStyle = emphasisModel.getModel("itemStyle").getItemStyle();
+		for (var i = renderList.length - 1; i >= 0; i--) {
+			var item = renderList[i];
+			var itemNode = item.node;
+			var itemWidth = item.width;
+			var text = item.text;
+			if (totalWidth > availableSize.width) {
+				totalWidth -= itemWidth - emptyItemWidth;
+				itemWidth = emptyItemWidth;
+				text = null;
+			}
+			var el = new Polygon({
+				shape: { points: makeItemPoints(lastX, 0, itemWidth, height, i === renderList.length - 1, i === 0) },
+				style: defaults(normalStyleModel.getItemStyle(), { lineJoin: "bevel" }),
+				textContent: new ZRText({ style: createTextStyle(textStyleModel, { text }) }),
+				textConfig: { position: "inside" },
+				z2: 10 * 1e4,
+				onclick: curry$1(onSelect, itemNode)
+			});
+			el.disableLabelAnimation = true;
+			el.getTextContent().ensureState("emphasis").style = createTextStyle(emphasisTextStyleModel, { text });
+			el.ensureState("emphasis").style = emphasisItemStyle;
+			toggleHoverEmphasis(el, emphasisModel.get("focus"), emphasisModel.get("blurScope"), emphasisModel.get("disabled"));
+			this.group.add(el);
+			packEventData(el, seriesModel, itemNode);
+			lastX += itemWidth + ITEM_GAP;
+		}
+	};
+	Breadcrumb.prototype.remove = function() {
+		this.group.removeAll();
+	};
+	return Breadcrumb;
+}();
+function makeItemPoints(x, y, itemWidth, itemHeight, head, tail) {
+	var points = [
+		[head ? x : x - ARRAY_LENGTH, y],
+		[x + itemWidth, y],
+		[x + itemWidth, y + itemHeight],
+		[head ? x : x - ARRAY_LENGTH, y + itemHeight]
+	];
+	!tail && points.splice(2, 0, [x + itemWidth + ARRAY_LENGTH, y + itemHeight / 2]);
+	!head && points.push([x, y + itemHeight / 2]);
+	return points;
+}
+function packEventData(el, seriesModel, itemNode) {
+	getECData(el).eventData = {
+		componentType: "series",
+		componentSubType: "treemap",
+		componentIndex: seriesModel.componentIndex,
+		seriesIndex: seriesModel.seriesIndex,
+		seriesName: seriesModel.name,
+		seriesType: "treemap",
+		selfType: "breadcrumb",
+		nodeData: {
+			dataIndex: itemNode && itemNode.dataIndex,
+			name: itemNode && itemNode.name
+		},
+		treePathInfo: itemNode && wrapTreePathInfo(itemNode, seriesModel)
+	};
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/util/animation.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+/**
+* Animate multiple elements with a single done-callback.
+*
+* @example
+*  animation
+*      .createWrap()
+*      .add(el1, {x: 10, y: 10})
+*      .add(el2, {shape: {width: 500}, style: {fill: 'red'}}, 400)
+*      .done(function () { // done })
+*      .start('cubicOut');
+*/
+var AnimationWrap = function() {
+	function AnimationWrap() {
+		this._storage = [];
+		this._elExistsMap = {};
+	}
+	/**
+	* Caution: a el can only be added once, otherwise 'done'
+	* might not be called. This method checks this (by el.id),
+	* suppresses adding and returns false when existing el found.
+	*
+	* @return Whether adding succeeded.
+	*/
+	AnimationWrap.prototype.add = function(el, target, duration, delay, easing) {
+		if (this._elExistsMap[el.id]) return false;
+		this._elExistsMap[el.id] = true;
+		this._storage.push({
+			el,
+			target,
+			duration,
+			delay,
+			easing
+		});
+		return true;
+	};
+	/**
+	* Only execute when animation done/aborted.
+	*/
+	AnimationWrap.prototype.finished = function(callback) {
+		this._finishedCallback = callback;
+		return this;
+	};
+	/**
+	* Will stop exist animation firstly.
+	*/
+	AnimationWrap.prototype.start = function() {
+		var _this = this;
+		var count = this._storage.length;
+		var checkTerminate = function() {
+			count--;
+			if (count <= 0) {
+				_this._storage.length = 0;
+				_this._elExistsMap = {};
+				_this._finishedCallback && _this._finishedCallback();
+			}
+		};
+		for (var i = 0, len = this._storage.length; i < len; i++) {
+			var item = this._storage[i];
+			item.el.animateTo(item.target, {
+				duration: item.duration,
+				delay: item.delay,
+				easing: item.easing,
+				setToFinal: true,
+				done: checkTerminate,
+				aborted: checkTerminate
+			});
+		}
+		return this;
+	};
+	return AnimationWrap;
+}();
+function createWrap() {
+	return new AnimationWrap();
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/treemapLayout.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var mathMax$1 = Math.max;
+var mathMin$1 = Math.min;
+var each$7 = each$10;
+var PATH_BORDER_WIDTH = ["itemStyle", "borderWidth"];
+var PATH_GAP_WIDTH = ["itemStyle", "gapWidth"];
+var PATH_UPPER_LABEL_SHOW = ["upperLabel", "show"];
+var PATH_UPPER_LABEL_HEIGHT = ["upperLabel", "height"];
+/**
+* @public
+*/
+var treemapLayout_default = {
+	seriesType: "treemap",
+	reset: function(seriesModel, ecModel, api, payload) {
+		var seriesOption = seriesModel.option;
+		var refContainer = createBoxLayoutReference(seriesModel, api).refContainer;
+		var layoutInfo = getLayoutRect(seriesModel.getBoxLayoutParams(), refContainer);
+		var payloadType = payload && payload.type;
+		var targetInfo = retrieveTargetInfo(payload, ["treemapZoomToNode", "treemapRootToNode"], seriesModel);
+		var rootRect = payloadType === "treemapRender" || payloadType === "treemapMove" ? payload.rootRect : null;
+		var viewRoot = seriesModel.getViewRoot();
+		var viewAbovePath = getPathToRoot(viewRoot);
+		if (payloadType !== "treemapMove") {
+			var needClampZoom = false;
+			var rootSize = payloadType === "treemapZoomToNode" ? (needClampZoom = true, estimateRootSize(seriesModel, targetInfo, viewRoot, layoutInfo)) : rootRect ? (needClampZoom = true, extend({}, rootRect)) : extend({}, layoutInfo);
+			if (needClampZoom) {
+				var zoom = calculateCurrentZoom(layoutInfo, rootSize);
+				zoom = treemapClampZoom(zoom, seriesModel);
+				rootSize.width = layoutInfo.width * zoom;
+				rootSize.height = layoutInfo.height * zoom;
+			}
+			var sort_1 = seriesOption.sort;
+			if (sort_1 && sort_1 !== "asc" && sort_1 !== "desc") sort_1 = "desc";
+			var options = {
+				squareRatio: seriesOption.squareRatio,
+				sort: sort_1,
+				leafDepth: seriesOption.leafDepth
+			};
+			viewRoot.hostTree.clearLayouts();
+			var viewRootLayout_1 = {
+				x: 0,
+				y: 0,
+				width: rootSize.width,
+				height: rootSize.height,
+				area: rootSize.width * rootSize.height
+			};
+			viewRoot.setLayout(viewRootLayout_1);
+			squarify(viewRoot, options, false, 0);
+			viewRootLayout_1 = viewRoot.getLayout();
+			each$7(viewAbovePath, function(node, index) {
+				var childValue = (viewAbovePath[index + 1] || viewRoot).getValue();
+				node.setLayout(extend({
+					dataExtent: [childValue, childValue],
+					borderWidth: 0,
+					upperHeight: 0
+				}, viewRootLayout_1));
+			});
+		}
+		var treeRoot = seriesModel.getData().tree.root;
+		treeRoot.setLayout(calculateRootPosition(layoutInfo, rootRect, targetInfo), true);
+		seriesModel.setLayoutInfo(layoutInfo);
+		prunning(treeRoot, new BoundingRect(-layoutInfo.x, -layoutInfo.y, api.getWidth(), api.getHeight()), viewAbovePath, viewRoot, 0);
+	}
+};
+/**
+* Layout treemap with squarify algorithm.
+* The original presentation of this algorithm
+* was made by Mark Bruls, Kees Huizing, and Jarke J. van Wijk
+* <https://graphics.ethz.ch/teaching/scivis_common/Literature/squarifiedTreeMaps.pdf>.
+* The implementation of this algorithm was originally copied from "d3.js"
+* <https://github.com/d3/d3/blob/9cc9a875e636a1dcf36cc1e07bdf77e1ad6e2c74/src/layout/treemap.js>
+* with some modifications made for this program.
+* See the license statement at the head of this file.
+*/
+function squarify(node, options, hideChildren, depth) {
+	var width;
+	var height;
+	if (node.isRemoved()) return;
+	var thisLayout = node.getLayout();
+	width = thisLayout.width;
+	height = thisLayout.height;
+	var nodeModel = node.getModel();
+	var borderWidth = nodeModel.get(PATH_BORDER_WIDTH);
+	var halfGapWidth = nodeModel.get(PATH_GAP_WIDTH) / 2;
+	var upperLabelHeight = getUpperLabelHeight(nodeModel);
+	var upperHeight = Math.max(borderWidth, upperLabelHeight);
+	var layoutOffset = borderWidth - halfGapWidth;
+	var layoutOffsetUpper = upperHeight - halfGapWidth;
+	node.setLayout({
+		borderWidth,
+		upperHeight,
+		upperLabelHeight
+	}, true);
+	width = mathMax$1(width - 2 * layoutOffset, 0);
+	height = mathMax$1(height - layoutOffset - layoutOffsetUpper, 0);
+	var totalArea = width * height;
+	var viewChildren = initChildren$1(node, nodeModel, totalArea, options, hideChildren, depth);
+	if (!viewChildren.length) return;
+	var rect = {
+		x: layoutOffset,
+		y: layoutOffsetUpper,
+		width,
+		height
+	};
+	var rowFixedLength = mathMin$1(width, height);
+	var best = Infinity;
+	var row = [];
+	row.area = 0;
+	for (var i = 0, len = viewChildren.length; i < len;) {
+		var child = viewChildren[i];
+		row.push(child);
+		row.area += child.getLayout().area;
+		var score = worst(row, rowFixedLength, options.squareRatio);
+		if (score <= best) {
+			i++;
+			best = score;
+		} else {
+			row.area -= row.pop().getLayout().area;
+			position(row, rowFixedLength, rect, halfGapWidth, false);
+			rowFixedLength = mathMin$1(rect.width, rect.height);
+			row.length = row.area = 0;
+			best = Infinity;
+		}
+	}
+	if (row.length) position(row, rowFixedLength, rect, halfGapWidth, true);
+	if (!hideChildren) {
+		var childrenVisibleMin = nodeModel.get("childrenVisibleMin");
+		if (childrenVisibleMin != null && totalArea < childrenVisibleMin) hideChildren = true;
+	}
+	for (var i = 0, len = viewChildren.length; i < len; i++) squarify(viewChildren[i], options, hideChildren, depth + 1);
+}
+/**
+* Set area to each child, and calculate data extent for visual coding.
+*/
+function initChildren$1(node, nodeModel, totalArea, options, hideChildren, depth) {
+	var viewChildren = node.children || [];
+	var orderBy = options.sort;
+	orderBy !== "asc" && orderBy !== "desc" && (orderBy = null);
+	var overLeafDepth = options.leafDepth != null && options.leafDepth <= depth;
+	if (hideChildren && !overLeafDepth) return node.viewChildren = [];
+	viewChildren = filter(viewChildren, function(child) {
+		return !child.isRemoved();
+	});
+	sort$1(viewChildren, orderBy);
+	var info = statistic(nodeModel, viewChildren, orderBy);
+	if (info.sum === 0) return node.viewChildren = [];
+	info.sum = filterByThreshold(nodeModel, totalArea, info.sum, orderBy, viewChildren);
+	if (info.sum === 0) return node.viewChildren = [];
+	for (var i = 0, len = viewChildren.length; i < len; i++) {
+		var area = viewChildren[i].getValue() / info.sum * totalArea;
+		viewChildren[i].setLayout({ area });
+	}
+	if (overLeafDepth) {
+		viewChildren.length && node.setLayout({ isLeafRoot: true }, true);
+		viewChildren.length = 0;
+	}
+	node.viewChildren = viewChildren;
+	node.setLayout({ dataExtent: info.dataExtent }, true);
+	return viewChildren;
+}
+/**
+* Consider 'visibleMin'. Modify viewChildren and get new sum.
+*/
+function filterByThreshold(nodeModel, totalArea, sum, orderBy, orderedChildren) {
+	if (!orderBy) return sum;
+	var visibleMin = nodeModel.get("visibleMin");
+	var len = orderedChildren.length;
+	var deletePoint = len;
+	for (var i = len - 1; i >= 0; i--) {
+		var value = orderedChildren[orderBy === "asc" ? len - i - 1 : i].getValue();
+		if (value / sum * totalArea < visibleMin) {
+			deletePoint = i;
+			sum -= value;
+		}
+	}
+	orderBy === "asc" ? orderedChildren.splice(0, len - deletePoint) : orderedChildren.splice(deletePoint, len - deletePoint);
+	return sum;
+}
+/**
+* Sort
+*/
+function sort$1(viewChildren, orderBy) {
+	if (orderBy) viewChildren.sort(function(a, b) {
+		var diff = orderBy === "asc" ? a.getValue() - b.getValue() : b.getValue() - a.getValue();
+		return diff === 0 ? orderBy === "asc" ? a.dataIndex - b.dataIndex : b.dataIndex - a.dataIndex : diff;
+	});
+	return viewChildren;
+}
+/**
+* Statistic
+*/
+function statistic(nodeModel, children, orderBy) {
+	var sum = 0;
+	for (var i = 0, len = children.length; i < len; i++) sum += children[i].getValue();
+	var dimension = nodeModel.get("visualDimension");
+	var dataExtent;
+	if (!children || !children.length) dataExtent = [NaN, NaN];
+	else if (dimension === "value" && orderBy) {
+		dataExtent = [children[children.length - 1].getValue(), children[0].getValue()];
+		orderBy === "asc" && dataExtent.reverse();
+	} else {
+		dataExtent = initExtentForUnion();
+		each$7(children, function(child) {
+			var value = child.getValue(dimension);
+			value < dataExtent[0] && (dataExtent[0] = value);
+			value > dataExtent[1] && (dataExtent[1] = value);
+		});
+	}
+	return {
+		sum,
+		dataExtent
+	};
+}
+/**
+* Computes the score for the specified row,
+* as the worst aspect ratio.
+*/
+function worst(row, rowFixedLength, ratio) {
+	var areaMax = 0;
+	var areaMin = Infinity;
+	for (var i = 0, area = void 0, len = row.length; i < len; i++) {
+		area = row[i].getLayout().area;
+		if (area) {
+			area < areaMin && (areaMin = area);
+			area > areaMax && (areaMax = area);
+		}
+	}
+	var squareArea = row.area * row.area;
+	var f = rowFixedLength * rowFixedLength * ratio;
+	return squareArea ? mathMax$1(f * areaMax / squareArea, squareArea / (f * areaMin)) : Infinity;
+}
+/**
+* Positions the specified row of nodes. Modifies `rect`.
+*/
+function position(row, rowFixedLength, rect, halfGapWidth, flush) {
+	var idx0WhenH = rowFixedLength === rect.width ? 0 : 1;
+	var idx1WhenH = 1 - idx0WhenH;
+	var xy = ["x", "y"];
+	var wh = ["width", "height"];
+	var last = rect[xy[idx0WhenH]];
+	var rowOtherLength = rowFixedLength ? row.area / rowFixedLength : 0;
+	if (flush || rowOtherLength > rect[wh[idx1WhenH]]) rowOtherLength = rect[wh[idx1WhenH]];
+	for (var i = 0, rowLen = row.length; i < rowLen; i++) {
+		var node = row[i];
+		var nodeLayout = {};
+		var step = rowOtherLength ? node.getLayout().area / rowOtherLength : 0;
+		var wh1 = nodeLayout[wh[idx1WhenH]] = mathMax$1(rowOtherLength - 2 * halfGapWidth, 0);
+		var remain = rect[xy[idx0WhenH]] + rect[wh[idx0WhenH]] - last;
+		var modWH = i === rowLen - 1 || remain < step ? remain : step;
+		var wh0 = nodeLayout[wh[idx0WhenH]] = mathMax$1(modWH - 2 * halfGapWidth, 0);
+		nodeLayout[xy[idx1WhenH]] = rect[xy[idx1WhenH]] + mathMin$1(halfGapWidth, wh1 / 2);
+		nodeLayout[xy[idx0WhenH]] = last + mathMin$1(halfGapWidth, wh0 / 2);
+		last += modWH;
+		node.setLayout(nodeLayout, true);
+	}
+	rect[xy[idx1WhenH]] += rowOtherLength;
+	rect[wh[idx1WhenH]] -= rowOtherLength;
+}
+function estimateRootSize(seriesModel, targetInfo, viewRoot, containerSize) {
+	var currNode = (targetInfo || {}).node;
+	var containerWidth = containerSize.width;
+	var containerHeight = containerSize.height;
+	var defaultSize = extend({}, containerSize);
+	if (!currNode || currNode === viewRoot) return defaultSize;
+	var parent;
+	var viewArea = containerWidth * containerHeight;
+	var area = viewArea * seriesModel.option.zoomToNodeRatio;
+	while (parent = currNode.parentNode) {
+		var sum = 0;
+		var siblings = parent.children;
+		for (var i = 0, len = siblings.length; i < len; i++) sum += siblings[i].getValue();
+		var currNodeValue = currNode.getValue();
+		if (currNodeValue === 0) return defaultSize;
+		area *= sum / currNodeValue;
+		var parentModel = parent.getModel();
+		var borderWidth = parentModel.get(PATH_BORDER_WIDTH);
+		var upperHeight = Math.max(borderWidth, getUpperLabelHeight(parentModel));
+		area += 4 * borderWidth * borderWidth + (3 * borderWidth + upperHeight) * Math.pow(area, .5);
+		area > MAX_SAFE_INTEGER && (area = MAX_SAFE_INTEGER);
+		currNode = parent;
+	}
+	area < viewArea && (area = viewArea);
+	var scale = Math.pow(area / viewArea, .5);
+	return {
+		width: containerWidth * scale,
+		height: containerHeight * scale
+	};
+}
+function calculateRootPosition(layoutInfo, rootRect, targetInfo) {
+	if (rootRect) return {
+		x: rootRect.x,
+		y: rootRect.y
+	};
+	var defaultPosition = {
+		x: 0,
+		y: 0
+	};
+	if (!targetInfo) return defaultPosition;
+	var targetNode = targetInfo.node;
+	var layout = targetNode.getLayout();
+	if (!layout) return defaultPosition;
+	var targetCenter = [layout.width / 2, layout.height / 2];
+	var node = targetNode;
+	while (node) {
+		var nodeLayout = node.getLayout();
+		targetCenter[0] += nodeLayout.x;
+		targetCenter[1] += nodeLayout.y;
+		node = node.parentNode;
+	}
+	return {
+		x: layoutInfo.width / 2 - targetCenter[0],
+		y: layoutInfo.height / 2 - targetCenter[1]
+	};
+}
+function prunning(node, clipRect, viewAbovePath, viewRoot, depth) {
+	var nodeLayout = node.getLayout();
+	var nodeInViewAbovePath = viewAbovePath[depth];
+	var isAboveViewRoot = nodeInViewAbovePath && nodeInViewAbovePath === node;
+	if (nodeInViewAbovePath && !isAboveViewRoot || depth === viewAbovePath.length && node !== viewRoot) return;
+	node.setLayout({
+		isInView: true,
+		invisible: !isAboveViewRoot && !clipRect.intersect(nodeLayout),
+		isAboveViewRoot
+	}, true);
+	var childClipRect = new BoundingRect(clipRect.x - nodeLayout.x, clipRect.y - nodeLayout.y, clipRect.width, clipRect.height);
+	each$7(node.viewChildren || [], function(child) {
+		prunning(child, childClipRect, viewAbovePath, viewRoot, depth + 1);
+	});
+}
+function getUpperLabelHeight(model) {
+	return model.get(PATH_UPPER_LABEL_SHOW) ? model.get(PATH_UPPER_LABEL_HEIGHT) : 0;
+}
+function calculateCurrentZoom(baseSize, currSize) {
+	return currSize.width / baseSize.width || currSize.height / baseSize.height || 1;
+}
+function treemapClampZoom(zoom, seriesModel) {
+	return clampByZoomLimit(zoom, seriesModel.get("scaleLimit", true));
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/TreemapView.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var Group$2 = Group$3;
+var Rect$1 = Rect$2;
+var DRAG_THRESHOLD = 3;
+var PATH_LABEL_NOAMAL = "label";
+var PATH_UPPERLABEL_NORMAL = "upperLabel";
+var Z2_BASE = 10 * 10;
+var Z2_BG = 10 * 2;
+var Z2_CONTENT = 10 * 3;
+var getStateItemStyle = makeStyleMapper([
+	["fill", "color"],
+	["stroke", "strokeColor"],
+	["lineWidth", "strokeWidth"],
+	["shadowBlur"],
+	["shadowOffsetX"],
+	["shadowOffsetY"],
+	["shadowColor"]
+]);
+var getItemStyleNormal = function(model) {
+	var itemStyle = getStateItemStyle(model);
+	itemStyle.stroke = itemStyle.fill = itemStyle.lineWidth = null;
+	return itemStyle;
+};
+var inner$8 = makeInner();
+var TreemapView = function(_super) {
+	__extends(TreemapView, _super);
+	function TreemapView() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = TreemapView.type;
+		_this._state = "ready";
+		_this._storage = createStorage();
+		return _this;
+	}
+	/**
+	* @override
+	*/
+	TreemapView.prototype.render = function(seriesModel, ecModel, api, payload) {
+		var models = ecModel.findComponents({
+			mainType: "series",
+			subType: "treemap",
+			query: payload
+		});
+		if (indexOf(models, seriesModel) < 0) return;
+		this.seriesModel = seriesModel;
+		this.api = api;
+		this.ecModel = ecModel;
+		var targetInfo = retrieveTargetInfo(payload, ["treemapZoomToNode", "treemapRootToNode"], seriesModel);
+		var payloadType = payload && payload.type;
+		var layoutInfo = seriesModel.layoutInfo;
+		var isInit = !this._oldTree;
+		var thisStorage = this._storage;
+		var reRoot = payloadType === "treemapRootToNode" && targetInfo && thisStorage ? {
+			rootNodeGroup: thisStorage.nodeGroup[targetInfo.node.getRawIndex()],
+			direction: payload.direction
+		} : null;
+		var containerGroup = this._giveContainerGroup(layoutInfo);
+		var hasAnimation = seriesModel.get("animation");
+		var renderResult = this._doRender(containerGroup, seriesModel, reRoot);
+		hasAnimation && !isInit && (!payloadType || payloadType === "treemapZoomToNode" || payloadType === "treemapRootToNode") ? this._doAnimation(containerGroup, renderResult, seriesModel, reRoot) : renderResult.renderFinally();
+		this._resetController(api);
+		this._renderBreadcrumb(seriesModel, api, targetInfo);
+	};
+	TreemapView.prototype._giveContainerGroup = function(layoutInfo) {
+		var containerGroup = this._containerGroup;
+		if (!containerGroup) {
+			containerGroup = this._containerGroup = new Group$2();
+			this._initEvents(containerGroup);
+			this.group.add(containerGroup);
+		}
+		containerGroup.x = layoutInfo.x;
+		containerGroup.y = layoutInfo.y;
+		return containerGroup;
+	};
+	TreemapView.prototype._doRender = function(containerGroup, seriesModel, reRoot) {
+		var thisTree = seriesModel.getData().tree;
+		var oldTree = this._oldTree;
+		var lastsForAnimation = createStorage();
+		var thisStorage = createStorage();
+		var oldStorage = this._storage;
+		var willInvisibleEls = [];
+		function doRenderNode(thisNode, oldNode, parentGroup, depth) {
+			return renderNode(seriesModel, thisStorage, oldStorage, reRoot, lastsForAnimation, willInvisibleEls, thisNode, oldNode, parentGroup, depth);
+		}
+		dualTravel(thisTree.root ? [thisTree.root] : [], oldTree && oldTree.root ? [oldTree.root] : [], containerGroup, thisTree === oldTree || !oldTree, 0);
+		var willDeleteEls = clearStorage(oldStorage);
+		this._oldTree = thisTree;
+		this._storage = thisStorage;
+		return {
+			lastsForAnimation,
+			willDeleteEls,
+			renderFinally
+		};
+		function dualTravel(thisViewChildren, oldViewChildren, parentGroup, sameTree, depth) {
+			if (sameTree) {
+				oldViewChildren = thisViewChildren;
+				each$10(thisViewChildren, function(child, index) {
+					!child.isRemoved() && processNode(index, index);
+				});
+			} else new DataDiffer(oldViewChildren, thisViewChildren, getKey, getKey).add(processNode).update(processNode).remove(curry$1(processNode, null)).execute();
+			function getKey(node) {
+				return node.getId();
+			}
+			function processNode(newIndex, oldIndex) {
+				var thisNode = newIndex != null ? thisViewChildren[newIndex] : null;
+				var oldNode = oldIndex != null ? oldViewChildren[oldIndex] : null;
+				var group = doRenderNode(thisNode, oldNode, parentGroup, depth);
+				group && dualTravel(thisNode && thisNode.viewChildren || [], oldNode && oldNode.viewChildren || [], group, sameTree, depth + 1);
+			}
+		}
+		function clearStorage(storage) {
+			var willDeleteEls = createStorage();
+			storage && each$10(storage, function(store, storageName) {
+				var delEls = willDeleteEls[storageName];
+				each$10(store, function(el) {
+					el && (delEls.push(el), inner$8(el).willDelete = true);
+				});
+			});
+			return willDeleteEls;
+		}
+		function renderFinally() {
+			each$10(willDeleteEls, function(els) {
+				each$10(els, function(el) {
+					el.parent && el.parent.remove(el);
+				});
+			});
+			each$10(willInvisibleEls, function(el) {
+				el.invisible = true;
+				el.dirty();
+			});
+		}
+	};
+	TreemapView.prototype._doAnimation = function(containerGroup, renderResult, seriesModel, reRoot) {
+		var durationOption = seriesModel.get("animationDurationUpdate");
+		var easingOption = seriesModel.get("animationEasing");
+		var duration = (isFunction(durationOption) ? 0 : durationOption) || 0;
+		var easing = (isFunction(easingOption) ? null : easingOption) || "cubicOut";
+		var animationWrap = createWrap();
+		each$10(renderResult.willDeleteEls, function(store, storageName) {
+			each$10(store, function(el, rawIndex) {
+				if (el.invisible) return;
+				var parent = el.parent;
+				var target;
+				var innerStore = inner$8(parent);
+				if (reRoot && reRoot.direction === "drillDown") target = parent === reRoot.rootNodeGroup ? {
+					shape: {
+						x: 0,
+						y: 0,
+						width: innerStore.nodeWidth,
+						height: innerStore.nodeHeight
+					},
+					style: { opacity: 0 }
+				} : { style: { opacity: 0 } };
+				else {
+					var targetX = 0;
+					var targetY = 0;
+					if (!innerStore.willDelete) {
+						targetX = innerStore.nodeWidth / 2;
+						targetY = innerStore.nodeHeight / 2;
+					}
+					target = storageName === "nodeGroup" ? {
+						x: targetX,
+						y: targetY,
+						style: { opacity: 0 }
+					} : {
+						shape: {
+							x: targetX,
+							y: targetY,
+							width: 0,
+							height: 0
+						},
+						style: { opacity: 0 }
+					};
+				}
+				target && animationWrap.add(el, target, duration, 0, easing);
+			});
+		});
+		each$10(this._storage, function(store, storageName) {
+			each$10(store, function(el, rawIndex) {
+				var last = renderResult.lastsForAnimation[storageName][rawIndex];
+				var target = {};
+				if (!last) return;
+				if (el instanceof Group$3) {
+					if (last.oldX != null) {
+						target.x = el.x;
+						target.y = el.y;
+						el.x = last.oldX;
+						el.y = last.oldY;
+					}
+				} else {
+					if (last.oldShape) {
+						target.shape = extend({}, el.shape);
+						el.setShape(last.oldShape);
+					}
+					if (last.fadein) {
+						el.setStyle("opacity", 0);
+						target.style = { opacity: 1 };
+					} else if (el.style.opacity !== 1) target.style = { opacity: 1 };
+				}
+				animationWrap.add(el, target, duration, 0, easing);
+			});
+		}, this);
+		this._state = "animating";
+		animationWrap.finished(bind$1(function() {
+			this._state = "ready";
+			renderResult.renderFinally();
+		}, this)).start();
+	};
+	TreemapView.prototype._resetController = function(api) {
+		var _this = this;
+		var seriesModel = this.seriesModel;
+		var controller = this._controller;
+		if (!controller) {
+			controller = this._controller = new RoamController(api.getZr());
+			controller.on("pan", bind$1(this._onPan, this));
+			controller.on("zoom", bind$1(this._onZoom, this));
+		}
+		controller.enable(seriesModel.get("roam"), {
+			api,
+			zInfo: { component: seriesModel },
+			triggerInfo: {
+				roamTrigger: seriesModel.get("roamTrigger"),
+				isInSelf: function(e, x, y) {
+					var containerGroup = _this._containerGroup;
+					return containerGroup ? containerGroup.getBoundingRect().contain(x - containerGroup.x, y - containerGroup.y) : false;
+				}
+			}
+		});
+	};
+	TreemapView.prototype._clearController = function() {
+		var controller = this._controller;
+		if (controller) {
+			controller.dispose();
+			controller = null;
+		}
+	};
+	TreemapView.prototype._onPan = function(e) {
+		if (this._state !== "animating" && (Math.abs(e.dx) > DRAG_THRESHOLD || Math.abs(e.dy) > DRAG_THRESHOLD)) {
+			var root = this.seriesModel.getData().tree.root;
+			if (!root) return;
+			var rootLayout = root.getLayout();
+			if (!rootLayout) return;
+			this.api.dispatchAction({
+				type: "treemapMove",
+				from: this.uid,
+				seriesId: this.seriesModel.id,
+				rootRect: {
+					x: rootLayout.x + e.dx,
+					y: rootLayout.y + e.dy,
+					width: rootLayout.width,
+					height: rootLayout.height
+				}
+			});
+		}
+	};
+	TreemapView.prototype._onZoom = function(e) {
+		var mouseX = e.originX;
+		var mouseY = e.originY;
+		var zoomDelta = e.scale;
+		var seriesModel = this.seriesModel;
+		if (this._state !== "animating") {
+			var root = seriesModel.getData().tree.root;
+			if (!root) return;
+			var rootLayout = root.getLayout();
+			if (!rootLayout) return;
+			var rect = new BoundingRect(rootLayout.x, rootLayout.y, rootLayout.width, rootLayout.height);
+			var layoutInfo = seriesModel.layoutInfo;
+			var currZoom = calculateCurrentZoom(layoutInfo, rootLayout);
+			var newZoom = currZoom * zoomDelta;
+			newZoom = treemapClampZoom(newZoom, seriesModel);
+			var zoomScale = newZoom / currZoom;
+			mouseX -= layoutInfo.x;
+			mouseY -= layoutInfo.y;
+			var m = create$1();
+			translate(m, m, [-mouseX, -mouseY]);
+			scale$1(m, m, [zoomScale, zoomScale]);
+			translate(m, m, [mouseX, mouseY]);
+			rect.applyTransform(m);
+			this.api.dispatchAction({
+				type: "treemapRender",
+				from: this.uid,
+				seriesId: this.seriesModel.id,
+				rootRect: {
+					x: rect.x,
+					y: rect.y,
+					width: rect.width,
+					height: rect.height
+				}
+			});
+		}
+	};
+	TreemapView.prototype._initEvents = function(containerGroup) {
+		var _this = this;
+		containerGroup.on("click", function(e) {
+			if (_this._state !== "ready") return;
+			var nodeClick = _this.seriesModel.get("nodeClick", true);
+			if (!nodeClick) return;
+			var targetInfo = _this.findTarget(e.offsetX, e.offsetY);
+			if (!targetInfo) return;
+			var node = targetInfo.node;
+			if (node.getLayout().isLeafRoot) _this._rootToNode(targetInfo);
+			else if (nodeClick === "zoomToNode") _this._zoomToNode(targetInfo);
+			else if (nodeClick === "link") {
+				var itemModel = node.hostTree.data.getItemModel(node.dataIndex);
+				var link = itemModel.get("link", true);
+				var linkTarget = itemModel.get("target", true) || "blank";
+				link && windowOpen(link, linkTarget);
+			}
+		}, this);
+	};
+	TreemapView.prototype._renderBreadcrumb = function(seriesModel, api, targetInfo) {
+		var _this = this;
+		if (!targetInfo) {
+			targetInfo = seriesModel.get("leafDepth", true) != null ? { node: seriesModel.getViewRoot() } : this.findTarget(api.getWidth() / 2, api.getHeight() / 2);
+			if (!targetInfo) targetInfo = { node: seriesModel.getData().tree.root };
+		}
+		(this._breadcrumb || (this._breadcrumb = new Breadcrumb(this.group))).render(seriesModel, api, targetInfo.node, function(node) {
+			if (_this._state !== "animating") aboveViewRoot(seriesModel.getViewRoot(), node) ? _this._rootToNode({ node }) : _this._zoomToNode({ node });
+		});
+	};
+	/**
+	* @override
+	*/
+	TreemapView.prototype.remove = function() {
+		this._clearController();
+		this._containerGroup && this._containerGroup.removeAll();
+		this._storage = createStorage();
+		this._state = "ready";
+		this._breadcrumb && this._breadcrumb.remove();
+	};
+	TreemapView.prototype.dispose = function() {
+		this._clearController();
+	};
+	TreemapView.prototype._zoomToNode = function(targetInfo) {
+		this.api.dispatchAction({
+			type: "treemapZoomToNode",
+			from: this.uid,
+			seriesId: this.seriesModel.id,
+			targetNode: targetInfo.node
+		});
+	};
+	TreemapView.prototype._rootToNode = function(targetInfo) {
+		this.api.dispatchAction({
+			type: "treemapRootToNode",
+			from: this.uid,
+			seriesId: this.seriesModel.id,
+			targetNode: targetInfo.node
+		});
+	};
+	/**
+	* @param x Global coord x.
+	* @param y Global coord y.
+	* @return info If not found, return undefined;
+	* @return info.node Target node.
+	* @return info.offsetX x refer to target node.
+	* @return info.offsetY y refer to target node.
+	*/
+	TreemapView.prototype.findTarget = function(x, y) {
+		var targetInfo;
+		this.seriesModel.getViewRoot().eachNode({
+			attr: "viewChildren",
+			order: "preorder"
+		}, function(node) {
+			var bgEl = this._storage.background[node.getRawIndex()];
+			if (bgEl) {
+				var point = bgEl.transformCoordToLocal(x, y);
+				var shape = bgEl.shape;
+				if (shape.x <= point[0] && point[0] <= shape.x + shape.width && shape.y <= point[1] && point[1] <= shape.y + shape.height) targetInfo = {
+					node,
+					offsetX: point[0],
+					offsetY: point[1]
+				};
+				else return false;
+			}
+		}, this);
+		return targetInfo;
+	};
+	TreemapView.type = "treemap";
+	return TreemapView;
+}(ChartView);
+function createStorage() {
+	return {
+		nodeGroup: [],
+		background: [],
+		content: []
+	};
+}
+/**
+* @return Return undefined means do not travel further.
+*/
+function renderNode(seriesModel, thisStorage, oldStorage, reRoot, lastsForAnimation, willInvisibleEls, thisNode, oldNode, parentGroup, depth) {
+	if (!thisNode) return;
+	var thisLayout = thisNode.getLayout();
+	var data = seriesModel.getData();
+	var nodeModel = thisNode.getModel();
+	data.setItemGraphicEl(thisNode.dataIndex, null);
+	if (!thisLayout || !thisLayout.isInView) return;
+	var thisWidth = thisLayout.width;
+	var thisHeight = thisLayout.height;
+	var borderWidth = thisLayout.borderWidth;
+	var thisInvisible = thisLayout.invisible;
+	var thisRawIndex = thisNode.getRawIndex();
+	var oldRawIndex = oldNode && oldNode.getRawIndex();
+	var thisViewChildren = thisNode.viewChildren;
+	var upperHeight = thisLayout.upperHeight;
+	var isParent = thisViewChildren && thisViewChildren.length;
+	var itemStyleNormalModel = nodeModel.getModel("itemStyle");
+	var itemStyleEmphasisModel = nodeModel.getModel(["emphasis", "itemStyle"]);
+	var itemStyleBlurModel = nodeModel.getModel(["blur", "itemStyle"]);
+	var itemStyleSelectModel = nodeModel.getModel(["select", "itemStyle"]);
+	var borderRadius = itemStyleNormalModel.get("borderRadius") || 0;
+	var group = giveGraphic("nodeGroup", Group$2);
+	if (!group) return;
+	parentGroup.add(group);
+	group.x = thisLayout.x || 0;
+	group.y = thisLayout.y || 0;
+	group.markRedraw();
+	inner$8(group).nodeWidth = thisWidth;
+	inner$8(group).nodeHeight = thisHeight;
+	if (thisLayout.isAboveViewRoot) return group;
+	var bg = giveGraphic("background", Rect$1, depth, Z2_BG);
+	bg && renderBackground(group, bg, isParent && thisLayout.upperLabelHeight);
+	var emphasisModel = nodeModel.getModel("emphasis");
+	var focus = emphasisModel.get("focus");
+	var blurScope = emphasisModel.get("blurScope");
+	var isDisabled = emphasisModel.get("disabled");
+	var focusOrIndices = focus === "ancestor" ? thisNode.getAncestorsIndices() : focus === "descendant" ? thisNode.getDescendantIndices() : focus;
+	if (isParent) {
+		if (isHighDownDispatcher(group)) setAsHighDownDispatcher(group, false);
+		if (bg) {
+			setAsHighDownDispatcher(bg, !isDisabled);
+			data.setItemGraphicEl(thisNode.dataIndex, bg);
+			enableHoverFocus(bg, focusOrIndices, blurScope);
+		}
+	} else {
+		var content = giveGraphic("content", Rect$1, depth, Z2_CONTENT);
+		content && renderContent(group, content);
+		bg.disableMorphing = true;
+		if (bg && isHighDownDispatcher(bg)) setAsHighDownDispatcher(bg, false);
+		setAsHighDownDispatcher(group, !isDisabled);
+		data.setItemGraphicEl(thisNode.dataIndex, group);
+		var cursorStyle = nodeModel.getShallow("cursor");
+		cursorStyle && content.attr("cursor", cursorStyle);
+		enableHoverFocus(group, focusOrIndices, blurScope);
+	}
+	return group;
+	function renderBackground(group, bg, useUpperLabel) {
+		var ecData = getECData(bg);
+		ecData.dataIndex = thisNode.dataIndex;
+		ecData.seriesIndex = seriesModel.seriesIndex;
+		bg.setShape({
+			x: 0,
+			y: 0,
+			width: thisWidth,
+			height: thisHeight,
+			r: borderRadius
+		});
+		if (thisInvisible) processInvisible(bg);
+		else {
+			bg.invisible = false;
+			var style = thisNode.getVisual("style");
+			var visualBorderColor = style.stroke;
+			var normalStyle = getItemStyleNormal(itemStyleNormalModel);
+			normalStyle.fill = visualBorderColor;
+			var emphasisStyle = getStateItemStyle(itemStyleEmphasisModel);
+			emphasisStyle.fill = itemStyleEmphasisModel.get("borderColor");
+			var blurStyle = getStateItemStyle(itemStyleBlurModel);
+			blurStyle.fill = itemStyleBlurModel.get("borderColor");
+			var selectStyle = getStateItemStyle(itemStyleSelectModel);
+			selectStyle.fill = itemStyleSelectModel.get("borderColor");
+			if (useUpperLabel) {
+				var upperLabelWidth = thisWidth - 2 * borderWidth;
+				prepareText(bg, visualBorderColor, style.opacity, {
+					x: borderWidth,
+					y: 0,
+					width: upperLabelWidth,
+					height: upperHeight
+				});
+			} else bg.removeTextContent();
+			bg.setStyle(normalStyle);
+			bg.ensureState("emphasis").style = emphasisStyle;
+			bg.ensureState("blur").style = blurStyle;
+			bg.ensureState("select").style = selectStyle;
+			setDefaultStateProxy(bg);
+		}
+		group.add(bg);
+	}
+	function renderContent(group, content) {
+		var ecData = getECData(content);
+		ecData.dataIndex = thisNode.dataIndex;
+		ecData.seriesIndex = seriesModel.seriesIndex;
+		var contentWidth = Math.max(thisWidth - 2 * borderWidth, 0);
+		var contentHeight = Math.max(thisHeight - 2 * borderWidth, 0);
+		content.culling = true;
+		content.setShape({
+			x: borderWidth,
+			y: borderWidth,
+			width: contentWidth,
+			height: contentHeight,
+			r: borderRadius
+		});
+		if (thisInvisible) processInvisible(content);
+		else {
+			content.invisible = false;
+			var nodeStyle = thisNode.getVisual("style");
+			var visualColor = nodeStyle.fill;
+			var normalStyle = getItemStyleNormal(itemStyleNormalModel);
+			normalStyle.fill = visualColor;
+			normalStyle.decal = nodeStyle.decal;
+			var emphasisStyle = getStateItemStyle(itemStyleEmphasisModel);
+			var blurStyle = getStateItemStyle(itemStyleBlurModel);
+			var selectStyle = getStateItemStyle(itemStyleSelectModel);
+			prepareText(content, visualColor, nodeStyle.opacity, null);
+			content.setStyle(normalStyle);
+			content.ensureState("emphasis").style = emphasisStyle;
+			content.ensureState("blur").style = blurStyle;
+			content.ensureState("select").style = selectStyle;
+			setDefaultStateProxy(content);
+		}
+		group.add(content);
+	}
+	function processInvisible(element) {
+		!element.invisible && willInvisibleEls.push(element);
+	}
+	function prepareText(rectEl, visualColor, visualOpacity, upperLabelRect) {
+		var normalLabelModel = nodeModel.getModel(upperLabelRect ? PATH_UPPERLABEL_NORMAL : PATH_LABEL_NOAMAL);
+		var defaultText = convertOptionIdName(nodeModel.get("name"), null);
+		var isShow = normalLabelModel.getShallow("show");
+		setLabelStyle(rectEl, getLabelStatesModels(nodeModel, upperLabelRect ? PATH_UPPERLABEL_NORMAL : PATH_LABEL_NOAMAL), {
+			defaultText: isShow ? defaultText : null,
+			inheritColor: visualColor,
+			defaultOpacity: visualOpacity,
+			labelFetcher: seriesModel,
+			labelDataIndex: thisNode.dataIndex
+		});
+		var textEl = rectEl.getTextContent();
+		if (!textEl) return;
+		var textStyle = textEl.style;
+		var textPadding = normalizeCssArray$1(textStyle.padding || 0);
+		if (upperLabelRect) {
+			rectEl.setTextConfig({ layoutRect: upperLabelRect });
+			textEl.disableLabelLayout = true;
+		}
+		textEl.beforeUpdate = function() {
+			var width = Math.max((upperLabelRect ? upperLabelRect.width : rectEl.shape.width) - textPadding[1] - textPadding[3], 0);
+			var height = Math.max((upperLabelRect ? upperLabelRect.height : rectEl.shape.height) - textPadding[0] - textPadding[2], 0);
+			if (textStyle.width !== width || textStyle.height !== height) textEl.setStyle({
+				width,
+				height
+			});
+		};
+		textStyle.truncateMinChar = 2;
+		textStyle.lineOverflow = "truncate";
+		addDrillDownIcon(textStyle, upperLabelRect, thisLayout);
+		var textEmphasisState = textEl.getState("emphasis");
+		addDrillDownIcon(textEmphasisState ? textEmphasisState.style : null, upperLabelRect, thisLayout);
+	}
+	function addDrillDownIcon(style, upperLabelRect, thisLayout) {
+		var text = style ? style.text : null;
+		if (!upperLabelRect && thisLayout.isLeafRoot && text != null) {
+			var iconChar = seriesModel.get("drillDownIcon", true);
+			style.text = iconChar ? iconChar + " " + text : text;
+		}
+	}
+	function giveGraphic(storageName, Ctor, depth, z) {
+		var element = oldRawIndex != null && oldStorage[storageName][oldRawIndex];
+		var lasts = lastsForAnimation[storageName];
+		if (element) {
+			oldStorage[storageName][oldRawIndex] = null;
+			prepareAnimationWhenHasOld(lasts, element);
+		} else if (!thisInvisible) {
+			element = new Ctor();
+			if (element instanceof Displayable) element.z2 = calculateZ2(depth, z);
+			prepareAnimationWhenNoOld(lasts, element);
+		}
+		return thisStorage[storageName][thisRawIndex] = element;
+	}
+	function prepareAnimationWhenHasOld(lasts, element) {
+		var lastCfg = lasts[thisRawIndex] = {};
+		if (element instanceof Group$2) {
+			lastCfg.oldX = element.x;
+			lastCfg.oldY = element.y;
+		} else lastCfg.oldShape = extend({}, element.shape);
+	}
+	function prepareAnimationWhenNoOld(lasts, element) {
+		var lastCfg = lasts[thisRawIndex] = {};
+		var parentNode = thisNode.parentNode;
+		var isGroup = element instanceof Group$3;
+		if (parentNode && (!reRoot || reRoot.direction === "drillDown")) {
+			var parentOldX = 0;
+			var parentOldY = 0;
+			var parentOldBg = lastsForAnimation.background[parentNode.getRawIndex()];
+			if (!reRoot && parentOldBg && parentOldBg.oldShape) {
+				parentOldX = parentOldBg.oldShape.width;
+				parentOldY = parentOldBg.oldShape.height;
+			}
+			if (isGroup) {
+				lastCfg.oldX = 0;
+				lastCfg.oldY = parentOldY;
+			} else lastCfg.oldShape = {
+				x: parentOldX,
+				y: parentOldY,
+				width: 0,
+				height: 0
+			};
+		}
+		lastCfg.fadein = !isGroup;
+	}
+}
+function calculateZ2(depth, z2InLevel) {
+	return depth * Z2_BASE + z2InLevel;
+}
+
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/visual/VisualMapping.js
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var each$6 = each$9;
-var isObject = isObject$3;
+var each$6 = each$10;
+var isObject$1 = isObject$4;
 var CATEGORY_DEFAULT_VISUAL_INDEX = -1;
 var VisualMapping = function() {
 	function VisualMapping(option) {
@@ -38752,12 +41289,12 @@ var VisualMapping = function() {
 	* Visual can be Object or Array or primary type.
 	*/
 	VisualMapping.eachVisual = function(visual, callback, context) {
-		if (isObject$3(visual)) each$9(visual, callback, context);
+		if (isObject$4(visual)) each$10(visual, callback, context);
 		else callback.call(context, visual);
 	};
 	VisualMapping.mapVisual = function(visual, callback, context) {
 		var isPrimary;
-		var newVisual = isArray$1(visual) ? [] : isObject$3(visual) ? {} : (isPrimary = true, null);
+		var newVisual = isArray$1(visual) ? [] : isObject$4(visual) ? {} : (isPrimary = true, null);
 		VisualMapping.eachVisual(visual, function(v, key) {
 			var newVal = callback.call(context, v, key);
 			isPrimary ? newVisual = newVal : newVisual[key] = newVal;
@@ -38788,7 +41325,7 @@ var VisualMapping = function() {
 	*/
 	VisualMapping.prepareVisualTypes = function(visualTypes) {
 		if (isArray$1(visualTypes)) visualTypes = visualTypes.slice();
-		else if (isObject(visualTypes)) {
+		else if (isObject$1(visualTypes)) {
 			var types_1 = [];
 			each$6(visualTypes, function(item, type) {
 				types_1.push(type);
@@ -38934,7 +41471,7 @@ var VisualMapping = function() {
 function preprocessForPiecewise(thisOption) {
 	var pieceList = thisOption.pieceList;
 	thisOption.hasSpecialVisual = false;
-	each$9(pieceList, function(piece, index) {
+	each$10(pieceList, function(piece, index) {
 		piece.originIndex = index;
 		if (piece.visual != null) thisOption.hasSpecialVisual = true;
 	});
@@ -38948,7 +41485,7 @@ function preprocessForSpecifiedCategory(thisOption) {
 	});
 	if (!isArray$1(visual)) {
 		var visualArr_1 = [];
-		if (isObject$3(visual)) each$6(visual, function(v, cate) {
+		if (isObject$4(visual)) each$6(visual, function(v, cate) {
 			var index = categoryMap[cate];
 			visualArr_1[index != null ? index : CATEGORY_DEFAULT_VISUAL_INDEX] = v;
 		});
@@ -38963,7 +41500,7 @@ function preprocessForSpecifiedCategory(thisOption) {
 function normalizeVisualRange(thisOption, isCategory) {
 	var visual = thisOption.visual;
 	var visualArr = [];
-	if (isObject$3(visual)) each$6(visual, function(v) {
+	if (isObject$4(visual)) each$6(visual, function(v) {
 		visualArr.push(v);
 	});
 	else if (visual != null) visualArr.push(visual);
@@ -39057,6 +41594,132 @@ var normalizers = {
 };
 function littleThan(close, a, b) {
 	return close ? a <= b : a < b;
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/treemapVisual.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var ITEM_STYLE_NORMAL = "itemStyle";
+var inner$7 = makeInner();
+var treemapVisual_default = {
+	seriesType: "treemap",
+	reset: function(seriesModel) {
+		var root = seriesModel.getData().tree.root;
+		if (root.isRemoved()) return;
+		travelTree(root, {}, seriesModel.getViewRoot().getAncestors(), seriesModel);
+	}
+};
+function travelTree(node, designatedVisual, viewRootAncestors, seriesModel) {
+	var nodeModel = node.getModel();
+	var nodeLayout = node.getLayout();
+	var data = node.hostTree.data;
+	if (!nodeLayout || nodeLayout.invisible || !nodeLayout.isInView) return;
+	var nodeItemStyleModel = nodeModel.getModel(ITEM_STYLE_NORMAL);
+	var visuals = buildVisuals(nodeItemStyleModel, designatedVisual, seriesModel);
+	var existsStyle = data.ensureUniqueItemVisual(node.dataIndex, "style");
+	var borderColor = nodeItemStyleModel.get("borderColor");
+	var borderColorSaturation = nodeItemStyleModel.get("borderColorSaturation");
+	var thisNodeColor;
+	if (borderColorSaturation != null) {
+		thisNodeColor = calculateColor(visuals);
+		borderColor = calculateBorderColor(borderColorSaturation, thisNodeColor);
+	}
+	existsStyle.stroke = borderColor;
+	var viewChildren = node.viewChildren;
+	if (!viewChildren || !viewChildren.length) {
+		thisNodeColor = calculateColor(visuals);
+		existsStyle.fill = thisNodeColor;
+	} else {
+		var mapping_1 = buildVisualMapping(node, nodeModel, nodeLayout, nodeItemStyleModel, visuals, viewChildren);
+		each$10(viewChildren, function(child, index) {
+			if (child.depth >= viewRootAncestors.length || child === viewRootAncestors[child.depth]) travelTree(child, mapVisual$1(nodeModel, visuals, child, index, mapping_1, seriesModel), viewRootAncestors, seriesModel);
+		});
+	}
+}
+function buildVisuals(nodeItemStyleModel, designatedVisual, seriesModel) {
+	var visuals = extend({}, designatedVisual);
+	var designatedVisualItemStyle = seriesModel.designatedVisualItemStyle;
+	each$10([
+		"color",
+		"colorAlpha",
+		"colorSaturation"
+	], function(visualName) {
+		designatedVisualItemStyle[visualName] = designatedVisual[visualName];
+		var val = nodeItemStyleModel.get(visualName);
+		designatedVisualItemStyle[visualName] = null;
+		val != null && (visuals[visualName] = val);
+	});
+	return visuals;
+}
+function calculateColor(visuals) {
+	var color = getValueVisualDefine(visuals, "color");
+	if (color) {
+		var colorAlpha = getValueVisualDefine(visuals, "colorAlpha");
+		var colorSaturation = getValueVisualDefine(visuals, "colorSaturation");
+		if (colorSaturation) color = modifyHSL(color, null, null, colorSaturation);
+		if (colorAlpha) color = modifyAlpha(color, colorAlpha);
+		return color;
+	}
+}
+function calculateBorderColor(borderColorSaturation, thisNodeColor) {
+	return thisNodeColor != null ? modifyHSL(thisNodeColor, null, null, borderColorSaturation) : null;
+}
+function getValueVisualDefine(visuals, name) {
+	var value = visuals[name];
+	if (value != null && value !== "none") return value;
+}
+function buildVisualMapping(node, nodeModel, nodeLayout, nodeItemStyleModel, visuals, viewChildren) {
+	if (!viewChildren || !viewChildren.length) return;
+	var rangeVisual = getRangeVisual(nodeModel, "color") || visuals.color != null && visuals.color !== "none" && (getRangeVisual(nodeModel, "colorAlpha") || getRangeVisual(nodeModel, "colorSaturation"));
+	if (!rangeVisual) return;
+	var visualMin = nodeModel.get("visualMin");
+	var visualMax = nodeModel.get("visualMax");
+	var dataExtent = nodeLayout.dataExtent.slice();
+	visualMin != null && visualMin < dataExtent[0] && (dataExtent[0] = visualMin);
+	visualMax != null && visualMax > dataExtent[1] && (dataExtent[1] = visualMax);
+	var colorMappingBy = nodeModel.get("colorMappingBy");
+	var opt = {
+		type: rangeVisual.name,
+		dataExtent,
+		visual: rangeVisual.range
+	};
+	if (opt.type === "color" && (colorMappingBy === "index" || colorMappingBy === "id")) {
+		opt.mappingMethod = "category";
+		opt.loop = true;
+	} else opt.mappingMethod = "linear";
+	var mapping = new VisualMapping(opt);
+	inner$7(mapping).drColorMappingBy = colorMappingBy;
+	return mapping;
+}
+function getRangeVisual(nodeModel, name) {
+	var range = nodeModel.get(name);
+	return isArray$1(range) && range.length ? {
+		name,
+		range
+	} : null;
+}
+function mapVisual$1(nodeModel, visuals, child, index, mapping, seriesModel) {
+	var childVisuals = extend({}, visuals);
+	if (mapping) {
+		var mappingType = mapping.type;
+		var colorMappingBy = mappingType === "color" && inner$7(mapping).drColorMappingBy;
+		var value = colorMappingBy === "index" ? index : colorMappingBy === "id" ? seriesModel.mapIdToIndex(child.getId()) : child.getValue(nodeModel.get("visualDimension"));
+		childVisuals[mappingType] = mapping.mapValueToVisual(value);
+	}
+	return childVisuals;
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/treemap/install.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+function install$22(registers) {
+	registers.registerSeriesModel(TreemapSeriesModel);
+	registers.registerChartView(TreemapView);
+	registers.registerVisual(treemapVisual_default);
+	registers.registerLayout(treemapLayout_default);
+	installTreemapAction(registers);
 }
 
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/data/Graph.js
@@ -39601,7 +42264,7 @@ var Line = function(_super) {
 			shape: { percent: 1 }
 		}, seriesModel, idx);
 		this.add(line);
-		each$9(SYMBOL_CATEGORIES, function(symbolCategory) {
+		each$10(SYMBOL_CATEGORIES, function(symbolCategory) {
 			var symbol = createSymbol(symbolCategory, lineData, idx);
 			this.add(symbol);
 			this[makeSymbolTypeKey(symbolCategory)] = makeSymbolTypeValue(symbolCategory, lineData, idx);
@@ -39615,7 +42278,7 @@ var Line = function(_super) {
 		var target = { shape: {} };
 		setLinePoints(target.shape, linePoints);
 		updateProps$1(line, target, seriesModel, idx);
-		each$9(SYMBOL_CATEGORIES, function(symbolCategory) {
+		each$10(SYMBOL_CATEGORIES, function(symbolCategory) {
 			var symbolType = makeSymbolTypeValue(symbolCategory, lineData, idx);
 			var key = makeSymbolTypeKey(symbolCategory);
 			if (this[key] !== symbolType) {
@@ -39659,7 +42322,7 @@ var Line = function(_super) {
 		line.ensureState("emphasis").style = emphasisLineStyle;
 		line.ensureState("blur").style = blurLineStyle;
 		line.ensureState("select").style = selectLineStyle;
-		each$9(SYMBOL_CATEGORIES, function(symbolCategory) {
+		each$10(SYMBOL_CATEGORIES, function(symbolCategory) {
 			var symbol = this.childOfName(symbolCategory);
 			if (symbol) {
 				symbol.setColor(visualColor);
@@ -39847,7 +42510,7 @@ var Line = function(_super) {
 		}
 	};
 	return Line;
-}(Group$2);
+}(Group$3);
 
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/helper/LineDraw.js
 /**
@@ -39855,7 +42518,7 @@ var Line = function(_super) {
 */
 var LineDraw = function() {
 	function LineDraw(LineCtor) {
-		this.group = new Group$2();
+		this.group = new Group$3();
 		this._LineCtor = LineCtor || Line;
 	}
 	LineDraw.prototype.updateData = function(lineData) {
@@ -39950,6 +42613,474 @@ function isPointNaN(pt) {
 }
 function lineNeedsDraw(pts) {
 	return pts && !isPointNaN(pts[0]) && !isPointNaN(pts[1]);
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/funnel/FunnelSeries.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var SERIES_TYPE_FUNNEL = "funnel";
+var FunnelSeriesModel = function(_super) {
+	__extends(FunnelSeriesModel, _super);
+	function FunnelSeriesModel() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = FunnelSeriesModel.type;
+		return _this;
+	}
+	FunnelSeriesModel.prototype.init = function(option) {
+		_super.prototype.init.apply(this, arguments);
+		this.legendVisualProvider = new LegendVisualProvider(bind$1(this.getData, this), bind$1(this.getRawData, this));
+		this._defaultLabelLine(option);
+	};
+	FunnelSeriesModel.prototype.getInitialData = function(option, ecModel) {
+		return createSeriesDataSimply(this, {
+			coordDimensions: ["value"],
+			encodeDefaulter: curry$1(makeSeriesEncodeForNameBased, this)
+		});
+	};
+	FunnelSeriesModel.prototype._defaultLabelLine = function(option) {
+		defaultEmphasis(option, "labelLine", ["show"]);
+		var labelLineNormalOpt = option.labelLine;
+		var labelLineEmphasisOpt = option.emphasis.labelLine;
+		labelLineNormalOpt.show = labelLineNormalOpt.show && option.label.show;
+		labelLineEmphasisOpt.show = labelLineEmphasisOpt.show && option.emphasis.label.show;
+	};
+	FunnelSeriesModel.prototype.getDataParams = function(dataIndex) {
+		var data = this.getData();
+		var params = _super.prototype.getDataParams.call(this, dataIndex);
+		var valueDim = data.mapDimension("value");
+		var sum = data.getSum(valueDim);
+		params.percent = !sum ? 0 : +(data.get(valueDim, dataIndex) / sum * 100).toFixed(2);
+		params.$vars.push("percent");
+		return params;
+	};
+	FunnelSeriesModel.type = "series." + SERIES_TYPE_FUNNEL;
+	FunnelSeriesModel.defaultOption = {
+		coordinateSystemUsage: "box",
+		z: 2,
+		legendHoverLink: true,
+		colorBy: "data",
+		left: 80,
+		top: 60,
+		right: 80,
+		bottom: 65,
+		minSize: "0%",
+		maxSize: "100%",
+		sort: "descending",
+		orient: "vertical",
+		gap: 0,
+		funnelAlign: "center",
+		label: {
+			show: true,
+			position: "outer"
+		},
+		labelLine: {
+			show: true,
+			length: 20,
+			lineStyle: { width: 1 }
+		},
+		itemStyle: {
+			borderColor: tokens.color.neutral00,
+			borderWidth: 1
+		},
+		emphasis: { label: { show: true } },
+		select: { itemStyle: { borderColor: tokens.color.primary } }
+	};
+	return FunnelSeriesModel;
+}(SeriesModel);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/funnel/FunnelView.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+var opacityAccessPath = ["itemStyle", "opacity"];
+/**
+* Piece of pie including Sector, Label, LabelLine
+*/
+var FunnelPiece = function(_super) {
+	__extends(FunnelPiece, _super);
+	function FunnelPiece(data, idx) {
+		var _this = _super.call(this) || this;
+		var polygon = _this;
+		var labelLine = new Polyline();
+		var text = new ZRText();
+		polygon.setTextContent(text);
+		_this.setTextGuideLine(labelLine);
+		_this.updateData(data, idx, true);
+		return _this;
+	}
+	FunnelPiece.prototype.updateData = function(data, idx, firstCreate) {
+		var polygon = this;
+		var seriesModel = data.hostModel;
+		var itemModel = data.getItemModel(idx);
+		var layout = data.getItemLayout(idx);
+		var emphasisModel = itemModel.getModel("emphasis");
+		var opacity = itemModel.get(opacityAccessPath);
+		opacity = opacity == null ? 1 : opacity;
+		if (!firstCreate) saveOldStyle(polygon);
+		polygon.useStyle(data.getItemVisual(idx, "style"));
+		polygon.style.lineJoin = "round";
+		if (firstCreate) {
+			polygon.setShape({ points: layout.points });
+			polygon.style.opacity = 0;
+			initProps(polygon, { style: { opacity } }, seriesModel, idx);
+		} else updateProps$1(polygon, {
+			style: { opacity },
+			shape: { points: layout.points }
+		}, seriesModel, idx);
+		setStatesStylesFromModel(polygon, itemModel);
+		this._updateLabel(data, idx);
+		toggleHoverEmphasis(this, emphasisModel.get("focus"), emphasisModel.get("blurScope"), emphasisModel.get("disabled"));
+	};
+	FunnelPiece.prototype._updateLabel = function(data, idx) {
+		var polygon = this;
+		var labelLine = this.getTextGuideLine();
+		var labelText = polygon.getTextContent();
+		var seriesModel = data.hostModel;
+		var itemModel = data.getItemModel(idx);
+		var labelLayout = data.getItemLayout(idx).label;
+		var style = data.getItemVisual(idx, "style");
+		var visualColor = style.fill;
+		setLabelStyle(labelText, getLabelStatesModels(itemModel), {
+			labelFetcher: data.hostModel,
+			labelDataIndex: idx,
+			defaultOpacity: style.opacity,
+			defaultText: data.getName(idx)
+		}, { normal: {
+			align: labelLayout.textAlign,
+			verticalAlign: labelLayout.verticalAlign
+		} });
+		var overrideColor = itemModel.getModel("label").get("color") === "inherit" ? visualColor : null;
+		polygon.setTextConfig({
+			local: true,
+			inside: !!labelLayout.inside,
+			insideStroke: overrideColor,
+			outsideFill: overrideColor
+		});
+		var linePoints = labelLayout.linePoints;
+		labelLine.setShape({ points: linePoints });
+		polygon.textGuideLineConfig = { anchor: linePoints ? new Point(linePoints[0][0], linePoints[0][1]) : null };
+		updateProps$1(labelText, { style: {
+			x: labelLayout.x,
+			y: labelLayout.y
+		} }, seriesModel, idx);
+		labelText.attr({
+			rotation: labelLayout.rotation,
+			originX: labelLayout.x,
+			originY: labelLayout.y,
+			z2: 10
+		});
+		setLabelLineStyle(polygon, getLabelLineStatesModels(itemModel), { stroke: visualColor });
+	};
+	return FunnelPiece;
+}(Polygon);
+var FunnelView = function(_super) {
+	__extends(FunnelView, _super);
+	function FunnelView() {
+		var _this = _super !== null && _super.apply(this, arguments) || this;
+		_this.type = SERIES_TYPE_FUNNEL;
+		_this.ignoreLabelLineUpdate = true;
+		return _this;
+	}
+	FunnelView.prototype.render = function(seriesModel, ecModel, api) {
+		var data = seriesModel.getData();
+		var oldData = this._data;
+		var group = this.group;
+		data.diff(oldData).add(function(idx) {
+			var funnelPiece = new FunnelPiece(data, idx);
+			data.setItemGraphicEl(idx, funnelPiece);
+			group.add(funnelPiece);
+		}).update(function(newIdx, oldIdx) {
+			var piece = oldData.getItemGraphicEl(oldIdx);
+			piece.updateData(data, newIdx);
+			group.add(piece);
+			data.setItemGraphicEl(newIdx, piece);
+		}).remove(function(idx) {
+			var piece = oldData.getItemGraphicEl(idx);
+			removeElementWithFadeOut(piece, seriesModel, idx);
+		}).execute();
+		this._data = data;
+	};
+	FunnelView.prototype.remove = function() {
+		this.group.removeAll();
+		this._data = null;
+	};
+	FunnelView.prototype.dispose = function() {};
+	FunnelView.type = SERIES_TYPE_FUNNEL;
+	return FunnelView;
+}(ChartView);
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/funnel/funnelLayout.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+function getSortedIndices(data, sort) {
+	var valueDim = data.mapDimension("value");
+	var valueArr = data.mapArray(valueDim, function(val) {
+		return val;
+	});
+	var indices = [];
+	var isAscending = sort === "ascending";
+	for (var i = 0, len = data.count(); i < len; i++) indices[i] = i;
+	if (isFunction(sort)) indices.sort(sort);
+	else if (sort !== "none") indices.sort(function(a, b) {
+		return isAscending ? valueArr[a] - valueArr[b] : valueArr[b] - valueArr[a];
+	});
+	return indices;
+}
+function labelLayout(data) {
+	var seriesModel = data.hostModel;
+	var isHorizontal = isOrientHorizontal(seriesModel);
+	data.each(function(idx) {
+		var itemModel = data.getItemModel(idx);
+		var labelPosition = itemModel.getModel("label").get("position");
+		var labelLineModel = itemModel.getModel("labelLine");
+		var layout = data.getItemLayout(idx);
+		var points = layout.points;
+		var isLabelInside = labelPosition === "inner" || labelPosition === "inside" || labelPosition === "center" || labelPosition === "insideLeft" || labelPosition === "insideRight";
+		var textAlign;
+		var textX;
+		var textY;
+		var linePoints;
+		if (isLabelInside) {
+			if (labelPosition === "insideLeft") {
+				textX = (points[0][0] + points[3][0]) / 2 + 5;
+				textY = (points[0][1] + points[3][1]) / 2;
+				textAlign = "left";
+			} else if (labelPosition === "insideRight") {
+				textX = (points[1][0] + points[2][0]) / 2 - 5;
+				textY = (points[1][1] + points[2][1]) / 2;
+				textAlign = "right";
+			} else {
+				textX = (points[0][0] + points[1][0] + points[2][0] + points[3][0]) / 4;
+				textY = (points[0][1] + points[1][1] + points[2][1] + points[3][1]) / 4;
+				textAlign = "center";
+			}
+			linePoints = [[textX, textY], [textX, textY]];
+		} else {
+			var x1 = void 0;
+			var y1 = void 0;
+			var x2 = void 0;
+			var y2 = void 0;
+			var labelLineLen = labelLineModel.get("length");
+			if (isString(labelPosition)) {
+				if (!isHorizontal && indexOf(["top", "bottom"], labelPosition) > -1) {
+					labelPosition = "left";
+					console.warn("Position error: Funnel chart on vertical orient dose not support top and bottom.");
+				}
+				if (isHorizontal && indexOf(["left", "right"], labelPosition) > -1) {
+					labelPosition = "bottom";
+					console.warn("Position error: Funnel chart on horizontal orient dose not support left and right.");
+				}
+			}
+			if (labelPosition === "left") {
+				x1 = (points[3][0] + points[0][0]) / 2;
+				y1 = (points[3][1] + points[0][1]) / 2;
+				x2 = x1 - labelLineLen;
+				textX = x2 - 5;
+				textAlign = "right";
+			} else if (labelPosition === "right") {
+				x1 = (points[1][0] + points[2][0]) / 2;
+				y1 = (points[1][1] + points[2][1]) / 2;
+				x2 = x1 + labelLineLen;
+				textX = x2 + 5;
+				textAlign = "left";
+			} else if (labelPosition === "top") {
+				x1 = (points[3][0] + points[0][0]) / 2;
+				y1 = (points[3][1] + points[0][1]) / 2;
+				y2 = y1 - labelLineLen;
+				textY = y2 - 5;
+				textAlign = "center";
+			} else if (labelPosition === "bottom") {
+				x1 = (points[1][0] + points[2][0]) / 2;
+				y1 = (points[1][1] + points[2][1]) / 2;
+				y2 = y1 + labelLineLen;
+				textY = y2 + 5;
+				textAlign = "center";
+			} else if (labelPosition === "rightTop") {
+				x1 = isHorizontal ? points[3][0] : points[1][0];
+				y1 = isHorizontal ? points[3][1] : points[1][1];
+				if (isHorizontal) {
+					y2 = y1 - labelLineLen;
+					textY = y2 - 5;
+					textAlign = "center";
+				} else {
+					x2 = x1 + labelLineLen;
+					textX = x2 + 5;
+					textAlign = "top";
+				}
+			} else if (labelPosition === "rightBottom") {
+				x1 = points[2][0];
+				y1 = points[2][1];
+				if (isHorizontal) {
+					y2 = y1 + labelLineLen;
+					textY = y2 + 5;
+					textAlign = "center";
+				} else {
+					x2 = x1 + labelLineLen;
+					textX = x2 + 5;
+					textAlign = "bottom";
+				}
+			} else if (labelPosition === "leftTop") {
+				x1 = points[0][0];
+				y1 = isHorizontal ? points[0][1] : points[1][1];
+				if (isHorizontal) {
+					y2 = y1 - labelLineLen;
+					textY = y2 - 5;
+					textAlign = "center";
+				} else {
+					x2 = x1 - labelLineLen;
+					textX = x2 - 5;
+					textAlign = "right";
+				}
+			} else if (labelPosition === "leftBottom") {
+				x1 = isHorizontal ? points[1][0] : points[3][0];
+				y1 = isHorizontal ? points[1][1] : points[2][1];
+				if (isHorizontal) {
+					y2 = y1 + labelLineLen;
+					textY = y2 + 5;
+					textAlign = "center";
+				} else {
+					x2 = x1 - labelLineLen;
+					textX = x2 - 5;
+					textAlign = "right";
+				}
+			} else {
+				x1 = (points[1][0] + points[2][0]) / 2;
+				y1 = (points[1][1] + points[2][1]) / 2;
+				if (isHorizontal) {
+					y2 = y1 + labelLineLen;
+					textY = y2 + 5;
+					textAlign = "center";
+				} else {
+					x2 = x1 + labelLineLen;
+					textX = x2 + 5;
+					textAlign = "left";
+				}
+			}
+			if (isHorizontal) {
+				x2 = x1;
+				textX = x2;
+			} else {
+				y2 = y1;
+				textY = y2;
+			}
+			linePoints = [[x1, y1], [x2, y2]];
+		}
+		layout.label = {
+			linePoints,
+			x: textX,
+			y: textY,
+			verticalAlign: "middle",
+			textAlign,
+			inside: isLabelInside
+		};
+	});
+}
+var funnelLayoutStageHandler = createSimpleOverallStageHandler(SERIES_TYPE_FUNNEL, funnelLayout);
+function funnelLayout(ecModel, api) {
+	ecModel.eachSeriesByType(SERIES_TYPE_FUNNEL, function(seriesModel) {
+		var data = seriesModel.getData();
+		var valueDim = data.mapDimension("value");
+		var sort = seriesModel.get("sort");
+		var layoutRef = createBoxLayoutReference(seriesModel, api);
+		var viewRect = getLayoutRect(seriesModel.getBoxLayoutParams(), layoutRef.refContainer);
+		var isHorizontal = isOrientHorizontal(seriesModel);
+		var viewWidth = viewRect.width;
+		var viewHeight = viewRect.height;
+		var indices = getSortedIndices(data, sort);
+		var x = viewRect.x;
+		var y = viewRect.y;
+		var sizeExtent = isHorizontal ? [parsePercent(seriesModel.get("minSize"), viewHeight), parsePercent(seriesModel.get("maxSize"), viewHeight)] : [parsePercent(seriesModel.get("minSize"), viewWidth), parsePercent(seriesModel.get("maxSize"), viewWidth)];
+		var dataExtent = data.getDataExtent(valueDim);
+		var min = seriesModel.get("min");
+		var max = seriesModel.get("max");
+		if (min == null) min = Math.min(dataExtent[0], 0);
+		if (max == null) max = dataExtent[1];
+		var funnelAlign = seriesModel.get("funnelAlign");
+		var gap = seriesModel.get("gap");
+		var itemSize = ((isHorizontal ? viewWidth : viewHeight) - gap * (data.count() - 1)) / data.count();
+		var getLinePoints = function(idx, offset) {
+			if (isHorizontal) {
+				var val_1 = data.get(valueDim, idx) || 0;
+				var itemHeight = linearMap$2(val_1, [min, max], sizeExtent, true);
+				var y0 = void 0;
+				switch (funnelAlign) {
+					case "top":
+						y0 = y;
+						break;
+					case "center":
+						y0 = y + (viewHeight - itemHeight) / 2;
+						break;
+					case "bottom": y0 = y + (viewHeight - itemHeight);
+				}
+				return [[offset, y0], [offset, y0 + itemHeight]];
+			}
+			var val = data.get(valueDim, idx) || 0;
+			var itemWidth = linearMap$2(val, [min, max], sizeExtent, true);
+			var x0;
+			switch (funnelAlign) {
+				case "left":
+					x0 = x;
+					break;
+				case "center":
+					x0 = x + (viewWidth - itemWidth) / 2;
+					break;
+				case "right": x0 = x + viewWidth - itemWidth;
+			}
+			return [[x0, offset], [x0 + itemWidth, offset]];
+		};
+		if (sort === "ascending") {
+			itemSize = -itemSize;
+			gap = -gap;
+			if (isHorizontal) x += viewWidth;
+			else y += viewHeight;
+			indices = indices.reverse();
+		}
+		for (var i = 0; i < indices.length; i++) {
+			var idx = indices[i];
+			var nextIdx = indices[i + 1];
+			var itemModel = data.getItemModel(idx);
+			if (isHorizontal) {
+				var width = itemModel.get(["itemStyle", "width"]);
+				if (width == null) width = itemSize;
+				else {
+					width = parsePercent(width, viewWidth);
+					if (sort === "ascending") width = -width;
+				}
+				var start = getLinePoints(idx, x);
+				var end = getLinePoints(nextIdx, x + width);
+				x += width + gap;
+				data.setItemLayout(idx, { points: start.concat(end.slice().reverse()) });
+			} else {
+				var height = itemModel.get(["itemStyle", "height"]);
+				if (height == null) height = itemSize;
+				else {
+					height = parsePercent(height, viewHeight);
+					if (sort === "ascending") height = -height;
+				}
+				var start = getLinePoints(idx, y);
+				var end = getLinePoints(nextIdx, y + height);
+				y += height + gap;
+				data.setItemLayout(idx, { points: start.concat(end.slice().reverse()) });
+			}
+		}
+		labelLayout(data);
+	});
+}
+function isOrientHorizontal(seriesModel) {
+	return seriesModel.get("orient") === "horizontal";
+}
+
+// ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/chart/funnel/install.js
+/**
+* AUTO-GENERATED FILE. DO NOT MODIFY.
+*/
+function install$21(registers) {
+	registers.registerChartView(FunnelView);
+	registers.registerSeriesModel(FunnelSeriesModel);
+	registers.registerLayout(funnelLayoutStageHandler);
+	registers.registerProcessor(dataFilter$1(SERIES_TYPE_FUNNEL));
 }
 
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/component/helper/sliderMove.js
@@ -40213,7 +43344,7 @@ var SankeyView = function(_super) {
 	function SankeyView() {
 		var _this = _super !== null && _super.apply(this, arguments) || this;
 		_this.type = SERIES_TYPE_SANKEY;
-		_this._mainGroup = new Group$2();
+		_this._mainGroup = new Group$3();
 		return _this;
 	}
 	SankeyView.prototype.init = function(ecModel, api) {
@@ -40322,7 +43453,7 @@ var SankeyView = function(_super) {
 			var dragY = itemModel.get("localY");
 			var emphasisModel = itemModel.getModel("emphasis");
 			var borderRadius = itemModel.get(["itemStyle", "borderRadius"]) || 0;
-			var rect = new Rect$1({
+			var rect = new Rect$2({
 				shape: {
 					x: dragX != null ? dragX * width : layout.x,
 					y: dragY != null ? dragY * height : layout.y,
@@ -40417,7 +43548,7 @@ function applyCurveStyle(curveProps, orient, edge) {
 	}
 }
 function createGridClipShape(rect, seriesModel, cb) {
-	var rectEl = new Rect$1({ shape: {
+	var rectEl = new Rect$2({ shape: {
 		x: rect.x - 10,
 		y: rect.y - 10,
 		width: 0,
@@ -40459,7 +43590,7 @@ function layoutSankey(nodes, edges, nodeWidth, nodeGap, width, height, iteration
 * Compute the value of each node by summing the associated edge's value
 */
 function computeNodeValues(nodes) {
-	each$9(nodes, function(node) {
+	each$10(nodes, function(node) {
 		var value1 = sum(node.outEdges, getEdgeValue);
 		var value2 = sum(node.inEdges, getEdgeValue);
 		var nodeRawValue = node.getValue() || 0;
@@ -40533,7 +43664,7 @@ function adjustNodeWithNodeAlign(nodes, nodeAlign, orient, maxDepth) {
 			nextSourceNode = [];
 			++nodeHeight;
 		}
-		each$9(nodes, function(node) {
+		each$10(nodes, function(node) {
 			if (!isNodeDepth(node)) node.setLayout({ depth: Math.max(0, maxDepth - node.getLayout().skNodeHeight) }, true);
 		});
 	} else if (nodeAlign === "justify") moveSinksRight(nodes, maxDepth);
@@ -40546,7 +43677,7 @@ function adjustNodeWithNodeAlign(nodes, nodeAlign, orient, maxDepth) {
 * @param maxDepth.  use to assign to node without outEdges as x-position.
 */
 function moveSinksRight(nodes, maxDepth) {
-	each$9(nodes, function(node) {
+	each$10(nodes, function(node) {
 		if (!isNodeDepth(node) && !node.outEdges.length) node.setLayout({ depth: maxDepth }, true);
 	});
 }
@@ -40557,7 +43688,7 @@ function moveSinksRight(nodes, maxDepth) {
 * @param kx   multiple used to scale nodes
 */
 function scaleNodeBreadths(nodes, kx, orient) {
-	each$9(nodes, function(node) {
+	each$10(nodes, function(node) {
 		var nodeDepth = node.getLayout().depth * kx;
 		orient === "vertical" ? node.setLayout({ y: nodeDepth }, true) : node.setLayout({ x: nodeDepth }, true);
 	});
@@ -40591,7 +43722,7 @@ function prepareNodesByBreadth(nodes, orient) {
 		return node.getLayout()[keyAttr];
 	});
 	asc$1(groupResult.keys);
-	each$9(groupResult.keys, function(key) {
+	each$10(groupResult.keys, function(key) {
 		nodesByBreadth.push(groupResult.buckets.get(key));
 	});
 	return nodesByBreadth;
@@ -40601,17 +43732,17 @@ function prepareNodesByBreadth(nodes, orient) {
 */
 function initializeNodeDepth(nodesByBreadth, edges, height, width, nodeGap, orient) {
 	var minKy = Infinity;
-	each$9(nodesByBreadth, function(nodes) {
+	each$10(nodesByBreadth, function(nodes) {
 		var n = nodes.length;
 		var sum = 0;
-		each$9(nodes, function(node) {
+		each$10(nodes, function(node) {
 			sum += node.getLayout().value;
 		});
 		var ky = orient === "vertical" ? (width - (n - 1) * nodeGap) / sum : (height - (n - 1) * nodeGap) / sum;
 		if (ky < minKy) minKy = ky;
 	});
-	each$9(nodesByBreadth, function(nodes) {
-		each$9(nodes, function(node, i) {
+	each$10(nodesByBreadth, function(nodes) {
+		each$10(nodes, function(node, i) {
 			var nodeDy = node.getLayout().value * minKy;
 			if (orient === "vertical") {
 				node.setLayout({ x: i }, true);
@@ -40622,7 +43753,7 @@ function initializeNodeDepth(nodesByBreadth, edges, height, width, nodeGap, orie
 			}
 		});
 	});
-	each$9(edges, function(edge) {
+	each$10(edges, function(edge) {
 		var edgeDy = +edge.getValue() * minKy;
 		edge.setLayout({ dy: edgeDy }, true);
 	});
@@ -40632,7 +43763,7 @@ function initializeNodeDepth(nodesByBreadth, edges, height, width, nodeGap, orie
 */
 function resolveCollisions(nodesByBreadth, nodeGap, height, width, orient) {
 	var keyAttr = orient === "vertical" ? "x" : "y";
-	each$9(nodesByBreadth, function(nodes) {
+	each$10(nodesByBreadth, function(nodes) {
 		nodes.sort(function(a, b) {
 			return a.getLayout()[keyAttr] - b.getLayout()[keyAttr];
 		});
@@ -40675,8 +43806,8 @@ function resolveCollisions(nodesByBreadth, nodeGap, height, width, orient) {
 * @param alpha  parameter used to adjust the nodes y-position
 */
 function relaxRightToLeft(nodesByBreadth, alpha, orient) {
-	each$9(nodesByBreadth.slice().reverse(), function(nodes) {
-		each$9(nodes, function(node) {
+	each$10(nodesByBreadth.slice().reverse(), function(nodes) {
+		each$10(nodes, function(node) {
 			if (node.outEdges.length) {
 				var y = sum(node.outEdges, weightedTarget, orient) / sum(node.outEdges, getEdgeValue);
 				if (isNaN(y)) {
@@ -40726,8 +43857,8 @@ function sum(array, cb, orient) {
 * Change the y-position of the nodes, except most the left side nodes
 */
 function relaxLeftToRight(nodesByBreadth, alpha, orient) {
-	each$9(nodesByBreadth, function(nodes) {
-		each$9(nodes, function(node) {
+	each$10(nodesByBreadth, function(nodes) {
+		each$10(nodes, function(node) {
 			if (node.inEdges.length) {
 				var y = sum(node.inEdges, weightedSource, orient) / sum(node.inEdges, getEdgeValue);
 				if (isNaN(y)) {
@@ -40750,7 +43881,7 @@ function relaxLeftToRight(nodesByBreadth, alpha, orient) {
 */
 function computeEdgeDepths(nodes, orient) {
 	var keyAttr = orient === "vertical" ? "x" : "y";
-	each$9(nodes, function(node) {
+	each$10(nodes, function(node) {
 		node.outEdges.sort(function(a, b) {
 			return a.node2.getLayout()[keyAttr] - b.node2.getLayout()[keyAttr];
 		});
@@ -40758,14 +43889,14 @@ function computeEdgeDepths(nodes, orient) {
 			return a.node1.getLayout()[keyAttr] - b.node1.getLayout()[keyAttr];
 		});
 	});
-	each$9(nodes, function(node) {
+	each$10(nodes, function(node) {
 		var sy = 0;
 		var ty = 0;
-		each$9(node.outEdges, function(edge) {
+		each$10(node.outEdges, function(edge) {
 			edge.setLayout({ sy }, true);
 			sy += edge.getLayout().dy;
 		});
-		each$9(node.inEdges, function(edge) {
+		each$10(node.inEdges, function(edge) {
 			edge.setLayout({ ty }, true);
 			ty += edge.getLayout().dy;
 		});
@@ -40785,12 +43916,12 @@ function sankeyVisual(ecModel) {
 		if (nodes.length) {
 			var minValue_1 = Infinity;
 			var maxValue_1 = -Infinity;
-			each$9(nodes, function(node) {
+			each$10(nodes, function(node) {
 				var nodeValue = node.getLayout().value;
 				if (nodeValue < minValue_1) minValue_1 = nodeValue;
 				if (nodeValue > maxValue_1) maxValue_1 = nodeValue;
 			});
-			each$9(nodes, function(node) {
+			each$10(nodes, function(node) {
 				var mapValueToColor = new VisualMapping({
 					type: "color",
 					mappingMethod: "linear",
@@ -40807,7 +43938,7 @@ function sankeyVisual(ecModel) {
 				}
 			});
 		}
-		if (edges.length) each$9(edges, function(edge) {
+		if (edges.length) each$10(edges, function(edge) {
 			var edgeStyle = edge.getModel().get("lineStyle");
 			edge.setVisual("style", edgeStyle);
 		});
@@ -41066,7 +44197,7 @@ var HeatmapView = function(_super) {
 				var dataDimY = data.get(dataDims[1], idx);
 				if (isNaN(data.get(dataDims[2], idx)) || isNaN(dataDimX) || isNaN(dataDimY) || dataDimX < xAxisExtent[0] || dataDimX > xAxisExtent[1] || dataDimY < yAxisExtent[0] || dataDimY > yAxisExtent[1]) continue;
 				var point = coordSys.dataToPoint([dataDimX, dataDimY]);
-				rect = new Rect$1({
+				rect = new Rect$2({
 					shape: {
 						x: point[0] - width / 2,
 						y: point[1] - height / 2,
@@ -41078,7 +44209,7 @@ var HeatmapView = function(_super) {
 			} else if (isMatrix) {
 				var shape = coordSys.dataToLayout([data.get(dataDims[0], idx), data.get(dataDims[1], idx)]).rect;
 				if (eqNaN(shape.x)) continue;
-				rect = new Rect$1({
+				rect = new Rect$2({
 					z2: 1,
 					shape,
 					style
@@ -41088,7 +44219,7 @@ var HeatmapView = function(_super) {
 				var layout = coordSys.dataToLayout([data.get(dataDims[0], idx)]);
 				var shape = layout.contentRect || layout.rect;
 				if (eqNaN(shape.x) || eqNaN(shape.y)) continue;
-				rect = new Rect$1({
+				rect = new Rect$2({
 					z2: 1,
 					shape,
 					style
@@ -41268,7 +44399,7 @@ var SunburstPiece = function(_super) {
 		if (decal) normalStyle.decal = createOrUpdatePatternFromDecal(decal, api);
 		var cornerRadius = getSectorCornerRadius(itemModel.getModel("itemStyle"), sectorShape, true);
 		extend(sectorShape, cornerRadius);
-		each$9(SPECIAL_STATES, function(stateName) {
+		each$10(SPECIAL_STATES, function(stateName) {
 			var state = sector.ensureState(stateName);
 			var itemStyleModel = itemModel.getModel([stateName, "itemStyle"]);
 			state.style = itemStyleModel.getItemStyle();
@@ -41307,7 +44438,7 @@ var SunburstPiece = function(_super) {
 		var dataIndex = this.node.dataIndex;
 		var labelMinAngle = normalLabelModel.get("minAngle") / 180 * Math.PI;
 		label.ignore = !(normalLabelModel.get("show") && !(labelMinAngle != null && Math.abs(angle) < labelMinAngle));
-		each$9(DISPLAY_STATES, function(stateName) {
+		each$10(DISPLAY_STATES, function(stateName) {
 			var labelStateModel = stateName === "normal" ? itemModel.getModel("label") : itemModel.getModel([stateName, "label"]);
 			var isNormal = stateName === "normal";
 			var state = isNormal ? label : label.ensureState(stateName);
@@ -41477,7 +44608,7 @@ var SunburstSeriesModel = function(_super) {
 }(SeriesModel);
 function completeTreeValue(dataNode) {
 	var sum = 0;
-	each$9(dataNode.children, function(child) {
+	each$10(dataNode.children, function(child) {
 		completeTreeValue(child);
 		var childValue = child.value;
 		isArray$1(childValue) && (childValue = childValue[0]);
@@ -41727,7 +44858,7 @@ function sunburstLayout(ecModel, api) {
 		var sort = seriesModel.get("sort");
 		if (sort != null) initChildren(treeRoot, sort);
 		var validDataCount = 0;
-		each$9(treeRoot.children, function(child) {
+		each$10(treeRoot.children, function(child) {
 			!isNaN(child.getValue()) && validDataCount++;
 		});
 		var sum = treeRoot.getValue();
@@ -41778,7 +44909,7 @@ function sunburstLayout(ecModel, api) {
 			}
 			if (node.children && node.children.length) {
 				var siblingAngle_1 = 0;
-				each$9(node.children, function(node) {
+				each$10(node.children, function(node) {
 					siblingAngle_1 += renderNode(node, startAngle + siblingAngle_1);
 				});
 			}
@@ -41808,7 +44939,7 @@ function sunburstLayout(ecModel, api) {
 function initChildren(node, sortOrder) {
 	var children = node.children || [];
 	node.children = sort(children, sortOrder);
-	if (children.length) each$9(node.children, function(child) {
+	if (children.length) each$10(node.children, function(child) {
 		initChildren(child, sortOrder);
 	});
 }
@@ -42192,7 +45323,7 @@ function applyUpdateTransition(el, elOption, animatableModel, opts) {
 	if (hasAnimation) {
 		if (isInit) {
 			var enterFromProps_1 = {};
-			each$9(ELEMENT_ANIMATABLE_PROPS, function(propName) {
+			each$10(ELEMENT_ANIMATABLE_PROPS, function(propName) {
 				var prop = propName ? elOption[propName] : elOption;
 				if (prop && prop.enterFrom) {
 					if (propName) enterFromProps_1[propName] = enterFromProps_1[propName] || {};
@@ -42465,7 +45596,7 @@ function stopPreviousKeyframeAnimationAndRestore(el) {
 function applyKeyframeAnimation(el, animationOpts, animatableModel) {
 	if (!animatableModel.isAnimationEnabled() || !animationOpts) return;
 	if (isArray$1(animationOpts)) {
-		each$9(animationOpts, function(singleAnimationOpts) {
+		each$10(animationOpts, function(singleAnimationOpts) {
 			applyKeyframeAnimation(el, singleAnimationOpts, animatableModel);
 		});
 		return;
@@ -42478,14 +45609,14 @@ function applyKeyframeAnimation(el, animationOpts, animatableModel) {
 	}
 	if (!keyframes || !duration) return;
 	var stateToRestore = getStateToRestore(el);
-	each$9(ELEMENT_ANIMATABLE_PROPS, function(targetPropName) {
+	each$10(ELEMENT_ANIMATABLE_PROPS, function(targetPropName) {
 		if (targetPropName && !el[targetPropName]) return;
 		var animator;
 		var endFrameIsSet = false;
 		keyframes.sort(function(a, b) {
 			return a.percent - b.percent;
 		});
-		each$9(keyframes, function(kf) {
+		each$10(keyframes, function(kf) {
 			var animators = el.animators;
 			var kfValues = targetPropName ? kf[targetPropName] : kf;
 			if (kf.percent >= 1) endFrameIsSet = true;
@@ -42502,7 +45633,7 @@ function applyKeyframeAnimation(el, animationOpts, animatableModel) {
 			for (var i = 0; i < animators.length; i++) if (animators[i] !== animator && animators[i].targetName === animator.targetName) animators[i].stopTracks(propKeys);
 			targetPropName && (stateToRestore[targetPropName] = stateToRestore[targetPropName] || {});
 			var savedTarget = targetPropName ? stateToRestore[targetPropName] : stateToRestore;
-			each$9(propKeys, function(key) {
+			each$10(propKeys, function(key) {
 				savedTarget[key] = ((targetPropName ? el[targetPropName] : el) || {})[key];
 			});
 			animator.whenWithKeys(duration * kf.percent, kfValues, propKeys, kf.easing);
@@ -42665,7 +45796,7 @@ function createEl(elOption) {
 		el = new ZRImage({});
 		customInnerStore(el).customImagePath = elOption.style.image;
 	} else if (graphicType === "text") el = new ZRText({});
-	else if (graphicType === "group") el = new Group$2();
+	else if (graphicType === "group") el = new Group$3();
 	else if (graphicType === "compoundPath") {
 		var shape = elOption.shape;
 		if (!shape || !shape.paths) {
@@ -42966,7 +46097,7 @@ function makeRenderItem(customSeries, data, ecModel, api) {
 }
 function wrapEncodeDef(data) {
 	var encodeDef = {};
-	each$9(data.dimensions, function(dimName) {
+	each$10(data.dimensions, function(dimName) {
 		var dimInfo = data.getDimensionInfo(dimName);
 		if (!dimInfo.isExtraCoord) {
 			var coordDim = dimInfo.coordDim;
@@ -43225,7 +46356,7 @@ var BaseAxisPointer = function() {
 		this._lastGraphicKey = graphicKey;
 		var moveAnimation = this._moveAnimation = this.determineAnimation(axisModel, axisPointerModel);
 		if (!group) {
-			group = this._group = new Group$2();
+			group = this._group = new Group$3();
 			this.createPointerEl(group, elOption, axisModel, axisPointerModel);
 			this.createLabelEl(group, elOption, axisModel, axisPointerModel);
 			api.getZr().add(group);
@@ -43447,9 +46578,9 @@ function updateProps(animationModel, moveAnimation, el, props) {
 	}
 }
 function propsEqual(lastProps, newProps) {
-	if (isObject$3(lastProps) && isObject$3(newProps)) {
+	if (isObject$4(lastProps) && isObject$4(newProps)) {
 		var equals_1 = true;
-		each$9(newProps, function(item, key) {
+		each$10(newProps, function(item, key) {
 			equals_1 = equals_1 && propsEqual(lastProps[key], item);
 		});
 		return !!equals_1;
@@ -43554,7 +46685,7 @@ function getValueLabel(value, axis, ecModel, seriesDataIndices, opt) {
 			axisIndex: axis.index,
 			seriesData: []
 		};
-		each$9(seriesDataIndices, function(idxItem) {
+		each$10(seriesDataIndices, function(idxItem) {
 			var series = ecModel.getSeriesByIndex(idxItem.seriesIndex);
 			var dataIndex = idxItem.dataIndexInside;
 			var dataParams = series && series.getDataParams(dataIndex);
@@ -43610,7 +46741,7 @@ function calcAxisPointerShadowBandWidth(axis, seriesDataIndices, ecModel) {
 * Return a [min, max] in pixel clampped by `axisExtent`.
 */
 function calcAxisPointerShadowEnds(val, axisExtent, bandWidth) {
-	return [mathMax$5(mathMin$5(axisExtent[0], axisExtent[1]), val - bandWidth / 2), mathMin$5(val + bandWidth / 2, mathMax$5(axisExtent[0], axisExtent[1]))];
+	return [mathMax$6(mathMin$6(axisExtent[0], axisExtent[1]), val - bandWidth / 2), mathMin$6(val + bandWidth / 2, mathMax$6(axisExtent[0], axisExtent[1]))];
 }
 
 // ../../node_modules/.pnpm/echarts@6.1.0/node_modules/echarts/lib/component/axisPointer/CartesianAxisPointer.js
@@ -43666,8 +46797,8 @@ var CartesianAxisPointer = function(_super) {
 		var dimIndex = axis.dim === "x" ? 0 : 1;
 		var currPosition = [transform.x, transform.y];
 		currPosition[dimIndex] += delta[dimIndex];
-		currPosition[dimIndex] = mathMin$5(axisExtent[1], currPosition[dimIndex]);
-		currPosition[dimIndex] = mathMax$5(axisExtent[0], currPosition[dimIndex]);
+		currPosition[dimIndex] = mathMin$6(axisExtent[1], currPosition[dimIndex]);
+		currPosition[dimIndex] = mathMax$6(axisExtent[0], currPosition[dimIndex]);
 		var cursorOtherValue = (otherExtent[1] + otherExtent[0]) / 2;
 		var cursorPoint = [cursorOtherValue, cursorOtherValue];
 		cursorPoint[dimIndex] = currPosition[dimIndex];
@@ -43772,7 +46903,7 @@ var AxisPointerModel = function(_super) {
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
 var inner$5 = makeInner();
-var each$5 = each$9;
+var each$5 = each$10;
 function register(key, api, handler) {
 	if (env.node) return;
 	var zr = api.getZr();
@@ -43953,9 +47084,9 @@ function axisTrigger(payload, ecModel, api) {
 		showPointer: curry$1(showPointer, showValueMap),
 		showTooltip: curry$1(showTooltip, dataByCoordSys)
 	};
-	each$9(coordSysAxesInfo.coordSysMap, function(coordSys, coordSysKey) {
+	each$10(coordSysAxesInfo.coordSysMap, function(coordSys, coordSysKey) {
 		var coordSysContainsPoint = isIllegalPoint || coordSys.containPoint(point);
-		each$9(coordSysAxesInfo.coordSysAxesInfo[coordSysKey], function(axisInfo, key) {
+		each$10(coordSysAxesInfo.coordSysAxesInfo[coordSysKey], function(axisInfo, key) {
 			var axis = axisInfo.axis;
 			var inputAxisInfo = findInputAxisInfo(inputAxesInfo, axisInfo);
 			if (!shouldHide && coordSysContainsPoint && (!inputAxesInfo || inputAxisInfo)) {
@@ -43966,9 +47097,9 @@ function axisTrigger(payload, ecModel, api) {
 		});
 	});
 	var linkTriggers = {};
-	each$9(axesInfo, function(tarAxisInfo, tarKey) {
+	each$10(axesInfo, function(tarAxisInfo, tarKey) {
 		var linkGroup = tarAxisInfo.linkGroup;
-		if (linkGroup && !showValueMap[tarKey]) each$9(linkGroup.axesInfo, function(srcAxisInfo, srcKey) {
+		if (linkGroup && !showValueMap[tarKey]) each$10(linkGroup.axesInfo, function(srcAxisInfo, srcKey) {
 			var srcValItem = showValueMap[srcKey];
 			if (srcAxisInfo !== tarAxisInfo && srcValItem) {
 				var val = srcValItem.value;
@@ -43977,7 +47108,7 @@ function axisTrigger(payload, ecModel, api) {
 			}
 		});
 	});
-	each$9(linkTriggers, function(val, tarKey) {
+	each$10(linkTriggers, function(val, tarKey) {
 		processOnAxis(axesInfo[tarKey], val, updaters, true, outputPayload);
 	});
 	updateModelActually(showValueMap, axesInfo, outputPayload);
@@ -44009,7 +47140,7 @@ function buildPayloadsBySeries(value, axisInfo) {
 	var payloadBatch = [];
 	var minDist = Number.MAX_VALUE;
 	var minDiff = -1;
-	each$9(axisInfo.seriesModels, function(series, idx) {
+	each$10(axisInfo.seriesModels, function(series, idx) {
 		var dataDim = series.getData().mapDimensionsAll(dim);
 		var seriesNestestValue;
 		var dataIndices;
@@ -44032,7 +47163,7 @@ function buildPayloadsBySeries(value, axisInfo) {
 				snapToValue = seriesNestestValue;
 				payloadBatch.length = 0;
 			}
-			each$9(dataIndices, function(dataIndex) {
+			each$10(dataIndices, function(dataIndex) {
 				payloadBatch.push({
 					seriesIndex: series.seriesIndex,
 					dataIndexInside: dataIndex,
@@ -44086,7 +47217,7 @@ function showTooltip(dataByCoordSys, axisInfo, payloadInfo, value) {
 }
 function updateModelActually(showValueMap, axesInfo, outputPayload) {
 	var outputAxesInfo = outputPayload.axesInfo = [];
-	each$9(axesInfo, function(axisInfo, key) {
+	each$10(axesInfo, function(axisInfo, key) {
 		var option = axisInfo.axisPointerModel.option;
 		var valItem = showValueMap[key];
 		if (valItem) {
@@ -44125,9 +47256,9 @@ function dispatchHighDownActually(axesInfo, dispatchAction, api) {
 	var highDownKey = "axisPointerLastHighlights";
 	var lastHighlights = inner$4(zr)[highDownKey] || {};
 	var newHighlights = inner$4(zr)[highDownKey] = {};
-	each$9(axesInfo, function(axisInfo, key) {
+	each$10(axesInfo, function(axisInfo, key) {
 		var option = axisInfo.axisPointerModel.option;
-		option.status === "show" && axisInfo.triggerEmphasis && each$9(option.seriesDataIndices, function(batchItem) {
+		option.status === "show" && axisInfo.triggerEmphasis && each$10(option.seriesDataIndices, function(batchItem) {
 			newHighlights[batchItem.seriesIndex + "|" + batchItem.dataIndex] = batchItem;
 		});
 	});
@@ -44139,10 +47270,10 @@ function dispatchHighDownActually(axesInfo, dispatchAction, api) {
 			dataIndex: batchItem.dataIndex
 		};
 	}
-	each$9(lastHighlights, function(batchItem, key) {
+	each$10(lastHighlights, function(batchItem, key) {
 		!newHighlights[key] && toDownplay.push(makeHighDownItem(batchItem));
 	});
-	each$9(newHighlights, function(batchItem, key) {
+	each$10(newHighlights, function(batchItem, key) {
 		!lastHighlights[key] && toHighlight.push(makeHighDownItem(batchItem));
 	});
 	toDownplay.length && api.dispatchAction({
@@ -44207,7 +47338,7 @@ function install$16(registers) {
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
 function install$15(registers) {
-	use(install$22);
+	use(install$26);
 	use(install$16);
 }
 
@@ -44336,7 +47467,7 @@ var CalendarView = function(_super) {
 		var sh = coordSys.getCellHeight();
 		for (var i = rangeData.start.time; i <= rangeData.end.time; i = coordSys.getNextNDay(i, 1).time) {
 			var point = coordSys.dataToCalendarLayout([i], false).tl;
-			var rect = new Rect$1({
+			var rect = new Rect$2({
 				shape: {
 					x: point[0],
 					y: point[1],
@@ -44676,7 +47807,7 @@ var Calendar = function() {
 		var cellSize = this._model.getCellSize().slice();
 		var layoutParams = this._model.getBoxLayoutParams();
 		var cellNumbers = this._orient === "horizontal" ? [weeks, 7] : [7, weeks];
-		each$9([0, 1], function(idx) {
+		each$10([0, 1], function(idx) {
 			if (cellSizeSpecified(cellSize, idx)) layoutParams[whNames[idx]] = cellSize[idx] * cellNumbers[idx];
 		});
 		var whGlobal = {
@@ -44684,7 +47815,7 @@ var Calendar = function() {
 			height: api.getHeight()
 		};
 		var calendarRect = this._rect = getLayoutRect(layoutParams, whGlobal);
-		each$9([0, 1], function(idx) {
+		each$10([0, 1], function(idx) {
 			if (!cellSizeSpecified(cellSize, idx)) cellSize[idx] = calendarRect[whNames[idx]] / cellNumbers[idx];
 		});
 		function cellSizeSpecified(cellSize, idx) {
@@ -45120,7 +48251,7 @@ var DataZoomModel = function(_super) {
 		this._setDefaultThrottle(inputRawOption);
 		this._updateRangeUse(inputRawOption);
 		var settledOption = this.settledOption;
-		each$9([["start", "startValue"], ["end", "endValue"]], function(names, index) {
+		each$10([["start", "startValue"], ["end", "endValue"]], function(names, index) {
 			if (this._rangePropMode[index] === "value") thisOption[names[0]] = settledOption[names[0]] = null;
 		}, this);
 		this._resetTarget();
@@ -45140,12 +48271,12 @@ var DataZoomModel = function(_super) {
 	};
 	DataZoomModel.prototype._fillSpecifiedTargetAxis = function(targetAxisIndexMap) {
 		var hasAxisSpecified = false;
-		each$9(DATA_ZOOM_AXIS_DIMENSIONS, function(axisDim) {
+		each$10(DATA_ZOOM_AXIS_DIMENSIONS, function(axisDim) {
 			var refering = this.getReferringComponents(getAxisMainType(axisDim), MULTIPLE_REFERRING);
 			if (!refering.specified) return;
 			hasAxisSpecified = true;
 			var axisInfo = new DataZoomAxisInfo();
-			each$9(refering.models, function(axisModel) {
+			each$10(refering.models, function(axisModel) {
 				axisInfo.add(axisModel.componentIndex);
 			});
 			targetAxisIndexMap.set(axisDim, axisInfo);
@@ -45178,12 +48309,12 @@ var DataZoomModel = function(_super) {
 			needAuto = false;
 			if (axisDim === "x" || axisDim === "y") {
 				var gridModel_1 = axisModel.getReferringComponents("grid", SINGLE_REFERRING).models[0];
-				gridModel_1 && each$9(axisModels, function(axModel) {
+				gridModel_1 && each$10(axisModels, function(axModel) {
 					if (axisModel.componentIndex !== axModel.componentIndex && gridModel_1 === axModel.getReferringComponents("grid", SINGLE_REFERRING).models[0]) axisInfo.add(axModel.componentIndex);
 				});
 			}
 		}
-		if (needAuto) each$9(DATA_ZOOM_AXIS_DIMENSIONS, function(axisDim) {
+		if (needAuto) each$10(DATA_ZOOM_AXIS_DIMENSIONS, function(axisDim) {
 			if (!needAuto) return;
 			var axisModels = ecModel.findComponents({
 				mainType: getAxisMainType(axisDim),
@@ -45216,7 +48347,7 @@ var DataZoomModel = function(_super) {
 	DataZoomModel.prototype._updateRangeUse = function(inputRawOption) {
 		var rangePropMode = this._rangePropMode;
 		var rangeModeInOption = this.get("rangeMode");
-		each$9([["start", "startValue"], ["end", "endValue"]], function(names, index) {
+		each$10([["start", "startValue"], ["end", "endValue"]], function(names, index) {
 			var percentSpecified = inputRawOption[names[0]] != null;
 			var valueSpecified = inputRawOption[names[1]] != null;
 			if (percentSpecified && !valueSpecified) rangePropMode[index] = "percent";
@@ -45240,7 +48371,7 @@ var DataZoomModel = function(_super) {
 	*/
 	DataZoomModel.prototype.eachTargetAxis = function(callback, context) {
 		this._targetAxisInfoMap.each(function(axisInfo, axisDim) {
-			each$9(axisInfo.indexList, function(axisIndex) {
+			each$10(axisInfo.indexList, function(axisIndex) {
 				callback.call(context, axisDim, axisIndex);
 			});
 		});
@@ -45265,7 +48396,7 @@ var DataZoomModel = function(_super) {
 	DataZoomModel.prototype.setRawRange = function(opt) {
 		var thisOption = this.option;
 		var settledOption = this.settledOption;
-		each$9([["start", "startValue"], ["end", "endValue"]], function(names) {
+		each$10([["start", "startValue"], ["end", "endValue"]], function(names) {
 			if (opt[names[0]] != null || opt[names[1]] != null) {
 				thisOption[names[0]] = settledOption[names[0]] = opt[names[0]];
 				thisOption[names[1]] = settledOption[names[1]] = opt[names[1]];
@@ -45275,7 +48406,7 @@ var DataZoomModel = function(_super) {
 	};
 	DataZoomModel.prototype.setCalculatedRange = function(opt) {
 		var option = this.option;
-		each$9([
+		each$10([
 			"start",
 			"startValue",
 			"end",
@@ -45350,7 +48481,7 @@ var DataZoomModel = function(_super) {
 */
 function retrieveRawOption(option) {
 	var ret = {};
-	each$9([
+	each$10([
 		"start",
 		"end",
 		"startValue",
@@ -45442,7 +48573,7 @@ var AxisProxy = function() {
 		var valueWindow = [];
 		var hasPropModeValue;
 		var needRound = [false, false];
-		each$9(["start", "end"], function(prop, idx) {
+		each$10(["start", "end"], function(prop, idx) {
 			var boundPercent = opt[prop];
 			var boundValue = opt[prop + "Value"];
 			if (rangePropMode[idx] === "percent") {
@@ -45481,11 +48612,11 @@ var AxisProxy = function() {
 		var pxExtent = axis.getExtent();
 		var pxSpan = mathAbs$2(pxExtent[1] - pxExtent[0]);
 		var precision = isScaleOrdinalOrTime ? 0 : getAcceptableTickPrecision(valueWindow, pxSpan, .5);
-		each$9([[0, mathCeil], [1, mathFloor]], function(_a) {
+		each$10([[0, mathCeil], [1, mathFloor]], function(_a) {
 			var idx = _a[0], ceilOrFloor = _a[1];
 			if (!needRound[idx] || !isFinite(precision)) return;
 			valueWindow[idx] = round$1(valueWindow[idx], precision);
-			valueWindow[idx] = mathMin$5(dataExtent[1], mathMax$5(dataExtent[0], valueWindow[idx]));
+			valueWindow[idx] = mathMin$6(dataExtent[1], mathMax$6(dataExtent[0], valueWindow[idx]));
 			if (percentWindow[idx] === percentExtent[idx]) {
 				valueWindow[idx] = dataExtent[idx];
 				if (isScaleOrdinalOrTime) valueWindow[idx] = ceilOrFloor(valueWindow[idx]);
@@ -45529,7 +48660,7 @@ var AxisProxy = function() {
 		var filterMode = dataZoomModel.get("filterMode");
 		var valueWindow = this._window.value;
 		if (filterMode === "none") return;
-		each$9(seriesModels, function(seriesModel) {
+		each$10(seriesModels, function(seriesModel) {
 			var seriesData = seriesModel.getData();
 			var dataDims = seriesData.mapDimensionsAll(axisDim);
 			if (!dataDims.length) return;
@@ -45554,7 +48685,7 @@ var AxisProxy = function() {
 					}
 					return hasValue && leftOut && rightOut;
 				});
-			} else each$9(dataDims, function(dim) {
+			} else each$10(dataDims, function(dim) {
 				if (filterMode === "empty") seriesModel.setData(seriesData = seriesData.map(dim, function(value) {
 					return !isInWindow(value) ? NaN : value;
 				}));
@@ -45564,7 +48695,7 @@ var AxisProxy = function() {
 					seriesData.selectRange(range);
 				}
 			});
-			each$9(dataDims, function(dim) {
+			each$10(dataDims, function(dim) {
 				seriesData.setApproximateExtent(valueWindow, dim);
 			});
 		});
@@ -45576,7 +48707,7 @@ var AxisProxy = function() {
 		var minMaxSpan = this._minMaxSpan = {};
 		var dataZoomModel = this._dataZoomModel;
 		var dataExtent = this._extent;
-		each$9(["min", "max"], function(minMax) {
+		each$10(["min", "max"], function(minMax) {
 			var percentSpan = dataZoomModel.get(minMax + "Span");
 			var valueSpan = dataZoomModel.get(minMax + "ValueSpan");
 			valueSpan != null && (valueSpan = this.getAxisModel().axis.scale.parse(valueSpan));
@@ -45612,8 +48743,8 @@ var dataZoomProcessor = {
 			}
 		});
 		var seriesModelMap = createHashMap();
-		each$9(proxyList, function(axisProxy) {
-			each$9(axisProxy.getTargetSeriesModels(), function(seriesModel) {
+		each$10(proxyList, function(axisProxy) {
+			each$10(axisProxy.getTargetSeriesModels(), function(seriesModel) {
 				seriesModelMap.set(seriesModel.uid, seriesModel);
 			});
 		});
@@ -45628,7 +48759,7 @@ var dataZoomProcessor = {
 				if (alignToAxisProxy) axisProxyNeedAlign.push([axisProxy, alignToAxisProxy]);
 				else axisProxy.reset(dataZoomModel, null);
 			});
-			each$9(axisProxyNeedAlign, function(item) {
+			each$10(axisProxyNeedAlign, function(item) {
 				item[0].reset(dataZoomModel, item[1].getWindow().percentInverted);
 			});
 			dataZoomModel.eachTargetAxis(function(axisDim, axisIndex) {
@@ -45657,7 +48788,7 @@ var dataZoomProcessor = {
 function installDataZoomAction(registers) {
 	registers.registerAction("dataZoom", function(payload, ecModel) {
 		var effectedModels = findEffectedDataZooms(ecModel, payload);
-		each$9(effectedModels, function(dataZoomModel) {
+		each$10(effectedModels, function(dataZoomModel) {
 			dataZoomModel.setRawRange({
 				start: payload.start,
 				end: payload.end,
@@ -45691,7 +48822,7 @@ function makeBackground(rect, componentModel) {
 	var padding = normalizeCssArray(componentModel.get("padding"));
 	var style = componentModel.getItemStyle(["color", "opacity"]);
 	style.fill = componentModel.get("backgroundColor");
-	return new Rect$1({
+	return new Rect$2({
 		shape: {
 			x: rect.x - padding[3],
 			y: rect.y - padding[0],
@@ -45797,7 +48928,7 @@ function toCSSVendorPrefix(styleVendor, styleProp) {
 	styleVendor = idx === -1 ? styleProp : "-" + styleVendor.slice(0, idx) + "-" + styleProp;
 	return styleVendor.toLowerCase();
 }
-function getComputedStyle(el, style) {
+function getComputedStyle$1(el, style) {
 	var stl = el.currentStyle || document.defaultView && document.defaultView.getComputedStyle(el);
 	return stl ? style ? stl[style] : stl : null;
 }
@@ -45888,7 +49019,7 @@ function assembleFont(textStyleModel) {
 	var shadowOffsetX = textStyleModel.get("textShadowOffsetX") || 0;
 	var shadowOffsetY = textStyleModel.get("textShadowOffsetY") || 0;
 	shadowColor && shadowBlur && cssText.push("text-shadow:" + shadowOffsetX + "px " + shadowOffsetY + "px " + shadowBlur + "px " + shadowColor);
-	each$9(["decoration", "align"], function(name) {
+	each$10(["decoration", "align"], function(name) {
 		var val = textStyleModel.get(name);
 		val && cssText.push("text-" + name + ":" + val);
 	});
@@ -45908,7 +49039,7 @@ function assembleCssText(tooltipModel, enableTransition, onlyFadeTransition, ena
 	cssText.push("box-shadow:" + boxShadow);
 	enableTransition && transitionDuration > 0 && cssText.push(assembleTransition(transitionDuration, onlyFadeTransition, enableDisplayTransition));
 	if (backgroundColor) cssText.push("background-color:" + backgroundColor);
-	each$9([
+	each$10([
 		"width",
 		"color",
 		"radius"
@@ -45993,7 +49124,7 @@ var TooltipHTMLContent = function() {
 	TooltipHTMLContent.prototype.update = function(tooltipModel) {
 		if (!this._container) {
 			var container = this._api.getDom();
-			var position = getComputedStyle(container, "position");
+			var position = getComputedStyle$1(container, "position");
 			var domStyle = container.style;
 			if (domStyle.position !== "absolute" && position !== "absolute") domStyle.position = "relative";
 		}
@@ -46049,7 +49180,7 @@ var TooltipHTMLContent = function() {
 		if (styleCoord[0] != null && styleCoord[1] != null) {
 			var style_1 = this.el.style;
 			var transforms = assembleTransform(styleCoord[0], styleCoord[1]);
-			each$9(transforms, function(transform) {
+			each$10(transforms, function(transform) {
 				style_1[transform[0]] = transform[1];
 			});
 		}
@@ -46140,7 +49271,7 @@ var TooltipRichContent = function() {
 	*/
 	TooltipRichContent.prototype.setContent = function(content, markupStyleCreator, tooltipModel, borderColor, arrowPosition) {
 		var _this = this;
-		if (isObject$3(content)) throwError("Passing DOM nodes as content is not supported in richText tooltip!");
+		if (isObject$4(content)) throwError("Passing DOM nodes as content is not supported in richText tooltip!");
 		if (this.el) this._zr.remove(this.el);
 		var textStyleModel = tooltipModel.getModel("textStyle");
 		this.el = new ZRText({
@@ -46158,7 +49289,7 @@ var TooltipRichContent = function() {
 			},
 			z: tooltipModel.get("z")
 		});
-		each$9([
+		each$10([
 			"backgroundColor",
 			"borderRadius",
 			"shadowColor",
@@ -46168,7 +49299,7 @@ var TooltipRichContent = function() {
 		], function(propName) {
 			_this.el.style[propName] = tooltipModel.get(propName);
 		});
-		each$9([
+		each$10([
 			"textShadowBlur",
 			"textShadowOffsetX",
 			"textShadowOffsetY"
@@ -46270,7 +49401,7 @@ function makeStyleCoord(out, zr, zrX, zrY) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var proxyRect = new Rect$1({ shape: {
+var proxyRect = new Rect$2({ shape: {
 	x: -1,
 	y: -1,
 	width: 2,
@@ -46489,8 +49620,8 @@ var TooltipView = function(_super) {
 		});
 		var markupTextArrLegacy = [];
 		var markupStyleCreator = new TooltipMarkupStyleCreator();
-		each$9(dataByCoordSys, function(itemCoordSys) {
-			each$9(itemCoordSys.dataByAxis, function(axisItem) {
+		each$10(dataByCoordSys, function(itemCoordSys) {
+			each$10(itemCoordSys.dataByAxis, function(axisItem) {
 				var axisModel = ecModel.getComponent(axisItem.axisDim + "Axis", axisItem.axisIndex);
 				var axisValue = axisItem.value;
 				var axis = axisModel.axis;
@@ -46504,7 +49635,7 @@ var TooltipView = function(_super) {
 					blocks: []
 				});
 				articleMarkup.blocks.push(axisSectionMarkup);
-				each$9(axisItem.seriesDataIndices, function(idxItem) {
+				each$10(axisItem.seriesDataIndices, function(idxItem) {
 					var series = ecModel.getSeriesByIndex(idxItem.seriesIndex);
 					var dataIndex = idxItem.dataIndexInside;
 					var cbParams = series.getDataParams(dataIndex);
@@ -46665,7 +49796,7 @@ var TooltipView = function(_super) {
 		if (isArray$1(positionExpr)) {
 			x = parsePercent(positionExpr[0], viewWidth);
 			y = parsePercent(positionExpr[1], viewHeight);
-		} else if (isObject$3(positionExpr)) {
+		} else if (isObject$4(positionExpr)) {
 			var boxLayoutPosition = positionExpr;
 			boxLayoutPosition.width = contentSize[0];
 			boxLayoutPosition.height = contentSize[1];
@@ -46699,20 +49830,20 @@ var TooltipView = function(_super) {
 		var lastCoordSys = this._lastDataByCoordSys;
 		var lastCbParamsList = this._cbParamsList;
 		var contentNotChanged = !!lastCoordSys && lastCoordSys.length === dataByCoordSys.length;
-		contentNotChanged && each$9(lastCoordSys, function(lastItemCoordSys, indexCoordSys) {
+		contentNotChanged && each$10(lastCoordSys, function(lastItemCoordSys, indexCoordSys) {
 			var lastDataByAxis = lastItemCoordSys.dataByAxis || [];
 			var thisDataByAxis = (dataByCoordSys[indexCoordSys] || {}).dataByAxis || [];
 			contentNotChanged = contentNotChanged && lastDataByAxis.length === thisDataByAxis.length;
-			contentNotChanged && each$9(lastDataByAxis, function(lastItem, indexAxis) {
+			contentNotChanged && each$10(lastDataByAxis, function(lastItem, indexAxis) {
 				var thisItem = thisDataByAxis[indexAxis] || {};
 				var lastIndices = lastItem.seriesDataIndices || [];
 				var newIndices = thisItem.seriesDataIndices || [];
 				contentNotChanged = contentNotChanged && lastItem.value === thisItem.value && lastItem.axisType === thisItem.axisType && lastItem.axisId === thisItem.axisId && lastIndices.length === newIndices.length;
-				contentNotChanged && each$9(lastIndices, function(lastIdxItem, j) {
+				contentNotChanged && each$10(lastIndices, function(lastIdxItem, j) {
 					var newIdxItem = newIndices[j];
 					contentNotChanged = contentNotChanged && lastIdxItem.seriesIndex === newIdxItem.seriesIndex && lastIdxItem.dataIndex === newIdxItem.dataIndex;
 				});
-				lastCbParamsList && each$9(lastItem.seriesDataIndices, function(idxItem) {
+				lastCbParamsList && each$10(lastItem.seriesDataIndices, function(idxItem) {
 					var seriesIdx = idxItem.seriesIndex;
 					var cbParams = cbParamsList[seriesIdx];
 					var lastCbParams = lastCbParamsList[seriesIdx];
@@ -46898,7 +50029,7 @@ function install$13(registers) {
 /**
 * @file Visual solution, for consistent option specification.
 */
-var each$4 = each$9;
+var each$4 = each$10;
 function hasKeys(obj) {
 	if (obj) {
 		for (var name_1 in obj) if (obj.hasOwnProperty(name_1)) return true;
@@ -46932,10 +50063,10 @@ function createVisualMappings(option, stateList, supplementVisualOption) {
 }
 function replaceVisualOption(thisOption, newOption, keys) {
 	var has;
-	each$9(keys, function(key) {
+	each$10(keys, function(key) {
 		if (newOption.hasOwnProperty(key) && hasKeys(newOption[key])) has = true;
 	});
-	has && each$9(keys, function(key) {
+	has && each$10(keys, function(key) {
 		if (newOption.hasOwnProperty(key) && hasKeys(newOption[key])) thisOption[key] = clone$2(newOption[key]);
 		else delete thisOption[key];
 	});
@@ -46949,7 +50080,7 @@ function replaceVisualOption(thisOption, newOption, keys) {
 */
 function incrementalApplyVisual(stateList, visualMappings, getValueState, dim) {
 	var visualTypesMap = {};
-	each$9(stateList, function(state) {
+	each$10(stateList, function(state) {
 		visualTypesMap[state] = VisualMapping.prepareVisualTypes(visualMappings[state]);
 	});
 	return { progress: function progress(params, data) {
@@ -47102,7 +50233,7 @@ var TitleView = function(_super) {
 		var padding = layoutRect.margin;
 		var style = titleModel.getItemStyle(["color", "opacity"]);
 		style.fill = titleModel.get("backgroundColor");
-		var rect = new Rect$1({
+		var rect = new Rect$2({
 			shape: {
 				x: groupRect.x - padding[3],
 				y: groupRect.y - padding[0],
@@ -47185,7 +50316,7 @@ var MarkerModel = function(_super) {
 			}
 			if (!markerModel) {
 				if (isInit) fillLabel(markerOpt);
-				each$9(markerOpt.data, function(item) {
+				each$10(markerOpt.data, function(item) {
 					if (item instanceof Array) {
 						fillLabel(item[0]);
 						fillLabel(item[1]);
@@ -47394,7 +50525,7 @@ var MarkerView = function(_super) {
 	};
 	MarkerView.prototype.toggleBlurSeries = function(seriesModelList, isBlur) {
 		var _this = this;
-		each$9(seriesModelList, function(seriesModel) {
+		each$10(seriesModelList, function(seriesModel) {
 			var markerModel = MarkerModel.getMarkerModelFromSeries(seriesModel, _this.type);
 			if (markerModel) markerModel.getData().eachItemGraphicEl(function(el) {
 				if (el) isBlur ? enterBlur(el) : leaveBlur(el);
@@ -47746,7 +50877,7 @@ var LegendModel = function(_super) {
 		var selector = option.selector;
 		var ecModel = this.ecModel;
 		if (selector === true) selector = option.selector = ["all", "inverse"];
-		if (isArray$1(selector)) each$9(selector, function(item, index) {
+		if (isArray$1(selector)) each$10(selector, function(item, index) {
 			isString(item) && (item = { type: item });
 			selector[index] = merge(item, getDefaultSelectorOptions(ecModel, item.type));
 		});
@@ -47810,7 +50941,7 @@ var LegendModel = function(_super) {
 		var selected = this.option.selected;
 		if (this.get("selectedMode") === "single") {
 			var data = this._data;
-			each$9(data, function(dataItem) {
+			each$10(data, function(dataItem) {
 				selected[dataItem.get("name")] = false;
 			});
 		}
@@ -47827,14 +50958,14 @@ var LegendModel = function(_super) {
 	LegendModel.prototype.allSelect = function() {
 		var data = this._data;
 		var selected = this.option.selected;
-		each$9(data, function(dataItem) {
+		each$10(data, function(dataItem) {
 			selected[dataItem.get("name", true)] = true;
 		});
 	};
 	LegendModel.prototype.inverseSelect = function() {
 		var data = this._data;
 		var selected = this.option.selected;
-		each$9(data, function(dataItem) {
+		each$10(data, function(dataItem) {
 			var name = dataItem.get("name", true);
 			if (!selected.hasOwnProperty(name)) selected[name] = true;
 			selected[name] = !selected[name];
@@ -47933,8 +51064,8 @@ var LegendModel = function(_super) {
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
 var curry = curry$1;
-var each$3 = each$9;
-var Group$1 = Group$2;
+var each$3 = each$10;
+var Group$1 = Group$3;
 var LegendView = function(_super) {
 	__extends(LegendView, _super);
 	function LegendView() {
@@ -48153,7 +51284,7 @@ var LegendView = function(_super) {
 			align: textAlign,
 			verticalAlign: "middle"
 		}, { inheritColor: textColor }) }));
-		var hitRect = new Rect$1({
+		var hitRect = new Rect$2({
 			shape: itemGroup.getBoundingRect(),
 			style: { fill: "transparent" }
 		});
@@ -48338,7 +51469,7 @@ function legendSelectActionHandler(methodName, payload, ecModel) {
 	});
 	var allSelectedMap = {};
 	ecModel.eachComponent("legend", function(legendModel) {
-		each$9(selectedMap, function(isSelected, name) {
+		each$10(selectedMap, function(isSelected, name) {
 			legendModel[isSelected ? "select" : "unSelect"](name);
 		});
 		makeSelectedMap(legendModel, allSelectedMap);
@@ -48353,7 +51484,7 @@ function legendSelectActionHandler(methodName, payload, ecModel) {
 }
 function makeSelectedMap(legendModel, out) {
 	var selectedMap = out || {};
-	each$9(legendModel.getData(), function(model) {
+	each$10(legendModel.getData(), function(model) {
 		var name = model.get("name");
 		if (name === "\n" || name === "") return;
 		var isItemSelected = legendModel.isSelected(name);
@@ -48481,7 +51612,7 @@ function mergeAndNormalizeLayoutParams(legendModel, target, raw) {
 /**
 * Separate legend and scrollable legend to reduce package size.
 */
-var Group = Group$2;
+var Group = Group$3;
 var WH = ["width", "height"];
 var XY = ["x", "y"];
 var ScrollableLegendView = function(_super) {
@@ -48614,7 +51745,7 @@ var ScrollableLegendView = function(_super) {
 			};
 			clipShape[wh] = Math.max(maxSize[wh] - controllerRect[wh] - pageButtonGap, 0);
 			clipShape[hw] = mainRect[hw];
-			containerGroup.setClipPath(new Rect$1({ shape: clipShape }));
+			containerGroup.setClipPath(new Rect$2({ shape: clipShape }));
 			containerGroup.__rectSize = clipShape[wh];
 		} else controllerGroup.eachChild(function(child) {
 			child.attr({
@@ -48640,7 +51771,7 @@ var ScrollableLegendView = function(_super) {
 	};
 	ScrollableLegendView.prototype._updatePageInfoView = function(legendModel, pageInfo) {
 		var controllerGroup = this._controllerGroup;
-		each$9(["pagePrev", "pageNext"], function(name) {
+		each$10(["pagePrev", "pageNext"], function(name) {
 			var canJump = pageInfo[name + "DataIndex"] != null;
 			var icon = controllerGroup.childOfName(name);
 			if (icon) {
@@ -48851,7 +51982,7 @@ function createCoordSysRecord(api, coordSysModel) {
 		controller: null
 	};
 	var controller = coordSysRecord.controller = new RoamController(api.getZr());
-	each$9([
+	each$10([
 		"pan",
 		"zoom",
 		"scrollMove"
@@ -48942,7 +52073,7 @@ function installDataZoomRoamProcessor(registers) {
 			subType: "inside"
 		}, function(dataZoomModel) {
 			var dzReferCoordSysWrap = collectReferCoordSysModelInfo(dataZoomModel);
-			each$9(dzReferCoordSysWrap.infoList, function(dzCoordSysInfo) {
+			each$10(dzReferCoordSysWrap.infoList, function(dzCoordSysInfo) {
 				var coordSysUid = dzCoordSysInfo.model.uid;
 				var coordSysRecord = coordSysRecordMap.get(coordSysUid) || coordSysRecordMap.set(coordSysUid, createCoordSysRecord(api, dzCoordSysInfo.model));
 				(coordSysRecord.dataZoomInfoMap || (coordSysRecord.dataZoomInfoMap = createHashMap())).set(dataZoomModel.uid, {
@@ -49194,7 +52325,7 @@ var SliderZoomModel = function(_super) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var Rect = Rect$1;
+var Rect = Rect$2;
 var DEFAULT_FRAME_BORDER_WIDTH = 1;
 var DEFAULT_FILLER_SIZE = 30;
 var DEFAULT_MOVE_HANDLE_SIZE = 7;
@@ -49258,7 +52389,7 @@ var SliderZoomView = function(_super) {
 		this._displayables.brushRect = null;
 		this._resetLocation();
 		this._resetInterval();
-		var barGroup = this._displayables.sliderGroup = new Group$2();
+		var barGroup = this._displayables.sliderGroup = new Group$3();
 		this._renderBackground();
 		this._renderHandle();
 		this._renderDataShadow();
@@ -49284,7 +52415,7 @@ var SliderZoomView = function(_super) {
 			height: coordRect.height
 		};
 		var layoutParams = getLayoutParams(dataZoomModel.option);
-		each$9([
+		each$10([
 			"right",
 			"top",
 			"width",
@@ -49430,7 +52561,7 @@ var SliderZoomView = function(_super) {
 		var dataZoomModel = this.dataZoomModel;
 		function createDataShadowGroup(isSelectedArea) {
 			var model = dataZoomModel.getModel(isSelectedArea ? "selectedDataBackground" : "dataBackground");
-			var group = new Group$2();
+			var group = new Group$3();
 			var polygon = new Polygon({
 				shape: { points: polygonPts },
 				segmentIgnoreThreshold: 1,
@@ -49463,7 +52594,7 @@ var SliderZoomView = function(_super) {
 		var ecModel = this.ecModel;
 		dataZoomModel.eachTargetAxis(function(axisDim, axisIndex) {
 			var seriesModels = dataZoomModel.getAxisProxy(axisDim, axisIndex).getTargetSeriesModels();
-			each$9(seriesModels, function(seriesModel) {
+			each$10(seriesModels, function(seriesModel) {
 				if (result) return;
 				if (showDataShadow !== true && indexOf(SHOW_DATA_SHADOW_SERIES_TYPE, seriesModel.get("type")) < 0) return;
 				var thisAxis = ecModel.getComponent(getAxisMainType(axisDim), axisIndex).axis;
@@ -49516,7 +52647,7 @@ var SliderZoomView = function(_super) {
 				fill: tokens.color.transparent
 			}
 		}));
-		each$9([0, 1], function(handleIndex) {
+		each$10([0, 1], function(handleIndex) {
 			var iconStr = dataZoomModel.get("handleIcon");
 			if (!symbolBuildProxies[iconStr] && iconStr.indexOf("path://") < 0 && iconStr.indexOf("image://") < 0) {
 				iconStr = "path://" + iconStr;
@@ -49564,7 +52695,7 @@ var SliderZoomView = function(_super) {
 		var actualMoveZone = filler;
 		if (brushSelect) {
 			var moveHandleHeight = parsePercent(dataZoomModel.get("moveHandleSize"), size[1]);
-			var moveHandle_1 = displayables.moveHandle = new Rect$1({
+			var moveHandle_1 = displayables.moveHandle = new Rect$2({
 				style: dataZoomModel.getModel("moveHandleStyle").getItemStyle(),
 				silent: true,
 				shape: {
@@ -49584,7 +52715,7 @@ var SliderZoomView = function(_super) {
 			moveHandleIcon.y = size[1] + moveHandleHeight / 2 - .5;
 			moveHandle_1.ensureState("emphasis").style = dataZoomModel.getModel(["emphasis", "moveHandleStyle"]).getItemStyle();
 			var moveZoneExpandSize = Math.min(size[1] / 2, Math.max(moveHandleHeight, 10));
-			actualMoveZone = displayables.moveZone = new Rect$1({
+			actualMoveZone = displayables.moveZone = new Rect$2({
 				invisible: true,
 				shape: {
 					y: size[1] - moveZoneExpandSize,
@@ -49631,7 +52762,7 @@ var SliderZoomView = function(_super) {
 		var handleEnds = this._handleEnds;
 		var handleInterval = asc$1(handleEnds.slice());
 		var size = this._size;
-		each$9([0, 1], function(handleIndex) {
+		each$10([0, 1], function(handleIndex) {
 			var handle = displaybles.handles[handleIndex];
 			var handleHeight = this._handleHeight;
 			handle.attr({
@@ -49668,7 +52799,7 @@ var SliderZoomView = function(_super) {
 			var segGroup = dataShadowSegs[i];
 			var clipPath = segGroup.getClipPath();
 			if (!clipPath) {
-				clipPath = new Rect$1();
+				clipPath = new Rect$2();
 				segGroup.setClipPath(clipPath);
 			}
 			clipPath.setShape({
@@ -49972,7 +53103,7 @@ var defaultOption = {
 var mapVisual = VisualMapping.mapVisual;
 var eachVisual = VisualMapping.eachVisual;
 var isArray = isArray$1;
-var each$2 = each$9;
+var each$2 = each$10;
 var asc = asc$1;
 var linearMap$1 = linearMap$2;
 var VisualMapModel = function(_super) {
@@ -50067,7 +53198,7 @@ var VisualMapModel = function(_super) {
 	* @public
 	*/
 	VisualMapModel.prototype.eachTargetSeries = function(callback, context) {
-		each$9(this.getTargetSeriesIndices(), function(seriesIndex) {
+		each$10(this.getTargetSeriesIndices(), function(seriesIndex) {
 			var seriesModel = this.ecModel.getSeriesByIndex(seriesIndex);
 			if (seriesModel) callback.call(context, seriesModel);
 		}, this);
@@ -50341,7 +53472,7 @@ var ContinuousModel = function(_super) {
 	*/
 	ContinuousModel.prototype.completeVisualOption = function() {
 		_super.prototype.completeVisualOption.apply(this, arguments);
-		each$9(this.stateList, function(state) {
+		each$10(this.stateList, function(state) {
 			var symbolSize = this.option.controller[state].symbolSize;
 			if (symbolSize && symbolSize[0] !== symbolSize[1]) symbolSize[0] = symbolSize[1] / 3;
 		}, this);
@@ -50502,7 +53633,7 @@ var VisualMapView = function(_super) {
 		var visualMapModel = this.visualMapModel;
 		var padding = normalizeCssArray(visualMapModel.get("padding") || 0);
 		var rect = group.getBoundingRect();
-		group.add(new Rect$1({
+		group.add(new Rect$2({
 			z2: -1,
 			silent: true,
 			shape: {
@@ -50541,7 +53672,7 @@ var VisualMapView = function(_super) {
 		}
 		var mappings = visualMapModel.controllerVisuals[forceState || visualMapModel.getValueState(targetValue)];
 		var visualTypes = VisualMapping.prepareVisualTypes(mappings);
-		each$9(visualTypes, function(type) {
+		each$10(visualTypes, function(type) {
 			var visualMapping = mappings[type];
 			if (opts.convertOpacityToAlpha && type === "opacity") {
 				type = "colorAlpha";
@@ -50618,7 +53749,7 @@ function getItemAlign(visualMapModel, api, itemSize) {
 * dataIndexInside means filtered index.
 */
 function makeHighDownBatch(batch, visualMapModel) {
-	each$9(batch || [], function(batchItem) {
+	each$10(batch || [], function(batchItem) {
 		if (batchItem.dataIndex != null) {
 			batchItem.dataIndexInside = batchItem.dataIndex;
 			batchItem.dataIndex = null;
@@ -50633,7 +53764,7 @@ function makeHighDownBatch(batch, visualMapModel) {
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
 var linearMap = linearMap$2;
-var each$1 = each$9;
+var each$1 = each$10;
 var mathMin = Math.min;
 var mathMax = Math.max;
 var HOVER_LINK_SIZE = 12;
@@ -50703,11 +53834,11 @@ var ContinuousView = function(_super) {
 		var useHandle = this._useHandle;
 		var itemAlign = getItemAlign(visualMapModel, this.api, itemSize);
 		var mainGroup = shapes.mainGroup = this._createBarGroup(itemAlign);
-		var gradientBarGroup = new Group$2();
+		var gradientBarGroup = new Group$3();
 		mainGroup.add(gradientBarGroup);
 		gradientBarGroup.add(shapes.outOfRange = createPolygon());
 		gradientBarGroup.add(shapes.inRange = createPolygon(null, useHandle ? getCursor(this._orient) : null, bind$1(this._dragHandle, this, "all", false), bind$1(this._dragHandle, this, "all", true)));
-		gradientBarGroup.setClipPath(new Rect$1({ shape: {
+		gradientBarGroup.setClipPath(new Rect$2({ shape: {
 			x: 0,
 			y: 0,
 			width: itemSize[0],
@@ -50914,7 +54045,7 @@ var ContinuousView = function(_super) {
 	ContinuousView.prototype._createBarGroup = function(itemAlign) {
 		var orient = this._orient;
 		var inverse = this.visualMapModel.get("inverse");
-		return new Group$2(orient === "horizontal" && !inverse ? {
+		return new Group$3(orient === "horizontal" && !inverse ? {
 			scaleX: itemAlign === "bottom" ? 1 : -1,
 			rotation: Math.PI / 2
 		} : orient === "horizontal" && inverse ? {
@@ -51217,7 +54348,7 @@ function getColorVisual(seriesModel, visualMapModel, value, valueState) {
 /**
 * AUTO-GENERATED FILE. DO NOT MODIFY.
 */
-var each = each$9;
+var each = each$10;
 function visualMapPreprocessor(option) {
 	var visualMap = option && option.visualMap;
 	if (!isArray$1(visualMap)) visualMap = visualMap ? [visualMap] : [];
@@ -51229,14 +54360,14 @@ function visualMapPreprocessor(option) {
 		}
 		var pieces = opt.pieces;
 		if (pieces && isArray$1(pieces)) each(pieces, function(piece) {
-			if (isObject$3(piece)) {
+			if (isObject$4(piece)) {
 				if (has(piece, "start") && !has(piece, "min")) piece.min = piece.start;
 				if (has(piece, "end") && !has(piece, "max")) piece.max = piece.end;
 			}
 		});
 		var seriesTargets = opt.seriesTargets;
 		if (seriesTargets && isArray$1(seriesTargets)) each(seriesTargets, function(target) {
-			if (!isObject$3(target) || target.dimension == null) console.warn("Each seriesTarget should have a dimension property");
+			if (!isObject$4(target) || target.dimension == null) console.warn("Each seriesTarget should have a dimension property");
 			if (target.seriesIndex == null && target.seriesId == null) console.warn("Each seriesTarget should have either seriesIndex or seriesId");
 		});
 	});
@@ -51257,7 +54388,7 @@ function installCommon(registers) {
 		return !option.categories && (!(option.pieces ? option.pieces.length > 0 : option.splitNumber > 0) || option.calculable) ? "continuous" : "piecewise";
 	});
 	registers.registerAction(visualMapActionInfo, visualMapActionHander);
-	each$9(visualMapEncodingHandlers, function(handler) {
+	each$10(visualMapEncodingHandlers, function(handler) {
 		registers.registerVisual(registers.PRIORITY.VISUAL.COMPONENT, handler);
 	});
 	registers.registerPreprocessor(visualMapPreprocessor);
@@ -51321,17 +54452,17 @@ var PiecewiseModel = function(_super) {
 		var visualTypesInPieces = {};
 		var visualTypes = VisualMapping.listVisualTypes();
 		var isCategory = this.isCategory();
-		each$9(option.pieces, function(piece) {
-			each$9(visualTypes, function(visualType) {
+		each$10(option.pieces, function(piece) {
+			each$10(visualTypes, function(visualType) {
 				if (piece.hasOwnProperty(visualType)) visualTypesInPieces[visualType] = 1;
 			});
 		});
-		each$9(visualTypesInPieces, function(v, visualType) {
+		each$10(visualTypesInPieces, function(v, visualType) {
 			var exists = false;
-			each$9(this.stateList, function(state) {
+			each$10(this.stateList, function(state) {
 				exists = exists || has(option, state, visualType) || has(option.target, state, visualType);
 			}, this);
-			!exists && each$9(this.stateList, function(state) {
+			!exists && each$10(this.stateList, function(state) {
 				(option[state] || (option[state] = {}))[visualType] = visualDefault.get(visualType, state === "inRange" ? "active" : "inactive", isCategory);
 			});
 		}, this);
@@ -51345,13 +54476,13 @@ var PiecewiseModel = function(_super) {
 		var pieceList = this._pieceList;
 		var selected = (isInit ? thisOption : newOption).selected || {};
 		thisOption.selected = selected;
-		each$9(pieceList, function(piece, index) {
+		each$10(pieceList, function(piece, index) {
 			var key = this.getSelectedMapKey(piece);
 			if (!selected.hasOwnProperty(key)) selected[key] = true;
 		}, this);
 		if (thisOption.selectedMode === "single") {
 			var hasSel_1 = false;
-			each$9(pieceList, function(piece, index) {
+			each$10(pieceList, function(piece, index) {
 				var key = this.getSelectedMapKey(piece);
 				if (selected[key]) hasSel_1 ? selected[key] = false : hasSel_1 = true;
 			}, this);
@@ -51458,7 +54589,7 @@ var PiecewiseModel = function(_super) {
 			edge !== Infinity && pieceList.push({ interval: [edge, Infinity] });
 		}
 		var curr = -Infinity;
-		each$9(pieceList, function(piece) {
+		each$10(pieceList, function(piece) {
 			var interval = piece.interval;
 			if (interval) {
 				interval[0] > curr && setStop([curr, interval[0]], "outOfRange");
@@ -51522,14 +54653,14 @@ var resetMethods = {
 			close: [0, 0]
 		});
 		reformIntervals(outPieceList);
-		each$9(outPieceList, function(piece, index) {
+		each$10(outPieceList, function(piece, index) {
 			piece.index = index;
 			piece.text = this.formatValueText(piece.interval);
 		}, this);
 	},
 	categories: function(outPieceList) {
 		var thisOption = this.option;
-		each$9(thisOption.categories, function(cate) {
+		each$10(thisOption.categories, function(cate) {
 			outPieceList.push({
 				text: this.formatValueText(cate, true),
 				value: cate
@@ -51539,8 +54670,8 @@ var resetMethods = {
 	},
 	pieces: function(outPieceList) {
 		var thisOption = this.option;
-		each$9(thisOption.pieces, function(pieceListItem, index) {
-			if (!isObject$3(pieceListItem)) pieceListItem = { value: pieceListItem };
+		each$10(thisOption.pieces, function(pieceListItem, index) {
+			if (!isObject$4(pieceListItem)) pieceListItem = { value: pieceListItem };
 			var item = {
 				text: "",
 				index
@@ -51587,7 +54718,7 @@ var resetMethods = {
 		}, this);
 		normalizeReverse(thisOption, outPieceList);
 		reformIntervals(outPieceList);
-		each$9(outPieceList, function(piece) {
+		each$10(outPieceList, function(piece) {
 			var close = piece.close;
 			var edgeSymbols = [["<", "≤"][close[1]], [">", "≥"][close[0]]];
 			piece.text = piece.text || this.formatValueText(piece.value != null ? piece.value : piece.interval, false, edgeSymbols);
@@ -51623,9 +54754,9 @@ var PiecewiseVisualMapView = function(_super) {
 		var showLabel = retrieve(visualMapModel.get("showLabel", true), !endsText);
 		var silent = !visualMapModel.get("selectedMode");
 		endsText && this._renderEndsText(thisGroup, endsText[0], itemSize, showLabel, itemAlign);
-		each$9(viewData.viewPieceList, function(item) {
+		each$10(viewData.viewPieceList, function(item) {
 			var piece = item.piece;
-			var itemGroup = new Group$2();
+			var itemGroup = new Group$3();
 			itemGroup.onclick = bind$1(this._onItemClick, this, piece);
 			this._enableHoverLink(itemGroup, item.indexInModelPieceList);
 			var representValue = visualMapModel.getRepresentValue(piece);
@@ -51684,7 +54815,7 @@ var PiecewiseVisualMapView = function(_super) {
 	};
 	PiecewiseVisualMapView.prototype._renderEndsText = function(group, text, itemSize, showLabel, itemAlign) {
 		if (!text) return;
-		var itemGroup = new Group$2();
+		var itemGroup = new Group$3();
 		var textStyleModel = this.visualMapModel.textStyleModel;
 		itemGroup.add(new ZRText({ style: createTextStyle(textStyleModel, {
 			x: showLabel ? itemAlign === "right" ? itemSize[0] : 0 : itemSize[0] / 2,
@@ -51731,7 +54862,7 @@ var PiecewiseVisualMapView = function(_super) {
 		var newKey = visualMapModel.getSelectedMapKey(piece);
 		if (selectedMode === "single" || selectedMode === true) {
 			selected[newKey] = true;
-			each$9(selected, function(o, key) {
+			each$10(selected, function(o, key) {
 				selected[key] = key === newKey;
 			});
 		} else selected[newKey] = !selected[newKey];
@@ -52073,7 +55204,7 @@ function createCompoundPathCSSAnimation(el, attrs, scope) {
 	var composedAnim = {};
 	var cssAnimationCfg;
 	var cssAnimationName;
-	each$9(paths, function(path) {
+	each$10(paths, function(path) {
 		var subScope = createBrushScope(scope.zrId);
 		subScope.animation = true;
 		createCSSAnimation(path, {}, subScope, true);
@@ -52690,7 +55821,7 @@ function createElm(vnode) {
 			var ch = children[i];
 			if (ch != null) appendChild(elm, createElm(ch));
 		}
-		else if (isDef(vnode.text) && !isObject$3(vnode.text)) appendChild(elm, createTextNode(vnode.text));
+		else if (isDef(vnode.text) && !isObject$4(vnode.text)) appendChild(elm, createTextNode(vnode.text));
 	} else vnode.elm = createTextNode(vnode.text);
 	return vnode.elm;
 }
@@ -53099,7 +56230,7 @@ var Layer = function(_super) {
 		var dom;
 		dpr = dpr || devicePixelRatio;
 		if (typeof id === "string") dom = createDom(id, painter, dpr);
-		else if (isObject$3(id)) {
+		else if (isObject$4(id)) {
 			dom = id;
 			id = dom.id;
 		}
@@ -53297,7 +56428,7 @@ var Layer = function(_super) {
 			}
 		}
 		if (!repaintRects || haveMotionBLur) doClear(0, 0, width, height);
-		else if (repaintRects.length) each$9(repaintRects, function(rect) {
+		else if (repaintRects.length) each$10(repaintRects, function(rect) {
 			doClear(rect.x * dpr, rect.y * dpr, rect.width * dpr, rect.height * dpr);
 		});
 	};
@@ -53435,7 +56566,7 @@ var CanvasPainter = function() {
 	};
 	CanvasPainter.prototype.refresh = function(optOrPaintAll) {
 		var opt;
-		if (optOrPaintAll && !isObject$3(optOrPaintAll)) opt = { paintAll: !!optOrPaintAll };
+		if (optOrPaintAll && !isObject$4(optOrPaintAll)) opt = { paintAll: !!optOrPaintAll };
 		else opt = optOrPaintAll || {};
 		var refresh = retrieve2(opt.refresh, true);
 		var refreshHover = retrieve2(opt.refreshHover, false);
@@ -53847,7 +56978,7 @@ var CanvasPainter = function() {
 		return this;
 	};
 	CanvasPainter.prototype.clearLayer = function(zlevel) {
-		each$9(this._i.layers[zlevel], function(layer) {
+		each$10(this._i.layers[zlevel], function(layer) {
 			if (layer && !layer.__builtin__) layer.clear();
 		});
 	};
@@ -53907,10 +57038,10 @@ function install(registers) {
 	registers.registerPainter("canvas", CanvasPainter);
 }
 
-// src/platform/viz/echarts-core.ts
+// ../../packages/visualization/dist/chart-theme-BIhz2nut.js
 /**
 * Tree-shaken ECharts core — the single source of truth for the `echarts`
-* instance across the app. Importing from here (instead of the full `"echarts"`
+* instance across the workspace. Importing from here (instead of the full `"echarts"`
 * build) cuts ~1 MB to ~150-400 KB and guarantees ONE registry so charts never
 * render blank from a split registry.
 *
@@ -53921,17 +57052,21 @@ function install(registers) {
 * or web-font symbol — bundle GeoJSON locally and `echarts.registerMap(...)`.
 */
 use([
-	install$24,
+	install$28,
+	install$29,
+	install$27,
 	install$25,
-	install$23,
-	install$21,
 	install$19,
+	install$21,
+	install$23,
+	install$22,
 	install$20,
 	install$18,
 	install$17,
 	install$15,
 	install$13,
 	install$8,
+	install$24,
 	install$12,
 	install$2,
 	install$5,
@@ -53940,6 +57075,275 @@ use([
 	install,
 	install$1
 ]);
+
+// ../../node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
+/**
+* @license
+* Copyright 2019 Google LLC
+* SPDX-License-Identifier: Apache-2.0
+*/
+const proxyMarker = Symbol("Comlink.proxy");
+const createEndpoint = Symbol("Comlink.endpoint");
+const releaseProxy = Symbol("Comlink.releaseProxy");
+const finalizer = Symbol("Comlink.finalizer");
+const throwMarker = Symbol("Comlink.thrown");
+const isObject = (val) => typeof val === "object" && val !== null || typeof val === "function";
+/**
+* Allows customizing the serialization of certain values.
+*/
+const transferHandlers = /* @__PURE__ */ new Map([["proxy", {
+	canHandle: (val) => isObject(val) && val[proxyMarker],
+	serialize(obj) {
+		const { port1, port2 } = new MessageChannel();
+		expose(obj, port1);
+		return [port2, [port2]];
+	},
+	deserialize(port) {
+		port.start();
+		return wrap(port);
+	}
+}], ["throw", {
+	canHandle: (value) => isObject(value) && throwMarker in value,
+	serialize({ value }) {
+		let serialized;
+		if (value instanceof Error) serialized = {
+			isError: true,
+			value: {
+				message: value.message,
+				name: value.name,
+				stack: value.stack
+			}
+		};
+		else serialized = {
+			isError: false,
+			value
+		};
+		return [serialized, []];
+	},
+	deserialize(serialized) {
+		if (serialized.isError) throw Object.assign(new Error(serialized.value.message), serialized.value);
+		throw serialized.value;
+	}
+}]]);
+function isAllowedOrigin(allowedOrigins, origin) {
+	for (const allowedOrigin of allowedOrigins) {
+		if (origin === allowedOrigin || allowedOrigin === "*") return true;
+		if (allowedOrigin instanceof RegExp && allowedOrigin.test(origin)) return true;
+	}
+	return false;
+}
+function expose(obj, ep = globalThis, allowedOrigins = ["*"]) {
+	ep.addEventListener("message", function callback(ev) {
+		if (!ev || !ev.data) return;
+		if (!isAllowedOrigin(allowedOrigins, ev.origin)) {
+			console.warn(`Invalid origin '${ev.origin}' for comlink proxy`);
+			return;
+		}
+		const { id, type, path } = Object.assign({ path: [] }, ev.data);
+		const argumentList = (ev.data.argumentList || []).map(fromWireValue);
+		let returnValue;
+		try {
+			const parent = path.slice(0, -1).reduce((obj, prop) => obj[prop], obj);
+			const rawValue = path.reduce((obj, prop) => obj[prop], obj);
+			switch (type) {
+				case "GET":
+					returnValue = rawValue;
+					break;
+				case "SET":
+					parent[path.slice(-1)[0]] = fromWireValue(ev.data.value);
+					returnValue = true;
+					break;
+				case "APPLY":
+					returnValue = rawValue.apply(parent, argumentList);
+					break;
+				case "CONSTRUCT":
+					returnValue = proxy(new rawValue(...argumentList));
+					break;
+				case "ENDPOINT":
+					{
+						const { port1, port2 } = new MessageChannel();
+						expose(obj, port2);
+						returnValue = transfer(port1, [port1]);
+					}
+					break;
+				case "RELEASE":
+					returnValue = void 0;
+					break;
+				default: return;
+			}
+		} catch (value) {
+			returnValue = {
+				value,
+				[throwMarker]: 0
+			};
+		}
+		Promise.resolve(returnValue).catch((value) => {
+			return {
+				value,
+				[throwMarker]: 0
+			};
+		}).then((returnValue) => {
+			const [wireValue, transferables] = toWireValue(returnValue);
+			ep.postMessage(Object.assign(Object.assign({}, wireValue), { id }), transferables);
+			if (type === "RELEASE") {
+				ep.removeEventListener("message", callback);
+				closeEndPoint(ep);
+				if (finalizer in obj && typeof obj[finalizer] === "function") obj[finalizer]();
+			}
+		}).catch((error) => {
+			const [wireValue, transferables] = toWireValue({
+				value: /* @__PURE__ */ new TypeError("Unserializable return value"),
+				[throwMarker]: 0
+			});
+			ep.postMessage(Object.assign(Object.assign({}, wireValue), { id }), transferables);
+		});
+	});
+	if (ep.start) ep.start();
+}
+function isMessagePort(endpoint) {
+	return endpoint.constructor.name === "MessagePort";
+}
+function closeEndPoint(endpoint) {
+	if (isMessagePort(endpoint)) endpoint.close();
+}
+function wrap(ep, target) {
+	const pendingListeners = /* @__PURE__ */ new Map();
+	ep.addEventListener("message", function handleMessage(ev) {
+		const { data } = ev;
+		if (!data || !data.id) return;
+		const resolver = pendingListeners.get(data.id);
+		if (!resolver) return;
+		try {
+			resolver(data);
+		} finally {
+			pendingListeners.delete(data.id);
+		}
+	});
+	return createProxy(ep, pendingListeners, [], target);
+}
+function throwIfProxyReleased(isReleased) {
+	if (isReleased) throw new Error("Proxy has been released and is not useable");
+}
+function releaseEndpoint(ep) {
+	return requestResponseMessage(ep, /* @__PURE__ */ new Map(), { type: "RELEASE" }).then(() => {
+		closeEndPoint(ep);
+	});
+}
+const proxyCounter = /* @__PURE__ */ new WeakMap();
+const proxyFinalizers = "FinalizationRegistry" in globalThis && new FinalizationRegistry((ep) => {
+	const newCount = (proxyCounter.get(ep) || 0) - 1;
+	proxyCounter.set(ep, newCount);
+	if (newCount === 0) releaseEndpoint(ep);
+});
+function registerProxy(proxy, ep) {
+	const newCount = (proxyCounter.get(ep) || 0) + 1;
+	proxyCounter.set(ep, newCount);
+	if (proxyFinalizers) proxyFinalizers.register(proxy, ep, proxy);
+}
+function unregisterProxy(proxy) {
+	if (proxyFinalizers) proxyFinalizers.unregister(proxy);
+}
+function createProxy(ep, pendingListeners, path = [], target = function() {}) {
+	let isProxyReleased = false;
+	const proxy = new Proxy(target, {
+		get(_target, prop) {
+			throwIfProxyReleased(isProxyReleased);
+			if (prop === releaseProxy) return () => {
+				unregisterProxy(proxy);
+				releaseEndpoint(ep);
+				pendingListeners.clear();
+				isProxyReleased = true;
+			};
+			if (prop === "then") {
+				if (path.length === 0) return { then: () => proxy };
+				const r = requestResponseMessage(ep, pendingListeners, {
+					type: "GET",
+					path: path.map((p) => p.toString())
+				}).then(fromWireValue);
+				return r.then.bind(r);
+			}
+			return createProxy(ep, pendingListeners, [...path, prop]);
+		},
+		set(_target, prop, rawValue) {
+			throwIfProxyReleased(isProxyReleased);
+			const [value, transferables] = toWireValue(rawValue);
+			return requestResponseMessage(ep, pendingListeners, {
+				type: "SET",
+				path: [...path, prop].map((p) => p.toString()),
+				value
+			}, transferables).then(fromWireValue);
+		},
+		apply(_target, _thisArg, rawArgumentList) {
+			throwIfProxyReleased(isProxyReleased);
+			const last = path[path.length - 1];
+			if (last === createEndpoint) return requestResponseMessage(ep, pendingListeners, { type: "ENDPOINT" }).then(fromWireValue);
+			if (last === "bind") return createProxy(ep, pendingListeners, path.slice(0, -1));
+			const [argumentList, transferables] = processArguments(rawArgumentList);
+			return requestResponseMessage(ep, pendingListeners, {
+				type: "APPLY",
+				path: path.map((p) => p.toString()),
+				argumentList
+			}, transferables).then(fromWireValue);
+		},
+		construct(_target, rawArgumentList) {
+			throwIfProxyReleased(isProxyReleased);
+			const [argumentList, transferables] = processArguments(rawArgumentList);
+			return requestResponseMessage(ep, pendingListeners, {
+				type: "CONSTRUCT",
+				path: path.map((p) => p.toString()),
+				argumentList
+			}, transferables).then(fromWireValue);
+		}
+	});
+	registerProxy(proxy, ep);
+	return proxy;
+}
+function myFlat(arr) {
+	return Array.prototype.concat.apply([], arr);
+}
+function processArguments(argumentList) {
+	const processed = argumentList.map(toWireValue);
+	return [processed.map((v) => v[0]), myFlat(processed.map((v) => v[1]))];
+}
+const transferCache = /* @__PURE__ */ new WeakMap();
+function transfer(obj, transfers) {
+	transferCache.set(obj, transfers);
+	return obj;
+}
+function proxy(obj) {
+	return Object.assign(obj, { [proxyMarker]: true });
+}
+function toWireValue(value) {
+	for (const [name, handler] of transferHandlers) if (handler.canHandle(value)) {
+		const [serializedValue, transferables] = handler.serialize(value);
+		return [{
+			type: "HANDLER",
+			name,
+			value: serializedValue
+		}, transferables];
+	}
+	return [{
+		type: "RAW",
+		value
+	}, transferCache.get(value) || []];
+}
+function fromWireValue(value) {
+	switch (value.type) {
+		case "HANDLER": return transferHandlers.get(value.name).deserialize(value.value);
+		case "RAW": return value.value;
+	}
+}
+function requestResponseMessage(ep, pendingListeners, msg, transfers) {
+	return new Promise((resolve) => {
+		const id = generateUUID();
+		pendingListeners.set(id, resolve);
+		if (ep.start) ep.start();
+		ep.postMessage(Object.assign({ id }, msg), transfers);
+	});
+}
+function generateUUID() {
+	return new Array(4).fill(0).map(() => Math.floor(Math.random() * Number.MAX_SAFE_INTEGER).toString(16)).join("-");
+}
 
 // src/workers/chart.worker.ts
 /**

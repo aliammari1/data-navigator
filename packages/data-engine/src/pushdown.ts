@@ -3,7 +3,7 @@
  *
  * Pure, side-effect-free SQL string builders (no DuckDB import) usable from
  * either the renderer (constructing SQL passed to `runReadOnlyQuery` /
- * `runReadOnlyQueryArrow`) or the Electron main process.
+ * `runReadOnlyQueryArrow`) or the Tauri main process.
  *
  * Goal (architecture §2, brief §1.3–§1.4): collapse the per-column query fan-out
  * and `OFFSET` deep-paging that dominate load time into single-scan pushdown
@@ -261,15 +261,15 @@ export function countCacheKey(view: string, where?: string): string {
 
 // ─── Keyset / seek pagination — replace LIMIT n OFFSET (§1.4) ──────────────────
 
-type SortDirection = "ASC" | "DESC";
+export type SortDirection = "ASC" | "DESC";
 
-interface KeysetSortKey {
+export interface KeysetSortKey {
   /** Column to sort by (quoted internally). */
   column: string;
   direction?: SortDirection;
 }
 
-interface KeysetCursor {
+export interface KeysetCursor {
   /**
    * Last-seen values for each sort key, in the SAME order as `sortKeys`.
    * The trailing tiebreaker `rowid` value (number) is supplied separately.

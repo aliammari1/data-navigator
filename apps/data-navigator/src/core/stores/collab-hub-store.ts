@@ -1,19 +1,17 @@
-"use client";
-
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { readLANSettings, saveLANSettings } from "@/platform/lan/lan-collab";
+import { readLANSettings, saveLANSettings } from "@/adapters/lan/lan-collab";
 import {
   createDrizzleStorage,
   createSelectors,
   durablePersist,
   STORAGE_KEYS,
-} from "@/platform/storage";
+} from "@/adapters/storage";
 
 // ─── Types (UI-only local prefs) ──────────────────────────────────────────────
 //
 // Collaborative state (annotations, approvals, audit, presence) now lives in the
-// platform Yjs doc (`@/platform/collab`) so it merges across tabs + LAN peers and
+// platform Yjs doc (`@dn/collaboration/crdt`) so it merges across tabs + LAN peers and
 // survives reload via y-indexeddb. This store keeps ONLY local UI preferences
 // that have no business syncing: the display name, last-used note styling, the
 // list of locally-shared report links, and the bound LAN session code.
@@ -45,7 +43,7 @@ type CollabHubState = {
   shareReport: (report: SharedReport) => void;
   /**
    * Binds the collaboration "session code" to the real LAN room + pairing code
-   * managed by `@/platform/lan/lan-collab` (what teammates actually enter to
+   * managed by `@/adapters/lan/lan-collab` (what teammates actually enter to
    * join), instead of a cosmetic random string. Returns null when no LAN
    * identity is configured yet.
    */

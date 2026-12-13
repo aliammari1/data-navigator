@@ -37,6 +37,16 @@
         "types": "./dist/plugin/index.d.cts",
         "default": "./dist/plugin/index.cjs"
       }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui/index.d.ts",
+        "default": "./dist/ui/index.js"
+      },
+      "require": {
+        "types": "./dist/ui/index.d.cts",
+        "default": "./dist/ui/index.cjs"
+      }
     }
   },
   "files": [
@@ -46,12 +56,17 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
   },
   "dependencies": {
     "@dn/core": "workspace:*",
     "@dn/plugin-sdk": "workspace:*",
-    "@dn/ui": "workspace:*"
+    "@dn/ui": "workspace:*",
+    "@tanstack/react-virtual": "3.14.22",
+    "fuse.js": "7.4.2",
+    "lucide-react": "1.23.0",
+    "motion": "12.42.2",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "react": "^19.0.0",

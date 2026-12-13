@@ -4,7 +4,7 @@ import { formatBytes } from "../src/index";
 
 describe("portable core contracts", () => {
   it("formats a fractional data size for application displays", () => {
-    expect(formatBytes(1536)).toBe("1.5 KB");
+    expect(formatBytes(1536)).toBe("1,5 KB");
     expect(formatBytes(Number.NaN)).toBe("—");
   });
 

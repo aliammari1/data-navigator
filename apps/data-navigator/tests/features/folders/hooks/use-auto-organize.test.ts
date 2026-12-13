@@ -41,7 +41,7 @@ const mockMoveDataset = vi.hoisted(() => vi.fn());
 
 // ─── Module mocks (must be before any imports from those paths) ───────────────
 
-vi.mock("@/platform/ai/provider", () => ({
+vi.mock("@/adapters/ai/provider", () => ({
   useAI: () => ({
     generateStructured: mockGenerateStructured,
     progress: mockProgress.value,
@@ -75,7 +75,7 @@ vi.mock("@/core/stores/folders-store", () => ({
 
 // ─── Import the real hook AFTER mocks are registered ─────────────────────────
 
-import { useAutoOrganize } from "@/features/folders/hooks/use-auto-organize";
+import { useAutoOrganize } from "@/adapters/catalog/use-auto-organize";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

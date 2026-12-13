@@ -1,10 +1,6 @@
+import { type ActiveFilter, type ChatMessage, useMoudirChatStore } from "@dn/ai-assistant/client";
+import { generateExecutivePresentation } from "@dn/ai-assistant/export";
 import { describe, expect, it, vi } from "vitest";
-import { generateExecutivePresentation } from "@/features/data-formulator/core/presentation/deck-generator";
-import {
-  type ActiveFilter,
-  type ChatMessage,
-  useMoudirChatStore,
-} from "@/features/data-formulator/store/moudir-chat-store";
 
 // Marp Core is used natively for presentation generation
 

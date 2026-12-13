@@ -1,12 +1,11 @@
-import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
-
 import {
   useContextBus,
   useContextBusActions,
   useCrossFilter,
   useSelection,
-} from "@/features/desktop/core/context-bus";
+} from "@dn/desktop/context-bus";
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 
 // ─── Reset store between tests ───────────────────────────────────────────────
 // useContextBus is intentionally NOT persisted; we reset only the data fields

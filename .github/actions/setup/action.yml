@@ -1,14 +1,9 @@
-# facts: Shared composite setup for data-navigator (private, offline-first Electron + Next.js 16
-# app on pnpm). Single drop-in `uses: $/.github/actions/setup` step that installs pnpm,
-# sets up Node with the pnpm-store cache, restores the Next build cache, and installs deps with a
-# frozen lockfile. Used by ci.yml and security.yml (and ready to replace the inline setup
-# blocks in electron-windows.yml). Assumes the caller has already run
-# actions/checkout (LFS handling stays explicit in each workflow). No GGUF/model download here.
-# All action refs used in workflows are SHA-locked in .github/workflows/actions.lock.
+# Shared composite setup for Data Navigator (Vite 8 + Tauri 2 + pnpm monorepo).
+# All action refs are SHA-locked in .github/workflows/actions.lock via gh actions-lock.
 name: Set up pnpm + Node + caches
 description: >-
   Install pnpm (version read from package.json's packageManager field), configure
-  Node with the pnpm store cache, restore the Next.js build cache, and install
+  Node with the pnpm store cache, restore the Turborepo cache, and install
   dependencies with a frozen lockfile.
 
 inputs:
@@ -25,16 +20,11 @@ runs:
   using: composite
   steps:
     - name: Set up pnpm
-      # SHA-locked in .github/workflows/actions.lock via gh actions-lock.
       uses: pnpm/action-setup@v6.1.1
       with:
-        # pnpm version is read from the `packageManager` field in package.json
-        # (the single source of truth). Passing it here too is now a hard error in
-        # pnpm/action-setup (ERR_PNPM_BAD_PM_VERSION).
         run_install: false
 
     - name: Set up Node.js
-      # Caches the pnpm store (not node_modules), keyed off pnpm-lock.yaml.
       uses: actions/setup-node@v6.5.0
       with:
         node-version: ${{ inputs.node-version }}
@@ -50,16 +40,6 @@ runs:
         restore-keys: |
           turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
           turbo-${{ runner.os }}-
-
-    - name: Cache Next.js build
-      if: inputs.install == 'true'
-      # Key matches the inline setup blocks in the Electron workflows so caches are shared.
-      uses: actions/cache@v6.1.0
-      with:
-        path: apps/data-navigator/.next/cache
-        key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/data-navigator/src/**', 'apps/data-navigator/next.config.ts', 'packages/**/src/**') }}
-        restore-keys: |
-          nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
     - name: Install dependencies
       if: inputs.install == 'true'

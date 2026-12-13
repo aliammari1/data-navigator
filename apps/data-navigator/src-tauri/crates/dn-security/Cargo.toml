@@ -1,0 +1,19 @@
+[package]
+name = "dn-security"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "SQLCipher database encryption, password-encrypted local vault custody, and owner-only file mode primitives for Data Navigator"
+
+[features]
+default = []
+test-support = []
+
+[lints]
+workspace = true
+
+[dependencies]
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
+rand = "0.8"
+hex = "0.4"
+uuid = { version = "1", features = ["v4"] }

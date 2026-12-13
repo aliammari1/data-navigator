@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
+import type { FSNode } from "@dn/data-catalog";
 import {
   breadcrumbPath,
   buildFolderIndex,
   computeFolderSizes,
   flattenVisible,
   wouldCreateCycle,
-} from "@/features/folders/lib/folder-tree";
-import type { FSNode } from "@/features/folders/types";
+} from "@dn/data-catalog/model";
+import { describe, expect, it } from "vitest";
 
 // ---------------------------------------------------------------------------
 // Helpers

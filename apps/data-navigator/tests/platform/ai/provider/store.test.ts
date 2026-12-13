@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // ─── Mock external dependencies ───────────────────────────────────────────────
 // These are mocked so store.ts's own logic is the subject under test.
 
-vi.mock("@/platform/storage", () => ({
+vi.mock("@/adapters/storage", () => ({
   createDrizzleStorage: vi.fn(() => ({
     getItem: vi.fn().mockResolvedValue(null),
     setItem: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock("@/platform/storage", () => ({
 }));
 
 // Mock registry functions so we can control availability / default provider
-vi.mock("@/platform/ai/provider/registry", () => ({
+vi.mock("@/adapters/ai/provider/registry", () => ({
   detectAvailability: vi.fn(),
   getProvider: vi.fn(),
   pickDefaultProvider: vi.fn(),
@@ -23,8 +23,8 @@ import {
   detectAvailability,
   getProvider,
   pickDefaultProvider,
-} from "@/platform/ai/provider/registry";
-import { useAIRuntimeStore } from "@/platform/ai/provider/store";
+} from "@/adapters/ai/provider/registry";
+import { useAIRuntimeStore } from "@/adapters/ai/provider/store";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

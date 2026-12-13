@@ -58,6 +58,6 @@ if (fs.existsSync(rootCa)) {
 console.log("\nCollab TLS ready:");
 console.log(`  cert: ${certPath}`);
 console.log(`  key:  ${keyPath}`);
-console.log("\nElectron host reads:");
+console.log("\nTauri host reads:");
 console.log(`  <userData>/data-navigator/collab-tls/{cert.pem,key.pem,rootCA.pem}`);
 console.log("Export rootCA.pem from the LAN panel for browser guests to install on their OS.\n");

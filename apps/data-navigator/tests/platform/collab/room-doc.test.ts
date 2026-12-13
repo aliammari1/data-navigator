@@ -3,14 +3,14 @@
  *
  * Contract tests for the singleton-backed room substrate: room handles must be
  * views onto the app `ydoc` (same roots, same shared Awareness) so the LAN
- * transport in `@/platform/lan/lan-collab` is the ONLY provider ever attached
+ * transport in `@/adapters/lan/lan-collab` is the ONLY provider ever attached
  * to the document — the old per-room Y.Doc/Awareness/provider stack duplicated
  * every peer and forked the CRDT state.
  */
+
+import { acquireRoomDoc, getAppAwareness, releaseRoom, ydoc } from "@dn/collaboration/crdt";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { getAppAwareness, ydoc } from "@/platform/collab/collab";
-import { acquireRoomDoc, releaseRoom } from "@/platform/collab/room-doc";
 
 describe("acquireRoomDoc (singleton-backed)", () => {
   it("returns a stable handle per roomId", () => {

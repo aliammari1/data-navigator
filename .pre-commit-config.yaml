@@ -1,0 +1,294 @@
+# prek (https://prek.j178.dev/) — the local CI gate.
+# Pinned @j178/prek dev dependency; hooks installed by `pnpm run setup:hooks` / `prepare`.
+#
+# Philosophy: anything that fails a PR must fail locally first.
+#   pre-commit : fast hygiene, formatting, secret/workflow security, commit message.
+#   pre-push   : the expensive CI gates (static analysis, audits, tests, Rust checks).
+# Remote hooks are prek-managed, so contributors do not need Python, Go, Node, or
+# Rust toolchains installed just to run them. Biome and Rust intentionally use the
+# repository-pinned versions/toolchain to match CI exactly.
+#
+# Manual full run: pnpm run check:hooks
+
+minimum_prek_version: "0.6.1"
+
+default_install_hook_types:
+  - pre-commit
+  - commit-msg
+  - pre-push
+
+default_stages: [pre-commit]
+
+fail_fast: false
+
+priorities:
+  fix: 0
+  fix-source: 1
+  hygiene: 5
+  security: 10
+  static: 20
+  static-workspaces: 21
+  static-architecture: 22
+  static-deps: 23
+  static-deadcode: 24
+  static-provenance: 25
+  static-portability: 26
+  audit: 30
+  audit-rust: 31
+  test: 35
+  test-affected: 36
+  test-rust: 37
+
+exclude: |
+  (?x)^(
+    apps/data-navigator/src-tauri/target/|
+    apps/data-navigator/src-tauri/gen/|
+    apps/data-navigator/src/adapters/desktop/bindings/|
+    apps/data-navigator/src/routeTree\.gen\.ts|
+    apps/data-navigator/public/workers/|
+    pnpm-lock\.yaml|
+    .*\.lock
+  )
+
+repos:
+  # ── Generic hygiene (prek uses its built-in Rust fast path for these) ──────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        # Unified diff context lines include a required leading space.
+        exclude: ^patches/.*\.patch$
+        stages: [pre-commit]
+        priority: fix
+        stage_fixed: true
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+        priority: fix
+        stage_fixed: true
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        stages: [pre-commit]
+        priority: fix
+        stage_fixed: true
+      - id: check-yaml
+        stages: [pre-commit]
+        priority: hygiene
+      - id: check-json
+        # tsconfig files are JSONC (comments/trailing commas), not strict JSON.
+        exclude: (^|/)tsconfig[^/]*\.json$
+        stages: [pre-commit]
+        priority: hygiene
+      - id: check-toml
+        stages: [pre-commit]
+        priority: hygiene
+      - id: check-merge-conflict
+        stages: [pre-commit]
+        priority: hygiene
+      - id: detect-private-key
+        stages: [pre-commit]
+        priority: hygiene
+      - id: check-added-large-files
+        stages: [pre-commit]
+        priority: hygiene
+
+  # ── Repository-pinned Biome (same version as pnpm/CI) ───────────────────────
+  - repo: local
+    hooks:
+      - id: biome
+        name: Biome (format and lint staged files)
+        entry: ./node_modules/.bin/biome check --write --no-errors-on-unmatched
+        language: system
+        types: [file]
+        files: \.(js|jsx|mjs|cjs|ts|tsx|json|jsonc|css|md|ya?ml)$
+        require_serial: true
+        stages: [pre-commit]
+        priority: fix-source
+        stage_fixed: true
+
+  # ── Security and workflow checks ───────────────────────────────────────────
+  - repo: https://github.com/crate-ci/typos
+    rev: v1.53.0
+    hooks:
+      - id: typos
+        args: ["--config", "_typos.toml", "--force-exclude"]
+        stages: [pre-commit]
+        priority: hygiene
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: Gitleaks (staged secrets)
+        args: ["--config", ".gitleaks.toml"]
+        stages: [pre-commit]
+        priority: security
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        name: actionlint (GitHub Actions workflows)
+        files: ^\.github/workflows/
+        stages: [pre-commit]
+        priority: security
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        name: zizmor (workflow security, high severity)
+        # Adding args replaces the manifest default, so keep --no-progress.
+        args: ["--no-progress", "--min-severity", "high"]
+        files: ^\.github/workflows/
+        stages: [pre-commit]
+        priority: security
+        require_serial: true
+
+  - repo: local
+    hooks:
+      - id: actions-lock
+        name: Verify actions.lock
+        entry: gh actions-lock --verify-local
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-commit]
+        priority: security
+
+  # ── Commit message convention ──────────────────────────────────────────────
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        args: ["--strict"]
+        stages: [commit-msg]
+
+  # ── Pre-push: the PR gates ─────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: static-analysis
+        name: Biome lint + format check + TypeScript typecheck
+        entry: pnpm run lint && pnpm run format:check && pnpm run typecheck
+        language: system
+        shell: bash
+        pass_filenames: false
+        include_deleted: true
+        files: \.(ts|tsx|js|jsx|mjs|cjs|json|jsonc)$
+        stages: [pre-push]
+        priority: static
+
+      - id: workspace-boundaries
+        name: Workspace boundaries
+        entry: pnpm run check:workspaces
+        language: system
+        pass_filenames: false
+        files: ^(pnpm-workspace\.yaml|turbo\.json|package\.json|tooling/|packages/.*/package\.json$)
+        stages: [pre-push]
+        priority: static-workspaces
+
+      - id: architecture
+        name: Architecture boundaries
+        entry: pnpm run check:architecture
+        language: system
+        pass_filenames: false
+        include_deleted: true
+        files: ^(apps/data-navigator/src|packages)/.*\.(ts|tsx)$
+        stages: [pre-push]
+        priority: static-architecture
+
+      - id: dependency-cruiser
+        name: Dependency Cruiser boundaries
+        entry: pnpm run check:deps
+        language: system
+        pass_filenames: false
+        include_deleted: true
+        files: ^(\.dependency-cruiser\.js|apps/data-navigator/(src|scripts)|packages/)/
+        stages: [pre-push]
+        priority: static-deps
+
+      - id: dead-code
+        name: Knip dead-code audit
+        entry: pnpm run check:deadcode
+        language: system
+        pass_filenames: false
+        include_deleted: true
+        files: ^apps/data-navigator/(src|scripts|tests)/
+        stages: [pre-push]
+        priority: static-deadcode
+
+      - id: release-provenance-tests
+        name: Release provenance integrity tests
+        entry: pnpm run test:release-provenance
+        language: system
+        pass_filenames: false
+        files: ^apps/data-navigator/scripts/release-provenance
+        stages: [pre-push]
+        priority: static-provenance
+
+      - id: package-portability
+        name: Detached package portability
+        entry: pnpm run check:portability
+        language: system
+        pass_filenames: false
+        files: ^(packages/|tooling/tests/)
+        stages: [pre-push]
+        priority: static-portability
+
+      - id: npm-audit
+        name: npm supply-chain audit
+        entry: pnpm run audit:security && pnpm run audit:security:full
+        language: system
+        shell: bash
+        pass_filenames: false
+        files: ^(pnpm-lock\.yaml|package\.json|pnpm-workspace\.yaml)$
+        stages: [pre-push]
+        priority: audit
+
+      - id: cargo-audit
+        name: Rust advisory audit
+        entry: cd apps/data-navigator/src-tauri && cargo deny check advisories
+        language: system
+        shell: bash
+        pass_filenames: false
+        files: ^apps/data-navigator/src-tauri/(Cargo\.(toml|lock)|deny\.toml|crates/)
+        stages: [pre-push]
+        priority: audit-rust
+
+      - id: unit-tests
+        name: Unit and property tests
+        entry: pnpm --filter @dn/data-navigator exec vitest run
+        language: system
+        pass_filenames: false
+        include_deleted: true
+        files: ^(apps/data-navigator/tests|packages/.*/tests)/
+        stages: [pre-push]
+        priority: test
+
+      - id: affected-package-tests
+        name: Affected package tests
+        entry: pnpm exec turbo run test --filter=./packages/* --affected
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        priority: test-affected
+
+      - id: rust-check
+        name: Rust format, clippy, unused deps, advisories, tests, IPC bindings
+        entry: |
+          set -euo pipefail
+          cd apps/data-navigator/src-tauri
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --no-default-features -- -D warnings
+          cargo shear
+          cargo nextest run --workspace --lib --profile ci
+          cd ../../..
+          git add --intent-to-add apps/data-navigator/src/adapters/desktop/bindings
+          git diff --exit-code -- apps/data-navigator/src/adapters/desktop/bindings
+        language: system
+        shell: bash
+        pass_filenames: false
+        include_deleted: true
+        files: ^apps/data-navigator/src-tauri/
+        stages: [pre-push]
+        priority: test-rust

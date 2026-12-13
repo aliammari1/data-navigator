@@ -2,7 +2,7 @@
  * Drizzle schema for the chat history database (chat.db under
  * <userData>/databases). Moudir conversation + message rows.
  *
- * Extracted from `electron/chat-store.ts` so that `drizzle-kit generate`
+ * Extracted from `src-tauri/src/chat.rs` so that `drizzle-kit generate`
  * can introspect the schema and produce versioned migrations. The runtime
  * `openSqliteHandle` runs those migrations at boot via the standard
  * `migrate()` from `drizzle-orm/better-sqlite3/migrator`.

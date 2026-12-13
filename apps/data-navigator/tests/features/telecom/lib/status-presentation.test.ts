@@ -1,8 +1,5 @@
+import { getCancellationSegments, sumSpecStatusRows } from "@dn/telecom/domain/status-presentation";
 import { describe, expect, it } from "vitest";
-import {
-  getCancellationSegments,
-  sumSpecStatusRows,
-} from "@/features/telecom/lib/status-presentation";
 
 describe("getCancellationSegments", () => {
   it("separates VFP business cancellations without repeating them in generic Annulation", () => {

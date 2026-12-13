@@ -1,30 +1,34 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DesktopContextMenu } from "@/features/desktop/components/desktop-context-menu";
+import { DesktopContextMenu } from "@/adapters/desktop/desktop-surfaces";
 
 const { addWidget } = vi.hoisted(() => ({ addWidget: vi.fn() }));
 
 vi.mock("@/core/stores/folders-store", () => ({
-  useFoldersActions: () => ({ addFolder: vi.fn() }),
-  useFoldersStore: (selector: (state: { folders: unknown[] }) => unknown) =>
-    selector({ folders: [] }),
+  useFoldersStore: Object.assign(
+    (selector: (state: { folders: unknown[] }) => unknown) => selector({ folders: [] }),
+    { getState: () => ({ addFolder: vi.fn() }) },
+  ),
 }));
 
-vi.mock("@/features/dashboard-shell/shell/shell-store", () => ({
-  useShellActions: () => ({ setDesktopMode: vi.fn() }),
+vi.mock("@/core/stores/shell-store", () => ({
+  useShellStore: { getState: () => ({ setDesktopMode: vi.fn() }) },
 }));
 
-vi.mock("@/features/desktop/components/widgets/widget-registry", () => ({
+vi.mock("@dn/telecom/ui/widgets/widget-registry", () => ({
   widgetSize: () => ({ w: 200, h: 100 }),
 }));
 
-vi.mock("@/features/desktop/store/desktop-store", () => ({
-  useDesktopActions: () => ({ addWidget }),
-  useDesktopWindows: () => [],
-  useInspectorDockSide: () => "left",
-  useInspectorOpen: () => false,
-  useWallpaper: () => "default",
-  WALLPAPERS: [],
+vi.mock("@/core/stores/desktop-store", () => ({
+  useDesktopFiles: () => [],
+  useDesktopStore: { getState: () => ({}) },
+  desktopStoreBindings: {
+    useDesktopActions: () => ({ addWidget }),
+    useDesktopWindows: () => [],
+    useInspectorDockSide: () => "left",
+    useInspectorOpen: () => false,
+    useWallpaper: () => "default",
+  },
 }));
 
 describe("DesktopContextMenu widget submenu", () => {

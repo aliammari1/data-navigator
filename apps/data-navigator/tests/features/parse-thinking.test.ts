@@ -1,5 +1,5 @@
+import { parseThinking } from "@dn/ai-assistant/model";
 import { describe, expect, it } from "vitest";
-import { parseThinking } from "@/features/data-formulator/components/moudir-chat/parse-thinking";
 
 describe("parseThinking", () => {
   it("returns clean content unchanged when no thinking tags exist", () => {

@@ -2,19 +2,20 @@
  * compute-model-hashes.mjs — print sha256 + byte length for downloaded model
  * weights so they can be PINNED into the integrity registry.
  *
- * The in-app downloader (electron/model-download-service.ts → MODEL_DOWNLOADS)
- * and the build-time fetcher (scripts/prepare-models.mjs → MODEL_MANIFEST) both
- * gate installs on `sha256` + `bytes`. Those fields ship empty ("" / 0) until a
- * verified release pins them. This script computes the real values FROM FILES YOU
+ * The Rust download command (`src-tauri/src/models.rs`) hard-requires a valid
+ * sha256 on every download. The pinned values live in the build-time fetcher
+ * (`scripts/prepare-models.mjs`) and the frontend catalog (`MODEL_CATALOG` in
+ * `src/adapters/desktop/tauri-bridge.ts`); `packages/ai-engine/src/model-manifest.ts`
+ * treats sha256/bytes as optional metadata only. Those fields ship empty
+ * ("" / 0) until a verified release pins them. This script computes the real values FROM FILES YOU
  * ALREADY DOWNLOADED — it never touches the network and never fabricates values.
  *
  * It scans, in order, every readable directory below, plus any extra paths you
  * pass, and hashes the GGUF weights it finds:
  *
- *   1. The Electron userData models dirs (both the chat "llm" and embedding
- *      "embed" lanes) for each known app-name candidate, i.e.
- *      <APPDATA|XDG|Library>/<App>/models/{llm,embed}   (dev uses "Electron",
- *      packaged uses the productName "Data Navigator"; both are checked).
+ *   1. Tauri app data dirs: `APP_USER_DATA/models/{llm,embed}` when set, then
+ *      <data dir>/com.datanavigator.desktop/models/{llm,embed}. Legacy
+ *      pre-Tauri paths are checked last so existing weights are found.
  *   2. The repo-local staging dirs written by prepare-models:
  *      <repo>/.model-cache/{llm,embed}.
  *
@@ -25,7 +26,7 @@
  *   node scripts/compute-model-hashes.mjs --json   # machine-readable output
  *
  * Then paste the printed sha256/bytes into the matching entry's `sha256:`/`bytes:`
- * in electron/model-download-service.ts (and scripts/prepare-models.mjs). For a
+ * in packages/ai-engine/src/model-manifest.ts (and scripts/prepare-models.mjs). For a
  * fully reproducible pin, also switch the entry URL from `resolve/main` to the
  * `resolve/<commit>` revision noted in those files so the bytes you hashed match
  * the URL you ship.
@@ -43,29 +44,39 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
-// App-name candidates for the per-OS userData dir. The app does not call
-// app.setName(), so dev runs land under "Electron" while packaged builds use the
-// packaged productName ("Data Navigator"). We probe both so the script "just works"
-// regardless of how the weights were obtained.
-const APP_NAME_CANDIDATES = ["Data Navigator", "data-navigator", "Electron"];
+// Tauri's app_data_dir() is <data dir>/<bundle identifier>, unless the app was
+// launched with APP_USER_DATA. Legacy pre-Tauri names are probed last.
+const BUNDLE_IDENTIFIER = "com.datanavigator.desktop";
+const LEGACY_APP_NAMES = ["Data Navigator", "data-navigator", "Electron"];
 
-/** Mirror of Electron's app.getPath("userData") base dir, per platform. */
-function userDataBaseDir() {
+/** Mirror of Tauri's data_dir() base, per platform (before the bundle id). */
+function dataDirBase() {
   if (process.platform === "win32") {
     return process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
   }
   if (process.platform === "darwin") {
     return path.join(os.homedir(), "Library", "Application Support");
   }
-  return process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
+  return process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
 }
 
 function defaultModelDirs() {
-  const base = userDataBaseDir();
-  const dirs = APP_NAME_CANDIDATES.flatMap((name) => [
-    path.join(base, name, "models", "llm"),
-    path.join(base, name, "models", "embed"),
-  ]);
+  const base = dataDirBase();
+  const lanes = ["llm", "embed"];
+  const dirs = [];
+
+  const custom = process.env.APP_USER_DATA?.trim();
+  if (custom) dirs.push(...lanes.map((lane) => path.join(custom, "models", lane)));
+  dirs.push(...lanes.map((lane) => path.join(base, BUNDLE_IDENTIFIER, "models", lane)));
+
+  const legacyBase =
+    process.platform === "linux"
+      ? process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config")
+      : base;
+  for (const name of LEGACY_APP_NAMES) {
+    dirs.push(...lanes.map((lane) => path.join(legacyBase, name, "models", lane)));
+  }
+
   // Repo-local staging dirs written by prepare-models.mjs.
   dirs.push(path.join(ROOT, ".model-cache", "llm"), path.join(ROOT, ".model-cache", "embed"));
   return dirs;
@@ -163,7 +174,7 @@ async function main() {
   }
 
   console.log("Paste these into the matching registry entry");
-  console.log("(electron/model-download-service.ts MODEL_DOWNLOADS, and");
+  console.log("(packages/ai-engine/src/model-manifest.ts, and");
   console.log(" scripts/prepare-models.mjs MODEL_MANIFEST):\n");
 
   for (const r of results) {

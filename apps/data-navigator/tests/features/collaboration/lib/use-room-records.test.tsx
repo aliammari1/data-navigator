@@ -1,15 +1,10 @@
+import "@/adapters/collab";
+import type { RoomDoc } from "@dn/collaboration/client";
+import { useRoomRecords } from "@dn/collaboration/client";
+import { addComment, addReply, recordChange, sendChat, toggleReaction } from "@dn/collaboration/ui";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import type { RoomDoc } from "@/features/collaboration/lib/room";
-import {
-  addComment,
-  addReply,
-  recordChange,
-  sendChat,
-  toggleReaction,
-} from "@/features/collaboration/lib/room-actions";
-import { useRoomRecords } from "@/features/collaboration/lib/use-room-records";
 
 function makeRoom(): RoomDoc {
   const doc = new Y.Doc();

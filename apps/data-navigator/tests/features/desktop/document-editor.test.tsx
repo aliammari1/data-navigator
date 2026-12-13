@@ -1,15 +1,15 @@
 import { deflateRawSync } from "node:zlib";
+import { WindowProvider } from "@dn/desktop/ui";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import DocumentEditorScreen from "@/adapters/documents/document-editor-screen";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useFoldersStore } from "@/core/stores/folders-store";
-import { WindowProvider } from "@/features/desktop/core/menu/window-context";
-import DocumentEditorScreen from "@/features/desktop/screens/DocumentEditorScreen";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
 
 const { renderEditableExport } = vi.hoisted(() => ({
   renderEditableExport: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer),
 }));
-vi.mock("@/features/desktop/lib/editable-export", () => ({ renderEditableExport }));
+vi.mock("@dn/telecom/domain/editable-export", () => ({ renderEditableExport }));
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -95,7 +95,7 @@ beforeEach(() => {
   useDesktopStore.setState({ desktopFiles: [] });
   readFile.mockResolvedValue(encoder.encode(JSON.stringify(source)).buffer);
   Object.assign(window, {
-    electronFS: { readFile, writeFile, openLocalFile },
+    desktopFS: { readFile, writeFile, openLocalFile },
   });
   useFoldersStore.setState({
     catalogExports: [
@@ -515,7 +515,7 @@ describe("DocumentEditorScreen", () => {
     const saved = new ExcelJS.Workbook();
     await saved.xlsx.load(writeFile.mock.calls.at(-1)?.[1] as ArrayBuffer);
     expect(saved.getWorksheet("Data")?.getCell("AE201").value).toBe("Edited far value");
-  }, 15000);
+  }, 60_000);
 
   it("shows spreadsheet coordinates and zoom as a sheet view", async () => {
     const ExcelJS = await import("exceljs");

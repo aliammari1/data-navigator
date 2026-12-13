@@ -8,10 +8,10 @@
  *   memoization stability, and re-computation on nodes change.
  */
 
+import type { FSNode } from "@dn/data-catalog";
+import { useFolderIndex } from "@dn/data-catalog/ui";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useFolderIndex } from "@/features/folders/hooks/use-folder-index";
-import type { FSNode } from "@/features/folders/types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

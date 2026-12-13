@@ -10,16 +10,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * commands.test.ts / context-bus.test.ts for this same feature area) so the
  * suite can drive `useFocusedWindow`'s z-order/pin/minimized selection and each
  * `MenuContext` method's wiring with fully controlled inputs:
- *   - `@/features/desktop/store/desktop-store`     → windows/pinned/wallpaper/
+ *   - `@/composition/desktop/store/desktop-store`     → windows/pinned/wallpaper/
  *     glassPalette state + the action bundle, all spy-backed
- *   - `@/features/desktop/core/app-registry`       → `getApp`
- *   - `@/features/desktop/core/layout`             → `getDesktopCanvas`
- *   - `@/features/dashboard-shell/shell/shell-store` → `useShellActions`
+ *   - `@/composition/desktop/core/app-registry`       → `getApp`
+ *   - `@dn/desktop`                                  → `getDesktopCanvas`
+ *   - `@/composition/shell/shell/shell-store` → `useShellActions`
  *   - `@/hooks/use-app-theme`                      → `useAppTheme`
- *   - `@/features/desktop/components/snapshots-layer` → `captureSnapshot`
+ *   - `@/adapters/desktop` → `captureSnapshot`
  *
- * `@/features/desktop/core/menu/app-commands` (the command bus + page
- * registry) and `@/features/desktop/core/menu/menu-composer` (menu composition) are
+ * `@dn/desktop/app-commands` (the command bus + page
+ * registry) and `@/composition/desktop/core/menu/menu-composer` (menu composition) are
  * left real: they have no external boundaries of their own and exercising them
  * for real is exactly what makes this an integration-shaped unit test of the
  * hook's wiring.
@@ -63,7 +63,7 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/features/desktop/store/desktop-store", () => ({
+vi.mock("@/core/stores/desktop-store", () => ({
   WALLPAPERS: [{ id: "dawn", label: "Aube", css: "var(--wp-dawn)" }],
   GLASS_PALETTES: [{ id: "sand", label: "Cyan", swatch: "g1" }],
   useDesktopActions: () => h.actions,
@@ -73,15 +73,16 @@ vi.mock("@/features/desktop/store/desktop-store", () => ({
   useWallpaper: () => h.wallpaper,
 }));
 
-vi.mock("@/features/desktop/core/app-registry", () => ({
+vi.mock("@/composition/desktop/core/app-registry", () => ({
   getApp: (id: string) => h.getAppImpl(id),
 }));
 
-vi.mock("@/features/desktop/core/layout", () => ({
+vi.mock("@dn/desktop", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@dn/desktop")>()),
   getDesktopCanvas: () => h.canvas,
 }));
 
-vi.mock("@/features/dashboard-shell/shell/shell-store", () => ({
+vi.mock("@/core/stores/shell-store", () => ({
   useShellActions: () => ({ setDesktopMode: h.setDesktopMode }),
 }));
 
@@ -89,14 +90,14 @@ vi.mock("@/hooks/use-app-theme", () => ({
   useAppTheme: () => ({ theme: h.theme, setTheme: h.setTheme }),
 }));
 
-vi.mock("@/features/desktop/components/snapshots-layer", () => ({
+vi.mock("@/adapters/desktop", () => ({
   captureSnapshot: (partial: unknown) => h.captureSnapshotFn(partial),
 }));
 
-import { usePageStore } from "@/features/desktop/core/menu/app-commands";
-import { getAppMenuGroups } from "@/features/desktop/core/menu/menu-composer";
-import type { MenuGroup } from "@/features/desktop/core/menu/types";
-import { useMenuContext } from "@/features/desktop/core/menu/use-menu-context";
+import { usePageStore } from "@dn/desktop/app-commands";
+import type { MenuGroup } from "@dn/desktop/menu";
+import { getAppMenuGroups } from "@/composition/desktop/core/menu/menu-composer";
+import { useMenuContext } from "@/composition/desktop/core/menu/use-menu-context";
 
 /** Structural fingerprint of a menu-group tree (ids/labels only) — comparable
  * across two independent builder calls even though `run`/`onSelect` closures

@@ -7,7 +7,7 @@ const authClientMocks = vi.hoisted(() => ({
   changePassword: vi.fn(),
 }));
 
-vi.mock("@/platform/auth/auth-client", () => ({
+vi.mock("@/adapters/auth/auth-client", () => ({
   authClient: {
     signIn: { email: authClientMocks.signInEmail },
     signUp: { email: authClientMocks.signUpEmail },
@@ -18,6 +18,7 @@ vi.mock("@/platform/auth/auth-client", () => ({
 
 import {
   changePassword,
+  getAuthDbStatus,
   getOwnerInfo,
   hasOwner,
   lockApp,
@@ -26,11 +27,13 @@ import {
   onLockChanged,
   onSessionExpired,
   onSessionExpiringSoon,
+  recoverAuthKey,
+  retryLocalVault,
   signUp,
-} from "@/platform/auth/auth-ipc-client";
+} from "@/adapters/auth/auth-ipc-client";
 
-function stubElectronAuth(overrides: Record<string, unknown> = {}) {
-  (window as unknown as Record<string, unknown>).electronAuth = {
+function stubDesktopAuth(overrides: Record<string, unknown> = {}) {
+  (window as unknown as Record<string, unknown>).desktopAuth = {
     hasOwner: vi.fn().mockResolvedValue(true),
     getOwnerInfo: vi.fn().mockResolvedValue({ exists: true }),
     onSessionExpired: vi.fn().mockReturnValue(() => {}),
@@ -46,7 +49,7 @@ function stubElectronAuth(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  delete (window as unknown as Record<string, unknown>).electronAuth;
+  delete (window as unknown as Record<string, unknown>).desktopAuth;
   authClientMocks.signInEmail.mockResolvedValue({
     error: null,
     data: {
@@ -69,9 +72,9 @@ beforeEach(() => {
   );
 });
 
-describe("auth-ipc-client electron paths", () => {
+describe("auth-ipc-client Tauri paths", () => {
   it("delegates owner checks, login, and logout to the bridge", async () => {
-    stubElectronAuth();
+    stubDesktopAuth();
     await expect(hasOwner()).resolves.toBe(true);
     await expect(getOwnerInfo()).resolves.toEqual({ exists: true });
     await expect(login({ email: "e@x.y", password: "p" })).resolves.toMatchObject({
@@ -83,13 +86,13 @@ describe("auth-ipc-client electron paths", () => {
     await logout();
     await lockApp();
     await changePassword({ currentPassword: "a", newPassword: "b" });
-    const bridge = (window as unknown as { electronAuth: { logout: ReturnType<typeof vi.fn> } })
-      .electronAuth;
+    const bridge = (window as unknown as { desktopAuth: { logout: ReturnType<typeof vi.fn> } })
+      .desktopAuth;
     expect(bridge.logout).toHaveBeenCalled();
   });
 
   it("registers bridge listeners and no-ops without a bridge", () => {
-    stubElectronAuth();
+    stubDesktopAuth();
     const off = onSessionExpired(() => {});
     const offLock = onLockChanged(() => {});
     const offSoon = onSessionExpiringSoon(() => {});
@@ -97,25 +100,41 @@ describe("auth-ipc-client electron paths", () => {
     expect(typeof offLock).toBe("function");
     expect(typeof offSoon).toBe("function");
 
-    delete (window as unknown as Record<string, unknown>).electronAuth;
+    delete (window as unknown as Record<string, unknown>).desktopAuth;
     expect(onSessionExpired(() => {})()).toBeUndefined();
   });
 
   it("reaches the expiring-soon bridge listener when provided", () => {
     const bridgeExpiringSoon = vi.fn().mockReturnValue(() => {});
-    stubElectronAuth({ onSessionExpiringSoon: bridgeExpiringSoon });
+    stubDesktopAuth({ onSessionExpiringSoon: bridgeExpiringSoon });
     const off = onSessionExpiringSoon(() => {});
     expect(bridgeExpiringSoon).toHaveBeenCalledOnce();
     expect(typeof off).toBe("function");
   });
 
-  it("returns unavailable when the electron owner-info bridge rejects", async () => {
-    stubElectronAuth({ getOwnerInfo: vi.fn().mockRejectedValue(new Error("db locked")) });
-    await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
+  it("returns unavailable when the Tauri owner-info bridge rejects", async () => {
+    stubDesktopAuth({ getOwnerInfo: vi.fn().mockRejectedValue(new Error("db locked")) });
+    await expect(getOwnerInfo()).resolves.toEqual({
+      exists: false,
+      unavailable: true,
+      reason: "db locked",
+    });
+  });
+
+  it("reports, retries, and recovers the auth database through the bridge", async () => {
+    await expect(getAuthDbStatus()).resolves.toBeNull();
+    stubDesktopAuth({
+      dbStatus: vi.fn().mockResolvedValue("locked: key missing"),
+      vaultRetry: vi.fn().mockResolvedValue("ready"),
+      recoverKey: vi.fn().mockResolvedValue(undefined),
+    });
+    await expect(getAuthDbStatus()).resolves.toBe("locked: key missing");
+    await expect(retryLocalVault()).resolves.toBe("ready");
+    await expect(recoverAuthKey("a".repeat(64))).resolves.toBeUndefined();
   });
 
   it("falls back to a no-op listener when the bridge hides onLockChanged", () => {
-    stubElectronAuth({ onLockChanged: undefined });
+    stubDesktopAuth({ onLockChanged: undefined });
     expect(typeof onLockChanged(() => {})).toBe("function");
   });
 });
@@ -165,7 +184,10 @@ describe("auth-ipc-client web fallbacks", () => {
     await expect(getOwnerInfo()).resolves.toEqual({ exists: false, unavailable: true });
   });
 
-  it("locks without a bridge as a no-op", async () => {
+  it("locks on web by signing out so the session cookie is revoked", async () => {
+    await expect(lockApp()).resolves.toBeUndefined();
+    expect(authClientMocks.signOut).toHaveBeenCalledOnce();
+    authClientMocks.signOut.mockRejectedValueOnce(new Error("offline"));
     await expect(lockApp()).resolves.toBeUndefined();
   });
 
@@ -193,10 +215,15 @@ describe("auth-ipc-client web fallbacks", () => {
     );
   });
 
-  it("tolerates an empty change-password response", async () => {
+  it("revokes other sessions on web password change and tolerates empty response", async () => {
     authClientMocks.changePassword.mockResolvedValueOnce(undefined);
     await expect(
       changePassword({ currentPassword: "a", newPassword: "b" }),
     ).resolves.toBeUndefined();
+    expect(authClientMocks.changePassword).toHaveBeenCalledWith({
+      currentPassword: "a",
+      newPassword: "b",
+      revokeOtherSessions: true,
+    });
   });
 });

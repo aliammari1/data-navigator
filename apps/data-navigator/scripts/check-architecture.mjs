@@ -21,10 +21,31 @@ const errors = [];
 // debt without failing the build, so the two checkers stay consistent.
 const warnings = [];
 
-const portablePackages = new Set(["core", "data", "ui", "analytics", "storage", "plugin-sdk"]);
+const portablePackages = new Set([
+  "core",
+  "data-engine",
+  "data-import",
+  "data-catalog",
+  "ui",
+  "analytics",
+  "visualization",
+  "ai-engine",
+  "ai-assistant",
+  "collaboration",
+  "settings",
+  "storage",
+  "documents",
+  "desktop",
+  "plugin-sdk",
+  "telecom",
+]);
 
 const forbiddenNativeModules = new Set([
   "electron",
+  "@tauri-apps/api",
+  "@tauri-apps/plugin-fs",
+  "@tauri-apps/plugin-dialog",
+  "@tauri-apps/plugin-shell",
   "@duckdb/node-api",
   "node-llama-cpp",
   "sqlite-vec",
@@ -86,8 +107,8 @@ function rel(file) {
 function area(file) {
   const relative = rel(file);
   if (relative.startsWith("src/app/")) return "app";
-  if (relative.startsWith("src/features/")) return "features";
-  if (relative.startsWith("src/platform/")) return "platform";
+  if (relative.startsWith("src/composition/")) return "composition";
+  if (relative.startsWith("src/adapters/")) return "adapters";
   if (relative.startsWith("src/core/")) return "core";
   if (relative.startsWith("src/shared/")) return "shared";
   if (relative.startsWith("src/components/")) return "components";
@@ -99,6 +120,12 @@ function area(file) {
 function checkImport(file, specifier, line) {
   const fileArea = area(file);
   const location = `${rel(file)}:${line}`;
+
+  if (specifier.startsWith("@/features/") || specifier.startsWith("@/platform/")) {
+    errors.push(
+      `${location} imports retired path ${specifier}; use @dn/* packages, @/adapters, or @/composition`,
+    );
+  }
 
   if (specifier.startsWith("@/lib/")) {
     errors.push(`${location} imports retired legacy module ${specifier}`);
@@ -113,8 +140,7 @@ function checkImport(file, specifier, line) {
 
   if (fileArea === "core") {
     if (
-      specifier.startsWith("@/features/") ||
-      specifier.startsWith("@/platform/") ||
+      specifier.startsWith("@/composition/") ||
       specifier.startsWith("@/app/") ||
       specifier.startsWith("@/components/")
     ) {
@@ -122,13 +148,13 @@ function checkImport(file, specifier, line) {
     }
   }
 
-  if (fileArea === "platform") {
+  if (fileArea === "adapters") {
     if (
-      specifier.startsWith("@/features/") ||
+      specifier.startsWith("@/composition/") ||
       specifier.startsWith("@/app/") ||
       specifier.startsWith("@/components/")
     ) {
-      warnings.push(`${location} platform should stay independent of ${specifier}`);
+      warnings.push(`${location} adapters should stay independent of ${specifier}`);
     }
   }
 
@@ -169,7 +195,7 @@ function checkPackageImport(file, specifier, line) {
   if (portablePackages.has(pkgName)) {
     if (isForbiddenNative(specifier)) {
       errors.push(
-        `${location} portable package @dn/${pkgName} must not import native/electron runtime module ${specifier}`,
+        `${location} portable package @dn/${pkgName} must not import native or Tauri runtime module ${specifier}`,
       );
     }
     if (isNodeBuiltin(specifier)) {
@@ -245,6 +271,34 @@ if (existsSync(appsDir)) {
   for (const entry of appEntries) {
     if (entry.isDirectory() && entry.name !== "data-navigator") {
       analyzeFiles(walk(path.join(appsDir, entry.name)), checkAppImport);
+    }
+  }
+}
+
+// 4. The app must never touch the OS keyring / Secret Service. All secrets
+// live only in the login-password-encrypted local vault (dn-security
+// password_vault). OS-keyring custody breaks whenever the store is locked,
+// reset, or on another machine — and permanently orphans the encrypted data.
+{
+  const rustManifests = [
+    path.join(appRoot, "src-tauri", "Cargo.toml"),
+    path.join(appRoot, "src-tauri", "Cargo.lock"),
+  ];
+  const cratesDir = path.join(appRoot, "src-tauri", "crates");
+  if (existsSync(cratesDir)) {
+    for (const entry of readdirSync(cratesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        rustManifests.push(path.join(cratesDir, entry.name, "Cargo.toml"));
+      }
+    }
+  }
+  const forbiddenKeyringPattern = /keyring|secret[.-]service|secret_service|oo7\b|zbus-secret/i;
+  for (const manifest of rustManifests) {
+    if (!existsSync(manifest)) continue;
+    if (forbiddenKeyringPattern.test(readFileSync(manifest, "utf8"))) {
+      errors.push(
+        `${path.relative(repoRoot, manifest)}: OS keyring access is forbidden — secrets belong in the login-password vault (dn-security password_vault), never the OS keyring/Secret Service`,
+      );
     }
   }
 }

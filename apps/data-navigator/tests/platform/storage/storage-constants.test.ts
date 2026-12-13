@@ -1,9 +1,5 @@
+import { ANALYTICS_CACHE_DB, AUTH_DB_FILE, DUCKDB_PARQUET_SUFFIX } from "@dn/storage";
 import { describe, expect, it } from "vitest";
-import {
-  ANALYTICS_CACHE_DB,
-  AUTH_DB_FILE,
-  DUCKDB_PARQUET_SUFFIX,
-} from "@/platform/storage/storage-constants";
 
 describe("storage-constants", () => {
   describe("DUCKDB_PARQUET_SUFFIX", () => {

@@ -226,9 +226,17 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
   });
 
   describe("Transitive Package Closure Calculation", () => {
-    it("calculates exact transitive closure for @dn/collaboration (@dn/collaboration, @dn/core, @dn/ui, @dn/plugin-sdk)", () => {
+    it("calculates exact transitive closure for @dn/collaboration (plus storage, visualization and analytics)", () => {
       const calculated = resolveTransitiveClosure(["@dn/collaboration"], { includeDev: true });
-      const expected = new Set(["@dn/collaboration", "@dn/core", "@dn/ui", "@dn/plugin-sdk"]);
+      const expected = new Set([
+        "@dn/collaboration",
+        "@dn/core",
+        "@dn/ui",
+        "@dn/plugin-sdk",
+        "@dn/storage",
+        "@dn/visualization",
+        "@dn/analytics",
+      ]);
       assert.deepEqual(
         Array.from(calculated).sort(),
         Array.from(expected).sort(),
@@ -256,13 +264,19 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
       );
     });
 
-    it("calculates closure for @dn/data-import (@dn/data-import, @dn/core, @dn/ui, @dn/plugin-sdk)", () => {
+    it("calculates closure for @dn/data-import (plus data-engine)", () => {
       const calculated = resolveTransitiveClosure(["@dn/data-import"], { includeDev: true });
-      const expected = new Set(["@dn/data-import", "@dn/core", "@dn/ui", "@dn/plugin-sdk"]);
+      const expected = new Set([
+        "@dn/data-import",
+        "@dn/core",
+        "@dn/ui",
+        "@dn/plugin-sdk",
+        "@dn/data-engine",
+      ]);
       assert.deepEqual(
         Array.from(calculated).sort(),
         Array.from(expected).sort(),
-        "Transitive closure for @dn/data-import must match core, ui, plugin-sdk",
+        "Transitive closure for @dn/data-import must match core, ui, plugin-sdk, data-engine",
       );
     });
 
@@ -278,23 +292,23 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
         "@dn/data-import",
         "@dn/analytics",
         "@dn/documents",
+        "@dn/data-engine",
+        "@dn/storage",
+        "@dn/visualization",
       ]);
       assert.deepEqual(
         Array.from(calculated).sort(),
         Array.from(expected).sort(),
-        "Transitive closure must match expected 9-package capability closure",
+        "Transitive closure must match expected 12-package capability closure",
       );
 
       // Verify no unrelated monorepo packages are included
       const bannedPackages = [
         "@dn/data-navigator",
         "@dn/desktop",
-        "@dn/electron-bridge",
+        "@dn/desktop-bridge",
         "@dn/ai-assistant",
         "@dn/ai-engine",
-        "@dn/data-engine",
-        "@dn/storage",
-        "@dn/visualization",
         "electron",
       ];
       for (const banned of bannedPackages) {

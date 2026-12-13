@@ -1,8 +1,11 @@
+import { useMoudirChatStore } from "@dn/ai-assistant/client";
+import { MoudirMessageList } from "@dn/ai-assistant/components";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { installMoudirChatHost } from "@/adapters/chat/install-chat-host";
 import { useDataStore } from "@/core/stores/data-store";
-import { MoudirMessageList } from "@/features/data-formulator/components/moudir-chat/message-list";
-import { useMoudirChatStore } from "@/features/data-formulator/store/moudir-chat-store";
+
+installMoudirChatHost();
 
 describe("Moudir Context-Aware Empty State", () => {
   beforeEach(() => {
@@ -20,10 +23,9 @@ describe("Moudir Context-Aware Empty State", () => {
   it("renders generic capability cards when no dataset is loaded", () => {
     render(<MoudirMessageList />);
 
-    expect(screen.getByText("Que souhaitez-vous explorer ?")).toBeInTheDocument();
-    expect(screen.getByText("SQL et requêtes DuckDB")).toBeInTheDocument();
-    expect(screen.getByText("Graphiques interactifs")).toBeInTheDocument();
-    expect(screen.queryByText(/Jeu actif/i)).toBeNull();
+    expect(screen.getByRole("heading", { name: /Que voulez-vous comprendre/ })).toBeInTheDocument();
+    expect(screen.getByText("Que contiennent ces données ?")).toBeInTheDocument();
+    expect(screen.queryByText("Comment s'est passée la journée ?")).toBeNull();
   });
 
   it("renders telecom-specialized capability cards and questions when a telecom dataset is active", () => {
@@ -70,20 +72,14 @@ describe("Moudir Context-Aware Empty State", () => {
 
     render(<MoudirMessageList />);
 
-    expect(screen.getByText(/Jeu actif : DailyTransactions_20260430.csv/i)).toBeInTheDocument();
-    expect(screen.getByText("Télécom")).toBeInTheDocument();
-
-    expect(screen.getByText("Audit Statuts & Taux de Succès")).toBeInTheDocument();
-    expect(screen.getByText("Performance des Canaux Télécom")).toBeInTheDocument();
-    expect(screen.getByText("Profil Horaire & Heure de Pointe")).toBeInTheDocument();
-    expect(screen.getByText("Codes d'Erreurs & Anomalies")).toBeInTheDocument();
-
     expect(
-      screen.getByRole("button", { name: /Synthèse des transactions du jour/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Top 5 des erreurs et anomalies/i }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("listitem").map((item) => item.textContent?.split("\u202F?")[0]),
+    ).toEqual([
+      "Comment s'est passée la journée",
+      "Quels canaux portent l'activité",
+      "Quelles sont les heures de pointe",
+      "Y a-t-il quelque chose à surveiller",
+    ]);
   });
 
   it("triggers send with question prompt when clicking a suggestion card", () => {
@@ -110,11 +106,11 @@ describe("Moudir Context-Aware Empty State", () => {
 
     render(<MoudirMessageList />);
 
-    const card = screen.getByRole("button", { name: /Audit Statuts & Taux de Succès/i });
+    const card = screen.getByRole("button", { name: /Comment s'est passée la journée/i });
     fireEvent.click(card);
 
     expect(sendSpy).toHaveBeenCalledWith(
-      "Analyse la distribution des statuts de transaction et calcule le taux de succès global.",
+      "Fais-moi un résumé simple de la journée : volume, montant réussi et taux de réussite, avec les points marquants.",
     );
   });
 });

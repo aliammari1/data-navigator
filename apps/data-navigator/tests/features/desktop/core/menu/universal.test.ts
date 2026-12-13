@@ -8,22 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * and both inspects the returned data AND invokes each item's callback to
  * confirm it drives the right context method with the right arguments.
  *
- * `@/features/desktop/store/desktop-store` is mocked to a minimal data-only
- * stand-in so this suite never pulls in the real persisted zustand store (SQLite
- * write-through, app-registry, layout, …) — `universal.tsx` only needs the
- * WALLPAPERS/GLASS_PALETTES constants from it.
  */
-
-vi.mock("@/features/desktop/store/desktop-store", () => ({
-  WALLPAPERS: [
-    { id: "dawn", label: "Aube", css: "var(--wp-dawn)" },
-    { id: "paper", label: "Papier", css: "var(--wp-paper)" },
-  ],
-  GLASS_PALETTES: [
-    { id: "sand", label: "Cyan", swatch: "g1" },
-    { id: "amber", label: "Azur", swatch: "g2" },
-  ],
-}));
 
 import type {
   MenuActionItem,
@@ -31,7 +16,7 @@ import type {
   MenuContext,
   MenuItem,
   MenuRadioGroupItem,
-} from "@/features/desktop/core/menu/types";
+} from "@dn/desktop/menu";
 import {
   appLeadingGroup,
   desktopMenuGroups,
@@ -40,7 +25,7 @@ import {
   universalFileGroup,
   viewGroup,
   windowGroup,
-} from "@/features/desktop/core/menu/universal";
+} from "@dn/desktop/universal-menu";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -327,7 +312,7 @@ describe("viewGroup", () => {
     };
     const wallpaperRadio = radio(wallpaperSubmenu.items.find((i) => i.id === "wallpaper-radio"));
     expect(wallpaperRadio.value).toBe("paper");
-    expect(wallpaperRadio.options.map((o) => o.value)).toEqual(["dawn", "paper"]);
+    expect(wallpaperRadio.options.map((o) => o.value)).toEqual(["dawn", "paper", "dusk", "ink"]);
   });
 
   it("selecting a wallpaper option calls ctx.setWallpaper with the chosen id", () => {
@@ -347,7 +332,7 @@ describe("viewGroup", () => {
     };
     const paletteRadio = radio(paletteSubmenu.items.find((i) => i.id === "palette-radio"));
     expect(paletteRadio.value).toBe("amber");
-    expect(paletteRadio.options.map((o) => o.value)).toEqual(["sand", "amber"]);
+    expect(paletteRadio.options.map((o) => o.value)).toEqual(["sand", "peach", "amber"]);
   });
 
   it("selecting a palette option calls ctx.setGlassPalette with the chosen id", () => {

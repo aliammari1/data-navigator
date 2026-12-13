@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMenu } from "@/features/desktop/core/menu/apps/telecom";
+import { buildMenu } from "@/composition/desktop/core/menu/apps/telecom";
 
 import { findGroup, getAction, makeMenuContext } from "./menu-context";
 

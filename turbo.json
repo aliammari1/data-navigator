@@ -10,7 +10,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", "build/**", "public/workers/**", ".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**", "build/**", "public/workers/**", "out/**"]
     },
     "typecheck": { "dependsOn": ["^build"], "outputs": [] },
     "test": { "dependsOn": ["^build"], "outputs": [] },

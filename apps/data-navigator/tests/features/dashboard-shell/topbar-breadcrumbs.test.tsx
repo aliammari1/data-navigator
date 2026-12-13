@@ -1,23 +1,29 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Topbar } from "@/features/dashboard-shell/topbar/topbar";
+import { Topbar } from "@/composition/shell/topbar/topbar";
 
 let mockPathname = "/dashboard/telecom-report/history";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    refresh: vi.fn(),
-  }),
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => mockPathname,
+  useNavigate: () => vi.fn(),
 }));
 
-vi.mock("@/platform/runtime-mode", () => ({
+vi.mock("@/adapters/routing/host-navigation", () => ({
+  HrefLink: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/adapters/runtime-mode", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/adapters/runtime-mode")>()),
   useCollaborationEnabled: () => false,
 }));
 
-vi.mock("@/platform/auth/auth-ipc-client", () => ({
+vi.mock("@/adapters/auth/auth-ipc-client", () => ({
   logout: vi.fn(),
   lockApp: vi.fn(),
 }));

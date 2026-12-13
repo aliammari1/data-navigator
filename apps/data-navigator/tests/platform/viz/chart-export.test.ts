@@ -3,13 +3,12 @@
  *
  * The pure `encodeRowsToCsv` is exercised first (quoting rules, embedded
  * quotes/commas/newlines, empty input, heterogeneous rows). The remaining
- * suites cover the PNG/clipboard/CSV-download DOM+Electron side-effect
+ * suites cover the PNG/clipboard/CSV-download DOM+Tauri side-effect
  * wrappers, mirroring the mocking approach used in
  * tests/platform/viz/save-bytes.test.ts (spy on document.createElement / URL /
  * Blob rather than reimplementing jsdom).
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildChartPngDataUrl,
   copyChartPng,
@@ -17,7 +16,8 @@ import {
   encodeRowsToCsv,
   exportChartPng,
   exportRowsCsv,
-} from "@/platform/viz/chart-export";
+} from "@dn/visualization";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("encodeRowsToCsv", () => {
   it("returns an empty string for no rows", () => {
@@ -243,12 +243,12 @@ describe("exportChartPng", () => {
 });
 
 describe("copyChartPng", () => {
-  const ORIGINAL_ELECTRON_CLIPBOARD = (window as unknown as Record<string, unknown>)
-    .electronClipboard;
+  const ORIGINAL_DESKTOP_CLIPBOARD = (window as unknown as Record<string, unknown>)
+    .desktopClipboard;
 
   afterEach(() => {
     vi.restoreAllMocks();
-    (window as unknown as Record<string, unknown>).electronClipboard = ORIGINAL_ELECTRON_CLIPBOARD;
+    (window as unknown as Record<string, unknown>).desktopClipboard = ORIGINAL_DESKTOP_CLIPBOARD;
   });
 
   it("throws a descriptive error when no fallback instance is reachable", async () => {
@@ -258,11 +258,11 @@ describe("copyChartPng", () => {
     );
   });
 
-  it("writes through the Electron clipboard bridge when available", async () => {
+  it("writes through the Tauri clipboard bridge when available", async () => {
     // Arrange
     const chart = makeChartInstance("data:image/png;base64,BRIDGE");
     const writeImage = vi.fn().mockResolvedValue(undefined);
-    (window as unknown as Record<string, unknown>).electronClipboard = { writeImage };
+    (window as unknown as Record<string, unknown>).desktopClipboard = { writeImage };
 
     // Act
     await copyChartPng(() => chart);
@@ -273,7 +273,7 @@ describe("copyChartPng", () => {
 
   it("falls back to navigator.clipboard.write with a decoded Blob when no bridge exists", async () => {
     // Arrange
-    delete (window as unknown as Record<string, unknown>).electronClipboard;
+    delete (window as unknown as Record<string, unknown>).desktopClipboard;
     const chart = makeChartInstance(
       `data:image/png;base64,${Buffer.from("hi").toString("base64")}`,
     );
@@ -298,7 +298,7 @@ describe("copyChartPng", () => {
   it("defaults the decoded Blob's MIME type to image/png when the data URL has no matching prefix", async () => {
     // Arrange — a data URL missing the "data:<mime>;" segment the regex expects,
     // exercising the `?? IMAGE_MIME` fallback in dataUrlToBlob.
-    delete (window as unknown as Record<string, unknown>).electronClipboard;
+    delete (window as unknown as Record<string, unknown>).desktopClipboard;
     const chart = makeChartInstance(`nobreakdown,${Buffer.from("hi").toString("base64")}`);
     const write = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { write } });
@@ -319,7 +319,7 @@ describe("copyChartPng", () => {
 
   it("throws a descriptive error when neither the bridge nor navigator.clipboard is available", async () => {
     // Arrange
-    delete (window as unknown as Record<string, unknown>).electronClipboard;
+    delete (window as unknown as Record<string, unknown>).desktopClipboard;
     vi.stubGlobal("navigator", {});
     const chart = makeChartInstance();
 

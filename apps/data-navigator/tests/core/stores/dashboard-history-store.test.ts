@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDashboardHistoryStore } from "@/core/stores/dashboard-history-store";
-import { useDesktopStore } from "@/features/desktop/store/desktop-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 
 function resetStores() {
   vi.stubGlobal("localStorage", {

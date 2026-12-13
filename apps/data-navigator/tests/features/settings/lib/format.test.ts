@@ -4,9 +4,8 @@
  * No external dependencies to mock — pure utility functions only.
  */
 
+import { formatBytes } from "@dn/settings";
 import { describe, expect, it } from "vitest";
-
-import { formatBytes } from "@/features/settings/lib/format";
 
 // =============================================================================
 // formatBytes — null / undefined / invalid inputs (early-return branch)
@@ -65,8 +64,8 @@ describe("formatBytes – bytes range (exponent = 0)", () => {
     expect(formatBytes(512)).toBe("512 B");
   });
 
-  it("formats 1023 bytes as '1023 B'", () => {
-    expect(formatBytes(1023)).toBe("1023 B");
+  it("formats 1023 bytes as '1 023 B'", () => {
+    expect(formatBytes(1023)).toBe("1\u202f023 B");
   });
 });
 
@@ -75,18 +74,18 @@ describe("formatBytes – bytes range (exponent = 0)", () => {
 // =============================================================================
 
 describe("formatBytes – kilobytes range (exponent = 1)", () => {
-  it("formats 1024 bytes as '1.0 KB'", () => {
+  it("formats 1024 bytes as '1,0 KB'", () => {
     // value = 1.0, which is < 100 and exponent !== 0 → 1 decimal
-    expect(formatBytes(1024)).toBe("1.0 KB");
+    expect(formatBytes(1024)).toBe("1,0 KB");
   });
 
-  it("formats 1536 bytes as '1.5 KB'", () => {
-    expect(formatBytes(1536)).toBe("1.5 KB");
+  it("formats 1536 bytes as '1,5 KB'", () => {
+    expect(formatBytes(1536)).toBe("1,5 KB");
   });
 
   it("formats 10240 bytes (10 KB) with 1 decimal", () => {
-    // 10240 / 1024 = 10.0 → '10.0 KB'
-    expect(formatBytes(10240)).toBe("10.0 KB");
+    // 10240 / 1024 = 10.0 → '10,0 KB'
+    expect(formatBytes(10240)).toBe("10,0 KB");
   });
 
   it("formats value >= 100 KB with 0 decimals", () => {
@@ -105,12 +104,12 @@ describe("formatBytes – kilobytes range (exponent = 1)", () => {
 // =============================================================================
 
 describe("formatBytes – megabytes range (exponent = 2)", () => {
-  it("formats 1 MB as '1.0 MB'", () => {
-    expect(formatBytes(1024 * 1024)).toBe("1.0 MB");
+  it("formats 1 MB as '1,0 MB'", () => {
+    expect(formatBytes(1024 * 1024)).toBe("1,0 MB");
   });
 
-  it("formats 1.5 MB with 1 decimal", () => {
-    expect(formatBytes(1024 * 1024 * 1.5)).toBe("1.5 MB");
+  it("formats 1,5 MB with 1 decimal", () => {
+    expect(formatBytes(1024 * 1024 * 1.5)).toBe("1,5 MB");
   });
 
   it("formats 100 MB with 0 decimals because value >= 100", () => {
@@ -127,13 +126,13 @@ describe("formatBytes – megabytes range (exponent = 2)", () => {
 // =============================================================================
 
 describe("formatBytes – gigabytes range (exponent = 3)", () => {
-  it("formats 1 GB as '1.0 GB'", () => {
-    expect(formatBytes(1024 ** 3)).toBe("1.0 GB");
+  it("formats 1 GB as '1,0 GB'", () => {
+    expect(formatBytes(1024 ** 3)).toBe("1,0 GB");
   });
 
-  it("formats 1.4 GB correctly", () => {
+  it("formats 1,4 GB correctly", () => {
     // 1.4 * 1024^3
-    expect(formatBytes(1.4 * 1024 ** 3)).toBe("1.4 GB");
+    expect(formatBytes(1.4 * 1024 ** 3)).toBe("1,4 GB");
   });
 
   it("formats 100 GB with 0 decimals", () => {
@@ -146,12 +145,12 @@ describe("formatBytes – gigabytes range (exponent = 3)", () => {
 // =============================================================================
 
 describe("formatBytes – terabytes range (exponent = 4)", () => {
-  it("formats 1 TB as '1.0 TB'", () => {
-    expect(formatBytes(1024 ** 4)).toBe("1.0 TB");
+  it("formats 1 TB as '1,0 TB'", () => {
+    expect(formatBytes(1024 ** 4)).toBe("1,0 TB");
   });
 
-  it("formats 2.5 TB as '2.5 TB'", () => {
-    expect(formatBytes(2.5 * 1024 ** 4)).toBe("2.5 TB");
+  it("formats 2,5 TB as '2,5 TB'", () => {
+    expect(formatBytes(2.5 * 1024 ** 4)).toBe("2,5 TB");
   });
 
   it("caps at TB for very large values (exponent clamped to 4)", () => {
@@ -171,8 +170,8 @@ describe("formatBytes – terabytes range (exponent = 4)", () => {
 
 describe("formatBytes – toFixed ternary branch", () => {
   it("uses 1 decimal when value is between 1 and 99.9 (KB)", () => {
-    // 50 KB = 50 * 1024 bytes → value = 50.0 < 100, exponent = 1 → '50.0 KB'
-    expect(formatBytes(50 * 1024)).toBe("50.0 KB");
+    // 50 KB = 50 * 1024 bytes → value = 50.0 < 100, exponent = 1 → '50,0 KB'
+    expect(formatBytes(50 * 1024)).toBe("50,0 KB");
   });
 
   it("uses 0 decimals when value >= 100 (KB)", () => {
@@ -189,8 +188,8 @@ describe("formatBytes – toFixed ternary branch", () => {
     expect(formatBytes(100 * 1024 * 1024)).toBe("100 MB");
   });
 
-  it("uses 1 decimal for 99.9 MB (value just below 100)", () => {
-    // 99 * 1024 * 1024 → value = 99.0 < 100 → '99.0 MB'
-    expect(formatBytes(99 * 1024 * 1024)).toBe("99.0 MB");
+  it("uses 1 decimal for 99,9 MB (value just below 100)", () => {
+    // 99 * 1024 * 1024 → value = 99.0 < 100 → '99,0 MB'
+    expect(formatBytes(99 * 1024 * 1024)).toBe("99,0 MB");
   });
 });

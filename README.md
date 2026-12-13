@@ -2,13 +2,13 @@
 
 # Data Navigator
 
-**Local-first, AI-powered data analytics and visualization desktop application.**  
+**Local-first, AI-powered data analytics and visualization desktop application.**
 Engineered for privacy, zero-cloud dependency, and high-performance tabular computation.
 
 [![Node Version](https://img.shields.io/badge/node-%3E%3D24.0.0-brightgreen.svg)](https://nodejs.org/)
 [![pnpm Version](https://img.shields.io/badge/pnpm-11.28.2-orange.svg)](https://pnpm.io/)
-[![Electron](https://img.shields.io/badge/Electron-43.8.3-47848F.svg)](https://www.electronjs.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black.svg)](https://nextjs.org/)
+[![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8.svg)](https://tauri.app/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vite.dev/)
 [![React](https://img.shields.io/badge/React-19.2.7-61DAFB.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178C6.svg)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-Private-red.svg)](#)
@@ -33,7 +33,7 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 - **Encrypted Local Storage**: Project schemas and chat records persisted in **SQLite** via `better-sqlite3-multiple-ciphers` with SQLCipher AES-256 encryption and schema safety backed by **Drizzle ORM**.
 
 ### 🤖 Offline Local AI & Code Sandbox
-- **Native GGUF Inference**: On-device text generation powered by `node-llama-cpp` running localized models (such as IBM Granite 3b) directly inside the Electron main process.
+- **Native GGUF Inference**: On-device text generation via the local `llama-server` sidecar orchestrated by `rig-core` in the Rust runtime.
 - **Sandboxed Python Runtime**: Client-side Python execution via a sandboxed **Pyodide** WebWorker isolated under a custom `pyodide://` security protocol.
 - **Schema-Guaranteed Outputs**: Grammar-constrained structured outputs validated with **Zod** schemas.
 
@@ -54,30 +54,28 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        ELECTRON 43 RUNTIME                             │
+│                          TAURI 2 SHELL                                │
 ├───────────────────────────────────┬────────────────────────────────────┤
-│         MAIN PROCESS              │         RENDERER PROCESS           │
-│  • Node 24+ Native Layer          │  • Next.js 16 (App Router /        │
-│  • IPC Trust Boundary             │    Standalone output)              │
-│  • node-llama-cpp (GGUF Models)   │  • React 19 + TypeScript 6         │
-│  • DuckDB Analytical Engine       │  • Tailwind CSS 4 + Shadcn/UI      │
-│  • SQLite / SQLCipher (Drizzle)   │  • ECharts / Recharts / uPlot      │
-│  • Hocuspocus CRDT Server         │  • XYFlow Lineage Canvas           │
-│  • Bonjour mDNS Discovery         │  • Yjs Client / y-indexeddb        │
-│  • Pyodide Protocol Handler       │  • Pyodide WebWorker Sandbox       │
+│         RUST RUNTIME              │         VITE RENDERER              │
+│  • In-process DuckDB engine       │  • React 19 + TypeScript           │
+│  • SQLite / SQLCipher auth store  │  • Tailwind CSS 4 + Shadcn/UI      │
+│  • rig-core + llama-server sidecar│  • ECharts / Recharts / uPlot      │
+│  • orPC IPC + capability ACLs     │  • Yjs Client / y-indexeddb        │
+│  • Hocuspocus CRDT server         │  • Pyodide WebWorker Sandbox       │
+│  • pyodide:// protocol handler    │  • Portable @dn/* capability pkgs  │
 └───────────────────────────────────┴────────────────────────────────────┘
 ```
 
 | Domain | Technologies & Libraries |
 | --- | --- |
-| **Core Desktop & Web** | Electron 43, Next.js 16 (Standalone App Router), React 19, TypeScript 6 |
+| **Core Desktop & Web** | Tauri 2 (Rust shell), Vite 8, React 19, TypeScript |
 | **Data & Query Engines** | DuckDB (`@duckdb/node-api`), Apache Arrow, Arquero, Flechette |
-| **Database & Encryption** | SQLite (`better-sqlite3-multiple-ciphers` with SQLCipher AES-256), Drizzle ORM |
-| **Local AI & Code Sandbox** | `node-llama-cpp` (Granite 3b GGUF), Moudir AI, Pyodide (WASM Python sandbox), Zod |
+| **Database & Encryption** | SQLite (`rusqlite` with SQLCipher), scrypt password hashing, Drizzle ORM |
+| **Local AI & Code Sandbox** | `rig-core` + local `llama-server` sidecar, Moudir AI, Pyodide (WASM Python sandbox), Zod |
 | **Collaboration & Sync** | Yjs, Hocuspocus (`@hocuspocus/server` & `@hocuspocus/provider`), Bonjour Service |
 | **UI & Visualizations** | Tailwind CSS 4, Shadcn/UI, Radix UI, ECharts, Recharts, uPlot, XYFlow |
-| **Testing & Verification** | Vitest, Playwright (E2E & Electron), Stryker (Mutations) |
-| **Tooling & Code Quality** | Biome (lint & format), Knip (dead code), Dependency Cruiser, Lefthook, Changesets |
+| **Testing & Verification** | Vitest, Stryker (Mutations) |
+| **Tooling & Code Quality** | Biome (lint & format), Knip (dead code), Dependency Cruiser, prek, Changesets |
 
 ---
 
@@ -87,6 +85,7 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 
 - **Node.js**: `>=24.0.0`
 - **Package Manager**: Strictly `pnpm@11.28.2`
+- **Rust** (stable via rustup) and, on Linux, **clang + lld** — the committed `apps/data-navigator/src-tauri/.cargo/config.toml` fast-linker config requires them for x86_64 builds
 
 > [!IMPORTANT]
 > This repository strictly enforces `pnpm@11.28.2`. Do not use `npm` or `yarn` as they bypass the lockfile integrity and native rebuild configurations.
@@ -105,16 +104,13 @@ pnpm install
 
 ### Running Development
 
-Launch the complete local development environment (Worker bundle build + Next.js App Router server + Electron watcher):
+Launch the Tauri shell with the Vite renderer:
 
 ```bash
-pnpm dev
+pnpm run dev:app
 ```
 
-This concurrently orchestrates:
-1. `pnpm --filter @dn/data-navigator run worker:build` – Bundles application workers via Rolldown.
-2. `pnpm run next:dev` – Boots Next.js on `http://127.0.0.1:3000`.
-3. `pnpm run electron:dev` – Watches and builds Electron TypeScript entrypoints with `tsup` and starts Electron with remote debugging enabled.
+This builds the workers, starts Vite on `http://127.0.0.1:3000`, and opens the Tauri window. For renderer-only work, `pnpm run dev:web` starts Vite without the native shell. Local GGUF sidecar binaries are fetched with `pnpm --filter @dn/data-navigator run sidecars:fetch`.
 
 ---
 
@@ -124,30 +120,29 @@ This concurrently orchestrates:
 
 | Command | Description |
 | --- | --- |
-| `pnpm dev` | Starts full development workflow (Workers + Next.js + Electron) |
-| `pnpm run build` | Compiles workers and generates Next.js production build |
-| `pnpm run desktop:build` | Builds production Next.js standalone bundle + workers + Electron main process |
-| `pnpm --filter @dn/data-navigator run worker:build` | Builds application worker bundles with Rolldown |
-| `pnpm run dev:lan` | Launches standalone Hocuspocus/LAN collaboration relay server |
+| `pnpm dev` | Starts every workspace in dev mode via Turbo |
+| `pnpm run dev:app` | Starts Vite + Tauri dev (workers, renderer, native shell) |
+| `pnpm run dev:web` | Starts Vite only, without the Tauri shell |
+| `pnpm run build` | Builds all workspaces via Turbo |
+| `pnpm run desktop:build` | Builds workers + renderer, then `tauri build` for all bundle targets |
+| `pnpm run dev:lan` | Launches the standalone LAN collaboration relay server |
 
-### Packaging & Distribution (Electron Builder)
-
-| Command | Description |
-| --- | --- |
-| `pnpm run package:linux:dir` | Packages unpacked 64-bit Linux distribution into `dist/linux-unpacked` |
-| `pnpm run package:linux` | Builds Linux production packages (AppImage, deb) |
-| `pnpm run package:win:dir` | Packages unpacked 64-bit Windows distribution |
-| `pnpm run package:win` | Builds Windows production installers (MSI, NSIS) |
-| `pnpm run package` | Full desktop build and packages target distribution via electron-builder |
-
-### Database & Models
+### Packaging & Distribution (Tauri)
 
 | Command | Description |
 | --- | --- |
-| `pnpm run db:generate` | Generates Drizzle migrations for main database schemas |
-| `pnpm run db:generate:chat` | Generates migrations for Moudir SQLite chat store |
+| `pnpm run desktop:build` | Builds and bundles the desktop app for the current platform |
+| `pnpm run package` | Alias for `desktop:build` |
+| `pnpm run package:linux` | Linux desktop build |
+| `pnpm run package:win` | Windows desktop build |
+
+### Models
+
+| Command | Description |
+| --- | --- |
 | `pnpm run models:prepare` | Prepares and validates local GGUF model assets |
 | `pnpm run models:hash` | Verifies SHA-256 hashes of packaged GGUF weights |
+| `pnpm --filter @dn/data-navigator run sidecars:fetch` | Fetches the llama-server and MCP sidecar binaries |
 
 ---
 
@@ -161,12 +156,6 @@ pnpm test
 
 # Run Vitest with V8 coverage thresholds
 pnpm run test:coverage
-
-# Run Playwright browser end-to-end journeys
-pnpm run test:e2e
-
-# Run Playwright full Electron desktop journey tests
-pnpm run test:e2e:electron
 
 # Run Stryker mutation testing suite
 pnpm run test:mutation
@@ -202,7 +191,7 @@ pnpm run check:deadcode
 
 ## 🔒 Security & Sandboxing
 
-- **Process Isolation**: Electron renderer process runs with `contextIsolation: true` and `nodeIntegration: false`. All privileged OS capabilities are guarded behind sanitized IPC channels with `withTrustedSender` validation.
+- **Privilege Boundary**: The Vite renderer reaches native capabilities only through Tauri IPC guarded by capability ACLs; native secrets stay in the Rust runtime and the auth database is encrypted at rest.
 - **Python Execution Sandbox**: Pyodide runs in an isolated worker under an opaque origin using custom `pyodide://` URI scheme handlers with strict Content Security Policy (CSP).
 - **At-Rest Encryption**: User datasets and session histories are encrypted locally using SQLCipher (`better-sqlite3-multiple-ciphers`).
 - **LAN Perimeter**: Real-time collaboration uses ephemeral LAN-only pairing tokens with zero external cloud connectivity.
@@ -230,4 +219,3 @@ pnpm run release:publish
 ---
 
 This project is private and proprietary.
-

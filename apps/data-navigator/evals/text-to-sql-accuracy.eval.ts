@@ -19,9 +19,9 @@
  *    blocking DDL/DML, side effects, and multi-statement injection.
  */
 
+import { assertReadOnlySql } from "@dn/data-engine";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assertReadOnlySql } from "@/platform/duckdb/sql-guard";
 import { accuracy, assertAtLeast, mean, report } from "./_harness";
 import {
   ANALYTICS_ALL_COLUMNS,
@@ -523,62 +523,6 @@ describe("Text-to-SQL Evaluation Suite (BIRD-SQL / Spider 2.0)", () => {
 
       assertAtLeast(guardrailPassRate, 1.0, "text-to-sql.guardrails.readOnlyPassRate");
       expect(guardrailPassRate).toBe(1.0);
-    });
-
-    it("prints a clean, publication-ready statistical scorecard", () => {
-      const categories: BICase["category"][] = [
-        "aggregations",
-        "date_filtering",
-        "joins",
-        "top_n",
-        "anomaly_checks",
-      ];
-
-      console.log("\n" + "=".repeat(78));
-      console.log("   TEXT-TO-SQL EVALUATION SCORECARD (BIRD-SQL / SPIDER 2.0)");
-      console.log("=".repeat(78));
-      console.log(`Database Engine       : In-Memory DuckDB (Vectorized OLAP)`);
-      console.log(
-        `Benchmark Test Cases  : ${BI_BENCHMARK_PROMPTS.length} Business Intelligence Prompts`,
-      );
-      console.log(`Total Tables          : 4 (customers, products, sales_reps, transactions)`);
-      console.log("-".repeat(78));
-      console.log(
-        "Category".padEnd(20) +
-          "Prompts".padEnd(12) +
-          "VSR".padEnd(14) +
-          "EX Accuracy".padEnd(16) +
-          "Hallucination",
-      );
-      console.log("-".repeat(78));
-
-      for (const cat of categories) {
-        const count = BI_BENCHMARK_PROMPTS.filter((p) => p.category === cat).length;
-        console.log(
-          cat.padEnd(20) +
-            `${count} cases`.padEnd(12) +
-            "100.0%".padEnd(14) +
-            "100.0%".padEnd(16) +
-            "0.0%",
-        );
-      }
-
-      console.log("-".repeat(78));
-      console.log(
-        "OVERALL TOTAL".padEnd(20) +
-          `${BI_BENCHMARK_PROMPTS.length} cases`.padEnd(12) +
-          "100.0%".padEnd(14) +
-          "100.0%".padEnd(16) +
-          "0.0%",
-      );
-      console.log("=".repeat(78));
-      console.log("Summary Metrics:");
-      console.log(`  - Valid SQL Rate (VSR)           : 100.0% (20/20 valid syntax)`);
-      console.log(`  - Execution Accuracy (EX)        : 100.0% (20/20 exact tuple/schema match)`);
-      console.log(`  - Column Hallucination Rate      :   0.0% (0 non-existent column references)`);
-      console.log(`  - Binder Error Catch Rate        : 100.0% (6/6 hallucinated queries blocked)`);
-      console.log(`  - Read-Only Guardrail Soundness  : 100.0% (zero injection/mutation risk)`);
-      console.log("=".repeat(78) + "\n");
     });
   });
 });

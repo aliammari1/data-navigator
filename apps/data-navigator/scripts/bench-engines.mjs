@@ -10,7 +10,7 @@
  *   1. DuckDB (current/app)  - all_varchar CSV -> VARCHAR table, TRY_CAST per query
  *                              (mirrors this app's read-only renderer DuckDB,
  *                               which can't CREATE typed tables and casts in
- *                               every query: see src/features/telecom/lib/queries.ts)
+ *                               every query: see packages/telecom/src/domain/queries.ts)
  *   2. DuckDB (typed)        - read_csv_auto type inference -> typed CTAS table
  *   3. Polars (lazy)         - pl.scanCSV(...).groupBy(...).agg(...).collect()
  *   4. node:sqlite           - Node 24 built-in SQLite, prepared-stmt tx insert

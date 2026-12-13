@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   buildApproxCountDistinctSQL,
   buildApproxQuantileSQL,
@@ -17,7 +16,8 @@ import {
   type KeysetPageInput,
   quoteIdent,
   quoteLiteral,
-} from "@/platform/duckdb/pushdown";
+} from "@dn/data-engine";
+import { describe, expect, it } from "vitest";
 
 /**
  * Behavioral suite for the pure DuckDB SQL pushdown builders. Every builder is
