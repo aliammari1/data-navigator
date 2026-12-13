@@ -154,7 +154,7 @@ jobs:
             \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*.exe' \) -print0)
           test -s "$manifest" || { echo '::error::No release bundles were built'; exit 1; }
           cat "$manifest"
-      - uses: actions/upload-artifact@v7.0.1
+      - uses: actions/upload-artifact@v7.0.2
         if: inputs.release && matrix.platform != 'macos-latest'
         with:
           name: tauri-bundles-${{ runner.os }}
