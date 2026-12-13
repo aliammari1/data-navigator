@@ -12,13 +12,15 @@
  * suite that exercises it via `vitest.mutation.config.ts` (the runner's config).
  *
  * Modules under test:
- *   - src/shared/duckdb-summary.ts                               (SUMMARIZE coercion)
- *   - ../../packages/data-import/src/pipeline/summarize.ts        (column-info mapping)
- *   - ../../packages/telecom/src/domain/sql.ts                            (SQL-escaping + canal/status SQL builders)
- *   - ../../packages/ai-engine/src/structured.ts                     (JSON repair/parse for AI output)
- *   - packages/desktop-bridge/src/filter-guard.ts                                   (IPC filter sanitization)
- *   - src-tauri/src/collab.rs                                 (CSPRNG pairing-code generation)
  *   - src/composition/desktop/core/menu/menu-composer.ts            (menu composition rules)
+ *
+ * Scope is limited to files under this app root: Stryker (JS) cannot instrument
+ * files outside its root directory (the previous `../../packages/**` entries,
+ * moved here by the monorepo split, matched no files) and cannot parse Rust
+ * sources (the previous `src-tauri/src/collab.rs` entry crashed the run; Rust
+ * is covered by `cargo nextest` in tauri-desktop.yml's rust-check job).
+ * Package logic (@dn/data-import, @dn/telecom, @dn/ai-engine, @dn/desktop-bridge)
+ * is covered by those packages' own test suites.
  *
  * Run: `pnpm run test:mutation`  (alias for `stryker run`).
  */
@@ -36,20 +38,17 @@ export default {
     // Run only the scoped unit tests, not the whole tests/** suite, per mutant.
     configFile: "vitest.mutation.config.ts",
   },
+  // `inPlace` skips Stryker's TSConfigPreprocessor, which calls
+  // `ts.parseConfigFileTextToJson` — removed in the workspace TypeScript 7.x
+  // catalog (upstream Stryker bug, present in v9.6.1 and v10.x). Stryker keeps
+  // copies of originals in tempDirName and restores them after the run.
+  inPlace: true,
   reporters: ["html", "clear-text", "progress", "json"],
   htmlReporter: { fileName: "reports/mutation/mutation.html" },
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   // Tight scope keeps the run sane. Only mutate the high-value pure modules;
   // restrict to their exported logic so the score reflects the public contract.
-  mutate: [
-    "src/shared/duckdb-summary.ts",
-    "../../packages/data-import/src/pipeline/summarize.ts",
-    "../../packages/telecom/src/domain/sql.ts",
-    "../../packages/ai-engine/src/structured.ts",
-    "packages/desktop-bridge/src/filter-guard.ts",
-    "src-tauri/src/collab.rs",
-    "src/composition/desktop/core/menu/menu-composer.ts",
-  ],
+  mutate: ["src/composition/desktop/core/menu/menu-composer.ts"],
   // Be conservative on a medium-end PC: leave cores free for the OS / dev work.
   concurrency: 4,
   // Cache mutant results across runs so re-runs after small diffs are fast

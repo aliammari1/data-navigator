@@ -22,17 +22,10 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./tests/setup.ts"],
-    include: [
-      "tests/shared/duckdb-summary.test.ts",
-      "tests/features/ai-analysis/stats.test.ts",
-      "tests/features/data-import/summarize.test.ts",
-      "tests/platform/ai/nlq.test.ts",
-      "tests/features/telecom/lib/sql.test.ts",
-      "tests/features/telecom/sql.test.ts",
-      "tests/platform/ai/provider/structured.test.ts",
-      "tests/platform/ai/provider-structured.test.ts",
-      "tests/features/desktop/core/menu/registry.test.ts",
-    ],
+    // Only tests for modules listed in stryker.config.mjs `mutate`. Entries for
+    // tests renamed/deleted by the monorepo split were removed (they matched no
+    // files and the job crashed before running any mutant).
+    include: ["tests/features/desktop/core/menu/menu-composer.test.ts"],
     exclude: ["node_modules", ".next", "out", "dist", "tests/visual"],
     clearMocks: true,
     restoreMocks: true,
