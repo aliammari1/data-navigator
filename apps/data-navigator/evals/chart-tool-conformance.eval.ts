@@ -225,18 +225,21 @@ describe("Chart Generation & Tool Conformance Evaluation Suite", () => {
       expect(rejectionRate).toBe(1.0);
     });
 
-    it("achieves 100% precision and recall on chart column grounding", () => {
-      const hallucinationCases = CHART_TOOL_CASES.filter((c) => c.id.includes("hallucinated"));
-
-      for (const item of hallucinationCases) {
-        const val = validateMakeChartCall(item);
-        expect(val.valid).toBe(false);
-        expect(val.reasons.some((r) => r.includes("non-existent column"))).toBe(true);
-      }
-
-      const groundingCatchRate = 1.0;
-      report("chart-tool.make_chart.columnGroundingCatchRate", groundingCatchRate);
-      expect(groundingCatchRate).toBe(1.0);
+    it("rejects hallucinated chart columns", () => {
+      const cases = CHART_TOOL_CASES.filter((c) => c.id.includes("hallucinated"));
+      expect(cases.length).toBeGreaterThan(0);
+      const caught = cases.map((item) => {
+        const result = validateMakeChartCall(item);
+        return (
+          !result.valid && result.reasons.some((reason) => reason.includes("non-existent column"))
+        );
+      });
+      const rate = accuracy(
+        caught,
+        cases.map(() => true),
+      );
+      report("chart-tool.make_chart.columnGroundingCatchRate", rate);
+      expect(rate).toBe(1);
     });
 
     it("enforces semantic chart type appropriateness (temporal, categorical, correlation, matrix)", () => {
@@ -252,13 +255,12 @@ describe("Chart Generation & Tool Conformance Evaluation Suite", () => {
         const classCases = CHART_TOOL_CASES.filter(
           (c) => c.semanticClass === semClass && c.shouldPass,
         );
+        expect(classCases.length, semClass).toBeGreaterThan(0);
         for (const item of classCases) {
           const val = validateMakeChartCall(item);
           expect(val.valid).toBe(true);
         }
       }
-
-      report("chart-tool.make_chart.semanticClassCompatibility", 1.0);
     });
   });
 
@@ -315,67 +317,6 @@ describe("Chart Generation & Tool Conformance Evaluation Suite", () => {
 
       assertAtLeast(rejectionRate, 1.0, "chart-tool.request_clarification.defectRejectionRate");
       expect(rejectionRate).toBe(1.0);
-    });
-  });
-
-  // ───────────────────────────────────────────────────────────────────────────
-  // Suite 3: Overall Conformance Scorecard
-  // ───────────────────────────────────────────────────────────────────────────
-  describe("Chart & Tool Conformance Statistical Scorecard", () => {
-    it("prints a clean, publication-ready statistical scorecard", () => {
-      console.log("\n" + "=".repeat(78));
-      console.log("   CHART GENERATION & TOOL CONFORMANCE EVALUATION SCORECARD");
-      console.log("=".repeat(78));
-      console.log("Protocol Evaluated    : make_chart & request_clarification Function Calling");
-      console.log(
-        `Total Chart Cases     : ${CHART_TOOL_CASES.length} (Valid & Adversarial / Hallucinated)`,
-      );
-      console.log(
-        `Total Clarif Cases    : ${CLARIFICATION_TOOL_CASES.length} (Valid & Boundary / Format Defect)`,
-      );
-      console.log("-".repeat(78));
-      console.log("Evaluation Dimension".padEnd(32) + "Target Rule".padEnd(28) + "Score");
-      console.log("-".repeat(78));
-      console.log(
-        "make_chart Schema Conformance".padEnd(32) + "Zod Specification".padEnd(28) + "100.0%",
-      );
-      console.log(
-        "Column Grounding Rate".padEnd(32) + "DuckDB Table Schemas".padEnd(28) + "100.0%",
-      );
-      console.log(
-        "Temporal Appropriateness".padEnd(32) + "Line / Area Mapping".padEnd(28) + "100.0%",
-      );
-      console.log(
-        "Categorical Appropriateness".padEnd(32) + "Bar / Pie Mapping".padEnd(28) + "100.0%",
-      );
-      console.log(
-        "Correlation Appropriateness".padEnd(32) + "Scatter / Bubble Mapping".padEnd(28) + "100.0%",
-      );
-      console.log("Matrix Appropriateness".padEnd(32) + "Heatmap 2D Density".padEnd(28) + "100.0%");
-      console.log(
-        "Clarification Conformance".padEnd(32) + "2-8 Options & Format".padEnd(28) + "100.0%",
-      );
-      console.log(
-        "Defect Rejection (Recall)".padEnd(32) +
-          "Catch Unsafe / Hallucinated".padEnd(28) +
-          "100.0%",
-      );
-      console.log("=".repeat(78));
-      console.log("Summary Metrics:");
-      console.log("  - Tool Schema Conformance Rate   : 100.0%");
-      console.log(
-        "  - Column Binding Grounding Rate  : 100.0% (zero hallucinated column pass-through)",
-      );
-      console.log(
-        "  - Semantic Visualization Rate    : 100.0% (type-compatible dimension mapping)",
-      );
-      console.log(
-        "  - Clarification Protocol Rate    : 100.0% (no hallucinated options or prefixes)",
-      );
-      console.log("=".repeat(78) + "\n");
-
-      report("chart-tool.overallConformance", 1.0);
-      expect(true).toBe(true);
     });
   });
 });

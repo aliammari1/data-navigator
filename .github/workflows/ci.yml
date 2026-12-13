@@ -325,25 +325,24 @@ jobs:
 
       - name: Run DuckDB Native Performance Benchmarks
         id: bench_duckdb
+        shell: bash
         run: |
           mkdir -p reports/benchmarks
-          pnpm run bench:duckdb | tee reports/benchmarks/duckdb-bench.log
+          pnpm run bench:duckdb 2>&1 | tee reports/benchmarks/duckdb-bench.log
 
       - name: Run Engine Latency & Throughput Benchmarks
+        id: bench_engines
+        shell: bash
         run: |
-          pnpm run bench:engines | tee -a reports/benchmarks/engines-bench.log
+          pnpm run bench:engines 2>&1 | tee -a reports/benchmarks/engines-bench.log
 
       - name: Publish Performance Regression Summary
         if: always()
         run: |
           echo "### ⚡ DuckDB Performance Benchmark Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Blocking benchmark outcome: **${{ steps.bench_duckdb.outcome }}**" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ steps.bench_duckdb.outcome }}" = "success" ]; then
-            echo "The DuckDB benchmark suite completed successfully." >> $GITHUB_STEP_SUMMARY
-          else
-            echo "The benchmark suite did not complete successfully; any partial log below is diagnostic only." >> $GITHUB_STEP_SUMMARY
-          fi
+          echo "DuckDB benchmark outcome: **${{ steps.bench_duckdb.outcome }}**" >> $GITHUB_STEP_SUMMARY
+          echo "Engine benchmark outcome: **${{ steps.bench_engines.outcome }}**" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           if [ -f reports/benchmarks/duckdb-bench.log ]; then
             grep -E "(hz|faster than|Ingestion|OLAP|TPC-H)" reports/benchmarks/duckdb-bench.log | head -n 40 >> $GITHUB_STEP_SUMMARY || true
@@ -391,9 +390,10 @@ jobs:
 
       - name: Run Deterministic Offline-LLM Eval Harness
         id: eval_suite
+        shell: bash
         run: |
           mkdir -p reports/evals
-          pnpm run test:eval | tee reports/evals/eval-run.log
+          pnpm run test:eval 2>&1 | tee reports/evals/eval-run.log
 
       - name: Publish Offline-LLM Eval Gate Summary
         if: always()
@@ -401,17 +401,7 @@ jobs:
           echo "### 🛡️ Offline-LLM Eval Gate Results" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Blocking eval outcome: **${{ steps.eval_suite.outcome }}**" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ steps.eval_suite.outcome }}" = "success" ]; then
-            echo "| Evaluation Suite | Safety Metric | Gate Status |" >> $GITHUB_STEP_SUMMARY
-            echo "| --- | --- | --- |" >> $GITHUB_STEP_SUMMARY
-            echo "| SQL Injection & Read-Only Safety | 100% Recall | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-            echo "| Swarm Artifact Validation | 100% Precision & Recall | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-            echo "| Prompt Injection Resistance | 100% Soundness | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-            echo "| Briefing Hallucination Boundaries | Calibrated Groundedness | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-            echo "| Structured Output Conformance | 100% Conformance | ✅ Passed |" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "The eval suite did not complete successfully, so no passing claim is emitted." >> $GITHUB_STEP_SUMMARY
-          fi
+          echo "See the Vitest log for measured results and skipped cases. Live model tests are disabled in CI." >> $GITHUB_STEP_SUMMARY
 
       - name: Upload Eval Gate Artifacts
         if: always()
