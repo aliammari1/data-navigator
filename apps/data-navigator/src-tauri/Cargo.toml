@@ -109,7 +109,7 @@ tantivy = "0.27"
 
 # Cryptography (byte-compatible with existing auth.db scrypt hashes)
 scrypt = "0.11"
-sha2 = "0.10"
+sha2 = "0.11"
 subtle = "2"
 rand = "0.8"
 hex = "0.4"
