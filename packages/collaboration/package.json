@@ -99,7 +99,7 @@
     "@tanstack/react-virtual": "3.14.22",
     "lucide-react": "1.23.0",
     "motion": "12.42.2",
-    "nanoid": "5.1.16",
+    "nanoid": "6.0.2",
     "qrcode": "1.5.4",
     "sonner": "2.0.7",
     "y-indexeddb": "9.0.12",
