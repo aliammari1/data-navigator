@@ -1,0 +1,28 @@
+apps/data-navigator/vitest.mutation.config.ts
+  s_f047c428a7d7fc::t_70b7b8e77a7de3 25-28
+.changeset/fix-release-coverage.md
+  s_f047c428a7d7fc::t_81276e45a9552a 1-5
+apps/data-navigator/package.json
+  s_f047c428a7d7fc::t_d65943a6da03b2 107
+apps/data-navigator/stryker.config.mjs
+  s_f047c428a7d7fc::t_306635b8aff0eb 41-45
+  s_f047c428a7d7fc::t_8041d755372311 17-20,22-23
+  s_f047c428a7d7fc::t_d692e104dfa11c 21,51
+  s_f047c428a7d7fc::t_61ef6648ff7c2e 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aad85e3ce6ed07a5dd9b66d035bff6ef73e953da",
+  "prompts": {},
+  "sessions": {
+    "s_f047c428a7d7fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d99c864e3ffevrVnnUfN5SGGxh",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
