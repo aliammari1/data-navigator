@@ -1,0 +1,19 @@
+packages/settings/tests/components.test.tsx
+  s_af9eced2aa9b0b::t_0e5f20452b50b0 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7cb3a663a678b8dd72f78b77af2440e35d1828cd",
+  "prompts": {},
+  "sessions": {
+    "s_af9eced2aa9b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26de7-246f-7df3-86c1-17bf783b5e17",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
