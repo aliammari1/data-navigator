@@ -1,0 +1,24 @@
+apps/data-navigator/tests/platform/desktop/tauri-bridge.test.ts
+  s_f047c428a7d7fc::t_1b8a7bb499ac75 560-605,610-705,707-715,717-741
+  s_f047c428a7d7fc::t_b6ae3e29c94b43 1-102,104-222,227-233,235-258,260-296,298-327,329,331-339
+  s_f047c428a7d7fc::t_d2c0e1b6da10a8 259,606-609
+  s_f047c428a7d7fc::t_aa0366d753e941 103,223-226,234,297,532-536,706,716
+  s_f047c428a7d7fc::t_3ad11daca641a2 328,330,340-399,401-531,537-559
+  s_f047c428a7d7fc::t_48a556cfe13a0f 400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3bf315edb3d74f620222bcbedb3bc0fa6213709b",
+  "prompts": {},
+  "sessions": {
+    "s_f047c428a7d7fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d99c864e3ffevrVnnUfN5SGGxh",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
