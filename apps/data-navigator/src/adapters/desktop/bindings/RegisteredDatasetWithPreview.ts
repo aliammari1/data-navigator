@@ -2,4 +2,4 @@
 import type { RegisteredDatasetColumn } from "./RegisteredDatasetColumn";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type RegisteredDatasetWithPreview = { previewRows: Array<{ [key in string]: JsonValue }>, id: string, displayName: string, viewName: string, sourcePath: string, cachePath: string, sourceFormat: string, rowCount: number, columns: Array<RegisteredDatasetColumn>, createdAt: string, updatedAt: string, generation: string, };
+export type RegisteredDatasetWithPreview = { previewRows: Array<{ [key in string]: JsonValue }>, id: string, displayName: string, viewName: string, sourcePath: string, sizeBytes: number, cachePath: string, sourceFormat: string, rowCount: number, columns: Array<RegisteredDatasetColumn>, createdAt: string, updatedAt: string, generation: string, };

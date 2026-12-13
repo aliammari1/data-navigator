@@ -92,6 +92,7 @@ export const NavButton = memo(function NavButton({
   const content = locked ? (
     <span
       aria-disabled="true"
+      aria-label={collapsed ? item.title : undefined}
       role="link"
       className={className}
       data-locked-reason={item.requiredPermission ?? "permission"}
@@ -99,7 +100,12 @@ export const NavButton = memo(function NavButton({
       {inner}
     </span>
   ) : (
-    <Link href={item.href} aria-current={active ? "page" : undefined} className={className}>
+    <Link
+      href={item.href}
+      aria-label={collapsed ? item.title : undefined}
+      aria-current={active ? "page" : undefined}
+      className={className}
+    >
       {inner}
     </Link>
   );

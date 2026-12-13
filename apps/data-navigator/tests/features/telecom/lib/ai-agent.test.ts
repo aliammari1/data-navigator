@@ -113,7 +113,7 @@ describe("computeRuleInsights — success rate", () => {
     expect(insight).toBeDefined();
     expect(insight?.severity).toBe("critical");
     expect(insight?.source).toBe("rule");
-    expect(insight?.title).toContain("70%");
+    expect(insight?.title).toContain("70\u00a0%");
     expect(insight?.body).toContain("30");
     expect(insight?.body).toContain("DCL");
   });
@@ -126,7 +126,7 @@ describe("computeRuleInsights — success rate", () => {
 
     expect(insight).toBeDefined();
     expect(insight?.severity).toBe("positive");
-    expect(insight?.title).toContain("96.5%");
+    expect(insight?.title).toContain("96,5\u00a0%");
   });
 
   it("treats exactly 80 as neither low nor high success", () => {
@@ -159,7 +159,7 @@ describe("computeRuleInsights — instance (stuck) share", () => {
 
     expect(insight).toBeDefined();
     expect(insight?.severity).toBe("warning");
-    expect(insight?.title).toContain("10%");
+    expect(insight?.title).toContain("10\u00a0%");
   });
 
   it("does not flag when instance share is exactly 5% (strict >)", () => {
@@ -178,7 +178,7 @@ describe("computeRuleInsights — refund share", () => {
 
     expect(insight).toBeDefined();
     expect(insight?.severity).toBe("warning");
-    expect(insight?.title).toContain("3%");
+    expect(insight?.title).toContain("3\u00a0%");
     expect(insight?.body).toContain("3");
   });
 
@@ -617,7 +617,7 @@ describe("generateNarrative", () => {
 
     // Rule digest is bullet-formatted from computeRuleInsights titles + bodies.
     expect(text).toContain("•");
-    expect(text).toContain("70%");
+    expect(text).toContain("70\u00a0%");
   });
 
   it("returns an empty string digest when there are no rule insights", async () => {
@@ -683,7 +683,7 @@ describe("generateNarrative", () => {
     );
 
     expect(text).toContain("•");
-    expect(text).toContain("60%");
+    expect(text).toContain("60\u00a0%");
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

@@ -227,13 +227,13 @@ export function CanalDetectorPanel({ onCreateRule, ...options }: CanalDetectorPa
                               n === 0 ? "text-amber-700 dark:text-amber-300" : "text-foreground",
                             )}
                           >
-                            {n === 0 ? "aucune" : fmtCompact(n)}
+                            {fmtCompact(n)}
                           </span>
                           <span className="hidden text-right tabular-nums text-muted-foreground md:block">
                             {n > 0 ? fmtPct(successPct) : "—"}
                           </span>
                           <span className="hidden text-right tabular-nums text-muted-foreground md:block">
-                            {n > 0 ? fmtAmount(row?.amount ?? 0) : "—"}
+                            {row ? fmtAmount(row.amount) : "—"}
                           </span>
                         </div>
                       );

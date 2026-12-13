@@ -93,7 +93,7 @@ export function DetailsPanel({
           {isFolder ? (
             <>
               <Row label="Éléments" value={`${childCount ?? 0}`} />
-              <Row label="Taille totale" value={formatBytes(folderSize ?? 0)} />
+              <Row label="Taille totale" value={formatBytes(folderSize)} />
             </>
           ) : (
             <>

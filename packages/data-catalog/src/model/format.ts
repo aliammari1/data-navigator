@@ -1,18 +1,29 @@
-export function formatBytes(b: number): string {
-  if (b === 0) return "—";
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
-  if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1)} MB`;
-  return `${(b / 1024 / 1024 / 1024).toFixed(1)} GB`;
+export { formatBytes } from "@dn/core";
+
+const cellNumber = new Intl.NumberFormat("fr-FR", { maximumSignificantDigits: 21 });
+const fillRate = new Intl.NumberFormat("fr-FR", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Format numeric cells without coercing text identifiers or rounding to three decimals. */
+export function formatCellNumber(value: number | bigint): string {
+  return cellNumber.format(value);
+}
+
+/** No observations means no measured rate, even when the null count is zero. */
+export function formatFillRate(missing: number, total: number): string {
+  return total > 0 ? fillRate.format(Math.max(0, 1 - missing / total)) : "—";
 }
 
 export function formatAge(d: Date): string {
   const sec = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (sec < 60) return "just now";
-  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
-  if (sec < 86400 * 7) return `${Math.floor(sec / 86400)}d ago`;
-  return d.toLocaleDateString();
+  if (sec < 60) return "à l’instant";
+  if (sec < 3600) return `il y a ${Math.floor(sec / 60)} min`;
+  if (sec < 86400) return `il y a ${Math.floor(sec / 3600)} h`;
+  if (sec < 86400 * 7) return `il y a ${Math.floor(sec / 86400)} j`;
+  return d.toLocaleDateString("fr-FR");
 }
 
 export function qualityColor(q: number): string {

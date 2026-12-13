@@ -1,6 +1,5 @@
 "use client";
 
-import { formatBytes } from "@dn/core";
 import { Badge } from "@dn/ui/badge";
 import { Button } from "@dn/ui/button";
 import { Input } from "@dn/ui/input";
@@ -22,6 +21,7 @@ import {
   Type,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatBytes, formatCellNumber, formatFillRate } from "../../model/format.js";
 import type { CatalogDataset } from "../../types.js";
 
 function getColumnTypeIcon(type: string) {
@@ -140,6 +140,8 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
     );
   }
 
+  const missing = currentDataset.columns.reduce((sum, column) => sum + column.nullCount, 0);
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
       {/* ── Top Header ── */}
@@ -155,12 +157,13 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                 {currentDataset.format.toUpperCase()}
               </Badge>
               <Badge variant="secondary" className="font-mono text-[10px]">
-                {currentDataset.rowCount.toLocaleString()} lignes
+                {currentDataset.rowCount.toLocaleString("fr-FR")} lignes
               </Badge>
             </div>
             <p className="text-[11px] text-muted-foreground">
               {currentDataset.columns.length} colonnes · Score qualité :{" "}
-              {currentDataset.qualityScore}%
+              {currentDataset.qualityScore.toLocaleString("fr-FR")}
+              {"\u00a0%"}
             </p>
           </div>
         </div>
@@ -348,7 +351,7 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                           return (
                             <td
                               key={col.name}
-                              className="px-3 py-1.5 border-r last:border-r-0 max-w-xs truncate"
+                              className={`px-3 py-1.5 border-r last:border-r-0 max-w-xs truncate ${col.type === "number" ? "text-right tabular-nums" : ""}`}
                             >
                               {val === null || val === undefined ? (
                                 <span className="text-muted-foreground/50 italic">null</span>
@@ -360,6 +363,8 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                                 >
                                   {String(val)}
                                 </span>
+                              ) : typeof val === "number" || typeof val === "bigint" ? (
+                                formatCellNumber(val)
                               ) : (
                                 String(val)
                               )}
@@ -401,7 +406,7 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                       </Badge>
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono text-muted-foreground">
-                      {col.distinctCount.toLocaleString()}
+                      {col.distinctCount.toLocaleString("fr-FR")}
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono">
                       <span
@@ -411,7 +416,7 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                             : "text-muted-foreground"
                         }
                       >
-                        {col.nullCount}
+                        {col.nullCount.toLocaleString("fr-FR")}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 font-mono text-[11px] text-muted-foreground truncate max-w-xs">
@@ -448,7 +453,7 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
             <div className="rounded-lg border border-border bg-card p-4 shadow-2xs">
               <div className="text-xs font-medium text-muted-foreground">Volume de données</div>
               <div className="mt-2 text-2xl font-bold text-foreground">
-                {currentDataset.rowCount.toLocaleString()}
+                {currentDataset.rowCount.toLocaleString("fr-FR")}
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground font-mono">
                 {currentDataset.columns.length} colonnes au total
@@ -460,7 +465,7 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                 Taille estimée en mémoire
               </div>
               <div className="mt-2 text-2xl font-bold text-foreground">
-                {currentDataset.sizeBytes ? formatBytes(currentDataset.sizeBytes) : "—"}
+                {formatBytes(currentDataset.sizeBytes)}
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
                 Cache Parquet / DuckDB optimisé
@@ -472,18 +477,10 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                 Complétude des données
               </div>
               <div className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                {(
-                  100 -
-                  Math.round(
-                    (currentDataset.columns.reduce((acc, c) => acc + c.nullCount, 0) /
-                      Math.max(1, currentDataset.rowCount * currentDataset.columns.length)) *
-                      100,
-                  )
-                ).toFixed(1)}{" "}
-                %
+                {formatFillRate(missing, currentDataset.rowCount * currentDataset.columns.length)}
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
-                {currentDataset.columns.reduce((acc, c) => acc + c.nullCount, 0)} valeurs manquantes
+                {missing.toLocaleString("fr-FR")} valeurs manquantes
               </div>
             </div>
           </div>

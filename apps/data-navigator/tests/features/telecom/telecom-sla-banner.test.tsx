@@ -104,11 +104,11 @@ describe("Milestone 43: Telecom Hourly SLA Anomaly Notification Center Banner", 
     expect(screen.getByTestId("sla-severity-badge")).toHaveTextContent("Violation SLA Critique");
 
     // 2 hours under SLA: 14h (80%) and 18h (92%)
-    expect(screen.getByText(/2 heures sous la cible de 95%/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 heures sous la cible de 95 %/i)).toBeInTheDocument();
 
     // Worst breach highlighted is 14h
     expect(screen.getByText("14h00 – 14h59")).toBeInTheDocument();
-    expect(screen.getAllByText(/80%/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/80 %/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/-15\.0 pts/i)).toBeInTheDocument();
   });
 
@@ -131,7 +131,7 @@ describe("Milestone 43: Telecom Hourly SLA Anomaly Notification Center Banner", 
     const chip18 = screen.getByTestId("sla-breach-chip-18");
     expect(chip18).toBeInTheDocument();
     expect(chip18).toHaveTextContent("18h");
-    expect(chip18).toHaveTextContent("92%");
+    expect(chip18).toHaveTextContent("92 %");
 
     fireEvent.click(chip18);
     expect(useTelecomTimeStore.getState().selectedHour).toBe(18);
@@ -157,6 +157,6 @@ describe("Milestone 43: Telecom Hourly SLA Anomaly Notification Center Banner", 
     render(<TelecomSLABanner hourly={healthyHourly} slaTarget={99} />);
 
     expect(screen.getByTestId("telecom-sla-anomaly-banner")).toBeInTheDocument();
-    expect(screen.getByText(/sous la cible de 99%/i)).toBeInTheDocument();
+    expect(screen.getByText(/sous la cible de 99 %/i)).toBeInTheDocument();
   });
 });

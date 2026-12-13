@@ -3,7 +3,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@dn/ui/tooltip";
 import { cn } from "@dn/ui/utils";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavButton } from "./nav-button.js";
 import { useShellNavHost } from "./nav-host.js";
 import { isNavItemActive, type NavItem } from "./nav-model.js";
@@ -27,6 +27,12 @@ export function NavGroup({
 }) {
   const { Link } = useShellNavHost();
   const [open, setOpen] = useState(groupActive);
+  const activePath = groupActive ? pathname : null;
+  useEffect(() => {
+    if (activePath) {
+      setOpen(true);
+    }
+  }, [activePath]);
   const Icon = item.icon;
   const children = item.children ?? [];
   const hubActive = pathname === item.href;
@@ -37,6 +43,7 @@ export function NavGroup({
         <TooltipTrigger asChild>
           <Link
             href={item.href}
+            aria-label={item.title}
             aria-current={hubActive ? "page" : undefined}
             className={cn(
               "group flex size-9 mx-auto items-center justify-center rounded-xl transition-all duration-150",

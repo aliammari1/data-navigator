@@ -42,6 +42,8 @@ pub struct RegisteredDataset {
     pub display_name: String,
     pub view_name: String,
     pub source_path: String,
+    #[serde(default)]
+    pub size_bytes: u64,
     pub cache_path: String,
     pub source_format: String,
     pub row_count: i64,
@@ -476,24 +478,27 @@ fn assert_safe_where(where_clause: &str) -> Result<(), String> {
     assert_read_only_sql(&probe)
 }
 
-fn verify_source_file_allowed(file_path: &str, state: &AppState) -> Result<PathBuf, String> {
+fn verify_source_file_allowed(file_path: &str, state: &AppState) -> Result<(PathBuf, u64), String> {
     let canon = Path::new(file_path)
         .canonicalize()
         .map_err(|e| format!("Source file not found or inaccessible: {e}"))?;
-    if !canon.is_file() {
+    let metadata = canon
+        .metadata()
+        .map_err(|e| format!("Cannot inspect source file: {e}"))?;
+    if !metadata.is_file() {
         return Err("Source path is not a file.".into());
     }
     if let Ok(data_canon) = state.data_dir.canonicalize()
         && canon.starts_with(&data_canon)
     {
-        return Ok(canon);
+        return Ok((canon, metadata.len()));
     }
     let granted = state
         .granted_paths
         .lock()
         .map_err(|_| "Granted paths lock poisoned".to_string())?;
     if granted.iter().any(|g| canon.starts_with(g)) {
-        return Ok(canon);
+        return Ok((canon, metadata.len()));
     }
     Err("Refusing to read file outside granted dialog selection or app data directory.".into())
 }
@@ -674,7 +679,7 @@ pub fn duckdb_register_csv_path(
     state: State<'_, AppState>,
 ) -> Result<RegisteredDatasetWithPreview, String> {
     state.ensure_unlocked()?;
-    let source_canon = verify_source_file_allowed(&input.file_path, &state)?;
+    let (source_canon, size_bytes) = verify_source_file_allowed(&input.file_path, &state)?;
     let display_name = input.display_name.unwrap_or_else(|| {
         source_canon.file_name().map_or_else(
             || "dataset.csv".to_string(),
@@ -764,6 +769,7 @@ pub fn duckdb_register_csv_path(
         display_name,
         view_name,
         source_path: source_canon.to_string_lossy().to_string(),
+        size_bytes,
         cache_path,
         source_format: "csv".to_string(),
         row_count,
@@ -810,7 +816,7 @@ pub fn duckdb_register_parquet_path(
     state: State<'_, AppState>,
 ) -> Result<RegisteredDatasetWithPreview, String> {
     state.ensure_unlocked()?;
-    let source_canon = verify_source_file_allowed(&input.file_path, &state)?;
+    let (source_canon, size_bytes) = verify_source_file_allowed(&input.file_path, &state)?;
     let display_name = input.display_name.unwrap_or_else(|| {
         source_canon.file_name().map_or_else(
             || "dataset.parquet".to_string(),
@@ -863,6 +869,7 @@ pub fn duckdb_register_parquet_path(
         display_name,
         view_name,
         source_path: source_canon.to_string_lossy().to_string(),
+        size_bytes,
         cache_path,
         source_format: "parquet".to_string(),
         row_count,
@@ -1542,6 +1549,7 @@ mod tests {
             display_name: "tx.csv".into(),
             view_name: "ds_tx".into(),
             source_path: "/tmp/tx.csv".into(),
+            size_bytes: 0,
             cache_path: "/tmp/tx.parquet".into(),
             source_format: "csv".into(),
             row_count: 2,

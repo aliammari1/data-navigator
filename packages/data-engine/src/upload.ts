@@ -40,6 +40,7 @@ export interface LoadedUploadTable {
 
   /** Content generation assigned by the DuckDB engine on registration/replacement. */
   generation?: string;
+  sizeBytes?: number;
 
   /** Human-readable dataset name. */
   displayName: string;
@@ -239,6 +240,7 @@ export function toLoadedUploadTable(
     datasetId: dataset.id,
     ...(dataset.generation ? { generation: dataset.generation } : {}),
     displayName: dataset.displayName,
+    sizeBytes: dataset.sizeBytes,
     format,
     rowCount: dataset.rowCount,
     colCount: dataset.columns.length,

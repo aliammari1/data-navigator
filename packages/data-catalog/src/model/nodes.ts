@@ -38,7 +38,7 @@ export function buildFolderNodes({
 }: BuildFolderNodesInput): FSNode[] {
   const root: FSNode = {
     id: ROOT_FOLDER_ID,
-    name: "My Datasets",
+    name: "Mes jeux de données",
     type: "folder",
     parentId: null,
     size: 0,

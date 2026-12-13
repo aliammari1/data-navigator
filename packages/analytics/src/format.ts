@@ -41,7 +41,8 @@ export function fmtCurrencyDinars(amount: number): { full: string; compact: stri
 }
 
 export function fmtAverageTicket(avg: number): string {
-  if (!avg || !Number.isFinite(avg)) return "0 TND";
+  if (!Number.isFinite(avg)) return "—";
+  if (avg === 0) return "0 TND";
   const formatted = getNumberFormatter("ticket:2", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 2,
@@ -50,16 +51,17 @@ export function fmtAverageTicket(avg: number): string {
 }
 
 export function fmtPct(n: number): string {
-  if (n > 0 && n < 0.1) return "<0.1%";
+  if (!Number.isFinite(n)) return "—";
+  if (n > 0 && n < 0.1) return "<0,1\u00a0%";
   const floored = Math.floor(n * 10) / 10;
-  const fixed = floored.toFixed(1);
-  return fixed.endsWith(".0") ? `${Math.floor(n)}%` : `${fixed}%`;
+  const value = getNumberFormatter("pct:1", { maximumFractionDigits: 1 }).format(floored || 0);
+  return `${value}\u00a0%`;
 }
 
 export function fmtDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return "—";
-  if (ms < 1000) return `${ms.toFixed(0)}ms`;
-  return `${(ms / 1000).toFixed(2)}s`;
+  if (ms < 1000) return `${fmtN(ms)}\u00a0ms`;
+  return `${fmtN(ms / 1000, 2)}\u00a0s`;
 }
 
 export function safeNum(v: unknown): number {

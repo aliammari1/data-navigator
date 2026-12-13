@@ -557,7 +557,7 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
 
       {/* ── main (vertically centered in remaining space below clock) ── */}
       <div
-        className={`flex min-h-dvh items-center justify-center px-4 ${mode === "setup" ? "py-16" : "pb-16 pt-[28vh]"}`}
+        className={`flex min-h-dvh items-center justify-center px-4 ${mode === "setup" ? "py-4" : "pb-16 pt-[28vh]"}`}
       >
         <AnimatePresence mode="wait">
           {/* ════════════ LOCK SCREEN ════════════ */}
@@ -860,7 +860,7 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
           {mode === "setup" && (
             <motion.div
               key="setup"
-              className="w-full max-w-[420px]"
+              className="w-full max-w-2xl"
               initial={{ opacity: 0, scale: 0.96, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -12 }}
@@ -868,7 +868,7 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
             >
               {/* Card */}
               <div
-                className="rounded-2xl px-5 py-7 sm:px-8 sm:py-9"
+                className="rounded-2xl px-5 py-5 sm:px-8"
                 style={{
                   background: T.cardBg,
                   border: `1px solid ${T.cardBorder}`,
@@ -904,7 +904,10 @@ export function OsLogin({ reason, redirect }: OsLoginProps) {
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleCreate} className="flex flex-col gap-4">
+                <form
+                  onSubmit={handleCreate}
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*:nth-child(n+5)]:col-span-full"
+                >
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="setup-name"

@@ -154,7 +154,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
     addDataset,
     setActiveDataset,
     router,
-    beginWorkspaceReveal,
+    onImportComplete,
     setAppContext,
     addActivity,
     collaborationEnabled,
@@ -177,7 +177,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
     logout,
     useAppCommands,
   } = host;
-  const firstImportRevealRef = useRef(false);
+  const firstImportRef = useRef(false);
 
   const order = useFileOrder();
   const files = useImportSession((state) => state.files);
@@ -252,14 +252,6 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
     [completedFiles],
   );
 
-  // Open the report for a detected telecom dataset; otherwise show the catalog.
-  const getUploadSuccessPath = useCallback(() => {
-    const state = host.getDatasetState();
-    const active = state.datasets.find((d) => d.id === state.activeDatasetId);
-    if (active && host.isTelecomDataset(active)) return "/dashboard/telecom-report";
-    return "/dashboard/folders";
-  }, []);
-
   const pipelineContext = useMemo<ImportPipelineContext>(
     () => ({
       canUpload: access.permissions.canUpload,
@@ -285,7 +277,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
 
       setDropNotice(null);
       setImporting(true);
-      firstImportRevealRef.current = host.getDatasetState().datasets.length === 0;
+      firstImportRef.current = host.isWorkspaceEmpty();
 
       // Select the first queued file so the pipeline card tracks progress.
       const firstId = useImportSession.getState().order[0];
@@ -322,24 +314,21 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
           setRejectDialogFiles(rejected);
         }
         if (shouldNavigate) {
-          const destination = getUploadSuccessPath();
-          if (firstImportRevealRef.current) {
-            beginWorkspaceReveal(destination);
-          } else {
-            router.push(destination);
-          }
+          onImportComplete(firstImportRef.current);
         }
       } finally {
         setImporting(false);
       }
     },
     [
-      beginWorkspaceReveal,
+      onImportComplete,
       collaborationEnabled,
       pipelineContext,
       refreshHistory,
-      router,
-      getUploadSuccessPath,
+      host.isWorkspaceEmpty,
+      host.ingest,
+      isConnected,
+      announceFileDrop,
     ],
   );
 
@@ -789,12 +778,7 @@ export default function DataImportScreen({ useHost }: { useHost: () => ImportScr
         files={rejectDialogFiles ?? []}
         onContinue={() => {
           setRejectDialogFiles(null);
-          const destination = getUploadSuccessPath();
-          if (firstImportRevealRef.current) {
-            beginWorkspaceReveal(destination);
-          } else {
-            router.push(destination);
-          }
+          onImportComplete(firstImportRef.current);
         }}
       />
     </motion.div>

@@ -86,6 +86,7 @@ export interface RegisteredDataset {
   displayName: string;
   viewName: string;
   sourcePath: string;
+  sizeBytes?: number;
   cachePath: string;
   sourceFormat: DatasetSourceFormat;
   rowCount: number;

@@ -85,7 +85,7 @@ describe("CanalShareChart Drilldown & Revenue/Volume View", () => {
     const leaderBadge = screen.getByTestId("leading-canal-badge");
     expect(leaderBadge).toBeInTheDocument();
     expect(leaderBadge).toHaveTextContent("Leader : Paiement de Factures");
-    expect(leaderBadge).toHaveTextContent("50%");
+    expect(leaderBadge).toHaveTextContent("50 %");
     expect(leaderBadge).toHaveTextContent("50 000 tx");
 
     // All channel pills are present

@@ -174,7 +174,7 @@ describe("useFolderNodes – empty stores", () => {
     expect(result.current).toHaveLength(1);
     const [root] = result.current;
     expect(root.id).toBe("root");
-    expect(root.name).toBe("My Datasets");
+    expect(root.name).toBe("Mes jeux de données");
     expect(root.type).toBe("folder");
     expect(root.parentId).toBeNull();
     expect(root.size).toBe(0);

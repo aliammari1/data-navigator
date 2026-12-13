@@ -1,37 +1,57 @@
-import { FOLDER_COLORS, formatAge, formatBytes, qualityColor } from "@dn/data-catalog/model";
+import {
+  FOLDER_COLORS,
+  formatAge,
+  formatBytes,
+  formatCellNumber,
+  formatFillRate,
+  qualityColor,
+} from "@dn/data-catalog/model";
 import { fileTypeStyle } from "@dn/data-catalog/ui";
 import { Database, File, FileSpreadsheet, Folder, Hash } from "lucide-react";
 import { describe, expect, it } from "vitest";
+
+describe("Catalog numbers", () => {
+  it("preserves zero, French grouping and small fractions", () => {
+    expect([0, 1234.5, 0.00012].map(formatCellNumber)).toEqual(["0", "1\u202f234,5", "0,00012"]);
+  });
+  it("distinguishes missing measurements from empty and full columns", () => {
+    expect([formatFillRate(0, 0), formatFillRate(3, 3), formatFillRate(0, 3)]).toEqual([
+      "—",
+      "0,0\u00a0%",
+      "100,0\u00a0%",
+    ]);
+  });
+});
 
 // ---------------------------------------------------------------------------
 // formatBytes
 // ---------------------------------------------------------------------------
 describe("formatBytes", () => {
-  it("returns an em dash for exactly 0 bytes", () => {
-    expect(formatBytes(0)).toBe("—");
+  it("shows an empty file as zero bytes", () => {
+    expect(formatBytes(0)).toBe("0 B");
   });
 
   it("returns bytes when under 1 KB", () => {
     expect(formatBytes(1)).toBe("1 B");
     expect(formatBytes(512)).toBe("512 B");
-    expect(formatBytes(1023)).toBe("1023 B");
+    expect(formatBytes(1023)).toBe("1\u202f023 B");
   });
 
   it("returns kilobytes when 1 KB ≤ size < 1 MB", () => {
-    expect(formatBytes(1024)).toBe("1.0 KB");
-    expect(formatBytes(1536)).toBe("1.5 KB");
+    expect(formatBytes(1024)).toBe("1,0 KB");
+    expect(formatBytes(1536)).toBe("1,5 KB");
     expect(formatBytes(1024 * 1024 - 1)).toMatch(/KB$/);
   });
 
   it("returns megabytes when 1 MB ≤ size < 1 GB", () => {
-    expect(formatBytes(1024 * 1024)).toBe("1.0 MB");
-    expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
+    expect(formatBytes(1024 * 1024)).toBe("1,0 MB");
+    expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
     expect(formatBytes(1024 * 1024 * 1024 - 1)).toMatch(/MB$/);
   });
 
   it("returns gigabytes for sizes ≥ 1 GB", () => {
-    expect(formatBytes(1024 * 1024 * 1024)).toBe("1.0 GB");
-    expect(formatBytes(2.5 * 1024 * 1024 * 1024)).toBe("2.5 GB");
+    expect(formatBytes(1024 * 1024 * 1024)).toBe("1,0 GB");
+    expect(formatBytes(2.5 * 1024 * 1024 * 1024)).toBe("2,5 GB");
   });
 });
 
@@ -39,60 +59,60 @@ describe("formatBytes", () => {
 // formatAge
 // ---------------------------------------------------------------------------
 describe("formatAge", () => {
-  it("returns 'just now' when under 60 seconds ago", () => {
+  it("returns 'à l’instant' when under 60 seconds ago", () => {
     const d = new Date(Date.now() - 30_000);
-    expect(formatAge(d)).toBe("just now");
+    expect(formatAge(d)).toBe("à l’instant");
   });
 
   it("returns minutes ago when under 1 hour ago", () => {
     const d = new Date(Date.now() - 5 * 60 * 1000);
-    expect(formatAge(d)).toBe("5m ago");
+    expect(formatAge(d)).toBe("il y a 5 min");
   });
 
   it("returns hours ago when under 1 day ago", () => {
     const d = new Date(Date.now() - 3 * 3600 * 1000);
-    expect(formatAge(d)).toBe("3h ago");
+    expect(formatAge(d)).toBe("il y a 3 h");
   });
 
   it("returns days ago when under 7 days ago", () => {
     const d = new Date(Date.now() - 3 * 86400 * 1000);
-    expect(formatAge(d)).toBe("3d ago");
+    expect(formatAge(d)).toBe("il y a 3 j");
   });
 
   it("returns locale date string when 7 or more days ago", () => {
     const d = new Date(Date.now() - 8 * 86400 * 1000);
-    expect(formatAge(d)).toBe(d.toLocaleDateString());
+    expect(formatAge(d)).toBe(d.toLocaleDateString("fr-FR"));
   });
 
-  it("returns 'just now' at exactly 0 seconds ago", () => {
-    // 0 seconds < 60 → "just now"
+  it("returns 'à l’instant' at exactly 0 seconds ago", () => {
+    // 0 seconds < 60 → "à l’instant"
     const d = new Date(Date.now());
-    expect(formatAge(d)).toBe("just now");
+    expect(formatAge(d)).toBe("à l’instant");
   });
 
-  it("returns 'just now' at 59 seconds ago (boundary)", () => {
+  it("returns 'à l’instant' at 59 seconds ago (boundary)", () => {
     const d = new Date(Date.now() - 59_000);
-    expect(formatAge(d)).toBe("just now");
+    expect(formatAge(d)).toBe("à l’instant");
   });
 
   it("returns minutes at exactly 60 seconds ago", () => {
     const d = new Date(Date.now() - 60_000);
-    expect(formatAge(d)).toBe("1m ago");
+    expect(formatAge(d)).toBe("il y a 1 min");
   });
 
   it("returns hours at exactly 3600 seconds ago", () => {
     const d = new Date(Date.now() - 3600_000);
-    expect(formatAge(d)).toBe("1h ago");
+    expect(formatAge(d)).toBe("il y a 1 h");
   });
 
   it("returns days at exactly 86400 seconds ago", () => {
     const d = new Date(Date.now() - 86400_000);
-    expect(formatAge(d)).toBe("1d ago");
+    expect(formatAge(d)).toBe("il y a 1 j");
   });
 
   it("returns locale date at exactly 7 days ago", () => {
     const d = new Date(Date.now() - 7 * 86400_000);
-    expect(formatAge(d)).toBe(d.toLocaleDateString());
+    expect(formatAge(d)).toBe(d.toLocaleDateString("fr-FR"));
   });
 });
 

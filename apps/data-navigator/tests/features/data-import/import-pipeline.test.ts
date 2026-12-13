@@ -284,6 +284,7 @@ describe("processFilePath — success (preview metadata)", () => {
     loadUploadPathToDuckDB.mockResolvedValue(
       makeLoaded({
         datasetId: "ds_99",
+        sizeBytes: 512,
         displayName: "Q1 sales",
         tableName: "view_q1",
         format: "tsv",
@@ -306,7 +307,7 @@ describe("processFilePath — success (preview metadata)", () => {
       format: "tsv",
       rowCount: 7,
       colCount: 1,
-      sizeBytes: 0,
+      sizeBytes: 512,
     });
     expect(typeof dataset.qualityScore).toBe("number");
   });

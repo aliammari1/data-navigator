@@ -4,6 +4,7 @@ import { useAppCommands } from "@dn/desktop/app-commands";
 import { WINDOW_DROP_EVENT } from "@dn/desktop/dnd";
 import { useWindowId } from "@dn/desktop/ui";
 import { isTelecomDataset } from "@dn/telecom/domain/dataset-detection";
+import { useCallback } from "react";
 import { logout } from "@/adapters/auth/auth-ipc-client";
 import { useDashboardAccess } from "@/adapters/auth/dashboard-access";
 import {
@@ -27,12 +28,17 @@ import { useImportScreenLayout } from "@/composition/shell/shell/use-import-scre
 import { useActivityStore } from "@/core/stores/activity-store";
 import { useAppContextStore } from "@/core/stores/app-context-store";
 import { useDataStore } from "@/core/stores/data-store";
+import { useDesktopStore } from "@/core/stores/desktop-store";
 import { useSettingsStore } from "@/core/stores/settings-store";
 import { useShellStore } from "@/core/stores/shell-store";
 import { importIngest } from "./ingest";
 
 function subscribeNativeFileDrop(callback: (paths: string[]) => void) {
   return window.desktopFS?.onFileDrop?.(callback);
+}
+
+function isWorkspaceEmpty() {
+  return useDataStore.getState().datasets.length === 0;
 }
 
 function useImportHost(): ImportScreenHost {
@@ -44,6 +50,24 @@ function useImportHost(): ImportScreenHost {
   const addActivity = useActivityStore((state) => state.addEvent);
   const collaborationEnabled = useCollaborationEnabled();
   const windowId = useWindowId();
+  const onImportComplete = useCallback(
+    (firstImport: boolean) => {
+      const { datasets, activeDatasetId } = useDataStore.getState();
+      const active = datasets.find((dataset) => dataset.id === activeDatasetId);
+      const telecom = active && isTelecomDataset(active);
+      if (windowId) {
+        useDesktopStore.getState().openApp(telecom ? "telecom" : "folders");
+        return;
+      }
+      const destination = telecom ? "/dashboard/telecom-report" : "/dashboard/folders";
+      if (firstImport) {
+        beginWorkspaceReveal(destination);
+      } else {
+        router.push(destination);
+      }
+    },
+    [beginWorkspaceReveal, router, windowId],
+  );
   const chromelessShell = useFirstImportOnboardingChrome();
   const { layout: importLayout, journeyActive } = useImportScreenLayout();
   const animationsEnabled = useSettingsStore((state) => state.animationsEnabled);
@@ -53,7 +77,7 @@ function useImportHost(): ImportScreenHost {
     addDataset,
     setActiveDataset,
     router,
-    beginWorkspaceReveal,
+    onImportComplete,
     setAppContext,
     addActivity,
     collaborationEnabled,
@@ -63,8 +87,7 @@ function useImportHost(): ImportScreenHost {
     journeyActive,
     animationsEnabled,
     journeyEase: [...JOURNEY_EASE],
-    getDatasetState: useDataStore.getState,
-    isTelecomDataset,
+    isWorkspaceEmpty,
     isDesktop,
     openFileDialog,
     listLocalFilesRecursive,

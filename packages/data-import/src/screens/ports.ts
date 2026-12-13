@@ -1,5 +1,5 @@
 import type { ImportPipelineContext } from "../pipeline/import-pipeline.js";
-import type { Dataset, ImportIngestPort } from "../pipeline/types.js";
+import type { ImportIngestPort } from "../pipeline/types.js";
 
 /** Metadata-only LAN announcements; actual file transfer remains host-owned. */
 export interface ImportSharedFileDrop {
@@ -14,7 +14,7 @@ export interface ImportScreenHost extends Omit<ImportPipelineContext, "canUpload
   ingest: ImportIngestPort;
   access: { permissions: { canUpload: boolean } };
   router: { push: (path: string) => void; replace: (path: string) => void; refresh: () => void };
-  beginWorkspaceReveal: (path: string) => void;
+  onImportComplete: (firstImport: boolean) => void;
   collaborationEnabled: boolean;
   windowId: string | null;
   chromelessShell: boolean;
@@ -22,8 +22,7 @@ export interface ImportScreenHost extends Omit<ImportPipelineContext, "canUpload
   journeyActive: boolean;
   animationsEnabled: boolean;
   journeyEase: [number, number, number, number];
-  getDatasetState: () => { datasets: Dataset[]; activeDatasetId: string | null };
-  isTelecomDataset: (dataset: Dataset) => boolean;
+  isWorkspaceEmpty: () => boolean;
   isDesktop: () => boolean;
   openFileDialog: (options: {
     title: string;

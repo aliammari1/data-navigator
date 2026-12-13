@@ -206,7 +206,7 @@ function catalogDatasetToStoreDataset(dataset: RegisteredDataset): Dataset {
     format: normalizeFormat(dataset.sourceFormat),
     rowCount: dataset.rowCount,
     colCount: dataset.columns.length,
-    sizeBytes: 0,
+    sizeBytes: dataset.sizeBytes ?? 0,
     columns,
     tags: [],
     description: "",

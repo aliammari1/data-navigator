@@ -56,6 +56,8 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        # Unified diff context lines include a required leading space.
+        exclude: ^patches/.*\.patch$
         stages: [pre-commit]
         priority: fix
         stage_fixed: true

@@ -300,7 +300,7 @@ export async function processFilePath(
       format: loaded.format,
       rowCount: loaded.rowCount,
       colCount: loaded.colCount,
-      sizeBytes: 0,
+      sizeBytes: loaded.sizeBytes ?? 0,
       columns: dsCols,
       tags: telecomProfile.tags,
       description: telecomProfile.description,
@@ -334,6 +334,7 @@ export async function processFilePath(
 
     patch({
       status: "done",
+      size: dataset.sizeBytes,
       progress: 100,
       rowCount: loaded.rowCount,
       columnCount: loaded.colCount,

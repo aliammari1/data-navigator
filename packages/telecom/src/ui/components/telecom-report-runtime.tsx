@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTelecomSpecStore } from "../../domain/active-telecom-spec";
-import { fmtN, fmtPct } from "../../domain/format";
+import { fmtDuration, fmtN, fmtPct } from "../../domain/format";
 import { fetchPeriodKPI, type PeriodKPI } from "../../domain/period-queries";
 import { previousPeriod } from "../../domain/period-view-model";
 import { DEFAULT_MAPPING } from "../../domain/session-store";
@@ -46,7 +46,7 @@ import { useTelecomReportSnapshots } from "../hooks/use-telecom-report-snapshots
 import { useTelecomSelectedHour } from "../hooks/use-telecom-time-ui";
 import { useTelecomUI } from "../hooks/use-telecom-ui";
 import { telecomRuntimeHost } from "../host-runtime-ports";
-import { telecomCollabHost } from "../host-shell-ports";
+import { telecomCollabHost, telecomShellHost } from "../host-shell-ports";
 import { ExportPanel } from "./export-panel";
 import { TelecomPeriodBar } from "./telecom-period-bar";
 import { TelecomTabStrip } from "./telecom-tab-strip";
@@ -342,13 +342,20 @@ export function TelecomReportRuntimeProvider({
   });
 
   function goToTelecomUpload() {
+    if (!access.permissions.canUpload) {
+      return;
+    }
     host.recordActivity({
       type: "telecom_opened",
       message: "Opened telecom upload flow",
       tableName: dashboardTableName,
     });
 
-    push("/dashboard/upload");
+    if (onTabChange) {
+      telecomShellHost.get().openApp("upload");
+    } else {
+      push("/dashboard/upload");
+    }
   }
 
   const effectivePeriodRange = sharedOverviewMode ? null : periodRange;
@@ -504,7 +511,6 @@ export function TelecomReportRuntimeProvider({
               datasets={telecomDatasets}
               activeDatasetId={activeTelecomDataset?.id ?? null}
               activeDatasetName={effectiveFileName}
-              onUpload={goToTelecomUpload}
               onSelect={(id) => {
                 if (windowDatasetId) setSelectedWindowDatasetId(id);
                 else setActiveDataset(id);
@@ -566,7 +572,7 @@ export function TelecomReportRuntimeProvider({
                       >
                         {headerTxDeltaPct === null
                           ? "— vs préc."
-                          : `${headerTxDeltaPct >= 0 ? "+" : ""}${headerTxDeltaPct.toFixed(1)} %`}
+                          : `${headerTxDeltaPct >= 0 ? "+" : ""}${fmtN(headerTxDeltaPct, 1)}\u00a0%`}
                       </span>
                     )}
                   </span>
@@ -581,9 +587,7 @@ export function TelecomReportRuntimeProvider({
                       className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
                     >
                       <Zap className="h-3 w-3 shrink-0" aria-hidden />
-                      {analytics.executionTimeMs < 1000
-                        ? `${analytics.executionTimeMs} ms`
-                        : `${(analytics.executionTimeMs / 1000).toFixed(2)} s`}
+                      {fmtDuration(analytics.executionTimeMs)}
                     </span>
                   )}
 
@@ -654,15 +658,17 @@ export function TelecomReportRuntimeProvider({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={goToTelecomUpload}
-              disabled={!access.permissions.canUpload}
-              className="flex items-center gap-1.5 rounded-xl border-transparent bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              Importer des données
-            </button>
+            {reportContentVisible && (
+              <button
+                type="button"
+                onClick={goToTelecomUpload}
+                disabled={!access.permissions.canUpload}
+                className="flex items-center gap-1.5 rounded-xl border-transparent bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Importer des données
+              </button>
+            )}
 
             {dashboardLoaded && (
               <ExportPanel
@@ -810,7 +816,6 @@ function TelecomDatasetPicker({
   activeDatasetId,
   activeDatasetName,
   onSelect,
-  onUpload,
 }: {
   datasets: Array<{
     id: string;
@@ -822,20 +827,9 @@ function TelecomDatasetPicker({
   activeDatasetId: string | null;
   activeDatasetName?: string;
   onSelect: (id: string) => void;
-  onUpload: () => void;
 }) {
   if (datasets.length === 0) {
-    return (
-      <Button
-        type="button"
-        size="sm"
-        onClick={onUpload}
-        className="gap-2 rounded-xl text-xs font-bold shadow-sm"
-      >
-        <Upload className="h-4 w-4" />
-        Charger un rapport
-      </Button>
-    );
+    return null;
   }
 
   const activeDataset = datasets.find((d) => d.id === activeDatasetId);

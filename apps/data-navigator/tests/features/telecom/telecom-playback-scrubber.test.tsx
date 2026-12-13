@@ -86,7 +86,7 @@ describe("Telecom Anomaly Time Scrubbing & Playback Simulator", () => {
     // Check hourly metrics for hour 14
     expect(screen.getByTestId("summary-volume")).toHaveTextContent("12 000 tx");
     expect(screen.getByTestId("summary-declined")).toHaveTextContent("2 400 refus");
-    expect(screen.getByTestId("summary-success")).toHaveTextContent("80%");
+    expect(screen.getByTestId("summary-success")).toHaveTextContent("80 %");
 
     // Check critical anomaly indicator for 20% failure
     expect(screen.getByTestId("summary-status-badge")).toHaveTextContent("Incident critique");

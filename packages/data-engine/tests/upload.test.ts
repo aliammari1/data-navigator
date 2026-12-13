@@ -77,6 +77,7 @@ describe("preview column metadata & table mapping", () => {
       cachePath: "/cache/ds-1.parquet",
       sourceFormat: "csv",
       rowCount: 3,
+      sizeBytes: 52,
       columns: [
         { name: "region", type: "VARCHAR", nullable: true },
         { name: "amount", type: "", nullable: false },
@@ -114,6 +115,7 @@ describe("preview column metadata & table mapping", () => {
 
     const table = toLoadedUploadTable(dataset, "csv", 2);
     expect(table.tableName).toBe("ds_1");
+    expect(table.sizeBytes).toBe(52);
     expect(table.datasetId).toBe("ds-1");
     expect(table.previewRows).toHaveLength(2);
     expect(table.metadataSource).toBe("preview");

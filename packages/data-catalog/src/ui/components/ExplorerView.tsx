@@ -155,7 +155,7 @@ const FolderTile = memo(function FolderTile({
               e.stopPropagation();
               onStar(node.id);
             }}
-            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-yellow-400 group-hover:opacity-100"
+            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-yellow-400 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <Star
               className={`h-3.5 w-3.5 ${node.starred ? "fill-yellow-400 text-yellow-400 opacity-100" : ""}`}
@@ -168,7 +168,7 @@ const FolderTile = memo(function FolderTile({
               e.stopPropagation();
               onContextMenu(node, e.clientX, e.clientY);
             }}
-            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
           >
             <MoreVertical className="h-3.5 w-3.5" />
           </button>
@@ -260,7 +260,7 @@ const DatasetTile = memo(function DatasetTile({
               e.stopPropagation();
               onStar(node.id);
             }}
-            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-yellow-400 group-hover:opacity-100"
+            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-yellow-400 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <Star
               className={`h-3.5 w-3.5 ${node.starred ? "fill-yellow-400 text-yellow-400 opacity-100" : ""}`}
@@ -273,7 +273,7 @@ const DatasetTile = memo(function DatasetTile({
               e.stopPropagation();
               onContextMenu(node, e.clientX, e.clientY);
             }}
-            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+            className="p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
           >
             <MoreVertical className="h-3.5 w-3.5" />
           </button>
@@ -283,8 +283,8 @@ const DatasetTile = memo(function DatasetTile({
         <div className="truncate text-sm font-semibold text-foreground">{node.name}</div>
         <div className="text-xs text-muted-foreground">
           {node.rowCount !== undefined ? `${node.rowCount.toLocaleString("fr-FR")} lignes` : ""}
-          {node.rowCount !== undefined && node.size > 0 ? " · " : ""}
-          {node.size > 0 ? formatBytes(node.size) : ""}
+          {node.rowCount !== undefined ? " · " : ""}
+          {formatBytes(node.size)}
         </div>
       </div>
       {node.quality !== undefined && (
@@ -403,7 +403,7 @@ const DetailRow = memo(function DetailRow({
         style={isFolder ? { color: node.color ?? "#1E40AF" } : undefined}
       />
       <span className="min-w-0 flex-1 truncate text-sm text-foreground">{node.name}</span>
-      <span className="hidden w-24 text-right text-xs text-muted-foreground sm:block">
+      <span className="hidden w-24 text-right text-xs text-muted-foreground @sm:block">
         {isFolder
           ? childCount !== undefined
             ? `${childCount} élément${childCount === 1 ? "" : "s"}`
@@ -412,15 +412,15 @@ const DetailRow = memo(function DetailRow({
             ? `${node.rowCount.toLocaleString("fr-FR")} l.`
             : "—"}
       </span>
-      <span className="hidden w-20 text-right font-mono text-xs text-muted-foreground md:block">
-        {node.size > 0 ? formatBytes(node.size) : "—"}
+      <span className="hidden w-20 text-right font-mono text-xs text-muted-foreground @lg:block">
+        {isFolder ? "—" : formatBytes(node.size)}
       </span>
-      <span className="hidden w-20 text-right text-xs text-muted-foreground lg:block">
+      <span className="hidden w-20 text-right text-xs text-muted-foreground @2xl:block">
         {formatAge(node.updatedAt)}
       </span>
       {node.quality !== undefined ? (
         <span
-          className="hidden w-2 shrink-0 sm:block"
+          className="hidden w-2 shrink-0 @sm:block"
           style={{ color: qualityColor(node.quality) }}
         >
           <span
@@ -429,7 +429,7 @@ const DetailRow = memo(function DetailRow({
           />
         </span>
       ) : (
-        <span className="hidden w-2 sm:block" />
+        <span className="hidden w-2 @sm:block" />
       )}
       <button
         type="button"
@@ -438,7 +438,7 @@ const DetailRow = memo(function DetailRow({
           e.stopPropagation();
           onStar(node.id);
         }}
-        className="p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-yellow-400 group-hover:opacity-100"
+        className="p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-yellow-400 focus-visible:opacity-100 group-hover:opacity-100"
       >
         <Star
           className={`h-3.5 w-3.5 ${node.starred ? "fill-yellow-400 text-yellow-400 opacity-100" : ""}`}
@@ -451,7 +451,7 @@ const DetailRow = memo(function DetailRow({
           e.stopPropagation();
           onContextMenu(node, e.clientX, e.clientY);
         }}
-        className="p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+        className="p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
       >
         <MoreVertical className="h-3.5 w-3.5" />
       </button>
@@ -492,12 +492,13 @@ export function ExplorerView({
     return (
       <div className="flex h-full flex-col overflow-y-auto">
         <div className="flex items-center gap-3 border-b border-border px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {onToggleSelect && <span className="w-4 shrink-0" />}
           <span className="w-4 shrink-0" />
           <span className="flex-1">Nom</span>
-          <span className="hidden w-24 text-right sm:block">Contenu</span>
-          <span className="hidden w-20 text-right md:block">Taille</span>
-          <span className="hidden w-20 text-right lg:block">Modifié</span>
-          <span className="hidden w-2 sm:block" />
+          <span className="hidden w-24 text-right @sm:block">Contenu</span>
+          <span className="hidden w-20 text-right @lg:block">Taille</span>
+          <span className="hidden w-20 text-right @2xl:block">Modifié</span>
+          <span className="hidden w-2 @sm:block" />
           <span className="w-12" />
         </div>
         <div className="flex flex-col gap-0.5 py-1">
@@ -520,7 +521,7 @@ export function ExplorerView({
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2 @lg:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5">
         {nodes.map((node) =>
           node.type === "folder" ? (
             <FolderTile

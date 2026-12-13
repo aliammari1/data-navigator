@@ -2,7 +2,7 @@
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@dn/ui/dialog";
 import { Sparkles, Table2, X } from "lucide-react";
-import { formatBytes } from "../../model/format.js";
+import { formatBytes, formatCellNumber, formatFillRate } from "../../model/format.js";
 import type { CatalogPreviewQueryPort } from "../../ports.js";
 import type { CatalogDataset, CatalogDatasetColumn } from "../../types.js";
 import { usePreviewRows } from "../hooks/use-preview-rows.js";
@@ -11,6 +11,7 @@ const PREVIEW_ROW_LIMIT = 20;
 
 function cellText(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "number" || typeof value === "bigint") return formatCellNumber(value);
   if (value instanceof Date) return value.toLocaleString("fr-FR");
   return String(value);
 }
@@ -24,11 +25,13 @@ const TYPE_STYLE: Record<string, string> = {
 };
 
 function ColumnCard({ col, rowCount }: { col: CatalogDatasetColumn; rowCount: number }) {
-  const fillPct = rowCount > 0 ? Math.max(0, 100 - (col.nullCount / rowCount) * 100) : 100;
+  const fillPct = rowCount > 0 ? Math.max(0, 100 - (col.nullCount / rowCount) * 100) : 0;
   const typeStyle = TYPE_STYLE[col.type] ?? TYPE_STYLE.unknown;
 
   const rangeLabel =
-    col.min !== undefined && col.max !== undefined ? `[${col.min}, ${col.max}]` : null;
+    col.min !== undefined && col.max !== undefined
+      ? `[${cellText(col.min)} ; ${cellText(col.max)}]`
+      : null;
 
   const meanLabel =
     col.mean !== undefined
@@ -57,7 +60,7 @@ function ColumnCard({ col, rowCount }: { col: CatalogDatasetColumn; rowCount: nu
           />
         </div>
         <span className="shrink-0 tabular-nums text-[10px] text-muted-foreground">
-          {fillPct.toFixed(0)}% rempli
+          {formatFillRate(col.nullCount, rowCount)}
         </span>
       </div>
 
@@ -91,12 +94,7 @@ export function DatasetPreview({
     PREVIEW_ROW_LIMIT,
   );
 
-  const avgFillPct =
-    columns.length > 0 && dataset.rowCount > 0
-      ? (columns.reduce((sum, col) => sum + (1 - col.nullCount / dataset.rowCount), 0) /
-          columns.length) *
-        100
-      : 100;
+  const missing = columns.reduce((sum, column) => sum + column.nullCount, 0);
 
   return (
     <Dialog
@@ -137,7 +135,9 @@ export function DatasetPreview({
           <span className="h-3.5 w-px bg-border" aria-hidden />
           <span>
             Taux de remplissage moyen :{" "}
-            <strong className="text-foreground">{avgFillPct.toFixed(1)}%</strong>
+            <strong className="text-foreground">
+              {formatFillRate(missing, columns.length * dataset.rowCount)}
+            </strong>
           </span>
         </div>
 
@@ -193,7 +193,7 @@ export function DatasetPreview({
                         {columns.map((col) => (
                           <td
                             key={col.name}
-                            className="max-w-[16rem] truncate px-3 py-1.5 text-foreground"
+                            className={`max-w-[16rem] truncate px-3 py-1.5 text-foreground ${col.type === "number" ? "text-right tabular-nums" : ""}`}
                             title={cellText(row[col.name])}
                           >
                             {cellText(row[col.name])}

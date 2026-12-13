@@ -111,7 +111,7 @@ export const TelecomSLABanner = memo(function TelecomSLABanner({
       >
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span className="font-medium">SLA 24h Respecté (≥ {slaTarget}%)</span>
+          <span className="font-medium">SLA 24h Respecté (≥ {fmtPct(slaTarget)})</span>
           <span className="text-[11px] opacity-80">
             · Moyenne journalière {fmtPct(avgSuccessRate)}
           </span>
@@ -152,7 +152,7 @@ export const TelecomSLABanner = memo(function TelecomSLABanner({
             </span>
             <span className="text-xs font-semibold">
               {breachHours.length} heure{breachHours.length > 1 ? "s" : ""} sous la cible de{" "}
-              {slaTarget}%
+              {fmtPct(slaTarget)}
             </span>
             <span className="text-[11px] opacity-80">
               ({fmtN(totalCompromised)} échecs cumulés)

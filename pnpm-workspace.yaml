@@ -59,3 +59,6 @@ minimumReleaseAgeExclude:
   - minimatch@11.0.4
   - '@tanstack/react-router@1.171.0'
   - '@tanstack/router-core@1.172.0'
+
+patchedDependencies:
+  uplot@1.6.32: patches/uplot@1.6.32.patch
