@@ -62,7 +62,7 @@
     "@dn/core": "workspace:*",
     "@dn/plugin-sdk": "workspace:*",
     "@dn/ui": "workspace:*",
-    "@tanstack/react-virtual": "3.14.22",
+    "@tanstack/react-virtual": "3.14.32",
     "fuse.js": "7.4.2",
     "lucide-react": "1.23.0",
     "motion": "12.42.2",

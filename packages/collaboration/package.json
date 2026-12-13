@@ -96,7 +96,7 @@
     "@dn/storage": "workspace:*",
     "@dn/ui": "workspace:*",
     "@dn/visualization": "workspace:*",
-    "@tanstack/react-virtual": "3.14.22",
+    "@tanstack/react-virtual": "3.14.32",
     "lucide-react": "1.23.0",
     "motion": "12.42.2",
     "nanoid": "5.1.16",
