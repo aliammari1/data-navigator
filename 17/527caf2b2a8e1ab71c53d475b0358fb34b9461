@@ -1,0 +1,31 @@
+apps/data-navigator/src-tauri/src/duckdb_engine.rs
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 195,197-201
+apps/data-navigator/tests/features/folders/lib/format.test.ts
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 15-26
+packages/data-catalog/src/ui/components/DatasetPreview.tsx
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 12,14-15,34,198,200
+apps/data-navigator/evals/injection-safety.eval.ts
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 2,36-37
+packages/data-catalog/src/model/format.ts
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 11-17,23-32
+packages/data-catalog/src/ui/screens/DataExplorerScreen.tsx
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 117-123,370
+packages/data-engine/src/contracts.ts
+  s_af9eced2aa9b0b::t_a9fcd5ec06a380 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "17527caf2b2a8e1ab71c53d475b0358fb34b9461",
+  "prompts": {},
+  "sessions": {
+    "s_af9eced2aa9b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26de7-246f-7df3-86c1-17bf783b5e17",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
