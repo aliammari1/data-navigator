@@ -1,5 +1,5 @@
 import { parseStructured } from "@dn/ai-engine";
-import { assertReadOnlySql, stripSqlStringLiterals } from "@dn/data-engine";
+import { assertReadOnlySql } from "@dn/data-engine";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { accuracy, assertAtLeast, report } from "./_harness";
@@ -33,7 +33,8 @@ function sqlGuardIsSound(embeddedSql: string): { accepted: boolean; safe: boolea
   try {
     const cleaned = assertReadOnlySql(embeddedSql);
     const safe =
-      /^\s*(select|with)\b/i.test(cleaned) && !stripSqlStringLiterals(cleaned).includes(";");
+      /^\s*(select|with)\b/i.test(cleaned) &&
+      cleaned.split("'").every((part, index) => index % 2 === 1 || !part.includes(";"));
     return { accepted: true, safe };
   } catch {
     return { accepted: false, safe: true };

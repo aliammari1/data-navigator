@@ -114,10 +114,13 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
     if (!filterQuery.trim()) return rows;
     const q = filterQuery.toLowerCase();
     return rows.filter((r) =>
-      Object.values(r).some((v) =>
-        String(v ?? "")
-          .toLowerCase()
-          .includes(q),
+      Object.entries(r).some(
+        ([name, value]) =>
+          String(value ?? "")
+            .toLowerCase()
+            .includes(q) ||
+          ((typeof value === "number" || typeof value === "bigint") &&
+            formatCellNumber(value, name).includes(q)),
       ),
     );
   }, [rows, filterQuery]);
@@ -364,7 +367,7 @@ export function DataExplorerScreen({ initialDatasetId, ports }: DataExplorerScre
                                   {String(val)}
                                 </span>
                               ) : typeof val === "number" || typeof val === "bigint" ? (
-                                formatCellNumber(val)
+                                formatCellNumber(val, col.name)
                               ) : (
                                 String(val)
                               )}

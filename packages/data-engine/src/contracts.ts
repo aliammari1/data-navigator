@@ -40,6 +40,7 @@ export interface RegisteredDataset {
   displayName: string;
   viewName: string;
   sourcePath: string;
+  /** Older hosts may omit the size. Current Tauri registrations always provide it. */
   sizeBytes?: number;
   cachePath: string;
   sourceFormat: DatasetSourceFormat;

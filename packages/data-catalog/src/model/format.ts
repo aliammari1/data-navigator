@@ -8,13 +8,28 @@ const fillRate = new Intl.NumberFormat("fr-FR", {
 });
 
 /** Format numeric cells without coercing text identifiers or rounding to three decimals. */
-export function formatCellNumber(value: number | bigint): string {
+export function formatCellNumber(value: number | bigint, column = ""): string {
+  if (
+    (/(?:^|_)(?:id|msisdn|imsi|imei)(?:_|$)/i.test(column) || /[a-z]Id$/.test(column)) &&
+    (typeof value === "bigint" || Number.isInteger(value))
+  ) {
+    return String(value);
+  }
   return cellNumber.format(value);
 }
 
 /** No observations means no measured rate, even when the null count is zero. */
 export function formatFillRate(missing: number, total: number): string {
-  return total > 0 ? fillRate.format(Math.max(0, 1 - missing / total)) : "—";
+  if (total <= 0) {
+    return "—";
+  }
+  if (missing > 0 && missing * 1000 < total) {
+    return ">99,9\u00a0%";
+  }
+  if (missing < total && (total - missing) * 1000 < total) {
+    return "<0,1\u00a0%";
+  }
+  return fillRate.format(Math.max(0, 1 - missing / total));
 }
 
 export function formatAge(d: Date): string {

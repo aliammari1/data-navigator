@@ -192,8 +192,13 @@ impl DuckDbManager {
             ds.updated_at = normalize_manifest_timestamp(ds.updated_at);
             // Always resolve cache file relative to current datasets_dir so workspace moves never break views
             let cache_file = self.datasets_dir.join(format!("{}.parquet", ds.id));
-            if !cache_file.exists() {
+            let Ok(metadata) = cache_file.metadata() else {
                 continue;
+            };
+            // Older manifests lack the source size. Use managed storage for those
+            // nonempty datasets without reopening external paths after restart.
+            if ds.size_bytes == 0 && ds.row_count > 0 {
+                ds.size_bytes = metadata.len();
             }
             ds.cache_path = cache_file.to_string_lossy().to_string();
             if ds.generation.is_empty() {

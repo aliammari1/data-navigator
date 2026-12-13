@@ -9,9 +9,10 @@ import { usePreviewRows } from "../hooks/use-preview-rows.js";
 
 const PREVIEW_ROW_LIMIT = 20;
 
-function cellText(value: unknown): string {
+function cellText(value: unknown, column: string): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "number" || typeof value === "bigint") return formatCellNumber(value);
+  if (typeof value === "number" || typeof value === "bigint")
+    return formatCellNumber(value, column);
   if (value instanceof Date) return value.toLocaleString("fr-FR");
   return String(value);
 }
@@ -30,7 +31,7 @@ function ColumnCard({ col, rowCount }: { col: CatalogDatasetColumn; rowCount: nu
 
   const rangeLabel =
     col.min !== undefined && col.max !== undefined
-      ? `[${cellText(col.min)} ; ${cellText(col.max)}]`
+      ? `[${cellText(col.min, col.name)} ; ${cellText(col.max, col.name)}]`
       : null;
 
   const meanLabel =
@@ -194,9 +195,9 @@ export function DatasetPreview({
                           <td
                             key={col.name}
                             className={`max-w-[16rem] truncate px-3 py-1.5 text-foreground ${col.type === "number" ? "text-right tabular-nums" : ""}`}
-                            title={cellText(row[col.name])}
+                            title={cellText(row[col.name], col.name)}
                           >
-                            {cellText(row[col.name])}
+                            {cellText(row[col.name], col.name)}
                           </td>
                         ))}
                       </tr>

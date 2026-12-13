@@ -12,7 +12,18 @@ import { describe, expect, it } from "vitest";
 
 describe("Catalog numbers", () => {
   it("preserves zero, French grouping and small fractions", () => {
-    expect([0, 1234.5, 0.00012].map(formatCellNumber)).toEqual(["0", "1\u202f234,5", "0,00012"]);
+    expect([0, 1234.5, 0.00012].map((value) => formatCellNumber(value))).toEqual([
+      "0",
+      "1\u202f234,5",
+      "0,00012",
+    ]);
+  });
+  it("keeps identifiers copyable and does not round partial coverage to full", () => {
+    expect([
+      formatCellNumber(12345, "ACCOUNT_ID"),
+      formatCellNumber(12345, "MSISDN"),
+      formatFillRate(1, 10000),
+    ]).toEqual(["12345", "12345", ">99,9\u00a0%"]);
   });
   it("distinguishes missing measurements from empty and full columns", () => {
     expect([formatFillRate(0, 0), formatFillRate(3, 3), formatFillRate(0, 3)]).toEqual([
