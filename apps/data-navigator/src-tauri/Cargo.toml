@@ -108,7 +108,7 @@ resvg = "0.50"
 tantivy = "0.27"
 
 # Cryptography (byte-compatible with existing auth.db scrypt hashes)
-scrypt = "0.11"
+scrypt = "0.12"
 sha2 = "0.10"
 subtle = "2"
 rand = "0.8"
