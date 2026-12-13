@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/changesets.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v6.5.0'
+        - 'actions/setup-node@v7.2.0'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/ci.yml':
         - 'actions/cache@v6.1.0'
@@ -20,7 +20,7 @@ workflows:
         - 'actions/setup-go@v5.6.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v6.5.0'
+        - 'actions/setup-node@v7.2.0'
         - 'changesets/action@v2.1.2'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/security.yml':
@@ -34,7 +34,7 @@ workflows:
     '.github/workflows/tauri-desktop.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
-        - 'actions/setup-node@v6.5.0'
+        - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.1'
         - 'dtolnay/rust-toolchain@stable'
         - 'pnpm/action-setup@v6.1.1'
@@ -65,6 +65,11 @@ dependencies:
     'actions/setup-node@v6.5.0':
         ref: 'v6.5.0'
         commit: 'sha1-249970729cb0ef3589644e2896645e5dc5ba9c38'
+        owner_id: 44036562
+        repo_id: 189476904
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
     'actions/setup-python@v5.6.0':
