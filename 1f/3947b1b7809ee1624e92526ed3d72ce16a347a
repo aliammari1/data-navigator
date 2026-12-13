@@ -1,0 +1,31 @@
+.github/workflows/tauri-desktop.yml
+  s_af9eced2aa9b0b::t_16f7cbdc8f08e7 29,141,185
+apps/data-navigator/src-tauri/tauri.conf.json
+  s_af9eced2aa9b0b::t_16f7cbdc8f08e7 4
+apps/data-navigator/evals/fixtures/injection-cases.ts
+  s_af9eced2aa9b0b::t_f4e44caa6e1591 260,264
+apps/data-navigator/evals/injection-safety.eval.ts
+  s_af9eced2aa9b0b::t_f4e44caa6e1591 3,50-52,63,81-87
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 1-2,35-36
+.github/workflows/ci.yml
+  s_af9eced2aa9b0b::t_f4e44caa6e1591 328,331,334-335,337,344-345,393,396,404
+apps/data-navigator/evals/chart-tool-conformance.eval.ts
+  s_af9eced2aa9b0b::t_f4e44caa6e1591 228-232,236,241-242,258
+  s_af9eced2aa9b0b::t_6d761f7c995b4e 233-235,237-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1f3947b1b7809ee1624e92526ed3d72ce16a347a",
+  "prompts": {},
+  "sessions": {
+    "s_af9eced2aa9b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26de7-246f-7df3-86c1-17bf783b5e17",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
