@@ -1618,7 +1618,7 @@ dependencies = [
  "arrow-ipc",
  "axum",
  "axum-server",
- "base64 0.22.1",
+ "base64 0.23.1",
  "calamine",
  "chrono",
  "dn-collab",
@@ -1829,7 +1829,7 @@ name = "dn-collab"
 version = "0.1.0"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "dn-security",
  "futures-util",
