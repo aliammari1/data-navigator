@@ -5,8 +5,7 @@
 **Local-first, AI-powered data analytics and visualization desktop application.**
 Engineered for privacy, zero-cloud dependency, and high-performance tabular computation.
 
-[![Node Version](https://img.shields.io/badge/node-%3E%3D24.0.0-brightgreen.svg)](https://nodejs.org/)
-[![pnpm Version](https://img.shields.io/badge/pnpm-11.28.2-orange.svg)](https://pnpm.io/)
+[![Bun Version](https://img.shields.io/badge/bun-%3E%3D1.4.5-fbf0df.svg)](https://bun.sh/)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8.svg)](https://tauri.app/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vite.dev/)
 [![React](https://img.shields.io/badge/React-19.2.7-61DAFB.svg)](https://react.dev/)
@@ -74,8 +73,8 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 | **Local AI & Code Sandbox** | `rig-core` + local `llama-server` sidecar, Moudir AI, Pyodide (WASM Python sandbox), Zod |
 | **Collaboration & Sync** | Yjs, Hocuspocus (`@hocuspocus/server` & `@hocuspocus/provider`), Bonjour Service |
 | **UI & Visualizations** | Tailwind CSS 4, Shadcn/UI, Radix UI, ECharts, Recharts, uPlot, XYFlow |
-| **Testing & Verification** | Vitest, Stryker (Mutations) |
-| **Tooling & Code Quality** | Biome (lint & format), Knip (dead code), Dependency Cruiser, prek, Changesets |
+| **Testing & Verification** | Vitest, Playwright |
+| **Tooling & Code Quality** | Biome (lint & format), Knip (dead code), Turborepo boundaries, prek, Changesets |
 
 ---
 
@@ -83,12 +82,11 @@ Engineered for privacy, zero-cloud dependency, and high-performance tabular comp
 
 ### Prerequisites
 
-- **Node.js**: `>=24.0.0`
-- **Package Manager**: Strictly `pnpm@11.28.2`
+- **Bun**: `>=1.4.5` (runtime and package manager)
 - **Rust** (stable via rustup) and, on Linux, **clang + lld** — the committed `apps/data-navigator/src-tauri/.cargo/config.toml` fast-linker config requires them for x86_64 builds
 
 > [!IMPORTANT]
-> This repository strictly enforces `pnpm@11.28.2`. Do not use `npm` or `yarn` as they bypass the lockfile integrity and native rebuild configurations.
+> This repository strictly enforces `bun@1.4.5`. Do not use `npm`, `yarn`, or `pnpm` as they bypass `bun.lock` integrity and trusted dependency build handling.
 
 ### Installation
 
@@ -98,8 +96,8 @@ Clone the repository and install dependencies:
 git clone https://github.com/aliammari1/data-navigator.git
 cd data-navigator
 
-# Install dependencies using pnpm
-pnpm install
+# Install dependencies using Bun
+bun install
 ```
 
 ### Running Development
@@ -107,10 +105,10 @@ pnpm install
 Launch the Tauri shell with the Vite renderer:
 
 ```bash
-pnpm run dev:app
+bun run dev:app
 ```
 
-This builds the workers, starts Vite on `http://127.0.0.1:3000`, and opens the Tauri window. For renderer-only work, `pnpm run dev:web` starts Vite without the native shell. Local GGUF sidecar binaries are fetched with `pnpm --filter @dn/data-navigator run sidecars:fetch`.
+This builds the workers, starts Vite on `http://127.0.0.1:3000`, and opens the Tauri window. For renderer-only work, `bun run dev:web` starts Vite without the native shell. Local GGUF sidecar binaries are fetched with `bun run --filter @dn/data-navigator sidecars:fetch`.
 
 ---
 
@@ -120,29 +118,29 @@ This builds the workers, starts Vite on `http://127.0.0.1:3000`, and opens the T
 
 | Command | Description |
 | --- | --- |
-| `pnpm dev` | Starts every workspace in dev mode via Turbo |
-| `pnpm run dev:app` | Starts Vite + Tauri dev (workers, renderer, native shell) |
-| `pnpm run dev:web` | Starts Vite only, without the Tauri shell |
-| `pnpm run build` | Builds all workspaces via Turbo |
-| `pnpm run desktop:build` | Builds workers + renderer, then `tauri build` for all bundle targets |
-| `pnpm run dev:lan` | Launches the standalone LAN collaboration relay server |
+| `bun run dev` | Starts every workspace in dev mode via Turbo |
+| `bun run dev:app` | Starts Vite + Tauri dev (workers, renderer, native shell) |
+| `bun run dev:web` | Starts Vite only, without the Tauri shell |
+| `bun run build` | Builds all workspaces via Turbo |
+| `bun run desktop:build` | Builds workers + renderer, then `tauri build` for all bundle targets |
+| `bun run dev:lan` | Launches the standalone LAN collaboration relay server |
 
 ### Packaging & Distribution (Tauri)
 
 | Command | Description |
 | --- | --- |
-| `pnpm run desktop:build` | Builds and bundles the desktop app for the current platform |
-| `pnpm run package` | Alias for `desktop:build` |
-| `pnpm run package:linux` | Linux desktop build |
-| `pnpm run package:win` | Windows desktop build |
+| `bun run desktop:build` | Builds and bundles the desktop app for the current platform |
+| `bun run package` | Alias for `desktop:build` |
+| `bun run package:linux` | Linux desktop build |
+| `bun run package:win` | Windows desktop build |
 
 ### Models
 
 | Command | Description |
 | --- | --- |
-| `pnpm run models:prepare` | Prepares and validates local GGUF model assets |
-| `pnpm run models:hash` | Verifies SHA-256 hashes of packaged GGUF weights |
-| `pnpm --filter @dn/data-navigator run sidecars:fetch` | Fetches the llama-server and MCP sidecar binaries |
+| `bun run models:prepare` | Prepares and validates local GGUF model assets |
+| `bun run models:hash` | Verifies SHA-256 hashes of packaged GGUF weights |
+| `bun run --filter @dn/data-navigator sidecars:fetch` | Fetches the llama-server and MCP sidecar binaries |
 
 ---
 
@@ -152,39 +150,36 @@ Data Navigator enforces a rigorous multi-tier testing and verification pyramid:
 
 ```bash
 # Run standard unit, component, and security tests (Vitest)
-pnpm test
+bun run test
 
 # Run Vitest with V8 coverage thresholds
-pnpm run test:coverage
-
-# Run Stryker mutation testing suite
-pnpm run test:mutation
+bun run test:coverage
 
 # Run AI prompt & model safety evaluations
-pnpm run test:eval
+bun run test:eval
 
 # Run performance benchmarks (DuckDB, tinybench)
-pnpm run bench
+bun run bench
 ```
 
 ### Static Analysis, Linting & Architecture Gates
 
 ```bash
-# Run comprehensive quality check suite (deps, biome, tsc, architecture, knip)
-pnpm run check
+# Run comprehensive quality check suite (workspaces, biome, tsc, architecture, tests)
+bun run check
 
 # Run Biome linter and formatter checks
-pnpm run lint
-pnpm run format:check
+bun run lint
+bun run format:check
 
 # Run TypeScript typechecker
-pnpm run typecheck
+bun run typecheck
 
-# Validate architectural boundaries with Dependency Cruiser
-pnpm run check:deps
+# Validate package tags and boundaries with Turborepo
+bun run check:workspaces
 
 # Detect unused dependencies and dead code with Knip
-pnpm run check:deadcode
+bun run check:deadcode
 ```
 
 ---
@@ -204,16 +199,16 @@ Data Navigator uses [Changesets](https://github.com/changesets/changesets) to ma
 
 ```bash
 # Generate a new changeset entry
-pnpm changeset
+bunx changeset
 
 # Inspect changeset status
-pnpm run release:status
+bun run release:status
 
 # Bump application version and update lockfile
-pnpm run release:version
+bun run release:version
 
 # Publish release assets
-pnpm run release:publish
+bun run release:publish
 ```
 
 ---

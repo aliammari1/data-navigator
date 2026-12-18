@@ -54,6 +54,6 @@ try {
   console.log(`[shot] saved ${out} via ${mode}`);
 } catch (e) {
   console.error("[shot] failed:", e.message);
-  console.error("[shot] Is the app running? Start it with: pnpm run dev:app");
+  console.error("[shot] Is the app running? Start it with: bun run dev:app");
   process.exit(1);
 }

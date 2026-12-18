@@ -20,10 +20,10 @@
  *      <repo>/.model-cache/{llm,embed}.
  *
  * USAGE
- *   pnpm run models:hash                       # scan the known dirs above
- *   node scripts/compute-model-hashes.mjs --dir=/abs/path/to/models/llm
- *   node scripts/compute-model-hashes.mjs --file=/abs/path/to/model.gguf
- *   node scripts/compute-model-hashes.mjs --json   # machine-readable output
+ *   bun run models:hash                       # scan the known dirs above
+ *   bun scripts/compute-model-hashes.mjs --dir=/abs/path/to/models/llm
+ *   bun scripts/compute-model-hashes.mjs --file=/abs/path/to/model.gguf
+ *   bun scripts/compute-model-hashes.mjs --json   # machine-readable output
  *
  * Then paste the printed sha256/bytes into the matching entry's `sha256:`/`bytes:`
  * in packages/ai-engine/src/model-manifest.ts (and scripts/prepare-models.mjs). For a
@@ -147,7 +147,7 @@ async function main() {
       .join("\n");
     console.error(
       "compute-model-hashes: no .gguf/.onnx files found.\n" +
-        "Download a model first (in-app Setup, or `pnpm run models:prepare`), or pass\n" +
+        "Download a model first (in-app Setup, or `bun run models:prepare`), or pass\n" +
         "--dir=<path> / --file=<path>.\n\nScanned:\n" +
         scanned,
     );

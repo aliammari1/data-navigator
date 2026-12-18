@@ -8,7 +8,7 @@
  * reconnect, restart persistence). The Rust-only scenarios (unauthenticated raw socket, 40-failure
  * lockout) have no oracle counterpart and are checked against fixed expectations.
  *
- * Run: pnpm --filter @dn/data-navigator run test:native:collab-hub
+ * Run: bun run --filter @dn/data-navigator test:native:collab-hub
  * Needs: cargo toolchain (DuckDB is statically bundled via the default
  * bundled-duckdb feature, so no libduckdb.so lookup is required).
  */

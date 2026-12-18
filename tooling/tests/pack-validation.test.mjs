@@ -25,7 +25,7 @@ const TARGET_PACKAGES = [
   { name: "@dn/telecom", dirName: "telecom" },
 ];
 
-describe("Pnpm Tarball Packing and Validation", () => {
+describe("Bun Tarball Packing and Validation", () => {
   let tmpDir;
   const tarballMap = new Map();
 
@@ -33,13 +33,13 @@ describe("Pnpm Tarball Packing and Validation", () => {
     tmpDir = await mkdtemp(path.join(os.tmpdir(), "dn-pack-validation-"));
 
     for (const pkg of TARGET_PACKAGES) {
-      execFileSync("pnpm", ["--filter", pkg.name, "build"], {
+      execFileSync("bun", ["run", "--filter", pkg.name, "build"], {
         cwd: monorepoRoot,
         stdio: "pipe",
       });
 
-      execFileSync("pnpm", ["--filter", pkg.name, "pack", "--pack-destination", tmpDir], {
-        cwd: monorepoRoot,
+      execFileSync("bun", ["pm", "pack", "--destination", tmpDir], {
+        cwd: path.join(monorepoRoot, "packages", pkg.dirName),
         stdio: "pipe",
       });
     }
@@ -156,7 +156,7 @@ describe("Pnpm Tarball Packing and Validation", () => {
       it(`verifies ${pkg.name} tarball passes publint --strict without fatal errors`, () => {
         const tarballPath = tarballMap.get(pkg.name);
         try {
-          const stdout = execFileSync("pnpm", ["exec", "publint", tarballPath, "--strict"], {
+          const stdout = execFileSync("bunx", ["publint", tarballPath, "--strict"], {
             cwd: monorepoRoot,
             encoding: "utf8",
           });
@@ -170,7 +170,7 @@ describe("Pnpm Tarball Packing and Validation", () => {
       it(`verifies ${pkg.name} tarball passes attw --profile node16 without fatal errors`, () => {
         const tarballPath = tarballMap.get(pkg.name);
         try {
-          execFileSync("pnpm", ["exec", "attw", tarballPath, "--profile", "node16"], {
+          execFileSync("bunx", ["attw", tarballPath, "--profile", "node16"], {
             cwd: monorepoRoot,
             encoding: "utf8",
           });

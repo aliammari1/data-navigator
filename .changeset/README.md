@@ -8,7 +8,7 @@ application release.
 Run:
 
 ```bash
-pnpm changeset
+bunx changeset
 ```
 
 Select `@dn/data-navigator`, choose the SemVer impact, and write a concise
@@ -27,7 +27,7 @@ that does not affect the shipped application does not require a changeset.
 2. `.github/workflows/release.yml` creates or updates the release pull request.
 3. The release pull request updates `apps/data-navigator/package.json` and its
    `CHANGELOG.md`, synchronizes the root `package.json` to the app version,
-   and updates `pnpm-lock.yaml`. The root version determines the desktop
+   and updates `bun.lock`. The root version determines the desktop
    installer version, while the app package owns the release version.
 4. Merging the release pull request creates a `vX.Y.Z` Git tag and a GitHub Release.
 

@@ -124,7 +124,7 @@ export async function createWorkspace({ root, name, runtime }: WorkspaceInput): 
     throw error;
   }
 
-  return `Created @dn/${name} (${runtime}). Run pnpm install before building.`;
+  return `Created @dn/${name} (${runtime}). Run bun install before building.`;
 }
 
 export default function generator(plop: PlopTypes.NodePlopAPI): void {

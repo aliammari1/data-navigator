@@ -449,9 +449,9 @@ const hocuspocus = new Hocuspocus({
       if (err.code === "ERR_DLOPEN_FAILED" || err.message.includes("NODE_MODULE_VERSION")) {
         console.error("\n[FATAL ERROR] Native module mismatch detected (better-sqlite3).");
         console.error(
-          "This usually happens when Node.js is updated without rebuilding dependencies.",
+          "This usually happens when the runtime is updated without rebuilding dependencies.",
         );
-        console.error("FIX: Run 'pnpm run deps:rebuild:node' to fix your environment.\n");
+        console.error("FIX: Run 'bun install --force' to rebuild native dependencies.\n");
       }
       throw err;
     }
@@ -802,9 +802,9 @@ function listenWithPortScan(port, remaining) {
       if (err.code === "ERR_DLOPEN_FAILED" || err.message.includes("NODE_MODULE_VERSION")) {
         console.error("\n[FATAL ERROR] Native module mismatch detected (better-sqlite3).");
         console.error(
-          "This usually happens when Node.js is updated without rebuilding dependencies.",
+          "This usually happens when the runtime is updated without rebuilding dependencies.",
         );
-        console.error("FIX: Run 'pnpm run deps:rebuild:node' to fix your environment.\n");
+        console.error("FIX: Run 'bun install --force' to rebuild native dependencies.\n");
         process.exit(1);
       }
     });

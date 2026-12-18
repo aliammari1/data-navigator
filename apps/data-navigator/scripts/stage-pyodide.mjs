@@ -8,7 +8,7 @@
  * cluster via scikit-learn) works with ZERO internet at runtime.
  *
  * It is a SETUP/BUILD-TIME step (the only Pyodide path that touches the network),
- * run explicitly: `pnpm stage:pyodide`. Idempotent — files already present are
+ * run explicitly: `bun scripts/stage-pyodide.mjs`. Idempotent — files already present are
  * skipped, so re-runs and offline rebuilds do no network I/O.
  *
  * Robustness: rather than hardcoding wheel versions (which drift per Pyodide
@@ -17,9 +17,9 @@
  * `depends`. So bumping PYODIDE_VERSION just works.
  *
  * USAGE
- *   node scripts/stage-pyodide.mjs                 # stage missing files
- *   node scripts/stage-pyodide.mjs --check         # report presence only, no download
- *   node scripts/stage-pyodide.mjs --base=<url>    # override the source base URL
+ *   bun scripts/stage-pyodide.mjs                 # stage missing files
+ *   bun scripts/stage-pyodide.mjs --check         # report presence only, no download
+ *   bun scripts/stage-pyodide.mjs --base=<url>    # override the source base URL
  */
 
 import { createWriteStream, existsSync, mkdirSync, statSync } from "node:fs";

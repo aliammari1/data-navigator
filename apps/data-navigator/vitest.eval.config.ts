@@ -8,7 +8,7 @@ import { defineConfig } from "vitest/config";
  * This is a SEPARATE vitest project from the unit suite (`vitest.config.ts`).
  * The unit suite includes `tests/**`; this one includes ONLY `evals/**` so that
  * the (sometimes slow, sometimes model-gated) evals never run as part of the
- * normal `pnpm run test`.
+ * normal `bun run test`.
  *
  * Reused from the base config:
  * - `@/` alias  -> ./src           (so eval suites can import app code)
@@ -20,8 +20,8 @@ import { defineConfig } from "vitest/config";
  * - testTimeout is high (live model load + generation can take a long time).
  * - NO coverage (evals score model behaviour, not line coverage).
  *
- * Run deterministic evals:   pnpm run test:eval
- * Run live (model) evals:    pnpm run test:eval:live   (needs the GGUF installed)
+ * Run deterministic evals:   bun run test:eval
+ * Run live (model) evals:    bun run test:eval:live   (needs the GGUF installed)
  */
 
 // Live model loads + first-token latency on CPU can be very slow; give them room.

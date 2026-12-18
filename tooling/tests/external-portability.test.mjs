@@ -119,7 +119,7 @@ async function ensurePackedTarballs() {
   ];
 
   for (const { name } of packagesToBuildAndPack) {
-    execFileSync("pnpm", ["--filter", name, "build"], {
+    execFileSync("bun", ["run", "--filter", name, "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -127,9 +127,9 @@ async function ensurePackedTarballs() {
 
   packDir = await createTempDir("dn-packed-tarballs-");
 
-  for (const { name } of packagesToBuildAndPack) {
-    execFileSync("pnpm", ["--filter", name, "pack", "--pack-destination", packDir], {
-      cwd: monorepoRoot,
+  for (const { name, dirName } of packagesToBuildAndPack) {
+    execFileSync("bun", ["pm", "pack", "--destination", packDir], {
+      cwd: path.join(monorepoRoot, "packages", dirName),
       stdio: "pipe",
     });
   }
@@ -154,21 +154,6 @@ async function getOrCreateDetachedConsumer() {
   await ensurePackedTarballs();
 
   const consumerDir = await createTempDir("dn-external-consumer-");
-  await writeFile(
-    path.join(consumerDir, "package.json"),
-    JSON.stringify(
-      {
-        name: "external-consumer-app",
-        version: "1.0.0",
-        type: "module",
-        private: true,
-      },
-      null,
-      2,
-    ),
-    "utf8",
-  );
-
   const tarballPaths = [
     tarballMap.get("@dn/core"),
     tarballMap.get("@dn/ui"),
@@ -186,14 +171,49 @@ async function getOrCreateDetachedConsumer() {
     tarballMap.get("@dn/visualization"),
     tarballMap.get("@dn/ai-assistant"),
   ];
+  const tarballDependencies = Object.fromEntries(
+    [
+      "@dn/core",
+      "@dn/ui",
+      "@dn/plugin-sdk",
+      "@dn/collaboration",
+      "@dn/settings",
+      "@dn/data-catalog",
+      "@dn/data-import",
+      "@dn/analytics",
+      "@dn/documents",
+      "@dn/desktop",
+      "@dn/ai-engine",
+      "@dn/data-engine",
+      "@dn/storage",
+      "@dn/visualization",
+      "@dn/ai-assistant",
+    ].map((name, index) => [name, `file:${tarballPaths[index]}`]),
+  );
+  await writeFile(
+    path.join(consumerDir, "package.json"),
+    JSON.stringify(
+      {
+        name: "external-consumer-app",
+        version: "1.0.0",
+        type: "module",
+        private: true,
+        dependencies: tarballDependencies,
+        overrides: tarballDependencies,
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
 
   try {
-    execFileSync("npm", ["install", "--offline", ...tarballPaths], {
+    execFileSync("bun", ["install", "--offline"], {
       cwd: consumerDir,
       stdio: "pipe",
     });
   } catch {
-    execFileSync("npm", ["install", ...tarballPaths], {
+    execFileSync("bun", ["install"], {
       cwd: consumerDir,
       stdio: "pipe",
     });
@@ -329,7 +349,7 @@ console.log("EXTERNAL CONSUMER VERIFICATION SUCCESSFUL");
     "utf8",
   );
 
-  const output = execFileSync("node", ["run-consumer.mjs"], {
+  const output = execFileSync("bun", ["run-consumer.mjs"], {
     cwd: consumerDir,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -425,7 +445,7 @@ console.log("EXTERNAL PLUGIN CONSUMER VERIFICATION SUCCESSFUL");
     "utf8",
   );
 
-  const output = execFileSync("node", ["run-plugin.mjs"], {
+  const output = execFileSync("bun", ["run-plugin.mjs"], {
     cwd: consumerDir,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -603,7 +623,7 @@ describe("External Consumer Portability Contract", () => {
     it("runs collaboration, desktop, and AI APIs from packed tarballs outside the checkout", async () => {
       const consumerDir = await getOrCreateDetachedConsumer();
       execFileSync(
-        "node",
+        "bun",
         [
           "--input-type=module",
           "-e",
@@ -681,7 +701,7 @@ assert.equal(parseThinking('<think>working</think>answer').cleanContent, 'answer
         }),
       );
       execFileSync(
-        "node",
+        "bun",
         [path.join(monorepoRoot, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"],
         {
           cwd: consumerDir,
@@ -888,7 +908,7 @@ describe("@dn/visualization built distribution", () => {
   const distDir = path.join(visualizationDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/visualization", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/visualization", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -981,7 +1001,7 @@ describe("@dn/visualization built distribution", () => {
       }),
     );
     execFileSync(
-      "node",
+      "bun",
       [path.join(monorepoRoot, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"],
       { cwd: consumerDir, stdio: "pipe" },
     );
@@ -993,7 +1013,7 @@ describe("@dn/ai-assistant built distribution", () => {
   const distDir = path.join(assistantDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/ai-assistant", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/ai-assistant", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -1069,7 +1089,7 @@ describe("@dn/data-import built distribution", () => {
   const distDir = path.join(importDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/data-import", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/data-import", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -1135,7 +1155,7 @@ describe("@dn/documents built distribution", () => {
   const distDir = path.join(documentsDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/documents", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/documents", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -1188,7 +1208,7 @@ describe("@dn/collaboration built CRDT and client entrypoints", () => {
   const distDir = path.join(collaborationDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/collaboration", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/collaboration", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -1277,7 +1297,7 @@ describe("@dn/desktop built distribution", () => {
   const distDir = path.join(desktopDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/desktop", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/desktop", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -1356,7 +1376,7 @@ describe("@dn/telecom built distribution", () => {
   const distDir = path.join(telecomDir, "dist");
 
   before(() => {
-    execFileSync("pnpm", ["--filter", "@dn/telecom", "build"], {
+    execFileSync("bun", ["run", "--filter", "@dn/telecom", "build"], {
       cwd: monorepoRoot,
       stdio: "pipe",
     });
@@ -1455,7 +1475,7 @@ describe("@dn/telecom built distribution", () => {
       }),
     );
     execFileSync(
-      "node",
+      "bun",
       [path.join(monorepoRoot, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"],
       { cwd: consumerDir, stdio: "pipe" },
     );

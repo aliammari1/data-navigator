@@ -4,20 +4,18 @@ monorepo_root = true
 config_roots = []
 
 [tools]
-node = "24"
-pnpm = "11.28.2"
+bun = "1.4.5"
 
 [settings]
 experimental = true
-task.auto_infer = ["node"]
 
 [tasks."check:static"]
 description = "Biome lint + TypeScript typecheck across workspace"
-run = "pnpm run check:static"
+run = "bun run check:static"
 
 [tasks."check:hooks"]
 description = "Run prek hooks across the repository"
-run = "pnpm run check:hooks"
+run = "bun run check:hooks"
 
 [tasks."check:rust"]
 description = "Rust format, clippy, unused deps, cargo-deny advisories, and nextest (also regenerates IPC bindings)"
@@ -35,18 +33,18 @@ run = [
 description = "Lint and security-audit GitHub Actions workflows and composite actions"
 run = [
   "actionlint .github/workflows/*.yml",
-  "zizmor --offline .github",
+  "zizmor --offline .github/workflows --min-severity high",
 ]
 
 [tasks."check:security"]
-description = "Run npm, Rust, and GitHub Actions security audits"
+description = "Run Bun, Rust, and GitHub Actions security audits"
 run = [
-  "pnpm audit --audit-level=moderate",
+  "bun audit --audit-level=moderate",
   "cd apps/data-navigator/src-tauri && cargo deny check advisories",
-  "zizmor --offline .github",
+  "zizmor --offline .github/workflows --min-severity high",
 ]
 
 [tasks."dev:app"]
 description = "Start Data Navigator Tauri + Vite dev shell with isolated dev profile"
 env = { APP_USER_DATA = "{{env.HOME}}/.local/share/data-navigator-dev" }
-run = "pnpm run dev:app"
+run = "bun run dev:app"

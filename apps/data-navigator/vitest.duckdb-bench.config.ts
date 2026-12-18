@@ -21,7 +21,7 @@ import { defineConfig } from "vitest/config";
  * - High `testTimeout` — ingesting 1M rows + SUMMARIZE over a wide schema on a
  *   medium-end CPU can take tens of seconds per case.
  *
- * Run:  pnpm run bench:duckdb
+ * Run:  bun run bench:duckdb
  */
 
 // Ingesting 1M rows + profiling a 60-column table on a medium-end CPU is slow;

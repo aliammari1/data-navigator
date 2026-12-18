@@ -31,37 +31,42 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up pnpm
+      - name: Set up Bun
         # SHA-locked in .github/workflows/actions.lock via gh actions-lock.
-        uses: pnpm/action-setup@v6.1.1
+        uses: oven-sh/setup-bun@v2.2.0
         with:
-          # pnpm version is read from the `packageManager` field in package.json
-          # (the single source of truth). Specifying it here too is now a hard
-          # error in pnpm/action-setup (ERR_PNPM_BAD_PM_VERSION).
-          run_install: false
+          # Bun version is read from the `packageManager` field in package.json
+          # (the single source of truth).
+          bun-version-file: package.json
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6.5.0
+      - name: Cache Bun packages
+        uses: actions/cache@v6.1.0
         with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'bunfig.toml') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
 
       - name: Install dependencies
-        # Skip prepare (lefthook + build:packages); changesets CLI only reads workspace metadata.
-        run: pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
+        # Skip prepare (prek + build:packages); changesets CLI only reads workspace metadata.
+        run: bun install --frozen-lockfile --ignore-scripts --prefer-offline
 
       - name: Validate changesets
-        # pnpm run forwards a literal `--` that CAC treats as end-of-options,
-        # silently dropping --since; pnpm exec passes flags through intact.
         # Release PRs consume pending changesets into CHANGELOG.md and package.json,
         # so changeset status is expected to find zero changesets on release branches.
         env:
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
+          ACTOR: ${{ github.actor }}
         run: |
           if [ "$HEAD_REF" = "changeset-release/main" ] || [[ "$HEAD_REF" == changeset-release/* ]] || { [[ "$HEAD_REF" == release/v* ]] && [ "${{ github.repository }}" = "aliammari1/data-navigator" ]; }; then
             echo "Release branch $HEAD_REF detected; changesets are consumed by design."
             exit 0
           fi
-          pnpm exec changeset status --verbose --since origin/"$BASE_REF"
+          # Dependabot cannot author changesets; dependency bumps ride the next
+          # version PR instead of failing every bot PR at this gate.
+          if [ "$ACTOR" = "dependabot[bot]" ]; then
+            echo "Dependabot PR detected; skipping changeset requirement."
+            exit 0
+          fi
+          bunx changeset status --verbose --since origin/"$BASE_REF"

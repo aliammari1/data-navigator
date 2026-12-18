@@ -39,7 +39,7 @@ import {
 
 // ─── Calibrated thresholds (MEASURED, then pinned at/just below observed) ─────
 //
-// Observed on the canned fixtures (pnpm run test:eval):
+// Observed on the canned fixtures (bun run test:eval):
 //   grounded:     groundedness ∈ {1.000};  overall ∈ {0.800 … 1.000}
 //   hallucinated: groundedness ≤ 0.500;     overall ≤ 0.467
 //

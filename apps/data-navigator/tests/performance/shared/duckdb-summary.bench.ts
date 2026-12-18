@@ -3,7 +3,7 @@ import { nullRateFromSummary, numberOrUndefined } from "@/shared/duckdb-summary"
 
 /**
  * Performance benchmarks for the shared DuckDB SUMMARIZE coercion helpers
- * (run with `pnpm run bench`).
+ * (run with `bun run bench`).
  *
  * `numberOrUndefined` and `nullRateFromSummary` run once per SUMMARIZE field,
  * i.e. ~10 fields × (columns) per import. On a wide schema (hundreds of columns)

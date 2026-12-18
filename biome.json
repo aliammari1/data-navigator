@@ -25,7 +25,7 @@
       "!!**/test-results",
       "!!drizzle/meta",
       "!!**/*.lock",
-      "!!pnpm-lock.yaml",
+      "!!bun.lock",
       "!!**/*.svg",
       "!!evals",
       "!!apps/data-navigator/src/adapters/desktop/bindings",

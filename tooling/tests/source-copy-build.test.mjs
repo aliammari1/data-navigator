@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -124,29 +124,24 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
     // 2. Create detached directory outside monorepo
     detachedDir = await createTempDir("dn-detached-source-copy-");
 
-    // 3. Extract catalog from monorepoRoot pnpm-workspace.yaml
-    const rootWorkspaceYaml = await readFile(
-      path.join(monorepoRoot, "pnpm-workspace.yaml"),
-      "utf8",
+    // 3. Extract the workspace catalog from the root package.json
+    const rootManifest = JSON.parse(
+      await readFile(path.join(monorepoRoot, "package.json"), "utf8"),
     );
-    const catalogMatch = rootWorkspaceYaml.match(/catalog:[\s\S]*?(?=\n\w+:|$)/);
-    const catalogSection = catalogMatch ? catalogMatch[0] : "";
+    const catalog = rootManifest.workspaces?.catalog ?? {};
 
-    // 4. Create root package.json and pnpm-workspace.yaml
-    await writeFile(
-      path.join(detachedDir, "pnpm-workspace.yaml"),
-      `packages:\n  - "packages/*"\n\n${catalogSection}\n`,
-      "utf8",
-    );
+    // 4. Create the detached root package.json with the Bun workspace layout
     await writeFile(
       path.join(detachedDir, "package.json"),
       JSON.stringify(
         {
           name: "dn-detached-source-copy-root",
           private: true,
-          packageManager: JSON.parse(
-            await readFile(path.join(monorepoRoot, "package.json"), "utf8"),
-          ).packageManager,
+          packageManager: rootManifest.packageManager,
+          workspaces: {
+            packages: ["packages/*"],
+            catalog,
+          },
         },
         null,
         2,
@@ -175,23 +170,13 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
     }
 
     // 6. Install dependencies in detached workspace
-    let storeArgs = [];
     try {
-      const storePath = execSync("pnpm store path", { encoding: "utf8" }).trim();
-      if (storePath && fs.existsSync(storePath)) {
-        storeArgs = ["--package-import-method", "copy", "--store-dir", storePath];
-      }
-    } catch {
-      // fallback
-    }
-
-    try {
-      execFileSync("pnpm", ["install", "--no-frozen-lockfile", "--prefer-offline", ...storeArgs], {
+      execFileSync("bun", ["install", "--prefer-offline"], {
         cwd: detachedDir,
         stdio: "pipe",
       });
     } catch {
-      execFileSync("pnpm", ["install", "--no-frozen-lockfile"], {
+      execFileSync("bun", ["install"], {
         cwd: detachedDir,
         stdio: "pipe",
       });
@@ -205,20 +190,20 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
     await assertNoRepositoryPackageLinks(path.join(detachedDir, "node_modules"));
 
     // 7. Run build across detached workspace
-    execFileSync("pnpm", ["-r", "build"], {
+    execFileSync("bun", ["run", "--workspaces", "build"], {
       cwd: detachedDir,
       stdio: "pipe",
     });
 
     // 8. Run typecheck across detached workspace
-    execFileSync("pnpm", ["-r", "typecheck"], {
+    execFileSync("bun", ["run", "--workspaces", "typecheck"], {
       cwd: detachedDir,
       stdio: "pipe",
     });
 
     // 9. Run targeted builds for specific capability packages
     for (const pkg of ["@dn/settings", "@dn/data-catalog", "@dn/data-import"]) {
-      execFileSync("pnpm", ["--filter", pkg, "build"], {
+      execFileSync("bun", ["run", "--filter", pkg, "build"], {
         cwd: detachedDir,
         stdio: "pipe",
       });
@@ -407,14 +392,12 @@ describe("Detached Source-Copy Build & Typecheck Validation", () => {
 
     it("runs build and typecheck cleanly for @dn/settings, @dn/data-catalog, and @dn/data-import in detached workspace", () => {
       for (const pkg of ["@dn/settings", "@dn/data-catalog", "@dn/data-import"]) {
-        const buildOut = execFileSync("pnpm", ["--filter", pkg, "build"], {
+        execFileSync("bun", ["run", "--filter", pkg, "build"], {
           cwd: detachedDir,
-          encoding: "utf8",
           stdio: "pipe",
         });
-        assert.ok(!buildOut.includes("ERR_PNPM"), `Build failed for ${pkg}`);
 
-        const typecheckOut = execFileSync("pnpm", ["--filter", pkg, "typecheck"], {
+        const typecheckOut = execFileSync("bun", ["run", "--filter", pkg, "typecheck"], {
           cwd: detachedDir,
           encoding: "utf8",
           stdio: "pipe",
@@ -663,27 +646,13 @@ export {
       );
 
       // Re-install in detached workspace to link the consumer package
-      let storeArgs = [];
       try {
-        const storePath = execSync("pnpm store path", { encoding: "utf8" }).trim();
-        if (storePath && fs.existsSync(storePath)) {
-          storeArgs = ["--package-import-method", "copy", "--store-dir", storePath];
-        }
+        execFileSync("bun", ["install", "--prefer-offline"], {
+          cwd: detachedDir,
+          stdio: "pipe",
+        });
       } catch {
-        // fallback
-      }
-
-      try {
-        execFileSync(
-          "pnpm",
-          ["install", "--no-frozen-lockfile", "--prefer-offline", ...storeArgs],
-          {
-            cwd: detachedDir,
-            stdio: "pipe",
-          },
-        );
-      } catch {
-        execFileSync("pnpm", ["install", "--no-frozen-lockfile"], {
+        execFileSync("bun", ["install"], {
           cwd: detachedDir,
           stdio: "pipe",
         });
@@ -691,8 +660,8 @@ export {
 
       // Run tsc --noEmit in consumer package with skipLibCheck: false
       const tscOutput = execFileSync(
-        "pnpm",
-        ["--filter", "types-consumer", "exec", "tsc", "--noEmit"],
+        "bunx",
+        ["--cwd", path.join("packages", "types-consumer"), "tsc", "--noEmit"],
         {
           cwd: detachedDir,
           encoding: "utf8",

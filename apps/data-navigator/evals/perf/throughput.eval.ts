@@ -30,7 +30,7 @@
  * no GGUF is installed or `DN_EVAL_LIVE` is unset, and RUNS the real model when
  * both are present. Run it live with:
  *
- *   cross-env DN_EVAL_LIVE=1 pnpm exec vitest run \
+ *   cross-env DN_EVAL_LIVE=1 bunx vitest run \
  *     --config vitest.eval.config.ts evals/perf/throughput.eval.ts
  *
  * ASSERTIONS are SANITY bounds only — never hard throughput thresholds. Absolute

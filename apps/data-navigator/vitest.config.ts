@@ -16,7 +16,7 @@ const deferCoverageThresholds = process.env.VITEST_DEFER_COVERAGE_THRESHOLDS ===
  * - In CI we additionally emit `lcov` (for Codecov/SonarQube ingestion) and a
  *   JUnit report (for test-result annotations), without slowing local runs.
  * - `tests/performance/**` benchmarks are excluded from the normal `test` run
- *   and are executed through `pnpm run bench` (vitest bench) instead.
+ *   and are executed through `bun run bench` (vitest bench) instead.
  */
 export default defineConfig({
   plugins: [react()],
@@ -61,9 +61,9 @@ export default defineConfig({
     benchmark: {
       include: ["tests/performance/**/*.bench.{ts,tsx}"],
       // Native-DuckDB benches (`*.duckdb-native.bench.*`) require the `node`
-      // environment and run only via `pnpm run bench:duckdb`
+      // environment and run only via `bun run bench:duckdb`
       // (vitest.duckdb-bench.config.ts). Keep them out of the default jsdom
-      // `pnpm run bench` so it stays light and environment-consistent.
+      // `bun run bench` so it stays light and environment-consistent.
       exclude: [
         "node_modules",
         ".next",

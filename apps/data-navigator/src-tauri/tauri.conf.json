@@ -4,9 +4,9 @@
   "version": "../package.json",
   "identifier": "com.datanavigator.desktop",
   "build": {
-    "beforeDevCommand": "pnpm run vite:dev",
+    "beforeDevCommand": "bun run vite:dev",
     "devUrl": "http://127.0.0.1:3000",
-    "beforeBuildCommand": "pnpm run vite:build",
+    "beforeBuildCommand": "bun run vite:build",
     "frontendDist": "../out"
   },
   "app": {

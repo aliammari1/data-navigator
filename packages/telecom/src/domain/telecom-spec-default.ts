@@ -1,4 +1,4 @@
-// AUTO-GENERATED from `telecom-spec.config.yaml` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`.
+// AUTO-GENERATED from `telecom-spec.config.yaml` via `bun run --filter @dn/data-navigator telecom:spec:sync`.
 // Edit `telecom-spec.config.yaml` and re-run the sync script instead of editing this file by hand.
 
 import type { TelecomSpec } from "./telecom-spec-schema";

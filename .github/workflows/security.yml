@@ -44,14 +44,14 @@ jobs:
       - name: Set up toolchain
         uses: $/.github/actions/setup
         with:
-          # pnpm audit reads pnpm-lock.yaml directly; no node_modules install or package build needed.
+          # Both audits read bun.lock directly; no node_modules install or package build needed.
           install: "false"
 
       - name: Audit production dependencies
-        run: pnpm run audit:security
+        run: bun run audit:security
 
       - name: Run full automated security audit
-        run: pnpm run audit:security:full
+        run: bun run audit:security:full
 
       - name: Install Rust advisory scanner
         uses: taiki-e/install-action@v2.90.19

@@ -7,7 +7,7 @@ import { bench, describe } from "vitest";
 
 /**
  * Performance benchmarks for the telecom status-mapping SQL builders
- * (run with `pnpm run bench`).
+ * (run with `bun run bench`).
  *
  * Hot path: every KPI / channel / hourly / status query in the report engine is
  * assembled by interpolating a status-code IN-list into the SQL. The list is

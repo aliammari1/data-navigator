@@ -8,7 +8,7 @@ import { hasLocalModel, liveIt, loadLocalEngine, resolveModelDir } from "./_mode
  *  - `assertAtLeast` passes on a trivial metric and throws below threshold,
  *  - the live gate skips cleanly when no local model is installed.
  *
- * This file must stay GREEN in the deterministic (`pnpm run test:eval`) run and
+ * This file must stay GREEN in the deterministic (`bun run test:eval`) run and
  * must SKIP — not fail — its live case when the GGUF is absent.
  */
 

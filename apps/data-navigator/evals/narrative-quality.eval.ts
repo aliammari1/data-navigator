@@ -35,7 +35,7 @@
  * time this eval was written) — they are conservative sanity floors, in the
  * same spirit as `perf/throughput.eval.ts`'s "sanity bounds only, never a
  * tuned threshold" philosophy for a live, model/machine-dependent eval.
- * Re-run `pnpm run test:eval:live` with a model installed to get REAL
+ * Re-run `bun run test:eval:live` with a model installed to get REAL
  * measured numbers and tighten these floors accordingly.
  */
 

@@ -16,7 +16,7 @@ import { bench, describe } from "vitest";
 
 /**
  * Performance benchmarks for the telecom report-computation analytics
- * (run with `pnpm run bench`).
+ * (run with `bun run bench`).
  *
  * Hot path: once DuckDB returns the aggregated KPI / canal / hourly / status
  * summaries for a daily report, the renderer derives every flagship analytic

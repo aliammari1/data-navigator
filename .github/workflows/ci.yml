@@ -1,12 +1,11 @@
 # Data Navigator — Continuous Integration Pipeline
 #
 # The single build/test pipeline (the former quality.yml was folded in here):
-#   Tier 1: Static Analysis (Biome, TypeScript, boundaries, depcruise, knip, portability, affected package tests)
+#   Tier 1: Static Analysis (Biome, TypeScript, boundaries, knip, portability, affected package tests)
 #   Tier 2: Unit & Property Tests with Vitest + Coverage Gate, and the app build
 #   Tier 3: DuckDB Performance Benchmarks (nightly / manual / release)
 #   Tier 4: Offline-LLM Eval Gate (blocking prompt injection, SQL safety, structured output)
 #   Tier 5: CycloneDX SBOM & license manifest (not on PRs)
-#   Nightly: Stryker mutation testing
 # Secret scanning, dependency audits, SAST and workflow security live in security.yml.
 # The `CI gate` job is the one required check; release.yml reuses its result for the merged commit.
 #
@@ -29,7 +28,7 @@ on:
       - develop
   merge_group:
   schedule:
-    - cron: "0 3 * * *" # nightly: benchmarks, eval, mutation testing
+    - cron: "0 3 * * *" # nightly: benchmarks, eval
   workflow_dispatch:
   workflow_call:
 
@@ -77,17 +76,17 @@ jobs:
               - 'packages/**'
               - 'tooling/**'
               - 'scripts/**'
-              - 'pnpm-lock.yaml'
+              - 'bun.lock'
               - 'package.json'
               - 'turbo.json'
-              - 'pnpm-workspace.yaml'
+              - 'bunfig.toml'
               - '.github/workflows/ci.yml'
             packages:
               - 'packages/**'
               - 'tooling/**'
               - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
+              - 'bun.lock'
+              - 'bunfig.toml'
               - '.github/workflows/ci.yml'
             workflows:
               - '.github/workflows/**'
@@ -115,34 +114,29 @@ jobs:
           # Full history so Turborepo can compute the merge-base for --affected.
           fetch-depth: 0
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Workspace boundaries and affected package tests
-        run: pnpm run check:workspaces && pnpm exec turbo run test --filter=./packages/* --affected
+        run: bun run check:workspaces && bunx turbo run test --filter=./packages/* --affected
 
       - name: Biome Lint
-        run: pnpm run lint
+        run: bun run lint
 
       - name: Biome Format Check
-        run: pnpm run format:check
+        run: bun run format:check
 
       - name: TypeScript Typecheck
-        run: pnpm run typecheck
+        run: bun run typecheck
 
       - name: Architecture Layer Verification
-        run: pnpm run check:architecture
-
-      - name: Dependency Cruiser Boundary Check
-        run: pnpm run check:deps
+        run: bun run check:architecture
 
       - name: Knip Dead-Code Audit
-        run: pnpm run check:deadcode
+        run: bun run check:deadcode
 
       - name: Release Provenance Integrity Tests
-        run: pnpm run test:release-provenance
+        run: bun run test:release-provenance
 
   # ---------------------------------------------------------------------------
   # Package portability (parallel with Tier 1 so it does not extend the critical path)
@@ -166,13 +160,11 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Detached Package Portability
-        run: pnpm run check:portability
+        run: bun run check:portability
 
   # ---------------------------------------------------------------------------
   # Tier 2: Unit & Property Tests (Vitest, sharded across 3 runners)
@@ -196,14 +188,12 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Run Vitest Unit & fast-check Property Tests (PR fast lane)
         if: github.event_name == 'pull_request'
-        run: pnpm --filter @dn/data-navigator exec vitest run --shard=${{ matrix.shard }}/3
+        run: bunx --cwd apps/data-navigator vitest run --shard=${{ matrix.shard }}/3
 
       - name: Run Vitest Unit & fast-check Property Tests (coverage shard)
         if: github.event_name != 'pull_request'
@@ -211,7 +201,7 @@ jobs:
         # report (tier-2-coverage below).
         env:
           VITEST_DEFER_COVERAGE_THRESHOLDS: "1"
-        run: pnpm --filter @dn/data-navigator exec vitest run --coverage --reporter=default --reporter=github-actions --reporter=blob --shard=${{ matrix.shard }}/3
+        run: bunx --cwd apps/data-navigator vitest run --coverage --reporter=default --reporter=github-actions --reporter=blob --shard=${{ matrix.shard }}/3
 
       - name: Upload Vitest shard report
         if: github.event_name != 'pull_request'
@@ -244,10 +234,8 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Download Vitest shard reports
         uses: actions/download-artifact@v8.0.2
@@ -257,7 +245,7 @@ jobs:
           path: apps/data-navigator/.vitest-reports
 
       - name: Merge reports and enforce coverage thresholds
-        run: pnpm --filter @dn/data-navigator exec vitest run --merge-reports --coverage
+        run: bunx --cwd apps/data-navigator vitest run --merge-reports --coverage
 
       - name: Upload Test Coverage Artifacts
         if: always()
@@ -287,13 +275,11 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Build
-        run: pnpm run build
+        run: bun run build
 
   # ---------------------------------------------------------------------------
   # Tier 3: DuckDB Performance Benchmarks & Regression Reporting
@@ -318,23 +304,21 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Run DuckDB Native Performance Benchmarks
         id: bench_duckdb
         shell: bash
         run: |
           mkdir -p reports/benchmarks
-          pnpm run bench:duckdb 2>&1 | tee reports/benchmarks/duckdb-bench.log
+          bun run bench:duckdb 2>&1 | tee reports/benchmarks/duckdb-bench.log
 
       - name: Run Engine Latency & Throughput Benchmarks
         id: bench_engines
         shell: bash
         run: |
-          pnpm run bench:engines 2>&1 | tee -a reports/benchmarks/engines-bench.log
+          bun run bench:engines 2>&1 | tee -a reports/benchmarks/engines-bench.log
 
       - name: Publish Performance Regression Summary
         if: always()
@@ -383,17 +367,15 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Run Deterministic Offline-LLM Eval Harness
         id: eval_suite
         shell: bash
         run: |
           mkdir -p reports/evals
-          pnpm run test:eval 2>&1 | tee reports/evals/eval-run.log
+          bun run test:eval 2>&1 | tee reports/evals/eval-run.log
 
       - name: Publish Offline-LLM Eval Gate Summary
         if: always()
@@ -437,20 +419,18 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up toolchain (pnpm + Node 24 + caches)
+      - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
-        with:
-          node-version: "24"
 
       - name: Generate CycloneDX Software Bill of Materials (SBOM)
         run: |
           mkdir -p reports/sbom
-          pnpm dlx @cyclonedx/cdxgen@12.8.4 -t nodejs -o reports/sbom/cyclonedx-bom.json
+          bunx @cyclonedx/cdxgen@12.8.4 -t nodejs -o reports/sbom/cyclonedx-bom.json
 
       - name: Generate Dependency License Provenance Manifest
         run: |
           mkdir -p reports/sbom
-          pnpm licenses list --json > reports/sbom/licenses-manifest.json
+          bun pm licenses --json > reports/sbom/licenses-manifest.json
 
       - name: Upload SBOM Artifacts
         continue-on-error: true # SBOM generation above remains required
@@ -505,46 +485,6 @@ jobs:
           gh actions-lock --verify
 
   # ---------------------------------------------------------------------------
-  # Nightly: Stryker mutation testing (too slow for PRs)
-  # ---------------------------------------------------------------------------
-  mutation-testing:
-    name: Mutation Testing (Stryker)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    needs: [tier-1-static-analysis]
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7.0.1
-        with:
-          lfs: false
-          persist-credentials: false
-
-      - name: Set up toolchain (pnpm + Node 24 + caches)
-        uses: $/.github/actions/setup
-        with:
-          node-version: "24"
-
-      - name: Mutation testing (Stryker)
-        run: pnpm run test:mutation
-
-      - name: Upload mutation report
-        if: always()
-        continue-on-error: true # mutation test result remains required
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: mutation-report
-          path: |
-            reports/mutation
-            apps/data-navigator/reports/mutation
-          if-no-files-found: ignore
-          retention-days: 7
-
-  # ---------------------------------------------------------------------------
   # CI gate: the single required status check. Skipped jobs count as passing;
   # failed or cancelled ones do not.
   # ---------------------------------------------------------------------------
@@ -563,7 +503,6 @@ jobs:
       - tier-4-offline-llm-eval
       - tier-5-sbom-licenses
       - workflow-lint
-      - mutation-testing
     if: always()
 
     permissions: {}

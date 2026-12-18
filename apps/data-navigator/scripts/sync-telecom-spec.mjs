@@ -4,7 +4,7 @@
  * SQL predicate, chart, export, and AI context updates from the single YAML file.
  *
  * Usage:
- *   pnpm --filter @dn/data-navigator run telecom:spec:sync
+ *   bun run --filter @dn/data-navigator telecom:spec:sync
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,7 +32,7 @@ if (!spec || !spec.categories || !spec.dailyReport) {
 
 const serialized = JSON.stringify(spec, null, 2);
 
-const content = `// AUTO-GENERATED from \`telecom-spec.config.yaml\` via \`pnpm --filter @dn/data-navigator run telecom:spec:sync\`.
+const content = `// AUTO-GENERATED from \`telecom-spec.config.yaml\` via \`bun run --filter @dn/data-navigator telecom:spec:sync\`.
 // Edit \`telecom-spec.config.yaml\` and re-run the sync script instead of editing this file by hand.
 
 import type { TelecomSpec } from "./telecom-spec-schema";

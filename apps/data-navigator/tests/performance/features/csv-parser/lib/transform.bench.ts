@@ -22,7 +22,7 @@ import { bench, describe } from "vitest";
  *
  * All inputs are built ONCE at module scope with a deterministic, counter-based
  * generator (no Math.random / Date.now) so the bench measures the function, not
- * data generation. Run with `pnpm run bench`.
+ * data generation. Run with `bun run bench`.
  */
 
 const CITIES = ["Tunis", "Sfax", "Sousse", "Gabes", "Bizerte", "Nabeul"] as const;

@@ -9,7 +9,7 @@ extend-ignore-re = [
 
 [files]
 extend-exclude = [
-  "pnpm-lock.yaml",
+  "bun.lock",
   "**/Cargo.lock",
   "**/gen/**",
   "**/*.min.*",

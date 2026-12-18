@@ -5,14 +5,14 @@ output, the "Moudir" agent swarm, AI briefings).
 
 These evals live **outside** the unit suite. The unit suite (`vitest.config.ts`)
 includes `tests/**`; this harness (`vitest.eval.config.ts`) includes only
-`evals/**/*.eval.ts`, so `pnpm run test` never runs (or is slowed by) evals.
+`evals/**/*.eval.ts`, so `bun run test` never runs (or is slowed by) evals.
 
 ## Two run modes
 
 | Mode | Command | What runs |
 | --- | --- | --- |
-| **Deterministic** | `pnpm run test:eval` | Pure scoring/harness checks. No model. Always runnable in CI. |
-| **Live** | `pnpm run test:eval:live` | Everything above **plus** evals that load the real GGUF and call the local LLM. |
+| **Deterministic** | `bun run test:eval` | Pure scoring/harness checks. No model. Always runnable in CI. |
+| **Live** | `bun run test:eval:live` | Everything above **plus** evals that load the real GGUF and call the local LLM. |
 
 `test:eval:live` sets `DN_EVAL_LIVE=1` (via `cross-env`). Live evals **auto-skip**
 unless **both** are true:
@@ -38,10 +38,10 @@ To point the harness at a model in a custom location, set `DN_MODEL_DIR`:
 ```bash
 # PowerShell
 $env:DN_MODEL_DIR = "D:\models\llm"
-pnpm run test:eval:live
+bun run test:eval:live
 
 # bash / git-bash
-DN_MODEL_DIR=/d/models/llm pnpm run test:eval:live
+DN_MODEL_DIR=/d/models/llm bun run test:eval:live
 ```
 
 The harness probes, in order: `DN_MODEL_DIR`, `APP_USER_DATA/models/llm`, the

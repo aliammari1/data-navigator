@@ -2,12 +2,12 @@
 
 ## Project Overview
 
-Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo monorepo (Node >=24, pnpm 11.28.2). The app is a Vite renderer inside a Tauri shell, backed by an in-process DuckDB query engine and a shared portable capability-package layer.
+Data Navigator is a local-first data analysis platform built as a Bun/Turborepo monorepo (Bun >=1.4.5, package manager `bun@1.4.5`). The app is a Vite renderer inside a Tauri shell, backed by an in-process DuckDB query engine and a shared portable capability-package layer.
 
 ### Root folders
 
-- `apps/data-navigator/`: The product — Vite renderer (`src/`), Tauri shell and Rust integrations (`src-tauri/`), tests (`tests/`), and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `pnpm --filter @dn/data-navigator run telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` and takes precedence for code under that directory.
-- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `desktop-bridge`, `plugin-sdk`. Portable packages must never import native or runtime-specific modules (`@tauri-apps/*`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by `.dependency-cruiser.js`.
+- `apps/data-navigator/`: The product — Vite renderer (`src/`), Tauri shell and Rust integrations (`src-tauri/`), tests (`tests/`), and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `bun run --filter @dn/data-navigator telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` and takes precedence for code under that directory.
+- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `desktop-bridge`, `plugin-sdk`. Portable packages must never import native or runtime-specific modules (`@tauri-apps/*`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by Turborepo boundaries (`turbo boundaries`) and the architecture guard (`apps/data-navigator/scripts/check-architecture.mjs`).
 - `tooling/`: Workspace generators, release tooling, monorepo test suites.
 
 ### Core architecture
@@ -27,21 +27,21 @@ Data Navigator is a local-first data analysis platform built as a pnpm/Turborepo
 ## Setup
 
 ```bash
-pnpm install
-pnpm run dev:app      # Vite + Tauri dev
-pnpm run setup:hooks  # re-register prek hooks after changing hook types
-pnpm run check:hooks  # run all prek hooks across the repository
+bun install
+bun run dev:app      # Vite + Tauri dev
+bun run setup:hooks  # re-register prek hooks after changing hook types
+bun run check:hooks  # run all prek hooks across the repository
 ```
 
 ## Validating TypeScript Changes
 
 Choose validation by scope and risk. Large builds and workspace-wide checks are slow — prefer the smallest targeted tests that cover the changed behavior, and treat a full `check` as a merge-time gate, not a per-edit ritual.
 
-- Targeted unit tests: `pnpm --filter @dn/data-navigator exec vitest run <path>...` (batch related selectors in one invocation). Package suites: `pnpm --filter @dn/<package> run test`.
-- Typecheck only the affected lane: `pnpm run typecheck:app` for `apps/data-navigator`, `pnpm run typecheck:packages` for `packages/*`. Prefer `pnpm run check:static` (lint + typecheck) for cross-cutting changes.
-- Architecture/dep gates when layering may be affected: `pnpm run check:architecture`, `pnpm run check:deps`, `pnpm run check:workspaces`.
+- Targeted unit tests: `bunx --cwd apps/data-navigator vitest run <path>...` (batch related selectors in one invocation). Package suites: `bun run --filter @dn/<package> test`.
+- Typecheck only the affected lane: `bun run typecheck:app` for `apps/data-navigator`, `bun run typecheck:packages` for `packages/*`. Prefer `bun run check:static` (lint + typecheck) for cross-cutting changes.
+- Architecture/dep gates when layering may be affected: `bun run check:architecture`, `bun run check:workspaces`.
 - Reuse successful validation while its inputs are unchanged, including when moving into review, commit, or PR creation. Do not re-run broad checks as a completion ritual.
-- Dependencies install with pnpm only (`packageManager` pins the version) — never npm/yarn. Run `pnpm install` only when dependency inputs change or validation reports missing dependencies. Never share or symlink `node_modules` between worktrees.
+- Dependencies install with Bun only (`packageManager` pins the version) — never npm/yarn/pnpm. Run `bun install` only when dependency inputs change or validation reports missing dependencies. Never share or symlink `node_modules` between worktrees.
 
 ## Coding Guidelines
 
@@ -51,7 +51,7 @@ Choose validation by scope and risk. Large builds and workspace-wide checks are 
 
 ### Indentation
 
-- 2 spaces, double quotes, semicolons, trailing commas — enforced by `biome.json`. Run `pnpm run lint` / `pnpm run format` instead of hand-formatting.
+- 2 spaces, double quotes, semicolons, trailing commas — enforced by `biome.json`. Run `bun run lint` / `bun run format` instead of hand-formatting.
 
 ### Naming Conventions
 
