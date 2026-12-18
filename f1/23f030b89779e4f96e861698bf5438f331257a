@@ -1,0 +1,203 @@
+apps/data-navigator/scripts/stage-pyodide.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 11,20-22
+apps/data-navigator/tests/performance/features/telecom/lib/insights.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 19
+apps/data-navigator/scripts/setup-collab-mkcert.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 6-7
+apps/data-navigator/tests/performance/platform/duckdb/ingest-profile.duckdb-native.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 10
+apps/data-navigator/tests/performance/telecom-report.duckdb-native.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 21,24
+apps/data-navigator/vitest.duckdb-bench.config.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 24
+packages/telecom/README.md
+  s_40f2c2ce52dfa8::t_b1e20a7c6905c4 5
+apps/data-navigator/scripts/sync-telecom-spec.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 7,35
+apps/data-navigator/vitest.eval.config.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 11,23-24
+tooling/tests/pack-validation.test.mjs
+  s_40f2c2ce52dfa8::t_ed414b1ca2ebd2 28,36,41-42,159,173
+.github/workflows/release.yml
+  s_40f2c2ce52dfa8::t_860969ee933088 104-105,108,114-115,126-127,249,260
+packages/plugin-sdk/turbo.json
+  s_40f2c2ce52dfa8::t_76f9dafaaa1d93 1-4
+_typos.toml
+  s_40f2c2ce52dfa8::t_ddae26b1f831eb 12
+.github/actions/setup/action.yml
+  s_40f2c2ce52dfa8::t_afb61165a59e19 19,25
+  s_40f2c2ce52dfa8::t_2936c9bd90bb39 1,3,5-7,11,18,21,23-24,27-30,37,39,45
+.changeset/README.md
+  s_40f2c2ce52dfa8::t_a55b75fea4371f 11
+  s_40f2c2ce52dfa8::t_35ee0a20815591 30
+turbo/generators/README.md
+  s_40f2c2ce52dfa8::t_6ff3196454d62a 3
+  s_40f2c2ce52dfa8::t_49367df08904e8 6-8
+turbo/generators/config.ts
+  s_40f2c2ce52dfa8::t_4bd6b0384723c4 127
+packages/visualization/turbo.json
+  s_40f2c2ce52dfa8::t_d3c51646a4ecd4 1-4
+.changeset/fix-release-coverage.md
+  s_40f2c2ce52dfa8::t_28d0b2a37b66f5 5
+apps/data-navigator/turbo.json
+  s_40f2c2ce52dfa8::t_6d1eef040ef539 1-4
+apps/data-navigator/src/adapters/lan/lan-collab.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 1349
+apps/data-navigator/tests/performance/features/telecom/lib/status-definitions.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 10
+packages/analytics/turbo.json
+  s_40f2c2ce52dfa8::t_a6a42744a3dd4e 1-4
+apps/data-navigator/tests/performance/format.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 12,16
+apps/data-navigator/scripts/compute-model-hashes.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 23-26,150
+apps/data-navigator/tests/performance/features/csv-parser/lib/transform.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 25
+.github/workflows/changesets.yml
+  s_f047c428a7d7fc::t_1358e9f43ac0c5 60,66-69
+  s_40f2c2ce52dfa8::t_fe70b824fbbb67 34,36,38-40,42-43,45-48,51-52,72
+  s_40f2c2ce52dfa8::t_3eba10158ea528 70-71
+apps/data-navigator/evals/briefing-grounding.eval.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 42
+apps/data-navigator/src-tauri/tauri.conf.json
+  s_40f2c2ce52dfa8::t_1281a60abb4664 7,9
+apps/data-navigator/evals/perf/throughput.eval.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 33
+tooling/tests/source-copy-build.test.mjs
+  s_40f2c2ce52dfa8::t_93991f8ff27ab5 650,655
+  s_40f2c2ce52dfa8::t_46f8b57a312798 2,127-129,131,133,140-144,193,199,206,395,400,651-653,663-664
+  s_40f2c2ce52dfa8::t_f5d1c9d1289f4b 174,179
+apps/data-navigator/tests/performance/features/data-import/model/summarize.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 21
+apps/data-navigator/scripts/changeset-publish.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 5
+packages/data-engine/turbo.json
+  s_40f2c2ce52dfa8::t_c2b3fb57b0481d 1-4
+apps/data-navigator/vitest.config.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 19,64,66
+turbo.json
+  s_40f2c2ce52dfa8::t_1b8f1231624e55 5-44
+.github/workflows/tauri-desktop.yml
+  s_40f2c2ce52dfa8::t_4609ffce51fa68 51,54-58
+  s_40f2c2ce52dfa8::t_4325aedaaf6da9 118,124-125
+  s_40f2c2ce52dfa8::t_d1ac0ff9b6d1d5 11-12,61,63,67,96,107-108,133,140
+tooling/tests/external-portability.test.mjs
+  s_40f2c2ce52dfa8::t_2841b3afa81c79 174-208,211,216
+  s_40f2c2ce52dfa8::t_afa2898906871f 122,130-132,352,448,626,704,911,1004,1016,1092,1158,1211,1300,1379,1478
+tooling/tests/package-boundaries.test.mjs
+  s_40f2c2ce52dfa8::t_6d4d11590dc3cc 131,133
+  s_40f2c2ce52dfa8::t_cc72407872fd7a 132
+  s_40f2c2ce52dfa8::t_595403bb252f40 2,9,12,72-83,100-101,148-149,188-189,202-203,224,233,243,250,259,263,272
+  s_40f2c2ce52dfa8::t_41d281c34a0751 3,13-15,18-29,32-67,84-85,92-99,104,106-110,112-115,118-121,123-130,136,138-146,150-151,154-180,182-186,190-191,194,196-200,204-205,208,210-222,225-230,235-241,244-247,252-257,260,265-270,273
+  s_40f2c2ce52dfa8::t_b524629371063e 8
+packages/ai-engine/turbo.json
+  s_40f2c2ce52dfa8::t_cf07482e80843d 1-4
+apps/data-navigator/scripts/lan-server.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 452,454,805,807
+apps/data-navigator/evals/narrative-quality.eval.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 38
+packages/desktop-bridge/turbo.json
+  s_40f2c2ce52dfa8::t_7ac46db97e3f9f 1-4
+packages/ai-assistant/turbo.json
+  s_40f2c2ce52dfa8::t_995509b685d732 3
+biome.json
+  s_40f2c2ce52dfa8::t_8aa468326c1897 28
+packages/documents/turbo.json
+  s_40f2c2ce52dfa8::t_73301e511d1289 1-4
+mise.toml
+  s_40f2c2ce52dfa8::t_433c0b797e220b 7,14,18,42,50
+  s_40f2c2ce52dfa8::t_afb61165a59e19 36,44
+  s_40f2c2ce52dfa8::t_f76bf5b3704380 40
+.github/workflows/ci.yml
+  s_40f2c2ce52dfa8::t_69e33d9fa1757f 4
+  s_40f2c2ce52dfa8::t_6bbeb5445fe0b7 79,82,88-89,117,121,124,127,130,133,136,139,163,167,191,196,204,237,248,278,282,307,315,321,370,378,422,428,433
+  s_40f2c2ce52dfa8::t_dadd622cfbc677 31
+.github/workflows/security.yml
+  s_40f2c2ce52dfa8::t_6bbeb5445fe0b7 47,51,54
+apps/data-navigator/evals/smoke.eval.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 11
+apps/data-navigator/scripts/collab-hub-conformance.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 11
+apps/data-navigator/scripts/check-architecture.mjs
+  s_40f2c2ce52dfa8::t_14a5bc61ac0394 344,353
+  s_40f2c2ce52dfa8::t_59ea1e1bb6831e 7-33,36,38,40,45-46,49-53,56-57,61-65,68-95,98-124,129-133,136-151,206-207,218-222,225-280,282-291,294-301,304-310,313-343,345-352,354-408,410-413,415-431,436-438,443-451,454-460,462-474,476-485,487-497,499-520,523-574,580,588-592,594-604,607-611,614,616-619,624-653,655-656,659-675,678-685,689,692-705
+  s_40f2c2ce52dfa8::t_b22e5d3d042d38 152-169,171-172,175-191,193,195,198-201,203
+  s_40f2c2ce52dfa8::t_40f80a7bf88065 208-217
+  s_40f2c2ce52dfa8::t_ffa70e8fe31472 706
+README.md
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 8,85,89,99-100,108,111,121-126,132-135,141-143,153,156,159,162,169,172-173,176,182,202,205,208,211
+  s_40f2c2ce52dfa8::t_6080e44c858d08 76
+  s_40f2c2ce52dfa8::t_d9f08d24ce59b7 77,178-179
+  s_40f2c2ce52dfa8::t_a8bcb8b3f5d09f 168
+apps/data-navigator/scripts/prepare-models.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 27,163
+apps/data-navigator/tests/performance/shared/duckdb-summary.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 6
+packages/telecom/src/domain/telecom-spec-default.ts
+  s_40f2c2ce52dfa8::t_5a5104cdc50c6a 1
+packages/telecom/turbo.json
+  s_40f2c2ce52dfa8::t_c9d1ed9e5b2be0 3
+tooling/tests/release-workflow.test.mjs
+  s_40f2c2ce52dfa8::t_b83c561531b703 23
+  s_40f2c2ce52dfa8::t_ed414b1ca2ebd2 14-20,178,182
+bunfig.toml
+  s_40f2c2ce52dfa8::t_dbbed7ce9af4ac 1-3,6-10
+  s_40f2c2ce52dfa8::t_82bff4c4e7fe61 4-5
+apps/data-navigator/docs/telecom-configuration.md
+  s_40f2c2ce52dfa8::t_0d2ec53eaacf0b 13
+apps/data-navigator/tests/performance/duckdb.duckdb-native.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 30
+apps/data-navigator/tests/performance/tpch.duckdb-native.bench.ts
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 16
+package.json
+  s_40f2c2ce52dfa8::t_020fd2f7f9c00e 38
+  s_40f2c2ce52dfa8::t_7979aa95967c44 16-17,21-23,26,29,33,35-36,39-52,55,68,70,107-108,115-122
+  s_40f2c2ce52dfa8::t_4807e2f61baf1d 34,37
+  s_40f2c2ce52dfa8::t_e39b1997273bd8 71-106,109-114,123-125
+.github/workflows/osv-scanner.yml
+  s_40f2c2ce52dfa8::t_5fa81c7f14d077 3-41
+  s_40f2c2ce52dfa8::t_e977f74f240e4a 1-2
+apps/data-navigator/evals/README.md
+  s_40f2c2ce52dfa8::t_22bd8353c206c6 14-15,41,44
+  s_40f2c2ce52dfa8::t_9701c9cd53e989 8
+.pre-commit-config.yaml
+  s_40f2c2ce52dfa8::t_7ccea06e00296f 2,11,49,94,171,182,191,201,211,220,227-229,233,249,259
+  s_40f2c2ce52dfa8::t_61e48725282190 185,195
+AGENTS.md
+  s_40f2c2ce52dfa8::t_0c4dbeb96510ed 30-33,44
+  s_40f2c2ce52dfa8::t_fa437794ec16d3 10
+  s_40f2c2ce52dfa8::t_a89050a2897b0d 42
+  s_40f2c2ce52dfa8::t_465ff517dc516e 54
+  s_40f2c2ce52dfa8::t_6de843a976b3c2 9
+  s_40f2c2ce52dfa8::t_d2e0361d9fa689 40-41
+apps/data-navigator/scripts/shot.mjs
+  s_40f2c2ce52dfa8::t_c831ef9ca03b13 57
+.github/workflows/actions.lock
+  s_40f2c2ce52dfa8::t_92ebc53829faac 7,9,16,21,24,30,33,38-39,88-95
+.gitignore
+  s_40f2c2ce52dfa8::t_249ceaaa36e6ec 151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f123f030b89779e4f96e861698bf5438f331257a",
+  "prompts": {},
+  "sessions": {
+    "s_40f2c2ce52dfa8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7e6e85d5ffefjQvucE2f7f0zK",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    },
+    "s_f047c428a7d7fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d99c864e3ffevrVnnUfN5SGGxh",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
