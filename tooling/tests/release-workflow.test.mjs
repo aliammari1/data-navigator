@@ -11,15 +11,21 @@ function fixture(run) {
   const directory = mkdtempSync(join(tmpdir(), "private-desktop-release-"));
   try {
     execFileSync("git", ["init", "-q", directory]);
-    const root = { name: "data-navigator-monorepo", version: "1.3.0", private: true };
+    const root = {
+      name: "data-navigator-monorepo",
+      version: "1.3.0",
+      private: true,
+      packageManager: "bun@1.4.5",
+      workspaces: { packages: ["apps/*"] },
+    };
     const app = { name: "@dn/data-navigator", version: "1.3.0", private: true };
     writeFileSync(join(directory, "package.json"), `${JSON.stringify(root, null, 2)}\n`);
+    writeFileSync(join(directory, "bun.lock"), "");
     mkdirSync(join(directory, "apps/data-navigator"), { recursive: true });
     writeFileSync(
       join(directory, "apps/data-navigator/package.json"),
       `${JSON.stringify(app, null, 2)}\n`,
     );
-    writeFileSync(join(directory, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n");
     writeFileSync(
       join(directory, "apps/data-navigator/CHANGELOG.md"),
       "# @dn/data-navigator\n\n## 1.3.0\n\n- Release notes.\n",
@@ -169,10 +175,10 @@ test("release workflow commands and private action contract are declared", () =>
   assert.match(packageJson.scripts["release:publish"], /private-desktop-release\.mjs announce/);
   assert.equal(packageJson.devDependencies["@changesets/cli"], "3.0.2");
   assert.match(workflow, /create-github-releases: false/);
-  assert.match(workflow, /publish-script: pnpm run release:publish/);
+  assert.match(workflow, /publish-script: bun run release:publish/);
   assert.match(workflow, /apps\/data-navigator\/CHANGELOG\.md > release-notes\.md/);
   assert.doesNotMatch(
     packageJson.scripts["release:publish"],
-    /changeset publish|npm publish|pnpm publish/,
+    /changeset publish|npm publish|pnpm publish|bun publish/,
   );
 });

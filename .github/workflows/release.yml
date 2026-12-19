@@ -1,5 +1,5 @@
 # Release pipeline for Data Navigator.
-# CI and security gates run first (or are reused from the merge queue). Changesets owns versioning and the version tag.
+# CI and security gates run first on the exact commit being released. Changesets owns versioning and the version tag.
 # A draft release receives unsigned Windows and Linux packages. The final job
 # validates SHA-256 digests and release provenance before publication.
 name: Release
@@ -17,38 +17,8 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Reuse the result of the merge queue / PR gates when this exact commit was already
-  # verified; otherwise (direct push, no queue) run the gates here before releasing.
-  precheck:
-    name: Look up existing gate results
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      checks: read
-      contents: read
-    outputs:
-      verified: ${{ steps.lookup.outputs.verified }}
-    steps:
-      - name: Check for passing CI and security gates on this commit
-        id: lookup
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          passed="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" --paginate \
-            --jq '.check_runs[] | select(.name == "CI gate" or .name == "Security gate") | select(.conclusion == "success") | .name' \
-            | sort -u | wc -l)"
-          if [ "${passed:-0}" -ge 2 ]; then
-            echo "verified=true" >> "$GITHUB_OUTPUT"
-            echo "CI gate and Security gate already passed for $GITHUB_SHA; skipping re-run."
-          else
-            echo "verified=false" >> "$GITHUB_OUTPUT"
-            echo "No passing gate results for $GITHUB_SHA; running gates."
-          fi
-
   security:
     name: Release security checks
-    needs: [precheck]
-    if: needs.precheck.outputs.verified != 'true'
     uses: ./.github/workflows/security.yml
     permissions:
       actions: read
@@ -58,25 +28,26 @@ jobs:
 
   osv:
     name: Release OSV lockfile scan
-    needs: [precheck]
     uses: ./.github/workflows/osv-scanner.yml
     permissions:
       contents: read
 
   ci:
     name: Release CI
-    needs: [precheck]
-    if: needs.precheck.outputs.verified != 'true'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-      # ci.yml's `changes` job (paths filter) reads the pull request files.
+      # ci.yml's `changes` job declares pull-requests: read; permissions can only narrow.
       pull-requests: read
+    with:
+      # Reusable workflows see the caller's event name (push), not workflow_call;
+      # full: true runs Tier 3 benchmarks and Tier 4 SBOM for the released commit.
+      full: true
 
   changesets:
     name: Version or release
-    needs: [precheck, security, osv, ci]
-    # Gates either already passed on this commit (precheck) or ran above; never proceed after a failure.
+    needs: [security, osv, ci]
+    # Never proceed after a failed gate.
     if: >-
       github.ref == 'refs/heads/main' &&
       !cancelled() &&
@@ -101,30 +72,18 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6.1.1
-        with:
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6.5.0
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up toolchain (Bun + caches)
+        uses: $/.github/actions/setup
 
       - name: Verify Changesets tooling
-        run: node -e 'try { require.resolve("@changesets/cli/package.json") } catch { console.error("@changesets/cli is required for the version PR; restore the previously used pinned tool before enabling releases."); process.exit(1) }'
+        run: bun -e 'try { require.resolve("@changesets/cli/package.json") } catch { console.error("@changesets/cli is required for the version PR; restore the previously used pinned tool before enabling releases."); process.exit(1) }'
 
       - name: Create release pull request or version tag
         id: changesets
         uses: changesets/action@v2.1.2
         with:
-          version-script: pnpm run release:version
-          publish-script: pnpm run release:publish
+          version-script: bun run release:version
+          publish-script: bun run release:publish
           pr-title: "Release: version Data Navigator"
           commit-message: "Prepare a traceable Data Navigator release"
           create-github-releases: false
@@ -135,8 +94,8 @@ jobs:
         id: tag
         if: steps.changesets.outputs.published == 'true'
         run: |
-          version="$(node -p "require('./package.json').version")"
-          node -e 'const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(process.argv[1]); if (!m || (+m[1] < 1) || (+m[1] === 1 && +m[2] === 0 && +m[3] < 8)) { console.error("Releases before v1.0.8 are not supported by these gates."); process.exit(1); }' "$version"
+          version="$(bun -p "require('./package.json').version")"
+          bun -e 'const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(process.argv[1]); if (!m || (+m[1] < 1) || (+m[1] === 1 && +m[2] === 0 && +m[3] < 8)) { console.error("Releases before v1.0.8 are not supported by these gates."); process.exit(1); }' "$version"
           echo "releaseTag=v${version}" >> "$GITHUB_OUTPUT"
 
       # changesets/action v2 creates git tags unless push-git-tags is false; the
@@ -218,6 +177,11 @@ jobs:
           lfs: false
           persist-credentials: false
 
+      - name: Set up toolchain (Bun, no install)
+        uses: $/.github/actions/setup
+        with:
+          install: "false"
+
       - name: Download and verify draft assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -258,7 +222,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.changesets.outputs.releaseTag }}
         run: |
-          node apps/data-navigator/scripts/release-provenance.mjs create release-assets release-assets/release-provenance.json
+          bun apps/data-navigator/scripts/release-provenance.mjs create release-assets release-assets/release-provenance.json
           gh release upload "$RELEASE_TAG" release-assets/release-provenance.json --clobber
 
       - name: Verify published assets and provenance
@@ -269,7 +233,7 @@ jobs:
           mkdir verification-assets
           gh release download "$RELEASE_TAG" --dir verification-assets
           diff -u <(cd release-assets && sha256sum ./* | sort) <(cd verification-assets && sha256sum ./* | sort)
-          node apps/data-navigator/scripts/release-provenance.mjs verify verification-assets verification-assets/release-provenance.json
+          bun apps/data-navigator/scripts/release-provenance.mjs verify verification-assets verification-assets/release-provenance.json
 
       - name: Publish release after all gates pass
         env:

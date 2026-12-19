@@ -25,9 +25,8 @@
       "!!**/test-results",
       "!!drizzle/meta",
       "!!**/*.lock",
-      "!!pnpm-lock.yaml",
+      "!!bun.lock",
       "!!**/*.svg",
-      "!!evals",
       "!!apps/data-navigator/src/adapters/desktop/bindings",
       "!!apps/data-navigator/src/routeTree.gen.ts",
       "!!apps/data-navigator/src-tauri/gen",
@@ -184,16 +183,6 @@
           },
           "suspicious": {
             "noArrayIndexKey": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/evals/**", "evals/**", "**/*.eval.ts"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noExportsInTest": "off"
           }
         }
       }

@@ -16,15 +16,15 @@ const deferCoverageThresholds = process.env.VITEST_DEFER_COVERAGE_THRESHOLDS ===
  * - In CI we additionally emit `lcov` (for Codecov/SonarQube ingestion) and a
  *   JUnit report (for test-result annotations), without slowing local runs.
  * - `tests/performance/**` benchmarks are excluded from the normal `test` run
- *   and are executed through `pnpm run bench` (vitest bench) instead.
+ *   and are executed through `bun run bench` (vitest bench) instead.
  */
 export default defineConfig({
   plugins: [react()],
   test: {
     name: "unit",
-    // No `projects` workspace: evals and native-DuckDB benches are separate
-    // entry points (`test:eval`, `bench:duckdb`). Workspace inclusion would run
-    // bench-mode-only files under `vitest run`, where `bench()` throws.
+    // No `projects` workspace: native-DuckDB benches are a separate entry point
+    // (`bench:duckdb`). Workspace inclusion would run bench-mode-only files under
+    // `vitest run`, where `bench()` throws.
     environment: "jsdom",
     globals: true,
     // Unit tests run SQLite through the built-in node:sqlite adapter (see
@@ -61,9 +61,9 @@ export default defineConfig({
     benchmark: {
       include: ["tests/performance/**/*.bench.{ts,tsx}"],
       // Native-DuckDB benches (`*.duckdb-native.bench.*`) require the `node`
-      // environment and run only via `pnpm run bench:duckdb`
+      // environment and run only via `bun run bench:duckdb`
       // (vitest.duckdb-bench.config.ts). Keep them out of the default jsdom
-      // `pnpm run bench` so it stays light and environment-consistent.
+      // `bun run bench` so it stays light and environment-consistent.
       exclude: [
         "node_modules",
         ".next",
@@ -95,7 +95,6 @@ export default defineConfig({
       ],
       exclude: [
         "src/**/*.d.ts",
-        "src/**/*.stories.{ts,tsx}",
         "**/*.config.{ts,js,mjs}",
         "**/types.ts",
         "**/*.types.ts",

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, bench, describe } from "vitest";
 
 /**
  * REAL DuckDB ingestion + SUMMARIZE profiling benchmarks (run with
- * `pnpm run bench:duckdb`).
+ * `bun run bench:duckdb`).
  *
  * Unlike the in-repo `tests/performance/**` benches — which mock the DuckDB IPC
  * boundary (`@/adapters/desktop/desktop-fs`) so they can run under jsdom —

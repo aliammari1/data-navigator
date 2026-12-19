@@ -18,7 +18,7 @@ import {
 
 /**
  * Performance benchmarks for the DuckDB SUMMARIZE → ColumnInfo mapping
- * (run with `pnpm run bench`).
+ * (run with `bun run bench`).
  *
  * `summarizeRowsToColumnInfo` runs once per import over one row PER COLUMN, and
  * `mapDuckTypeToColumnInfoType` runs once per column. On a wide schema (200–1000

@@ -1,0 +1,10 @@
+# Bun configuration for the Data Navigator monorepo.
+
+[install]
+# Keep the flat node_modules layout expected by the Vite, Vitest, and Tauri
+# toolchains.
+linker = "hoisted"
+
+[run]
+# Run package scripts with Bun instead of Node.js.
+bun = true

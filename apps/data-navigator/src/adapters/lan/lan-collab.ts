@@ -1346,7 +1346,7 @@ export function buildLANCommand(settings: LANSettings): string {
     } catch {}
   }
   // The server also prints a GUEST_CODE (view-only) — share that one with guests.
-  return `PAIRING_CODE=${settings.pairingCode || "123456"} PORT=${port} pnpm run dev:lan`;
+  return `PAIRING_CODE=${settings.pairingCode || "123456"} PORT=${port} bun run dev:lan`;
 }
 
 export function getLANJoinUrl(settings: LANSettings): string {

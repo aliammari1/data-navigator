@@ -2,8 +2,46 @@
   "$schema": "https://turborepo.dev/schema.json",
   "boundaries": {
     "tags": {
-      "portable": { "dependencies": { "deny": ["native"] } },
-      "browser": { "dependencies": { "deny": ["native"] } }
+      "portable": {
+        "dependencies": {
+          "deny": ["native", "app", "@dn/ui"]
+        }
+      },
+      "browser": {
+        "dependencies": {
+          "deny": ["native", "app"]
+        }
+      },
+      "native": {
+        "dependencies": {
+          "deny": ["app"]
+        }
+      },
+      "app": {
+        "dependencies": {
+          "deny": ["app"]
+        }
+      },
+      "analytics": {
+        "dependencies": {
+          "deny": ["@dn/ai-assistant", "@dn/telecom"]
+        }
+      },
+      "ai-assistant": {
+        "dependencies": {
+          "deny": ["@dn/telecom"]
+        }
+      },
+      "telecom": {
+        "dependencies": {
+          "deny": ["@dn/ai-assistant"]
+        }
+      },
+      "visualization": {
+        "dependencies": {
+          "deny": ["@dn/desktop"]
+        }
+      }
     }
   },
   "concurrency": "25",

@@ -27,7 +27,7 @@
  *    - Memory safety verification under 2GB memory ceilings
  *
  * Run with:
- *   pnpm run bench:duckdb
+ *   bun run bench:duckdb
  *
  * @vitest-environment node
  */

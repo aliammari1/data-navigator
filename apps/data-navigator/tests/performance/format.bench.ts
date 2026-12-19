@@ -9,11 +9,11 @@ import {
 import { bench, describe } from "vitest";
 
 /**
- * Performance benchmarks (run with `pnpm run bench`).
+ * Performance benchmarks (run with `bun run bench`).
  *
  * These exercise hot paths that run per-row / per-cell during dataset ingest
  * and rendering. Tinybench (via Vitest) reports mean / p99 / ops-per-second so
- * regressions show up as a throughput drop. Wire `pnpm run bench` into a
+ * regressions show up as a throughput drop. Wire `bun run bench` into a
  * CodSpeed (or similar) CI job to fail on statistically-significant slowdowns.
  */
 

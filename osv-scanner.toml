@@ -1,5 +1,0 @@
-# Configuration for osv-scanner
-
-[[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4"
-reason = "Transitive dev dependency in storybook / electron-playwright-helpers; not used in production runtime"

@@ -13,7 +13,7 @@
  * - Q10: Returned Item Reporting Query (4-table join: customer x orders x lineitem x nation with group by and order by)
  *
  * Run with:
- *   pnpm run bench:duckdb
+ *   bun run bench:duckdb
  *
  * @vitest-environment node
  */

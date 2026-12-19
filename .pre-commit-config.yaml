@@ -1,5 +1,5 @@
 # prek (https://prek.j178.dev/) — the local CI gate.
-# Pinned @j178/prek dev dependency; hooks installed by `pnpm run setup:hooks` / `prepare`.
+# Pinned @j178/prek dev dependency; hooks installed by `bun run setup:hooks` / `prepare`.
 #
 # Philosophy: anything that fails a PR must fail locally first.
 #   pre-commit : fast hygiene, formatting, secret/workflow security, commit message.
@@ -8,7 +8,7 @@
 # Rust toolchains installed just to run them. Biome and Rust intentionally use the
 # repository-pinned versions/toolchain to match CI exactly.
 #
-# Manual full run: pnpm run check:hooks
+# Manual full run: bun run check:hooks
 
 minimum_prek_version: "0.6.1"
 
@@ -26,6 +26,7 @@ priorities:
   fix-source: 1
   hygiene: 5
   security: 10
+  static-docs: 19
   static: 20
   static-workspaces: 21
   static-architecture: 22
@@ -46,7 +47,6 @@ exclude: |
     apps/data-navigator/src/adapters/desktop/bindings/|
     apps/data-navigator/src/routeTree\.gen\.ts|
     apps/data-navigator/public/workers/|
-    pnpm-lock\.yaml|
     .*\.lock
   )
 
@@ -91,7 +91,7 @@ repos:
         stages: [pre-commit]
         priority: hygiene
 
-  # ── Repository-pinned Biome (same version as pnpm/CI) ───────────────────────
+  # ── Repository-pinned Biome (same version as workspace/CI) ──────────────────
   - repo: local
     hooks:
       - id: biome
@@ -104,6 +104,15 @@ repos:
         stages: [pre-commit]
         priority: fix-source
         stage_fixed: true
+
+      - id: agent-docs
+        name: Agent docs and skill invariants
+        entry: bun run check:docs
+        language: system
+        pass_filenames: false
+        files: ^(AGENTS\.md|CLAUDE\.md|docs/.*|apps/data-navigator/AGENTS\.md|apps/data-navigator/docs/.*|\.agents/skills/.*|apps/data-navigator/src-tauri/skills/.*|tooling/scripts/check-agent-docs\.mjs|tooling/tests/agent-docs\.test\.mjs|package\.json)$
+        stages: [pre-commit]
+        priority: hygiene
 
   # ── Security and workflow checks ───────────────────────────────────────────
   - repo: https://github.com/crate-ci/typos
@@ -139,7 +148,7 @@ repos:
         name: zizmor (workflow security, high severity)
         # Adding args replaces the manifest default, so keep --no-progress.
         args: ["--no-progress", "--min-severity", "high"]
-        files: ^\.github/workflows/
+        files: ^\.github/(workflows|actions)/
         stages: [pre-commit]
         priority: security
         require_serial: true
@@ -166,9 +175,18 @@ repos:
   # ── Pre-push: the PR gates ─────────────────────────────────────────────────
   - repo: local
     hooks:
+      - id: agent-docs
+        name: Agent docs and skill invariants
+        entry: bun run check:docs
+        language: system
+        pass_filenames: false
+        files: ^(AGENTS\.md|CLAUDE\.md|docs/.*|apps/data-navigator/AGENTS\.md|apps/data-navigator/docs/.*|\.agents/skills/.*|apps/data-navigator/src-tauri/skills/.*|tooling/scripts/check-agent-docs\.mjs|tooling/tests/agent-docs\.test\.mjs|package\.json)$
+        stages: [pre-push]
+        priority: static-docs
+
       - id: static-analysis
         name: Biome lint + format check + TypeScript typecheck
-        entry: pnpm run lint && pnpm run format:check && pnpm run typecheck
+        entry: bun run lint && bun run format:check && bun run typecheck
         language: system
         shell: bash
         pass_filenames: false
@@ -179,36 +197,26 @@ repos:
 
       - id: workspace-boundaries
         name: Workspace boundaries
-        entry: pnpm run check:workspaces
+        entry: bun run check:workspaces
         language: system
         pass_filenames: false
-        files: ^(pnpm-workspace\.yaml|turbo\.json|package\.json|tooling/|packages/.*/package\.json$)
+        files: ^(bunfig\.toml|(?:apps|packages)/[^/]+/turbo\.json|turbo\.json|(?:apps|packages)/[^/]+/package\.json|package\.json|tooling/)
         stages: [pre-push]
         priority: static-workspaces
 
       - id: architecture
         name: Architecture boundaries
-        entry: pnpm run check:architecture
+        entry: bun run check:architecture
         language: system
         pass_filenames: false
         include_deleted: true
-        files: ^(apps/data-navigator/src|packages)/.*\.(ts|tsx)$
+        files: ^(apps/data-navigator/(?:src|scripts)/|apps/data-navigator/package\.json|packages/)
         stages: [pre-push]
         priority: static-architecture
 
-      - id: dependency-cruiser
-        name: Dependency Cruiser boundaries
-        entry: pnpm run check:deps
-        language: system
-        pass_filenames: false
-        include_deleted: true
-        files: ^(\.dependency-cruiser\.js|apps/data-navigator/(src|scripts)|packages/)/
-        stages: [pre-push]
-        priority: static-deps
-
       - id: dead-code
         name: Knip dead-code audit
-        entry: pnpm run check:deadcode
+        entry: bun run check:deadcode
         language: system
         pass_filenames: false
         include_deleted: true
@@ -218,29 +226,30 @@ repos:
 
       - id: release-provenance-tests
         name: Release provenance integrity tests
-        entry: pnpm run test:release-provenance
+        entry: bun run test:release-provenance
         language: system
         pass_filenames: false
-        files: ^apps/data-navigator/scripts/release-provenance
+        files: ^(apps/data-navigator/scripts/release-provenance|tooling/release/|tooling/tests/release-workflow\.test\.mjs)
         stages: [pre-push]
         priority: static-provenance
 
       - id: package-portability
         name: Detached package portability
-        entry: pnpm run check:portability
+        entry: bun run check:portability
         language: system
         pass_filenames: false
         files: ^(packages/|tooling/tests/)
         stages: [pre-push]
         priority: static-portability
 
-      - id: npm-audit
-        name: npm supply-chain audit
-        entry: pnpm run audit:security && pnpm run audit:security:full
+      - id: dependency-audit
+        name: Bun supply-chain audit
+        entry: bun run audit:security && bun run audit:security:full
         language: system
         shell: bash
         pass_filenames: false
-        files: ^(pnpm-lock\.yaml|package\.json|pnpm-workspace\.yaml)$
+        # Lockfiles are excluded from local hooks; CI's supply-chain job audits bun.lock.
+        files: ^(package\.json|bunfig\.toml)$
         stages: [pre-push]
         priority: audit
 
@@ -256,7 +265,7 @@ repos:
 
       - id: unit-tests
         name: Unit and property tests
-        entry: pnpm --filter @dn/data-navigator exec vitest run
+        entry: bunx --cwd apps/data-navigator vitest run
         language: system
         pass_filenames: false
         include_deleted: true
@@ -266,7 +275,7 @@ repos:
 
       - id: affected-package-tests
         name: Affected package tests
-        entry: pnpm exec turbo run test --filter=./packages/* --affected
+        entry: bunx turbo run test --filter='./packages/*' --affected
         language: system
         pass_filenames: false
         stages: [pre-push]

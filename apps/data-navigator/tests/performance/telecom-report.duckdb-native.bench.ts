@@ -18,10 +18,10 @@
  * Environment
  * -----------
  * `@duckdb/node-api` is a NATIVE addon and requires the `node` vitest
- * environment. The default `pnpm run bench` uses jsdom, which breaks native
+ * environment. The default `bun run bench` uses jsdom, which breaks native
  * addons — so this file uses the `*.duckdb-native.bench.ts` suffix and runs
  * under `vitest.duckdb-bench.config.ts` (`environment: "node"`) via
- * `pnpm run bench:duckdb`. The directive below is belt-and-braces.
+ * `bun run bench:duckdb`. The directive below is belt-and-braces.
  *
  * @vitest-environment node
  *

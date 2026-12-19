@@ -44,14 +44,14 @@ jobs:
       - name: Set up toolchain
         uses: $/.github/actions/setup
         with:
-          # pnpm audit reads pnpm-lock.yaml directly; no node_modules install or package build needed.
+          # Both audits read bun.lock directly; no node_modules install or package build needed.
           install: "false"
 
       - name: Audit production dependencies
-        run: pnpm run audit:security
+        run: bun run audit:security
 
       - name: Run full automated security audit
-        run: pnpm run audit:security:full
+        run: bun run audit:security:full
 
       - name: Install Rust advisory scanner
         uses: taiki-e/install-action@v2.90.19
@@ -100,18 +100,19 @@ jobs:
           EVENT_BEFORE: ${{ github.event.before }}
           EVENT_AFTER: ${{ github.event.after }}
         run: |
-          # Determine git commit range based on trigger event
+          # Pull requests scan the PR commits; pushes scan the pushed range; scheduled,
+          # manual, merge-group and reusable-workflow runs scan the full history.
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            LOG_OPTS="origin/${BASE_REF}..HEAD"
+            LOG_OPTS="--log-opts=origin/${BASE_REF}..HEAD"
           elif [ "$EVENT_NAME" = "push" ] && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            LOG_OPTS="${EVENT_BEFORE}..${EVENT_AFTER}"
+            LOG_OPTS="--log-opts=${EVENT_BEFORE}..${EVENT_AFTER}"
           else
-            LOG_OPTS="HEAD~1..HEAD"
+            LOG_OPTS="--log-opts=--all"
           fi
 
           gitleaks git . \
             --config .gitleaks.toml \
-            --log-opts="$LOG_OPTS" \
+            $LOG_OPTS \
             --redact=100 \
             --verbose \
             --report-format sarif \
@@ -129,7 +130,7 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
-  # SAST: Semgrep OSS scanning source code (src, src-tauri, scripts)
+  # SAST: Semgrep OSS scanning source code (src, src-tauri, scripts, tooling)
   # ---------------------------------------------------------------------------
   sast:
     name: SAST (semgrep)
@@ -168,7 +169,7 @@ jobs:
             --severity ERROR \
             --error \
             --sarif --output semgrep.sarif \
-            apps packages
+            apps packages tooling
 
       - name: Upload Semgrep SARIF
         if: always()
@@ -200,8 +201,8 @@ jobs:
 
       - name: Install zizmor (pinned, checksum-verified)
         env:
-          ZIZMOR_VERSION: 1.32.0
-          ZIZMOR_SHA256: bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
         run: |
           curl -sSfL "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz" -o zizmor.tar.gz
           echo "${ZIZMOR_SHA256}  zizmor.tar.gz" | sha256sum --check
@@ -210,12 +211,11 @@ jobs:
           zizmor --version
 
       - name: Audit workflows
-        # Workflows only: the lockfile covers workflow steps, but no tool can
-        # yet lock composite action definitions directly (gh-actions-lock#183),
-        # so .github/actions/** would produce unactionable unpinned-uses errors.
+        # Scan workflows and composite actions together so action.yml refs are
+        # SHA-pinned too (workflow lockfiles do not cover composite actions yet).
         # Blocking gate is high severity; the remaining low/medium findings
         # (checkout persistence, secrets-inherit in release.yml) still print.
-        run: zizmor .github/workflows --min-severity high
+        run: zizmor .github --min-severity high
 
   # ---------------------------------------------------------------------------
   # Security gate: the single required status check for this workflow.

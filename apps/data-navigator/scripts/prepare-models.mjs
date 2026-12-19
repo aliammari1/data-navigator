@@ -24,7 +24,7 @@
  * directory.
  *
  * NETWORK: this script is the ONLY model path that touches the network, and only
- * when run explicitly (`pnpm run models:prepare`). The app itself never downloads
+ * when run explicitly (`bun run models:prepare`). The app itself never downloads
  * at runtime except through the user-triggered Setup affordance.
  *
  * USAGE
@@ -160,7 +160,7 @@ export const MODEL_MANIFEST = [
   // Mirrors the MODEL_CATALOG embed entry in tauri-bridge.ts —
   // keep both in lockstep. sha256/bytes were computed from a real downloaded
   // file (see model-download-service.ts's comment); re-verify via
-  // `pnpm run models:hash` before pinning a release.
+  // `bun run models:hash` before pinning a release.
   {
     key: "all-minilm-l6-v2-embed-q8_0",
     group: "embed",

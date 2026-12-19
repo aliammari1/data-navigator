@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 
 try {
-  const output = execSync("pnpm exec changeset publish", { encoding: "utf8" });
+  const output = execSync("bunx changeset publish", { encoding: "utf8" });
   console.log(output);
 
   // In @changesets/cli v3, the output format changed from "New tag: vX.Y.Z" to "Created git tags: - vX.Y.Z".

@@ -15,10 +15,8 @@
     "dist",
     "**/*.test.*",
     "**/*.spec.*",
-    "**/*.stories.*",
     "**/*.bench.*",
     "tests/**/*",
-    "evals/**/*",
     "benchmarks/**/*"
   ]
 }

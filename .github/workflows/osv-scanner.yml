@@ -1,7 +1,7 @@
 name: OSV-Scanner
 
-# Supply-chain vulnerability gate over the pnpm lockfile. Complements
-# `pnpm audit` (security.yml) — OSV covers more advisories and scans the
+# Supply-chain vulnerability gate over the Bun lockfile. Complements
+# `bun audit` (security.yml) — OSV covers more advisories and scans the
 # resolved lockfile directly. Self-contained (Go install) to avoid depending on
 # a third-party action's exact ref.
 
@@ -10,7 +10,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - pnpm-lock.yaml
+      - bun.lock
   schedule:
     - cron: "30 6 * * 1" # Mondays 06:30 UTC
   workflow_call:
@@ -38,4 +38,4 @@ jobs:
       - name: Install osv-scanner
         run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0
       - name: Scan lockfile (fail on known vulnerabilities)
-        run: osv-scanner scan source --lockfile=pnpm-lock.yaml
+        run: osv-scanner scan source --lockfile=bun.lock

@@ -3,8 +3,8 @@
  * Generate mkcert TLS material for LAN collaboration (wss://).
  *
  * Usage:
- *   pnpm run collab:mkcert
- *   pnpm run collab:mkcert -- --out ~/.config/data-navigator/collab-tls
+ *   bun run collab:mkcert
+ *   bun run collab:mkcert -- --out ~/.config/data-navigator/collab-tls
  *
  * Requires mkcert on PATH: https://github.com/FiloSottile/mkcert
  */

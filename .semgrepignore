@@ -1,7 +1,6 @@
 tests/
 **/tests/
 apps/data-navigator/tests/
-apps/data-navigator/evals/
 scripts/
 **/scripts/
 *.test.ts
