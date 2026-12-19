@@ -4,43 +4,44 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/changesets.yml':
-        - 'actions/cache@v6.1.0'
+        - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@v7.0.1'
-        - 'oven-sh/setup-bun@v2.2.0'
+        - 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6'
     '.github/workflows/ci.yml':
-        - 'actions/cache@v6.1.0'
+        - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.1'
         - 'dorny/paths-filter@v4.0.3'
-        - 'oven-sh/setup-bun@v2.2.0'
+        - 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6'
     '.github/workflows/osv-scanner.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v5.6.0'
     '.github/workflows/release.yml':
-        - 'actions/cache@v6.1.0'
+        - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@v7.0.1'
         - 'changesets/action@v2.1.2'
-        - 'oven-sh/setup-bun@v2.2.0'
+        - 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6'
     '.github/workflows/security.yml':
-        - 'actions/cache@v6.1.0'
+        - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v5.6.0'
         - 'actions/upload-artifact@v7.0.1'
-        - 'oven-sh/setup-bun@v2.2.0'
+        - 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6'
         - 'taiki-e/install-action@v2.90.19'
     '.github/workflows/tauri-desktop.yml':
-        - 'actions/cache@v6.1.0'
+        - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.1'
         - 'dtolnay/rust-toolchain@stable'
+        - 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6'
         - 'oven-sh/setup-bun@v2.2.0'
         - 'swatinem/rust-cache@v2.9.2'
         - 'taiki-e/install-action@v2.90.19'
         - 'tauri-apps/tauri-action@v0.6.2'
 dependencies:
-    'actions/cache@v6.1.0':
+    'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9':
         ref: 'v6.1.0'
         commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
@@ -85,6 +86,11 @@ dependencies:
         commit: 'sha1-e3de266d830a87de7ef0d2a8fd0427848d6e58f1'
         owner_id: 1940490
         repo_id: 260749683
+    'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6':
+        ref: 'v2.2.0'
+        commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'
+        owner_id: 108928776
+        repo_id: 512644635
     'oven-sh/setup-bun@v2.2.0':
         ref: 'v2.2.0'
         commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'

@@ -91,7 +91,7 @@ jobs:
             bundles: "deb,appimage"
           - platform: macos-latest
             bundles: none
-          - platform: windows-latest
+          - platform: windows-2025
             bundles: "msi,nsis"
     runs-on: ${{ matrix.platform }}
     env:

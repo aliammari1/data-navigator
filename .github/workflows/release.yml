@@ -177,6 +177,11 @@ jobs:
           lfs: false
           persist-credentials: false
 
+      - name: Set up toolchain (Bun, no install)
+        uses: $/.github/actions/setup
+        with:
+          install: "false"
+
       - name: Download and verify draft assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

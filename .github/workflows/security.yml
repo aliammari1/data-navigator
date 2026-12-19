@@ -211,12 +211,11 @@ jobs:
           zizmor --version
 
       - name: Audit workflows
-        # Workflows only: the lockfile covers workflow steps, but no tool can
-        # yet lock composite action definitions directly (gh-actions-lock#183),
-        # so .github/actions/** would produce unactionable unpinned-uses errors.
+        # Scan workflows and composite actions together so action.yml refs are
+        # SHA-pinned too (workflow lockfiles do not cover composite actions yet).
         # Blocking gate is high severity; the remaining low/medium findings
         # (checkout persistence, secrets-inherit in release.yml) still print.
-        run: zizmor .github/workflows --min-severity high
+        run: zizmor .github --min-severity high
 
   # ---------------------------------------------------------------------------
   # Security gate: the single required status check for this workflow.

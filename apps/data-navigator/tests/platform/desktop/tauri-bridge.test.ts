@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installTauriDesktopBridge, isTauriRuntime } from "@/adapters/desktop/tauri-bridge";
 
 type ListenHandler = (event: { payload: never }) => void;
+type DragDropHandler = (event: { payload: unknown }) => void;
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -95,27 +96,49 @@ function extraBridges(): ExtraBridges {
   return window as unknown as ExtraBridges;
 }
 
-let listenHandlers: Map<string, ListenHandler>;
-let dragDropHandler: ((event: { payload: unknown }) => void) | null;
+let listenHandlers: Map<string, Set<ListenHandler>>;
+let dragDropHandlers: Set<DragDropHandler>;
 let discoveredPeers: Array<Record<string, unknown>>;
 
 function invokeCalls(): unknown[] {
   return mocks.invoke.mock.calls.map(([cmd, args]) => (args === undefined ? [cmd] : [cmd, args]));
 }
 
+function emitListen(event: string, payload: unknown) {
+  for (const handler of [...(listenHandlers.get(event) ?? [])]) {
+    handler({ payload: payload as never });
+  }
+}
+
+function emitDragDrop(payload: unknown) {
+  for (const handler of [...dragDropHandlers]) {
+    handler({ payload });
+  }
+}
+
 beforeEach(() => {
   listenHandlers = new Map();
-  dragDropHandler = null;
+  dragDropHandlers = new Set();
   discoveredPeers = [{ name: "hub-1", host: "127.0.0.1", port: 9000 }];
 
   mocks.getRpcClient.mockReturnValue(mocks.rpc);
   mocks.listen.mockImplementation((name: string, handler: ListenHandler) => {
-    listenHandlers.set(name, handler);
-    return Promise.resolve(vi.fn());
+    const handlers = listenHandlers.get(name) ?? new Set<ListenHandler>();
+    listenHandlers.set(name, handlers);
+    handlers.add(handler);
+    return Promise.resolve(
+      vi.fn(() => {
+        handlers.delete(handler);
+      }),
+    );
   });
-  mocks.onDragDropEvent.mockImplementation((handler: (event: { payload: unknown }) => void) => {
-    dragDropHandler = handler;
-    return Promise.resolve(vi.fn());
+  mocks.onDragDropEvent.mockImplementation((handler: DragDropHandler) => {
+    dragDropHandlers.add(handler);
+    return Promise.resolve(
+      vi.fn(() => {
+        dragDropHandlers.delete(handler);
+      }),
+    );
   });
   mocks.invoke.mockImplementation(async (cmd: string) => {
     switch (cmd) {
@@ -245,14 +268,16 @@ describe("runtime, auth, settings and analytics bridges", () => {
     const stopSoon = window.desktopAuth.onSessionExpiringSoon?.(onExpiringSoon);
     await Promise.resolve();
 
-    listenHandlers.get("auth:lock-changed")?.({ payload: 1 as never });
-    listenHandlers.get("auth:session-expired")?.({ payload: undefined as never });
-    listenHandlers.get("auth:session-expiring-soon")?.({
-      payload: { minutesRemaining: 5 } as never,
-    });
+    emitListen("auth:lock-changed", 1);
+    emitListen("auth:session-expired", undefined);
+    emitListen("auth:session-expiring-soon", { minutesRemaining: 5 });
     stopLock();
     stopExpired();
     stopSoon?.();
+
+    emitListen("auth:lock-changed", false);
+    emitListen("auth:session-expired", undefined);
+    emitListen("auth:session-expiring-soon", { minutesRemaining: 1 });
 
     expect([onLockChanged.mock.calls, onExpired.mock.calls, onExpiringSoon.mock.calls]).toEqual([
       [[true]],
@@ -319,10 +344,11 @@ describe("filesystem bridge", () => {
     const onDrop = vi.fn();
     const stop = bridge.onFileDrop(onDrop);
     await Promise.resolve();
-    dragDropHandler?.({ payload: { type: "drop", paths: ["/data/a.csv"] } });
-    dragDropHandler?.({ payload: { type: "drop", paths: [] } });
-    dragDropHandler?.({ payload: { type: "over", paths: ["/data/b.csv"] } });
+    emitDragDrop({ type: "drop", paths: ["/data/a.csv"] });
+    emitDragDrop({ type: "drop", paths: [] });
+    emitDragDrop({ type: "over", paths: ["/data/b.csv"] });
     stop();
+    emitDragDrop({ type: "drop", paths: ["/data/late.csv"] });
 
     expect(mocks.rpc.fs.deleteFile).toHaveBeenCalledExactlyOnceWith({ file_path: "/data/a.csv" });
     expect(mocks.rpc.fs.fileExists).toHaveBeenCalledExactlyOnceWith({ file_path: "/data/a.csv" });
@@ -449,16 +475,15 @@ describe("models, llama, embed and chat-session bridges", () => {
     const onProgress = vi.fn();
     const stop = window.desktopModels.onProgress("r1", onProgress);
     await Promise.resolve();
-    listenHandlers.get("models:download-progress")?.({
-      payload: { requestId: "other", receivedBytes: 5, totalBytes: 10 } as never,
+    emitListen("models:download-progress", {
+      requestId: "other",
+      receivedBytes: 5,
+      totalBytes: 10,
     });
-    listenHandlers.get("models:download-progress")?.({
-      payload: { requestId: "r1", receivedBytes: 5, totalBytes: 10 } as never,
-    });
-    listenHandlers.get("models:download-progress")?.({
-      payload: { requestId: "r1", receivedBytes: 0, totalBytes: 0 } as never,
-    });
+    emitListen("models:download-progress", { requestId: "r1", receivedBytes: 5, totalBytes: 10 });
+    emitListen("models:download-progress", { requestId: "r1", receivedBytes: 0, totalBytes: 0 });
     stop();
+    emitListen("models:download-progress", { requestId: "r1", receivedBytes: 10, totalBytes: 10 });
     expect(onProgress.mock.calls).toEqual([
       [{ percent: 50, receivedBytes: 5, totalBytes: 10, done: false }],
       [{ percent: 0, receivedBytes: 0, totalBytes: 0, done: false }],
@@ -482,13 +507,10 @@ describe("models, llama, embed and chat-session bridges", () => {
     const onToken = vi.fn();
     const stopToken = llama.onToken("req-1", onToken);
     await Promise.resolve();
-    listenHandlers.get("llama:token")?.({
-      payload: { requestId: "other", chunk: "no" } as never,
-    });
-    listenHandlers.get("llama:token")?.({
-      payload: { requestId: "req-1", chunk: "yes" } as never,
-    });
+    emitListen("llama:token", { requestId: "other", chunk: "no" });
+    emitListen("llama:token", { requestId: "req-1", chunk: "yes" });
     stopToken();
+    emitListen("llama:token", { requestId: "req-1", chunk: "late" });
 
     await window.desktopEmbed.ensureModel({ file: "e.gguf" });
     await window.desktopEmbed.embedOne({ text: "hello" });
@@ -512,21 +534,16 @@ describe("models, llama, embed and chat-session bridges", () => {
     const stopReasoning = chat.onReasoning("req-9", onReasoning);
     const stopTool = chat.onTool("req-9", onTool);
     await Promise.resolve();
-    listenHandlers.get("chat:token")?.({
-      payload: { requestId: "req-9", chunk: "tok" } as never,
-    });
-    listenHandlers.get("chat:reasoning")?.({
-      payload: { requestId: "req-9", chunk: "why" } as never,
-    });
-    listenHandlers.get("chat:tool")?.({
-      payload: { requestId: "other", event: { name: "no" } } as never,
-    });
-    listenHandlers.get("chat:tool")?.({
-      payload: { requestId: "req-9", event: { name: "get_schema" } } as never,
-    });
+    emitListen("chat:token", { requestId: "req-9", chunk: "tok" });
+    emitListen("chat:reasoning", { requestId: "req-9", chunk: "why" });
+    emitListen("chat:tool", { requestId: "other", event: { name: "no" } });
+    emitListen("chat:tool", { requestId: "req-9", event: { name: "get_schema" } });
     stopChat();
     stopReasoning();
     stopTool();
+    emitListen("chat:token", { requestId: "req-9", chunk: "late" });
+    emitListen("chat:reasoning", { requestId: "req-9", chunk: "late" });
+    emitListen("chat:tool", { requestId: "req-9", event: { name: "late" } });
 
     expect(onToken.mock.calls).toEqual([["yes"]]);
     expect([onChatToken.mock.calls, onReasoning.mock.calls, onTool.mock.calls]).toEqual([
@@ -681,10 +698,9 @@ describe("remaining bridges", () => {
     const onPyodideProgress = vi.fn();
     const stopPyodide = pyodide.onProgress(onPyodideProgress);
     await Promise.resolve();
-    listenHandlers.get("pyodide:progress")?.({
-      payload: { file: "core.zip", received: 5, total: 10 } as never,
-    });
+    emitListen("pyodide:progress", { file: "core.zip", received: 5, total: 10 });
     stopPyodide();
+    emitListen("pyodide:progress", { file: "late.zip", received: 10, total: 10 });
 
     const { tauriTelecomSpec } = window as unknown as {
       tauriTelecomSpec: ExtraBridges["tauriSandbox"] & {

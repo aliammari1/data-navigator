@@ -47,7 +47,6 @@ exclude: |
     apps/data-navigator/src/adapters/desktop/bindings/|
     apps/data-navigator/src/routeTree\.gen\.ts|
     apps/data-navigator/public/workers/|
-    bun\.lock|
     .*\.lock
   )
 
@@ -149,7 +148,7 @@ repos:
         name: zizmor (workflow security, high severity)
         # Adding args replaces the manifest default, so keep --no-progress.
         args: ["--no-progress", "--min-severity", "high"]
-        files: ^\.github/workflows/
+        files: ^\.github/(workflows|actions)/
         stages: [pre-commit]
         priority: security
         require_serial: true
@@ -249,7 +248,8 @@ repos:
         language: system
         shell: bash
         pass_filenames: false
-        files: ^(bun\.lock|package\.json|bunfig\.toml)$
+        # Lockfiles are excluded from local hooks; CI's supply-chain job audits bun.lock.
+        files: ^(package\.json|bunfig\.toml)$
         stages: [pre-push]
         priority: audit
 

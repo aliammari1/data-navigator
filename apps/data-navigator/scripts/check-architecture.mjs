@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -183,6 +183,9 @@ function ignoredRanges(text) {
         }
         if (text[index] === quote) {
           index += 1;
+          break;
+        }
+        if (quote !== "`" && text[index] === "\n") {
           break;
         }
         index += 1;
@@ -689,8 +692,9 @@ export function checkArchitecture(repoRoot = defaultRepoRoot) {
   return { errors, warnings };
 }
 
-const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+const modulePath = realpathSync(fileURLToPath(import.meta.url));
+const invokedPath = process.argv[1] ? realpathSync(process.argv[1]) : "";
+if (invokedPath === modulePath) {
   const { errors, warnings } = checkArchitecture();
   if (warnings.length > 0) {
     console.warn(`Architecture guard — ${warnings.length} advisory warning(s) (non-blocking):`);

@@ -123,7 +123,7 @@ This builds the workers, starts Vite on `http://127.0.0.1:3000`, and opens the T
 | `bun run dev:web` | Starts Vite only, without the Tauri shell |
 | `bun run build` | Builds all workspaces via Turbo |
 | `bun run desktop:build` | Builds workers + renderer, then `tauri build` for all bundle targets |
-| `bun run dev:lan` | Launches the standalone LAN collaboration relay server |
+| `bun run --filter @dn/data-navigator dev:lan` | Launches the standalone LAN collaboration relay server |
 
 ### Packaging & Distribution (Tauri)
 
@@ -131,15 +131,15 @@ This builds the workers, starts Vite on `http://127.0.0.1:3000`, and opens the T
 | --- | --- |
 | `bun run desktop:build` | Builds and bundles the desktop app for the current platform |
 | `bun run package` | Alias for `desktop:build` |
-| `bun run package:linux` | Linux desktop build |
-| `bun run package:win` | Windows desktop build |
+| `bun run --filter @dn/data-navigator package:linux` | Linux desktop build |
+| `bun run --filter @dn/data-navigator package:win` | Windows desktop build |
 
 ### Models
 
 | Command | Description |
 | --- | --- |
-| `bun run models:prepare` | Prepares and validates local GGUF model assets |
-| `bun run models:hash` | Verifies SHA-256 hashes of packaged GGUF weights |
+| `bun run --filter @dn/data-navigator models:prepare` | Prepares and validates local GGUF model assets |
+| `bun run --filter @dn/data-navigator models:hash` | Verifies SHA-256 hashes of packaged GGUF weights |
 | `bun run --filter @dn/data-navigator sidecars:fetch` | Fetches the llama-server and MCP sidecar binaries |
 
 ---
@@ -155,8 +155,9 @@ bun run test
 # Run Vitest with V8 coverage thresholds
 bun run test:coverage
 
-# Run performance benchmarks (DuckDB, tinybench)
-bun run bench
+# Run performance benchmarks (DuckDB, engines)
+bun run bench:duckdb
+bun run bench:engines
 ```
 
 ### Static Analysis, Linting & Architecture Gates

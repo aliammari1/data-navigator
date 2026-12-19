@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
@@ -271,4 +271,38 @@ test("architecture guard rejects cycles inside packages", async () => {
   });
   const { errors } = checkArchitecture(root);
   assert.match(errors.join("\n"), /Circular dependency in packages:/);
+});
+
+test("architecture guard keeps scanning after JSX text and regex quotes", async () => {
+  const root = await fixture({
+    "@dn/core": {
+      files: {
+        "src/index.tsx": [
+          "export const label = <span>Don't panic</span>;",
+          "export const pattern = /['\"]/;",
+          'import fs from "node:fs";',
+          "export const value = fs;",
+        ].join("\n"),
+      },
+    },
+  });
+  const { errors } = checkArchitecture(root);
+  assert.match(errors.join("\n"), /must not import Node runtime module node:fs/);
+});
+
+test("architecture guard runs when invoked through a symlink", async (t) => {
+  if (process.platform === "win32") {
+    t.skip("symlink creation requires privileges on Windows");
+    return;
+  }
+  const root = await mkdtemp(path.join(os.tmpdir(), "dn-architecture-link-"));
+  workspaces.push(root);
+  const link = path.join(root, "check-architecture.mjs");
+  await symlink(
+    path.join(repositoryRoot, "apps/data-navigator/scripts/check-architecture.mjs"),
+    link,
+  );
+  const result = spawnSync(process.execPath, [link], { encoding: "utf8" });
+  assert.equal(result.status, 0, `${result.stdout ?? ""}\n${result.stderr ?? ""}`);
+  assert.match(result.stdout ?? "", /Architecture guard passed/);
 });

@@ -33,7 +33,7 @@ run = [
 description = "Lint and security-audit GitHub Actions workflows and composite actions"
 run = [
   "actionlint .github/workflows/*.yml",
-  "zizmor --offline .github/workflows --min-severity high",
+  "zizmor --offline .github --min-severity high",
 ]
 
 [tasks."check:security"]
@@ -41,7 +41,7 @@ description = "Run Bun, Rust, and GitHub Actions security audits"
 run = [
   "bun audit --audit-level=moderate",
   "cd apps/data-navigator/src-tauri && cargo deny check advisories",
-  "zizmor --offline .github/workflows --min-severity high",
+  "zizmor --offline .github --min-severity high",
 ]
 
 [tasks."dev:app"]
