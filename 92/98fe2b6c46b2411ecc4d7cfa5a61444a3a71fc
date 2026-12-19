@@ -1,0 +1,57 @@
+.github/workflows/release.yml
+  s_a433953381f606::t_a4e446651f1993 180-184
+.github/workflows/tauri-desktop.yml
+  s_a433953381f606::t_63387acdb6b5cc 94
+mise.toml
+  s_a433953381f606::t_27bba21ec9ffe2 44
+  s_a433953381f606::t_862eb130fcccf7 36
+.pre-commit-config.yaml
+  s_a433953381f606::t_4890c33c3c347b 151
+  s_a433953381f606::t_8c8586367e2186 251-252
+package.json
+  s_a433953381f606::t_1daf38d807c566 91-92
+.github/workflows/security.yml
+  s_a433953381f606::t_9bb774e429f706 218
+  s_a433953381f606::t_bb411d2b96c054 214-215
+apps/data-navigator/scripts/check-architecture.mjs
+  s_a433953381f606::t_713a347e6d4a0b 188-190
+  s_a433953381f606::t_3744896bb4ab65 695-697
+apps/data-navigator/tests/platform/desktop/tauri-bridge.test.ts
+  s_a433953381f606::t_f27d7c8332de34 701,703
+  s_a433953381f606::t_abaef0fe821510 14
+  s_a433953381f606::t_9905a8ff89b76f 478-481,483-484,486
+  s_a433953381f606::t_4620f18fd41745 347-349,351
+  s_a433953381f606::t_8cbf157ab254cf 537-540,544-546
+  s_a433953381f606::t_c3d5b7a0da1f91 99-100,107-118,121,126-133,135-141,271-273,278-280
+  s_a433953381f606::t_ca53036f9a2931 510-511,513
+  s_a433953381f606::t_b3e4ddb5b6297a 281
+.changeset/fix-release-coverage.md
+  s_a433953381f606::t_20af40f32ec92e 5
+.github/actions/setup/action.yml
+  s_a433953381f606::t_dc28174e627242 2-3,24
+  s_a433953381f606::t_f61d26d73c3952 30,39
+README.md
+  s_a433953381f606::t_0e918472e58c2f 126
+  s_a433953381f606::t_4ecf19f92c5923 134-135
+  s_a433953381f606::t_5bfa5dc213d88e 141-142
+  s_a433953381f606::t_2639b39e14f23a 158-160
+tooling/tests/package-boundaries.test.mjs
+  s_a433953381f606::t_5e441b23d3b82d 4,291-307
+  s_a433953381f606::t_1ae366c43bbf18 275-290,308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9298fe2b6c46b2411ecc4d7cfa5a61444a3a71fc",
+  "prompts": {},
+  "sessions": {
+    "s_a433953381f606": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d793a3763ffet3H7iVDYb42kQ0",
+        "model": "unknown"
+      },
+      "human_author": "Ali Ammari <ammari.ali.0001@gmail.com>"
+    }
+  }
+}
