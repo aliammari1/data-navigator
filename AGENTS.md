@@ -1,130 +1,30 @@
-# Data Navigator Copilot Instructions
+# Data Navigator agent guide
 
-## Project Overview
+Data Navigator is a local-first data analysis platform built as a Bun/Turborepo monorepo (Bun >=1.4.5, package manager `bun@1.4.5`): a Vite renderer inside a Tauri shell, backed by an in-process DuckDB query engine and a shared portable capability-package layer.
 
-Data Navigator is a local-first data analysis platform built as a Bun/Turborepo monorepo (Bun >=1.4.5, package manager `bun@1.4.5`). The app is a Vite renderer inside a Tauri shell, backed by an in-process DuckDB query engine and a shared portable capability-package layer.
+**Read this file like a map.** Detail lives in `docs/`; app-specific guidance lives in `apps/data-navigator/AGENTS.md`. Keep this file under 150 lines.
 
-### Root folders
+## Map
 
-- `apps/data-navigator/`: The product — Vite renderer (`src/`), Tauri shell and Rust integrations (`src-tauri/`), tests (`tests/`), and the declarative Tunisie Télécom V4.4 spec (`telecom-spec.config.yaml`, loaded via `c12` and synced to `packages/telecom/src/domain/telecom-spec-default.ts` via `bun run --filter @dn/data-navigator telecom:spec:sync`). Per-package guidance lives in `apps/data-navigator/AGENTS.md` and takes precedence for code under that directory.
-- `packages/`: Portable capability packages (`@dn/*`) — `core`, `ui`, `data-engine`, `data-import`, `data-catalog`, `analytics`, `visualization`, `ai-engine`, `ai-assistant`, `collaboration`, `storage`, `settings`, `documents`, `desktop`, `desktop-bridge`, `plugin-sdk`. Portable packages must never import native or runtime-specific modules (`@tauri-apps/*`, `@duckdb/node-api`, `better-sqlite3`, `node-llama-cpp`) — enforced by Turborepo boundaries (`turbo boundaries`) and the architecture guard (`apps/data-navigator/scripts/check-architecture.mjs`).
-- `tooling/`: Workspace generators, release tooling, monorepo test suites.
+- [Architecture](docs/architecture.md) — root folders, core invariants, where code lives
+- [Validation](docs/validation.md) — setup, targeted checks, hooks, and quality gates
+- [Standards](docs/standards.md) — coding conventions, UI rules, testing and change discipline
+- [Public content](docs/public-content.md) — what must never be published
+- [Agent and skill configuration](docs/agents.md) — AGENTS and skill layout and authoring rules
+- [README](README.md) — setup, features, commands, distribution
+- [Telecom configuration](apps/data-navigator/docs/telecom-configuration.md) — runtime overrides and spec sync
 
-### Core architecture
+## Invariants
 
-- **Portable core, runtime shells** — shared types/logic live in `packages/*`; the Vite renderer, Tauri shell, and workers are thin shells over them.
-- **Contribution model** — features register through `packages/plugin-sdk` and the `packages/*/src/plugin/` surface instead of ad-hoc imports.
-- **Cross-platform rendering** — the same UI runs in the Vite web shell and the Tauri shell; never assume Tauri-only APIs in `packages/*` or renderer code.
-- **Native at the edges** — DuckDB, SQLite, and the local model already run natively (`@duckdb/node-api`, `better-sqlite3`, and the Rust llama runtime). Do not re-implement what a native engine already does.
+- Portable packages in `packages/*` must never import native or runtime-specific modules.
+- Install dependencies with Bun only (`bun install`); never npm, yarn, or pnpm.
+- Keep credentials, personal or customer data, real telecom datasets, and internal aggregate metrics out of this public repository.
+- Agent, skill, and documentation changes must pass `bun run check:docs`.
 
-### Finding related code
-
-1. **Semantic search first**: Use file search for general concepts across `apps/` and `packages/`.
-2. **Grep for exact strings**: Use grep for error messages, SQL fragments, channel names, or specific function names.
-3. **Follow imports**: Check what files import the module you are touching and what it re-exports.
-4. **Check test files**: Existing `tests/` and `packages/*/tests/` suites reveal usage patterns and expected behavior.
-
-## Setup
+## Quick start
 
 ```bash
 bun install
-bun run dev:app      # Vite + Tauri dev
-bun run setup:hooks  # re-register prek hooks after changing hook types
-bun run check:hooks  # run all prek hooks across the repository
+bun run dev:app
+bun run check:docs
 ```
-
-## Validating TypeScript Changes
-
-Choose validation by scope and risk. Large builds and workspace-wide checks are slow — prefer the smallest targeted tests that cover the changed behavior, and treat a full `check` as a merge-time gate, not a per-edit ritual.
-
-- Targeted unit tests: `bunx --cwd apps/data-navigator vitest run <path>...` (batch related selectors in one invocation). Package suites: `bun run --filter @dn/<package> test`.
-- Typecheck only the affected lane: `bun run typecheck:app` for `apps/data-navigator`, `bun run typecheck:packages` for `packages/*`. Prefer `bun run check:static` (lint + typecheck) for cross-cutting changes.
-- Architecture/dep gates when layering may be affected: `bun run check:architecture`, `bun run check:workspaces`.
-- Reuse successful validation while its inputs are unchanged, including when moving into review, commit, or PR creation. Do not re-run broad checks as a completion ritual.
-- Dependencies install with Bun only (`packageManager` pins the version) — never npm/yarn/pnpm. Run `bun install` only when dependency inputs change or validation reports missing dependencies. Never share or symlink `node_modules` between worktrees.
-
-## Coding Guidelines
-
-### Markdown
-
-- Do not hard-wrap Markdown prose to a fixed line width. Keep each paragraph on one source line and let the editor or renderer wrap it naturally. Preserve structural line breaks in lists, tables, code blocks, and intentional Markdown hard breaks.
-
-### Indentation
-
-- 2 spaces, double quotes, semicolons, trailing commas — enforced by `biome.json`. Run `bun run lint` / `bun run format` instead of hand-formatting.
-
-### Naming Conventions
-
-- Use PascalCase for `type` and component names
-- Use camelCase for `function` and `method` names
-- Use camelCase for `property` names and `local variables`
-- Use whole words in names when possible
-- Branches and commit scopes follow Conventional Commits (`type/scope` where scope is the codebase area) — no versions, spec codes, or usernames in branch/file/scope names
-
-### Types
-
-- Do not export `types` or `functions` unless you need to share them across multiple components
-- Do not introduce new `types` or `values` to the global namespace
-
-### Comments
-
-- Use JSDoc style comments for exported `functions`, `interfaces`, `enums`, and `classes`
-
-### Strings
-
-- User-visible copy uses double quotes and stays local to the component
-- Formatted messages use the component's existing copy pattern with placeholders — no string concatenation
-
-### UI labels
-
-- Use title-style capitalization for buttons, menu items, and tabs (each word capitalized)
-- Don't capitalize prepositions of four or fewer letters unless it's the first or last word (e.g. "in", "with", "for")
-
-### Designing UI
-
-- When creating, editing, or reviewing any visual surface, reason in **design terms, not pixels**: name the **feeling** (Calm, Focused, Consistent, Delightful), find the **principle** it breaks, then reach for the **move** (token/tier/ramp) that restores it. Reuse design-system tokens (`packages/ui`, Tailwind) instead of inventing spacing, radii, or colors.
-
-### Style
-
-- Use arrow functions for callbacks over anonymous function expressions
-- Only surround arrow function parameters when necessary:
-  ```typescript
-  x => x + x
-  (x, y) => x + y
-  ```
-- Always surround loop and conditional bodies with curly braces
-- Open curly braces always go on the same line as whatever necessitates them
-- Whenever possible, in top-level scopes, use `export function x(…) {…}` instead of `export const x = (…) => {…}` — the `function` keyword gives better stack traces when debugging
-
-## Code Quality
-
-- Prefer `async` and `await` over `Promise` and `then` calls
-- Don't add tests to the wrong test suite (e.g., adding to the end of a file instead of inside the relevant suite)
-- Look for existing test patterns before creating new structures
-- Use `describe` and `test` consistently with existing patterns
-- Prefer regex capture groups with names over numbered capture groups
-- If you create any temporary new files, scripts, or helper files for iteration, clean up these files by removing them at the end of the task
-- Never duplicate imports. Always reuse existing imports if they are present
-- When removing an import, do not leave behind blank lines where the import was. Keep the surrounding code compact
-- Do not use `any` or `unknown` as the type for variables, parameters, or return values unless absolutely necessary. If they need type annotations, define proper types or interfaces
-- Do not duplicate code. Always look for existing utility functions, helpers, or patterns in the codebase before implementing new functionality. Reuse and extend existing code whenever possible
-- Service dependencies MUST be declared in constructors and MUST NOT be accessed through a service locator at any other point in time
-- You MUST NOT use storage keys of another component only to make changes to that component. Come up with a proper API to change another component
-- Avoid using `bind()`, `call()` and `apply()` solely to control `this` or partially apply arguments; prefer arrow functions or closures to capture the necessary context, and use these methods only when required by an API or interoperability
-- Avoid using events to drive control flow between components. Instead, prefer direct method calls or service interactions to ensure clearer dependencies and easier traceability of logic. Events should be reserved for broadcasting state changes or notifications rather than orchestrating behavior across components
-
-## Public Content
-
-This repository is public: pull requests, issues, comments, reviews, commit messages, tests, and documentation are all visible.
-
-- Don't include confidential information: credentials or tokens, personal or customer data, real telecom datasets, generated DuckDB/parquet dumps, pairing codes, or data from internal sources such as telemetry queries, experiment scorecards, and cost reports
-- Aggregates derived from real data (volumes, amounts, counts, rates) are confidential too — describe conclusions qualitatively in PR/commit text. Numbers you measured yourself (tests, benchmarks, synthetic fixtures) are fine as long as they aren't cost figures
-- Fixtures must be synthetic and deterministic (see `scripts/generate-telecom-*.mjs`); never add a real extract as a test fixture
-- Check the text of a pull request, issue, comment or commit message against these rules before you publish it. Commit messages can't be changed after they are merged
-
-## Learnings
-
-- Minimize the amount of assertions in tests. Prefer one snapshot-style equality check over multiple precise assertions, as they are much more difficult to understand and to update
-- Do not stub a global object or use `any` casts to install fakes in tests. Instead, make the dependency injectable: add an optional parameter on the production class that defaults to the real implementation, and have the test pass a fake that implements the real interface
-- Keep diffs small, reviewable, and reversible. Prefer deletion, existing utilities, and existing patterns before new abstractions; add dependencies only when explicitly requested
-- Verify with lint, typecheck, and tests after changes; final reports include changed files, simplifications, and remaining risks

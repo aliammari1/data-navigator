@@ -394,7 +394,7 @@ export function checkArchitecture(repoRoot = defaultRepoRoot) {
   function isDevDepExempt(fileRel) {
     return (
       /\.config\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(fileRel) ||
-      /\.(?:stories|test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(fileRel) ||
+      /\.(?:test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(fileRel) ||
       fileRel === "src/adapters/perf/react-scan-dev.ts" ||
       fileRel === "src/components/query-devtools.tsx"
     );
@@ -486,7 +486,7 @@ export function checkArchitecture(repoRoot = defaultRepoRoot) {
 
     const configOrTestFile =
       /\.config\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(fileRel) ||
-      /\.(?:stories|test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(fileRel);
+      /\.(?:test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(fileRel);
     const isAuthDatabase = fileRel === "src/adapters/auth/auth-database.ts";
     const isDbBootstrap = fileRel === "src/adapters/storage/db-bootstrap.ts";
 

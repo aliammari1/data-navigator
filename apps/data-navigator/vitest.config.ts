@@ -22,9 +22,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     name: "unit",
-    // No `projects` workspace: evals and native-DuckDB benches are separate
-    // entry points (`test:eval`, `bench:duckdb`). Workspace inclusion would run
-    // bench-mode-only files under `vitest run`, where `bench()` throws.
+    // No `projects` workspace: native-DuckDB benches are a separate entry point
+    // (`bench:duckdb`). Workspace inclusion would run bench-mode-only files under
+    // `vitest run`, where `bench()` throws.
     environment: "jsdom",
     globals: true,
     // Unit tests run SQLite through the built-in node:sqlite adapter (see
@@ -95,7 +95,6 @@ export default defineConfig({
       ],
       exclude: [
         "src/**/*.d.ts",
-        "src/**/*.stories.{ts,tsx}",
         "**/*.config.{ts,js,mjs}",
         "**/types.ts",
         "**/*.types.ts",

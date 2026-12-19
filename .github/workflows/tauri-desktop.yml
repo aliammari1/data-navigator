@@ -11,8 +11,6 @@ on:
       - "bun.lock"
       - "bunfig.toml"
       - ".github/workflows/tauri-desktop.yml"
-  push:
-    branches: [main]
   workflow_call:
     inputs:
       release:

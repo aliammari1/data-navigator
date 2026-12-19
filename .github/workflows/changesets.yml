@@ -31,25 +31,11 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Set up Bun
-        # SHA-locked in .github/workflows/actions.lock via gh actions-lock.
-        uses: oven-sh/setup-bun@v2.2.0
+      - name: Set up toolchain (Bun + caches)
+        uses: $/.github/actions/setup
         with:
-          # Bun version is read from the `packageManager` field in package.json
-          # (the single source of truth).
-          bun-version-file: package.json
-
-      - name: Cache Bun packages
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'bunfig.toml') }}
-          restore-keys: |
-            bun-${{ runner.os }}-
-
-      - name: Install dependencies
-        # Skip prepare (prek + build:packages); changesets CLI only reads workspace metadata.
-        run: bun install --frozen-lockfile --ignore-scripts --prefer-offline
+          # Skip prepare (prek + build:packages); changesets CLI only reads workspace metadata.
+          install-args: --frozen-lockfile --ignore-scripts --prefer-offline
 
       - name: Validate changesets
         # Release PRs consume pending changesets into CHANGELOG.md and package.json,

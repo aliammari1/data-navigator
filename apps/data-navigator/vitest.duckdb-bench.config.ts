@@ -4,9 +4,9 @@ import { defineConfig } from "vitest/config";
 /**
  * Native-DuckDB benchmark configuration.
  *
- * This is a SEPARATE vitest project from the unit suite (`vitest.config.ts`)
- * and from the eval harness (`vitest.eval.config.ts`). It exists for one reason:
- * the `@duckdb/node-api` native addon needs a real Node.js environment — it does
+ * This is a SEPARATE vitest project from the unit suite (`vitest.config.ts`).
+ * It exists for one reason: the `@duckdb/node-api` native addon needs a real
+ * Node.js environment — it does
  * NOT work under jsdom (the default `environment` in the base config), which is
  * why the in-repo unit/bench suites mock the DuckDB IPC boundary instead of
  * exercising the engine.

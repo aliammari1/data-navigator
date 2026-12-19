@@ -26,6 +26,7 @@ priorities:
   fix-source: 1
   hygiene: 5
   security: 10
+  static-docs: 19
   static: 20
   static-workspaces: 21
   static-architecture: 22
@@ -105,6 +106,15 @@ repos:
         priority: fix-source
         stage_fixed: true
 
+      - id: agent-docs
+        name: Agent docs and skill invariants
+        entry: bun run check:docs
+        language: system
+        pass_filenames: false
+        files: ^(AGENTS\.md|CLAUDE\.md|docs/.*|apps/data-navigator/AGENTS\.md|apps/data-navigator/docs/.*|\.agents/skills/.*|apps/data-navigator/src-tauri/skills/.*|tooling/scripts/check-agent-docs\.mjs|tooling/tests/agent-docs\.test\.mjs|package\.json)$
+        stages: [pre-commit]
+        priority: hygiene
+
   # ── Security and workflow checks ───────────────────────────────────────────
   - repo: https://github.com/crate-ci/typos
     rev: v1.53.0
@@ -166,6 +176,15 @@ repos:
   # ── Pre-push: the PR gates ─────────────────────────────────────────────────
   - repo: local
     hooks:
+      - id: agent-docs
+        name: Agent docs and skill invariants
+        entry: bun run check:docs
+        language: system
+        pass_filenames: false
+        files: ^(AGENTS\.md|CLAUDE\.md|docs/.*|apps/data-navigator/AGENTS\.md|apps/data-navigator/docs/.*|\.agents/skills/.*|apps/data-navigator/src-tauri/skills/.*|tooling/scripts/check-agent-docs\.mjs|tooling/tests/agent-docs\.test\.mjs|package\.json)$
+        stages: [pre-push]
+        priority: static-docs
+
       - id: static-analysis
         name: Biome lint + format check + TypeScript typecheck
         entry: bun run lint && bun run format:check && bun run typecheck
@@ -211,7 +230,7 @@ repos:
         entry: bun run test:release-provenance
         language: system
         pass_filenames: false
-        files: ^apps/data-navigator/scripts/release-provenance
+        files: ^(apps/data-navigator/scripts/release-provenance|tooling/release/|tooling/tests/release-workflow\.test\.mjs)
         stages: [pre-push]
         priority: static-provenance
 
@@ -256,7 +275,7 @@ repos:
 
       - id: affected-package-tests
         name: Affected package tests
-        entry: bunx turbo run test --filter=./packages/* --affected
+        entry: bunx turbo run test --filter='./packages/*' --affected
         language: system
         pass_filenames: false
         stages: [pre-push]

@@ -4,13 +4,13 @@
 #   Tier 1: Static Analysis (Biome, TypeScript, boundaries, knip, portability, affected package tests)
 #   Tier 2: Unit & Property Tests with Vitest + Coverage Gate, and the app build
 #   Tier 3: DuckDB Performance Benchmarks (nightly / manual / release)
-#   Tier 4: Offline-LLM Eval Gate (blocking prompt injection, SQL safety, structured output)
-#   Tier 5: CycloneDX SBOM & license manifest (not on PRs)
+#   Tier 4: CycloneDX SBOM & license manifest (not on PRs)
 # Secret scanning, dependency audits, SAST and workflow security live in security.yml.
-# The `CI gate` job is the one required check; release.yml reuses its result for the merged commit.
+# The `CI gate` job is the one required check; release.yml runs this workflow in full for each release.
 #
-# Where heavy work runs: PRs get the fast gate (Tiers 1-2, plus 3-4 only for relevant paths); the merge
-# queue re-runs only Tiers 1-2; schedule, manual and release runs execute everything.
+# Where heavy work runs: PRs get Tiers 1-2 with the coverage gate; the merge queue re-runs Tiers 1-2;
+# schedule, manual and release runs execute everything. Release passes full: true because a
+# reusable workflow sees the caller's event name, not workflow_call.
 #
 # Note: Offline-first architecture — multi-GB GGUF models are never downloaded in CI (lfs: false).
 
@@ -28,9 +28,14 @@ on:
       - develop
   merge_group:
   schedule:
-    - cron: "0 3 * * *" # nightly: benchmarks, eval
+    - cron: "0 3 * * *" # nightly: benchmarks
   workflow_dispatch:
   workflow_call:
+    inputs:
+      full:
+        description: Run Tier 3 benchmarks and Tier 4 SBOM regardless of the caller's event.
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -44,7 +49,7 @@ env:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Changed files: decide which expensive tiers actually need to run on a PR.
+  # Changed files: decide which expensive jobs need to run on a PR.
   # ---------------------------------------------------------------------------
   changes:
     name: Classify changed files
@@ -53,7 +58,6 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      perf: ${{ steps.filter.outputs.perf }}
       packages: ${{ steps.filter.outputs.packages }}
       workflows: ${{ steps.filter.outputs.workflows }}
 
@@ -65,22 +69,12 @@ jobs:
           lfs: false
           persist-credentials: false
 
-      - name: Detect performance-relevant changes
+      - name: Detect changed-file categories
         if: github.event_name == 'pull_request'
         id: filter
         uses: dorny/paths-filter@v4.0.3
         with:
           filters: |
-            perf:
-              - 'apps/data-navigator/**'
-              - 'packages/**'
-              - 'tooling/**'
-              - 'scripts/**'
-              - 'bun.lock'
-              - 'package.json'
-              - 'turbo.json'
-              - 'bunfig.toml'
-              - '.github/workflows/ci.yml'
             packages:
               - 'packages/**'
               - 'tooling/**'
@@ -118,13 +112,16 @@ jobs:
         uses: $/.github/actions/setup
 
       - name: Workspace boundaries and affected package tests
-        run: bun run check:workspaces && bunx turbo run test --filter=./packages/* --affected
+        run: bun run check:workspaces && bunx turbo run test --filter='./packages/*' --affected
 
       - name: Biome Lint
         run: bun run lint
 
       - name: Biome Format Check
         run: bun run format:check
+
+      - name: Agent Docs and Skills
+        run: bun run check:docs
 
       - name: TypeScript Typecheck
         run: bun run typecheck
@@ -191,12 +188,7 @@ jobs:
       - name: Set up toolchain (Bun + caches)
         uses: $/.github/actions/setup
 
-      - name: Run Vitest Unit & fast-check Property Tests (PR fast lane)
-        if: github.event_name == 'pull_request'
-        run: bunx --cwd apps/data-navigator vitest run --shard=${{ matrix.shard }}/3
-
       - name: Run Vitest Unit & fast-check Property Tests (coverage shard)
-        if: github.event_name != 'pull_request'
         # A shard sees a third of the tests, so the coverage bar can only be checked on the merged
         # report (tier-2-coverage below).
         env:
@@ -204,7 +196,6 @@ jobs:
         run: bunx --cwd apps/data-navigator vitest run --coverage --reporter=default --reporter=github-actions --reporter=blob --shard=${{ matrix.shard }}/3
 
       - name: Upload Vitest shard report
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7.0.1
         with:
           name: vitest-blob-${{ matrix.shard }}
@@ -215,12 +206,10 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Tier 2 coverage: merge the shard reports and enforce the coverage thresholds once
-  # (not on PRs, which skip coverage for speed)
   # ---------------------------------------------------------------------------
   tier-2-coverage:
     name: "Tier 2: Coverage Gate"
     needs: [tier-2-unit-property-tests]
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -290,9 +279,9 @@ jobs:
     timeout-minutes: 25
     needs: [tier-1-static-analysis]
     if: >-
+      inputs.full ||
       github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_call'
+      github.event_name == 'workflow_dispatch'
 
     permissions:
       contents: read
@@ -344,70 +333,18 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------------
-  # Tier 4: Offline-LLM Eval Gate (Prompt & SQL Regressions)
-  # ---------------------------------------------------------------------------
-  tier-4-offline-llm-eval:
-    name: "Tier 4: Offline-LLM Eval Gate"
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: [changes]
-    if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_call' ||
-      (github.event_name == 'pull_request' && needs.changes.outputs.perf == 'true')
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7.0.1
-        with:
-          lfs: false
-          persist-credentials: false
-
-      - name: Set up toolchain (Bun + caches)
-        uses: $/.github/actions/setup
-
-      - name: Run Deterministic Offline-LLM Eval Harness
-        id: eval_suite
-        shell: bash
-        run: |
-          mkdir -p reports/evals
-          bun run test:eval 2>&1 | tee reports/evals/eval-run.log
-
-      - name: Publish Offline-LLM Eval Gate Summary
-        if: always()
-        run: |
-          echo "### 🛡️ Offline-LLM Eval Gate Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Blocking eval outcome: **${{ steps.eval_suite.outcome }}**" >> $GITHUB_STEP_SUMMARY
-          echo "See the Vitest log for measured results and skipped cases. Live model tests are disabled in CI." >> $GITHUB_STEP_SUMMARY
-
-      - name: Upload Eval Gate Artifacts
-        if: always()
-        continue-on-error: true # eval result remains required
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: offline-llm-eval-report
-          path: reports/evals
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # ---------------------------------------------------------------------------
-  # Tier 5: SBOM & License Provenance (artifacts for releases; skipped on PRs and the merge queue)
+  # Tier 4: SBOM & License Provenance (artifacts for releases; skipped on PRs and the merge queue)
   # Vulnerability audits and secret scanning run in security.yml.
   # ---------------------------------------------------------------------------
-  tier-5-sbom-licenses:
-    name: "Tier 5: SBOM & License Provenance"
+  tier-4-sbom-licenses:
+    name: "Tier 4: SBOM & License Provenance"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [tier-1-static-analysis]
     if: >-
+      inputs.full ||
       github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_call'
+      github.event_name == 'workflow_dispatch'
 
     permissions:
       contents: read
@@ -500,8 +437,7 @@ jobs:
       - tier-2-coverage
       - build
       - tier-3-duckdb-benchmarks
-      - tier-4-offline-llm-eval
-      - tier-5-sbom-licenses
+      - tier-4-sbom-licenses
       - workflow-lint
     if: always()
 

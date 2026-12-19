@@ -7,7 +7,6 @@ useDefault = true
 description = "Ignore model quantization slugs, documentation, and test fixtures"
 paths = [
   '''(^|/)tests?/''',
-  '''(^|/)evals/''',
   '''(^|/)scripts/''',
   '''(^|/)\.next/''',
   '''(^|/)build/''',

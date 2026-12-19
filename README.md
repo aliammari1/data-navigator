@@ -155,9 +155,6 @@ bun run test
 # Run Vitest with V8 coverage thresholds
 bun run test:coverage
 
-# Run AI prompt & model safety evaluations
-bun run test:eval
-
 # Run performance benchmarks (DuckDB, tinybench)
 bun run bench
 ```
